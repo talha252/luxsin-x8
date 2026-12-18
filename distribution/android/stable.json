@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1400,
-  "versionName": "0.14.0",
-  "size": 260713,
-  "sha256": "3f4a1ffec4059575b4c22879c613fb69824c42d8cc8077d0b858094fc3886636",
-  "notes": "Unlock the volume knob for verified one-step X8 adjustments. Compact screens fit more controls. Includes LYD 5 and T5 level estimates, local track analysis, the LYD 5 rear panel and one-tap PEQ activation."
+  "versionCode": 1600,
+  "versionName": "0.16.0",
+  "size": 297843,
+  "sha256": "b9ee55e463b8ea361c9ac04d7884f801141faea7375d2b5218d15d0a572a9d5d",
+  "notes": "Smooth rotary dial with verified volume, a rotating 3D spectrum, EQ previews and stereo VU meters. Android permission is required to visualize supported music playing on this phone."
 }
