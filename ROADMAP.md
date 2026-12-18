@@ -6,7 +6,7 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The next device check is to compare both displays with the X8 and confirm the assumptions behind the speaker estimate.
+The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The next Android priority is [editing and applying EQ](#v024--edit-and-apply-eq). Keep the current Overview layout, volume controls and widget. Room calibration follows the EQ work.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
@@ -33,9 +33,43 @@ The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The n
 2. At a low listening level, open **AI EQ** and choose a listening preset for the connected output. Tap **Apply on X8**, check the two names and confirm. Compare the reported selection with the X8.
 3. Reopen the same curve. A matching preset should be reused. After a strength change, confirm the original preset remains available. If PEQ is off, decide separately whether to enable it.
 
-### v0.24 calibration plan
+### v0.24 · Edit and apply EQ
 
-**Proposed focus for v0.24** · Complete a guided LYD 5 calibration. Measure the speakers at the listening position, identify repeatable bass peaks, compare a proposed correction with the current sound and measure the result.
+**Proposed workflow** · From Overview, change one band on the selected X8 preset, hear the difference, and keep or discard the change without leaving the editor.
+
+In v0.23.3, tapping the curve opens the preset browser. **Edit B** edits the comparison candidate, which excludes the selected preset by default. Editing the original requires going through **Live A/B → Presets → current row → Edit a copy**. An AI draft already has a direct, verified apply path. Use that same path for hand edits.
+
+#### 1. Start from the right preset
+
+- Tap the curve to edit a copy of the X8 selection. Read the bank automatically if needed. Tap the preset name to switch or browse. Opening either view sends no audio commands.
+- Show the current output, selected X8 preset, processing state and draft name together. Distinguish a selected preset with PEQ off from one that can process the current signal.
+- Give saved X8 presets, phone designs and AI drafts the same editor and **Apply on X8** action. Keep advanced management, backup and listening history available separately.
+
+#### 2. Change and listen
+
+- Overlay **Original** and **Edited** on the same graph. Use the reported sample rate and one consistent preamp convention. Label a fallback reference rate. Show changed bands, preamp and remaining headroom.
+- Drag a point for frequency and gain. Tap it for exact frequency, gain and Q. Add per-band bypass, undo, redo and reset. Keep the listening controls and Apply visible while editing.
+- Preserve every untouched filter. Cover shelves and automatic preamp explicitly. If a preset cannot round-trip through the X8, explain which setting prevents editing and leave the source intact.
+- Keep **Original** and **Edited** listening controls on the editor. Distinguish a phone-only draft, a temporary preview sent to the X8 and a verified saved selection. The X8 cannot confirm which temporary curve is audible.
+
+#### 3. Apply or go back
+
+- **Apply on X8** opens one review showing the output, current preset, destination, changed bands and preamp. Resolve any temporary preview from here. Recheck the device, route and bank before committing.
+- Reuse an exact match. Otherwise back up the bank, create a uniquely named preset, select it if necessary and verify the resulting curve, original rows and selection. Never overwrite an existing preset. A full bank still allows selection of a matching preset.
+- If PEQ is off, offer **Enable PEQ** separately. Explain bypass, unknown processing and unsupported formats. Keep input, output, hardware volume and gain unchanged.
+- **Return to original** restores the original selection after checking its identity. On a disconnect or external change, preserve the local draft, discard pending commands and require a fresh review. Never retry a write automatically.
+
+#### Acceptance checks
+
+1. Open the selected preset from Overview while another preset was last browsed. Confirm that the copied settings match the X8 selection. Compare a single band edit against the original and discard it without changing the bank.
+2. Apply the same curve twice. The second application must create no duplicate. Repeat with a full bank, identical names but different curves, PEQ off, an unsupported filter and a lost confirmation after creation.
+3. Switch from LYD 5 to T5 mid-edit. No draft or pending audition may be sent to the other output. Recover after reconnection without an automatic write.
+4. Test English and Turkish, small screens, landscape and the on-screen keyboard. Keep Overview on one screen. Check actual preview, restore and saved selection on the X8 separately from simulated tests.
+5. For release, replay the v0.23.3 updater against the next signed APK and verify the downloaded bytes.
+
+### Later · LYD 5 calibration
+
+After the EQ workflow is reliable, guide the user through measuring the speakers at the listening position, identifying repeatable bass peaks, comparing a proposed correction with the current sound and measuring the result.
 
 #### What we can reuse
 
@@ -86,7 +120,7 @@ The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The n
 | English and Turkish, portrait and landscape | Overview still fits. Calibration details stay in Room |
 | Real LYD 5 and Honor test | Complete one baseline, audition, verified selection, remeasurement and return to original |
 | T5 headphones | No speaker correction is selected automatically |
-| Private update | Replay the v0.23.3 updater against the next signed APK and verify the downloaded bytes |
+| Private update | Replay the last stable updater against the calibration release and verify the downloaded bytes |
 
 Prioritize the measurement-to-verification workflow. If the release needs to be smaller, defer blind matching, broader configuration restore and preference-based suggestions until the core loop is verified.
 

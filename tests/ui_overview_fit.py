@@ -23,7 +23,7 @@ def check_controls(page, label, minimum=44):
         if (document.querySelector('#volMinus,#volPlus'))
             problems.push(['unexpected volume step buttons']);
         const required=['#quickInput','#quickControls','#quickUnits','#volumeDial',
-            '#peqLink','#quickCompare','#quickStudio','#openLevel',
+            '#peqLink','#quickEdit','#quickStudio','#openLevel',
             '#dashTools [data-tools=gear]','#dashTools [data-library]','#overviewProcessing',
             '#processingDetails'];
         const keys=['peqEnable','color_enable','loudness_enable','width_enable',

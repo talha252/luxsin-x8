@@ -1,7 +1,7 @@
 // Presentation only. No network, device client, clipboard reads or free-form
 // command evaluation. Fresh EQ comparisons go through the existing monitor.
 'use strict';
-window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,setup,audition}){
+window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,setup,audition,editCurve}){
   const $=id=>document.getElementById(id);
   const D=window.X8Designer;
   let device='t5',level=2,chat=false,draft=null,source='',connected=false;
@@ -274,6 +274,9 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     }
   }
   $('restoreDraft').onclick=()=>loadVersion(collection.get().data[device].versions[0]);
+  $('editDraft').onclick=e=>{
+    if(e.isTrusted&&connected&&draft&&!$('studio').hidden)editCurve({preset:draft.preset,device:draft.device});
+  };
   $('auditionAI').onclick=e=>{
     if(e.isTrusted&&connected&&draft&&!$('studio').hidden)audition(draft);
   };

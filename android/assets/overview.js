@@ -136,18 +136,18 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
     const heading=alert?'<small class="eqAttention">'+(checking?'Checking PEQ…':'Check bypass')+'</small>':'<small>PARAMETRIC EQ</small>';
     card.innerHTML='<button id="peqLink"><span class="presetId">'+heading+'<strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
       (alert?'':'<span class="mark '+(!stale&&enabled===1?'green':'')+'">'+tag+'</span>')+icon('next')+'</button>'+
-      (model?'<button id="openCurve" aria-label="Inspect selected EQ preset">'+model+'</button>':'')+
+      (model?'<button id="openCurve" aria-haspopup="dialog" aria-label="Edit selected EQ preset">'+model+'</button>':'')+
       '<div class="meta"><span>'+esc(presetData)+'</span>'+
       (load?'<button id="loadCurve" '+(disabled?'disabled':'')+'>'+icon('refresh')+(v.eqError?'Retry':'Load curve')+'</button>':
       model&&Number.isFinite(gain)?'<span>'+(preset.autoPre===1?'Auto preamp ':'Preamp ')+(gain>0?'+':'')+gain+' dB</span>':'')+'</div>'+
       '<div class="eqActions'+(actions.modes&&!v.demo?' withModes':'')+'">'+
       (actions.modes&&!v.demo?'<button id="quickModes" aria-haspopup="dialog">'+icon('waves')+'Modes</button>':'')+
-      '<button id="quickCompare">'+icon('layers')+'Compare EQ</button>'+
+      '<button id="quickEdit" aria-haspopup="dialog">'+icon('editCurve')+'Edit EQ</button>'+
       '<button id="quickStudio">'+icon('spark')+'AI EQ</button></div>';
     $('peqLink').onclick=actions.bank;
-    if($('openCurve'))$('openCurve').onclick=actions.bank;
+    if($('openCurve'))$('openCurve').onclick=actions.edit;
     if($('quickModes'))$('quickModes').onclick=actions.modes;
-    $('quickCompare').onclick=actions.compare;
+    $('quickEdit').onclick=actions.edit;
     $('quickStudio').onclick=actions.studio;
     if($('loadCurve'))$('loadCurve').onclick=actions.load;
     tick(v);

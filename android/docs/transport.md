@@ -31,16 +31,22 @@ Both transmitted and decompressed data are bounded. Gzip is recognized from the 
 
 ## Live EQ
 
-The [dashboard](../assets/live-eq.js) uses a fresh, matching status and bank for variable XLR or headphones. Its counter check must be less than 4.5 seconds old, status and bank less than 30 seconds old. The [native transaction](../src/com/lab/x8/PeqLive.java) reads the combined `GET /dev/info.cgi?action=sync` before and after a single operation, with a 2 MiB response cap. It compares the complete sanitized status except transient Bluetooth status. The counter may advance after the operation. Invalid or ambiguous banks, stale snapshots and conflicting writes block the change. Losing foreground, focus or unlock invalidates the operation. There is no command retry.
+The [EQ editor](../assets/eq-workbench.js) and [advanced Live A/B](../assets/live-eq.js) share the [monitor queue](../assets/monitor.js) for variable XLR or headphones. The counter check must be less than 4.5 seconds old, status and bank less than 30 seconds old. The [native transaction](../src/com/lab/x8/PeqLive.java) reads the combined `GET /dev/info.cgi?action=sync` before and after a single operation, with a 2 MiB response cap. It compares the complete sanitized status except transient Bluetooth status. The counter may advance after the operation. Invalid or ambiguous banks, stale snapshots and conflicting writes block the change. Losing foreground, focus or unlock invalidates the operation. There is no command retry.
 
 | Gesture | X8 request | Evidence returned |
 | --- | --- | --- |
-| Hear B, Hear edit, Hear A | `peqApply` under the currently selected name, with B or the current saved A | HTTP success and unchanged saved bank. The audible curve remains unobservable. |
+| Edited, Live preview or Original. Advanced controls include Hear B, Hear edit and Hear A. | `peqApply` under the selected preset name, with the draft or saved curve | HTTP success and an unchanged saved bank. The audible curve remains unobservable. |
 | Create, duplicate or recover | `peqChange` with a fresh, normalized name | All prior rows in their original order plus exactly one new record. The selected row must be either the previous row or the new one. |
 | Rename, move or delete | `peqRename`, `peqSoft` with updated selection, or `peqRemove` | Exact expected rows, order, contents and selection. Only user rows can be targeted. |
 | Select | Fixed `GET /dev/info.cgi?action=setting&peqSelect=N` | The requested slot and unchanged preset contents. |
 
-The first three rows use fixed-length form POST to `/dev/info.cgi`, with a single URL-encoded `json` field in Luxsin’s custom Base64 alphabet. The bridge cannot supply a URL, arbitrary command or raw HTTP body. Temporary commands require PCM at a single explicit rate of 8–192 kHz, PEQ, active processing and all active frequencies below Nyquist. New manual curves allow one to ten peaking bands, integer 20–20000 Hz, ±15 dB gain in tenths, Q 0.10–10 and a manual preamp from −15 to 0 dB covering all boosts. Exact stored and archived curves can retain other supported types.
+The first three rows use fixed-length form POST to `/dev/info.cgi`, with a single URL-encoded `json` field in Luxsin’s custom Base64 alphabet. The bridge cannot supply a URL, arbitrary command or raw HTTP body. Temporary commands require PCM at a single explicit rate of 8–192 kHz, PEQ, active processing and all active frequencies below Nyquist.
+
+The [curve editor](../assets/curve-editor.js) draws the original and edited filters before preamp at the same sample rate. A labeled 48 kHz reference lets the user inspect a draft when a usable rate is unavailable. It cannot authorize an audition. **Live** defaults to off. With Live on, a completed drag can send a temporary preview on release. Other deliberate edits such as bypass or undo can also send a preview. A cancelled drag restores the local snapshot. Numeric input waits for **Edited**.
+
+The editor keeps a copy of the original preset, the current X8 selection and a separate local draft. After Apply, **Original** can send the starting curve temporarily under the new selection. Restoring a preview always sends the current saved selection. A changed output, preset list or selection blocks writes from the old session. A pause stops Live and clears any pending continuation.
+
+New manual curves allow one to ten bands, integer frequencies from 20 to 20,000 Hz, gain from −15 to +15 dB in tenths and Q in hundredths. The native client accepts peaks (type 4, Q 0.10–10.00) and low or high shelves (types 5 and 6, Q 0.10–0.71). Manual preamp ranges from −15 to 0 dB in tenths. Its attenuation must cover the sum of all positive gains plus 0.1 dB per nonzero shelf at Q 0.71, including cuts. This extra margin allows for shelf overshoot. A locally bypassed band goes to the X8 at zero gain. The draft retains its previous gain. Exact stored and archived curves can retain other supported types and automatic preamp.
 
 The client saves a possible-preview marker before audition, scoped to the saved X8 and output. A successful explicit restore clears it. It never replays on resume. For bank mutations, a matching preflight is followed by an atomic [pre-edit snapshot](../src/com/lab/x8/PeqVault.java). If the backup fails the mutation stops. Manual snapshots must match a native readback. The phone retains up to 32 separate snapshots across routes, with one manual and one pre-edit copy per route. At capacity a new route is refused. Restoring creates a new row. The check and POST are separate on stock firmware, so concurrent clients can still race.
 
@@ -111,11 +117,14 @@ The isolated page shows X8 dB with gain for the T5 when reported. It omits speak
 
 ## Applying a draft on the X8
 
-**AI EQ → Apply on X8** and missing listening modes open the same [review](../assets/eq-setup.js). Opening it refreshes status and the preset bank. Only an explicit confirmation can start a write. The app uses the [Live EQ transport](#live-eq) directly, without opening a browser or copying text. A pending audition must be resolved first.
+**Edit EQ → Apply on X8**, AI drafts, saved preset selection and missing listening modes share the same [review](../assets/eq-setup.js). When auditioning an edit, tapping Apply first sends the saved curve and checks the response before opening the review. In the advanced comparison, use **Hear A** before applying. Only an explicit confirmation can start a persistent change.
 
-1. Compare active filters and manual preamp for the requested output. Ignore order, bypassed slots and valid zero-gain peaking padding. Count duplicate active filters. Prefer the current preset when it matches. Otherwise, present the first match by name for review. The **EQ presets** dropdown stays local until the user separately reviews and confirms a saved selection.
+The review refreshes status and the preset bank. For editor drafts it also binds the original selection, prior rows, PEQ flag, firmware ID, input, output, gain and direct mode. A conflict stops the operation. The changed band numbers compare filter positions, while preset reuse compares filter values without relying on order.
+
+1. Compare active filters and manual preamp for the requested output. Ignore order, bypassed slots and valid zero-gain peaking padding. Count duplicate active filters. A flat editor draft still requires matching manual preamp. Prefer the current preset when it matches. Otherwise, present the first match by name for review. Explicit saved preset selection checks the full chosen row, even if another slot has the same sound.
 2. If no draft match exists, choose an unused name and submit a named `peqChange` with manual preamp. Verify the complete bank, including the exact new record and all prior rows in their original order. A failed automatic backup or full bank blocks creation.
-3. Use the verified slot from readback. Firmware can insert a row anywhere and may already have selected it. Only if needed, issue a separate `peqSelect` with its own preflight and readback. Closing the review, losing the foreground or receiving an unconfirmed result prevents the next command. A later refresh cannot replay a write. A successful save can remain on the X8 even if selection fails.
+3. Use the verified slot from readback. Firmware can insert a row anywhere and may already have selected it. Only if needed, issue a separate `peqSelect` with its own preflight and readback. The editor keeps the review open during verification. Losing the foreground or receiving an unconfirmed result prevents the next command. A later refresh cannot replay a write. A successful save can remain on the X8 even if selection fails.
+4. **Return to original** requests a separate verified selection of the saved original. This leaves any newly created preset in the bank.
 
 Selection and processing are checked separately. A confirmed active draft requires the requested filters and manual preamp, PEQ on, enabled audio and DSP and supported reported PCM. The app cannot observe the audible signal.
 
@@ -132,7 +141,7 @@ The [X8 maintains PEQ settings independently by output](https://luxsinaudio.com/
 
 ## Overview in 0.9.0
 
-Connecting starts with status. The new dashboard does not request the preset bank at startup. **Load curve** enables preset reads through the same serialized queue as the EQ and connected AI EQ screens. It requests a new bank immediately or after the pending read. While this mode is active, the foreground scheduler refreshes the bank after invalidation or 30 seconds. Moving to another tab ends this dashboard request. The EQ tab has its own activation. Returning to Overview can reuse a recent valid bank.
+Connecting starts with status. **Load curve** and **Edit EQ** enable preset reads through the same serialized queue as the EQ and connected AI EQ screens. A new bank read runs immediately or after the pending read. While this mode is active, the foreground scheduler refreshes the bank after invalidation or 30 seconds. Moving to another tab ends this dashboard request. The EQ tab has its own activation. Returning to Overview can reuse a recent valid bank.
 
 The miniature plot excludes preamp and uses the reported PCM rate where supported. For unknown rates, DSD and rates above 192 kHz, 48 kHz is labeled as a reference. A changed selection or counter, a failed read or a pause invalidates the bank. The dashboard hides the preview for stale, expired or unreadable data. The read-only connection check can also supply a fresh bank.
 
@@ -185,7 +194,7 @@ When defined, `window.x8Lifecycle(false)` and `window.x8Lifecycle(true)` inform 
 
 [Widget transactions](../tests/com/lab/x8/WidgetCommandTest.java) check that the widget rejects volume commands and exercise all six switches, stale snapshots, conflicting state and lost confirmation. [Overview switches](../../tests/ui_quick_processing.py) use synthetic replies in English and Turkish. Check widget sizing, refresh and tap behavior on the actual launcher with the paired X8.
 
-[Live EQ transport](../tests/com/lab/x8/PeqLiveTest.java) exercises 173 simulated cases, including encoded POSTs, lifecycle interruption, name collisions, archived curves and state conflicts. [Backup tests](../tests/com/lab/x8/PeqVaultTest.java) check 125 storage and validation cases. [Mobile integration](../../tests/ui_live_eq.py) checks real UI gestures with a simulated Android bridge in English and Turkish.
+[Live EQ transport](../tests/com/lab/x8/PeqLiveTest.java) exercises 209 simulated cases, including shelf headroom, encoded POSTs, lifecycle interruption, name collisions, archived curves and state conflicts. [Backup tests](../tests/com/lab/x8/PeqVaultTest.java) check 125 storage and validation cases. [Editor integration](../../tests/ui_workbench.py) and [advanced Live A/B](../../tests/ui_live_eq.py) check UI gestures with a simulated Android bridge in English and Turkish.
 
 [PeqSelectTest](../tests/com/lab/x8/PeqSelectTest.java) exercises 114 offline selection cases. [VolumeTimingTest](../tests/com/lab/x8/VolumeTimingTest.java) checks timing samples and aggregation in 80 assertions. [Mode tests](../../tests/ui_modes.py) and [audio panel tests](../../tests/ui_processing.py) use simulated devices in English and Turkish.
 

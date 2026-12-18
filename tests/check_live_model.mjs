@@ -6,8 +6,9 @@ import vm from 'node:vm';
 
 const asset=name=>readFileSync(new URL('../android/assets/'+name,import.meta.url),'utf8');
 const window={};
+vm.runInNewContext(asset('eq-match.js'),{window});
 vm.runInNewContext(asset('live-model.js'),{window});
-const {matches,simulate,rate,playable}=window.X8LiveModel;
+const {matches,simulate,rate,playable,same,target}=window.X8LiveModel;
 const band={type:'PEAKING',fc:500,gain:-2,q:.95};
 const factory={name:'Studio',autoPre:1,canDel:0,preamp:-2,
   filters:[{...band,type:'LOW_SHELF'},{type:10}],brand:'Lab',model:'One',form:'A',target:'Warm'};
@@ -20,6 +21,47 @@ const state={...flags,device:'Luxsin-X8',version:31,input:1,output:2,dacGain:0,v
 const bank={...flags,peq:[factory,active,flat]};
 const request=(op,edit={})=>structuredClone({state,bank,op,...edit});
 const unpack=value=>JSON.parse(JSON.stringify(value));
+
+test('An editor review binds to the whole selected record, including metadata and every band',()=>{
+  assert(same(active,{...active,filters:[{...band,type:4}]}));
+  for(const other of [null,{...active,filters:undefined},{...active,canDel:0},
+      {...active,brand:'Custom'},{...active,name:'Other'},{...active,autoPre:1},
+      {...active,preamp:-1.1},{...active,filters:[{...band,gain:-2.01}]}])
+    assert(!same(active,other));
+});
+
+test('An intentional flat edit reuses only an exact trim, including in a full bank',()=>{
+  const editor=preset=>({editor:true,preset});
+  const neutral={...copy,preamp:0,filters:[{...band,gain:0}]};
+  assert.equal(target(bank,editor(neutral)).slot,2);
+  const quiet={...flat,preamp:-1};
+  const create=target(bank,editor(quiet));
+  assert.equal(create.slot,-1);
+  assert.equal(create.preset.name,'Flat (2)');
+  assert.equal(create.preset.filters[0].gain,0);
+  const saved=simulate(request('create',{preset:create.preset}));
+  assert.equal(target(saved.bank,editor(quiet)).slot,3);
+  const full={...bank,peq:Array.from({length:50},(_,i)=>({...active,name:'P'+i}))};
+  full.peq[0]={...quiet,name:'Auto',autoPre:1};
+  full.peq[1]=flat;
+  full.peq[49]=create.preset;
+  assert.equal(target(full,editor(quiet)).slot,49);
+  assert.equal(target(full,editor(neutral)).slot,1);
+  assert.equal(target(full,editor({...neutral,filters:[{...band,type:1,gain:0}]})).slot,-1);
+});
+
+test('Collision suffixes fit the X8 name limit and skip normalized duplicates',()=>{
+  const long='a'.repeat(80),prefix='a'.repeat(76);
+  const preset={...copy,name:long};
+  const source={...bank,peq:[{...active,name:long},{...active,name:prefix+' (２)'},flat]};
+  const result=target(source,{editor:true,preset});
+  assert.equal(result.preset.name,prefix+' (3)');
+  assert.equal(preset.name,long);
+  assert(simulate(request('create',{bank:source,preset:result.preset})));
+  const astral='a'.repeat(75)+'🎧abc';
+  source.peq[0].name=astral;
+  assert.equal(target(source,{editor:true,preset:{...copy,name:astral}}).preset.name,'a'.repeat(75)+' (2)');
+});
 
 test('Only one supported PCM sample rate is usable',()=>{
   for(const [audioFormat,hz] of [['PCM 44,1 kHz',44100],['PCM 176.4kHz 24 bit',176400],

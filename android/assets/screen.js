@@ -29,7 +29,10 @@
   const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,processing:v=>quick.render(v),actions:{
     units(){dial.lock();tools.units();},
     bank(){choice=null;compare.open=false;switchTab('equalizer');},
-    compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
+    edit(e){
+      if(!e.isTrusted||tab!=='dashboard'||!ui.view().state)return;
+      dial.lock();workbench.open();
+    },
     studio(){switchTab('studio');},
 
     controls(e,pane){if(e.isTrusted){dial.lock();controls.open(pane);}},
@@ -244,7 +247,8 @@
       const {hz,direct}=format(v.state.audioFormat);
       const rate=(!hz||direct)?48000:hz;
       const result=window.X8EQ.response(p,rate);
-      html+='<select id="pick" aria-label="Preview preset">'+presets.map((p,i)=>'<option value="'+i+'" '+(i===choice?'selected':'')+'>'+esc(p.name||('Preset '+i))+(i===data.peqSelect?(v.demo?' · Demo selection':' · Selected on X8'):'')+'</option>').join('')+'</select>'+
+      html+='<div class="eqPicker"><select id="pick" aria-label="Preview preset">'+presets.map((p,i)=>'<option value="'+i+'" '+(i===choice?'selected':'')+'>'+esc(p.name||('Preset '+i))+(i===data.peqSelect?(v.demo?' · Demo selection':' · Selected on X8'):'')+'</option>').join('')+'</select>'+
+        '<button id="editPicked" aria-haspopup="dialog" '+(p.invalid?'disabled':'')+'>'+icon('editCurve')+'Edit EQ</button></div>'+
         '<p class="small previewHint">Preview only. Choosing a preset here never applies it.</p>';
       if(!v.demo&&choice!==data.peqSelect&&p&&!p.invalid&&[0,2].includes(v.state.output)){
         html+='<button id="selectOnX8" class="primary" aria-haspopup="dialog">Select on X8</button>';
@@ -280,6 +284,15 @@
     $('compareTab').onclick=()=>{compare.open=true;lastRender='';equalizer(v);};
     if(graph)graph.bind();
     if($('pick'))$('pick').onchange=e=>{choice=Number(e.target.value);lastRender='';equalizer(v);};
+    if($('editPicked')){
+      const preset=presets[choice],output=v.state.output;
+      $('editPicked').onclick=e=>{
+        if(!e.isTrusted||tab!=='equalizer'||v!==ui.view()||v.state.output!==output||
+           data.peqSelect!==v.peq?.peqSelect||JSON.stringify(preset)!==JSON.stringify(v.peq.peq[choice]))return;
+        if(choice===data.peqSelect)workbench.open();
+        else workbench.open({preset,device:output===0?'lyd5':output===2?'t5':null,saved:true});
+      };
+    }
     if($('selectOnX8')){
       const preset=presets[choice],output=v.state.output;
       $('selectOnX8').onclick=e=>{
@@ -479,6 +492,7 @@
     controls.update(v,kind);
     modes.update(v,kind);
     setupEQ.update(v,kind);
+    workbench.update(v,kind);
     if(!v.state||kind==='pause')visualizer.undock();
     levels.sync(v);
     const seen=!!v.state,waiting=!seen&&v.connected&&v.busy,wasWelcome=!$('welcome').hidden;
@@ -519,9 +533,10 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
+    if(setupEQ.close()||workbench.back())return true;
     if(quick.close())return true;
     if(links.back()||deviceTools.close())return true;
-    if(liveEq.back()||controls.close()||modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
+    if(liveEq.back()||controls.close()||modes.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
@@ -551,6 +566,7 @@
     controls(){dial.lock();controls.open('audio');}});
   const liveEq=window.X8LiveEq({$,ui,icon,esc,collection});
   const setupEQ=window.X8EqSetup({$,ui,icon});
+  const workbench=window.X8Workbench({$,ui,icon,esc,collection,setup:setupEQ.open});
   const modes=window.X8Modes({$,ui,icon,format,
     guide(draft){
       setupEQ.open(draft,()=>modes.open());
@@ -558,7 +574,7 @@
     bank(){choice=null;compare.open=false;switchTab('equalizer');}
   });
   const studio=window.X8Studio({
-    setup:setupEQ.open,audition:liveEq.open,
+    setup:setupEQ.open,audition:liveEq.open,editCurve:workbench.open,
     chart,filterTable,stats,collection,
     compare(preset){
       draftPreset=preset;
@@ -570,7 +586,7 @@
       if(compare.profile===local.length)compare=newComparison();
     }
   });
-  const library=window.X8Library({$,esc,icon,collection,ui,studio,
+  const library=window.X8Library({$,esc,icon,collection,ui,studio,editCurve:workbench.open,
     edit(v,model){
       if(ui.view().state)switchTab('studio');else $('openStudio').click();
       if(v)studio.loadVersion(v);else $(model==='lyd5'?'aiLyd':'aiT5').click();

@@ -10,6 +10,14 @@ Reopen X8 Monitor with **Automatic updates** on. Since v0.15 the app checks GitH
 
 Since v0.17.1, the app also checks every 15 minutes while open. You get one quiet notice per verified upgrade and the dashboard stays clear. Android may ask you to allow installation. The [private stable feed](distribution/android/stable.json) shows exactly what the phone can find. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
 
+## Edit the EQ on your X8
+
+In v0.24.0, tap the curve or **Edit EQ** on Overview to start from a copy of the selected preset. Drag a band, then tap **Edited** and **Original** to hear the difference. **Live** starts off. Turn it on to preview a valid change when you lift your finger.
+
+Tap **Apply on X8** to review the change. The app reuses a matching preset or creates and selects a new one. It checks the selection and leaves the original preset intact.
+
+[Editor walkthrough](GUIDE.md#edit-and-apply-eq) · [Editor preview](reports/editor-0240.png) · [Apply review](reports/apply-0240.png)
+
 ## Read the dial
 
 With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **−32 dB** corresponds to the old **68%** setting. The [Overview and widget](GUIDE.md#home-screen-widget) follow the reported output. Variable XLR shows the LYD 5 speaker estimate when available. Headphones show the T5 profile and the X8 gain setting. Switching profiles leaves playback settings unchanged.
@@ -25,7 +33,8 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 | Check the unit, download a known file or test the counter | [Activity → Device → Tools](GUIDE.md#device-tools) |
 | Find every documented setting and status group | [Luxsin API coverage](android/docs/api-coverage.md) |
 | Remember my X8 or follow a new IP | [Find X8 and reconnect](GUIDE.md#remember-your-x8) |
-| Audition an AI draft or switch between A and B | [EQ presets → Live A/B](GUIDE.md#live-eq) |
+| Fine-tune an AI draft or saved phone version | [Edit EQ](GUIDE.md#edit-and-apply-eq) |
+| Compare presets and record a listening preference | [EQ presets → Live A/B](GUIDE.md#live-eq) |
 | Save a new copy, organize presets or recover a backup | [Live A/B → Presets](GUIDE.md#manage-x8-presets) |
 | Review an input switch or check Bluetooth | [Overview → Controls → Input](GUIDE.md#x8-controls) |
 | Adjust tone, loudness, width, crossfeed or lighting | [Overview → Controls](GUIDE.md#x8-controls) |
@@ -46,7 +55,7 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 | Set LYD 5 sensitivity and distance or estimate T5 level per ear | [Overview → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
-The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. A command labeled **Sent** still needs a device check. **Apply on X8** reuses a matching preset or saves a new one, then verifies the selection. Existing presets stay intact. **Save on phone** keeps a local version. The visualizer reads eligible phone playback. It cannot measure acoustic output.
+The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. The X8 can confirm the saved selection. It cannot report which temporary curve you hear. **Save on phone** keeps a local version. The visualizer reads eligible phone playback. It cannot measure acoustic output.
 
 ## Development
 

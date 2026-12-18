@@ -142,9 +142,83 @@ def run(browser, width, height, lang, shots):
         expect(action('cancel')).to_be_visible()
         page.evaluate('cleanup()')
         expect(el('.curveEditor')).to_have_count(0)
+        # The unified editor owns only a working copy. A temporary listening
+        # request is a separate callback fired once per completed gesture.
+        page.evaluate("""()=>{
+            const original = window.original = {name:'Studio', preamp:-3, autoPre:0, canDel:0, filters:[
+                {type:'LOW_SHELF',fc:96,gain:2.4,q:.71},{type:4,fc:310,gain:-2,q:1},
+                {type:'4',fc:2650,gain:2.6,q:1.2},{type:'6',fc:7500,gain:-1,q:.7}]};
+            window.commits=[];
+            window.cleanup=X8CurveEditor(document.getElementById('host'), {
+              preset:original,original,rate:96000,
+              onChange:(p,dirty)=>{window.current=p; window.dirty=dirty},
+              onCommit:p=>commits.push(p)
+            });
+        }""")
+        assert page.evaluate("""()=>X8CurveEditor.canEditUnified(original) &&
+            !X8CurveEditor.canEdit(original) &&
+            !X8CurveEditor.canEditUnified({...original,autoPre:1}) &&
+            !X8CurveEditor.canEditUnified({...original,filters:[{type:6,fc:7000,gain:2,q:.72}]}) &&
+            !X8CurveEditor.canEditUnified({...original,filters:[{type:'NOTCH',fc:1000,gain:-4,q:.7}]}) &&
+            !current && !dirty && !commits.length""")
+        expect(el('.ceRate')).to_contain_text('96 kHz')
+        ref = el('.ceOriginal').get_attribute('d')
+        assert ref and el('.ceLine').get_attribute('d') == ref
+        expect(action('type')).to_have_value('5')
+        check('unified')
+        action('fit').click()
+        assert page.evaluate("""current.preamp===-5.1 && original.preamp===-3 && dirty &&
+            current.filters.map(f=>f.type).join()==='5,4,4,6' && commits.length===1""")
+        action('bypass').click()
+        assert page.evaluate("""current.filters[0].gain===0 && !('off' in current.filters[0]) &&
+            commits.length===2 && commits[0].filters[0].gain===2.4""")
+        expect(field('gain')).to_be_disabled()
+        action('undo').click()
+        assert page.evaluate('current.filters[0].gain===2.4')
+        action('redo').click()
+        expect(field('gain')).to_be_disabled()
+        action('bypass').click()
+        expect(field('gain')).to_be_enabled()
+        count = page.evaluate('commits.length')
+        field('q').fill('0.72')
+        assert page.evaluate('current===null')
+        field('q').fill('0.71')
+        field('q').blur()
+        el('.ceTools select').select_option('1')
+        assert page.evaluate('commits.length') == count
+        action('type').select_option('6')
+        assert page.evaluate('current.filters[1].q===.7 && current.filters[1].type===6')
+        action('undo').click()
+        assert page.evaluate('current.filters[1].q===1 && current.filters[1].type===4')
+        page.evaluate('cleanup.setRate(44100)')
+        expect(el('.ceRate')).to_contain_text('44,1' if lang=='tr' else '44.1')
+        assert ref != el('.ceOriginal').get_attribute('d')
+        assert el('.ceOriginal').get_attribute('d') == el('.ceLine').get_attribute('d')
+        page.evaluate('cleanup.setRate(8000)')
+        assert page.evaluate('current===null')
+        page.evaluate('cleanup.setRate(null)')
+        expect(el('.ceRate')).to_contain_text('48 kHz')
+        assert page.evaluate('current!==null')
+        el('.ceSelected').scroll_into_view_if_needed()
+        pt = el('.ceSelected').bounding_box()
+        x, y = pt['x'] + pt['width']/2, pt['y'] + pt['height']/2
+        count = page.evaluate('commits.length')
+        page.mouse.click(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 18, y + 6, steps=4)
+        assert page.evaluate('commits.length') == count
+        page.mouse.up()
+        assert page.evaluate('commits.length') == count+1
+        assert page.evaluate('current.filters[1].fc>310 && current.filters[1].gain < -2')
+        check('unified-drag')
+        action('undo').click()
+        assert page.evaluate('current.filters[1].fc===310 && current.filters[1].gain===-2')
+        action('reset').click()
+        assert page.evaluate('!dirty && current===null && original.filters[1].fc===310')
+        expect(action('fit')).to_be_enabled()
         assert not errors, errors
         assert not requests, requests
-        print(f'PASS  {width}×{height} {lang} local drag, trim guard, exact edits, cancel, unsupported filters')
+        print(f'PASS  {width}×{height} {lang} local drag, trim guard, shelves, history, bypass and preview events')
     finally:
         context.close()
 

@@ -25,6 +25,21 @@ function check(status,patch){
   assert.equal(match(music,v,now).status,status);
 }
 
+test('Flat editor readback keeps PEQ and preamp checks without matching a blank recipe',()=>{
+  const draft={...music,editor:true,preset:{...music.preset,preamp:-2,filters:[]}};
+  const v=view(draft);
+  assert.equal(match(draft,v,now).status,'match');
+  assert.equal(match({...draft,editor:false},v,now).status,'unknown');
+  v.peq.peq[1].filters=[{type:4,gain:0,fc:500,q:1},{type:10}];
+  assert.equal(match(draft,v,now).status,'match');
+  v.state.peqEnable=v.peq.peqEnable=0;
+  assert.equal(match(draft,v,now).status,'off');
+  v.peq.peq[1].preamp=0;
+  assert.equal(match(draft,v,now).status,'preamp');
+  v.peq.peq[1].filters[0].type='HIGH_PASS';
+  assert.equal(match(draft,v,now).status,'filters');
+});
+
 test('Six actual recipes, three strengths, both outputs and 10-slot Batch Edit text',()=>{
   for(const recipe of Object.values(D.listening))for(const text of Object.values(recipe)){
     const d=D.parse(text);

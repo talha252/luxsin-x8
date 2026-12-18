@@ -5,6 +5,52 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 from ui_monitor import FAKE, START, check_width
+from ui_live_eq import BRIDGE
+
+
+def check_saved_editor(browser):
+    """An unsaved note should survive opening and closing a phone curve."""
+    page = browser.new_page(offline=True, is_mobile=True, has_touch=True,
+                            viewport=dict(width=320, height=680))
+    page.set_default_timeout(4500)
+    page.add_init_script(FAKE + BRIDGE + """
+        fixture.t5='X8EQ1 t5 2 warmth_up';
+        fixture.lyd5='X8EQ1 lyd5 2 warmth_up';
+    """)
+    ui = page.locator
+    try:
+        page.goto(START)
+        page.tap('#connect')
+        page.tap('#dashTools [data-library]')
+        page.tap('[data-lib=versions]')
+        page.tap('#libDevices [data-model=t5]')
+        page.tap('.versionItem summary')
+        ui('.savedNote').fill('Keep this note')
+        before = page.evaluate('fixture.library')
+        ui('.editCurveVersion').evaluate('el=>el.click()')
+        expect(ui('#eqWorkbench')).to_be_hidden()
+        page.tap('.editCurveVersion')
+        expect(ui('#eqWorkbench')).to_be_visible()
+        expect(ui('.ceUnified [name=fc]')).to_have_value('310')
+        assert page.evaluate('x8Back()')
+        expect(ui('#eqWorkbench')).to_be_hidden()
+        expect(ui('.savedNote')).to_have_value('Keep this note')
+        assert page.evaluate('fixture.library') == before
+        # A saved LYD 5 curve can be inspected while the T5 is connected.
+        # Never substitute the X8 selection or send this curve to the headphones.
+        page.tap('#libDevices [data-model=lyd5]')
+        page.tap('.versionItem summary')
+        page.tap('.editCurveVersion')
+        expect(ui('.ceUnified [name=fc]')).to_have_value('280')
+        for item in ('#wbLive', '#wbEdited', '#wbApply'):
+            expect(ui(item)).to_be_disabled()
+        assert page.evaluate('x8Back()')
+        assert page.evaluate('!fixture.calls.length && !fixture.unrelated')
+        assert page.evaluate('x8Back()')
+        expect(ui('#dashboard')).to_be_visible()
+        print('PASS  saved phone curve, Back to uncommitted metadata, no writes')
+    finally:
+        page.close()
 
 
 def check_dashboard(browser, width, height, shots):
@@ -24,7 +70,7 @@ def check_dashboard(browser, width, height, shots):
         check_width(page, label)
         if height > width:
             bottom = ui('#tabs').bounding_box()['y']
-            for item in ('.meter', '.ports', '.formatLine', '#peqLink', '#quickCompare', '#quickStudio'):
+            for item in ('.meter', '.ports', '.formatLine', '#peqLink', '#quickEdit', '#quickStudio'):
                 box = ui(item).bounding_box()
                 assert 0 <= box['y'] and box['y'] + box['height'] <= bottom, (label, item, box)
         if shots:
@@ -66,10 +112,16 @@ def check_dashboard(browser, width, height, shots):
             return line.right < tick.left;
         }""")
         inspect('curve')
+        page.evaluate("document.querySelector('#quickEdit').click()")
+        expect(ui('#eqWorkbench')).to_be_hidden()
         ui('#openCurve').click()
-        expect(ui('#pick')).to_have_value('0')
+        expect(ui('#eqWorkbench')).to_be_visible()
         back()
-        ui('#quickCompare').click()
+        expect(ui('#eqWorkbench')).to_be_hidden()
+        ui('#peqLink').click()
+        expect(ui('#pick')).to_have_value('0')
+        expect(ui('#editPicked')).to_be_visible()
+        ui('#compareTab').click()
         expect(ui('#reference')).to_be_visible()
         back()
         ui('#status').click()
@@ -146,6 +198,7 @@ if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium, args=['--disable-dev-shm-usage'])
         try:
+            check_saved_editor(browser)
             for size in [(320, 680), (390, 844), (430, 932), (844, 390)]:
                 check_dashboard(browser, *size, args.shots)
         finally:

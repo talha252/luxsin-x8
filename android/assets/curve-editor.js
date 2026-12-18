@@ -1,4 +1,4 @@
-/* Draft edits stay local. A listening tap may pass a validated copy to Live EQ. */
+/* Editing stays local. The host owns listening, confirmation and device writes. */
 (function () {
   'use strict';
   const limits = {
@@ -15,9 +15,17 @@
     const rounded = Math.round(value * scale) / scale;
     return rounded === value ? rounded || 0 : null;
   }
-  function copyDraft(preset) {
+  function filterType(value) {
+    if (typeof value === 'string') {
+      const s = value.trim().toUpperCase();
+      if (['4','5','6'].includes(s)) return Number(s);
+      return {PEAKING:4, LOW_SHELF:5, HIGH_SHELF:6}[s];
+    }
+    return value;
+  }
+  function copyDraft(preset, shelves=false) {
     if (preset == null) preset = {filters:[], preamp:0};
-    if (preset.invalid || preset.autoPre === 1) return null;
+    if (preset.invalid || (preset.autoPre !== undefined && ![0, '0'].includes(preset.autoPre))) return null;
     let filters = preset.filters;
     if (typeof filters === 'string' && filters.length <= 262144) {
       try { filters = JSON.parse(filters); } catch (_) { return null; }
@@ -27,10 +35,11 @@
     if (preamp === null) return null;
     const bands = [];
     for (const f of filters) {
-      if (!f || ![4, '4', 'PEAKING'].includes(f.type)) return null;
+      const type = filterType(f?.type);
+      if (type !== 4 && !(shelves && (type === 5 || type === 6))) return null;
       const fc = read('fc', f.fc), gain = read('gain', f.gain), q = read('q', f.q);
-      if ([fc, gain, q].includes(null)) return null;
-      bands.push({type:4, fc, gain, q});
+      if ([fc, gain, q].includes(null) || (type !== 4 && q > .71)) return null;
+      bands.push({type, fc, gain, q});
     }
     if (!bands.length) bands.push({type:4, fc:1000, gain:0, q:1});
     const name = typeof preset.name === 'string' && preset.name.trim() ? preset.name : 'Flat';
@@ -63,50 +72,86 @@
     return lines;
   }
 
-  function editor(host, {preset, onDone, onCancel, onHear, canHear}) {
+  const toolIcons = {
+    add:'M5 12h14M12 5v14',
+    remove:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+    bypass:'M12 3v9M6.4 6.4a8 8 0 1 0 11.2 0',
+    undo:'M4 12l5-5M4 12l5 5M4 12h11a5 5 0 0 1 5 5',
+    redo:'M20 12l-5-5M20 12l-5 5M20 12H9a5 5 0 0 0-5 5',
+    reset:'M4 4v6h6M4 10a8 8 0 1 1 1 7'
+  };
+  function tool(key, label, compact=false) {
+    return '<button type="button" data-ce="' + key + '" aria-label="' + label + '" title="' + label + '">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + toolIcons[key] + '"/></svg>' +
+      (compact ? '' : '<span>' + label + '</span>') + '</button>';
+  }
+
+  function reserve(b) {
+    if (b.off || !b.gain) return 0;
+    return Math.max(0, Math.round(b.gain * 10)) + (b.type !== 4 && b.q === .71 ? 1 : 0);
+  }
+  function editor(host, {preset, onDone, onCancel, onHear, canHear, original, rate, onChange, onCommit}) {
+    const unified = typeof onChange === 'function';
     const tr = window.X8Locale?.get() === 'tr';
     const t = (en, turkish) => tr ? turkish : en;
-    const draft = copyDraft(preset);
+    const draft = copyDraft(preset, unified);
     const root = document.createElement('section');
     root.className = 'curveEditor';
+    root.classList.toggle('ceUnified', unified);
     root.setAttribute('translate', 'no');
     const get = selector => root.querySelector(selector);
     const cleanup = () => root.remove();
     const cancel = '<button type="button" data-ce="cancel">' + t('Cancel', 'İptal') + '</button>';
     host.replaceChildren(root);
     if (!draft) {
-      root.innerHTML = '<p>' + t('This preset cannot be edited. Start with a flat curve or up to 10 supported peaking bands.',
-        'Bu profil düzenlenemiyor. Düz bir eğriyle veya en fazla 10 desteklenen tepe filtresiyle başlayın.') + '</p>' + cancel;
-      get('button').onclick = () => onCancel();
+      root.innerHTML = '<p>' + t('Editing needs a manual preamp and up to 10 supported peaking bands.',
+        'Düzenleme için manuel ön kazanç ve en fazla 10 desteklenen tepe filtresi gerekir.') + '</p>' + (unified ? '' : cancel);
+      if (unified) onChange(null, false);
+      else get('button').onclick = () => onCancel();
       return cleanup;
     }
     root.classList.add('ceReady');
     const bands = draft.filters;
     let selected = 0;
     const bandName = t('Band', 'Bant');
+    const types = {4:t('Peak', 'Tepe'), 5:t('Low shelf', 'Bas rafı'), 6:t('High shelf', 'Tiz rafı')};
     function field(key, label, mode) {
       return '<label>' + label + '<input name="' + key + '" autocomplete="off" spellcheck="false" inputmode="' + mode + '"></label>';
     }
-    root.innerHTML =
-      '<h2>' + t('Edit curve', 'Eğriyi düzenle') + '</h2>' +
-      '<p>' + t('Drag a point to adjust the local draft.', 'Yerel taslakta bir noktayı sürükle.') + '</p>' +
-      '<div class="ceChart"><div class="ceLegend"><span>' + t('Filters only', 'Yalnız filtreler') +
-      '</span><span>48 kHz · dB / Hz</span></div>' +
+    const intro = unified ? '' : '<h2>' + t('Edit curve', 'Eğriyi düzenle') + '</h2>' +
+      '<p>' + t('Drag a point to adjust the local draft.', 'Yerel taslakta bir noktayı sürükle.') + '</p>';
+    const legend = unified ?
+      '<span class="ceRefKey">' + t('Original', 'Orijinal') + '</span><span class="ceEditKey">' +
+      t('Edited', 'Düzenlenen') + '</span><span class="ceRate"></span>' :
+      '<span>' + t('Filters only', 'Yalnız filtreler') + '</span><span>48 kHz · dB / Hz</span>';
+    const tools = unified ?
+      tool('bypass', t('Bypass', 'Atla')) + tool('add', t('Add band', 'Bant ekle'), true) +
+      tool('remove', t('Remove band', 'Bandı kaldır'), true) :
+      '<button type="button" data-ce="add">' + t('+ Add', '+ Ekle') + '</button>' +
+      '<button type="button" data-ce="remove">' + t('Remove', 'Kaldır') + '</button>';
+    const actions = unified ?
+      '<div class="ceHistory">' + tool('undo', t('Undo', 'Geri al')) + tool('redo', t('Redo', 'Yinele')) +
+      tool('reset', t('Reset', 'Sıfırla')) + '</div>' :
+      '<div class="ceActions">' + cancel +
+      (onHear ? '<button type="button" data-ce="hear">' + t('Hear edit', 'Dinle') + '</button>' : '') +
+      '<button type="button" data-ce="done">' + t('Use as B', onHear?'B yap':'B olarak kullan') + '</button></div>';
+    root.innerHTML = intro +
+      '<div class="ceChart"><div class="ceLegend">' + legend + '</div>' +
       '<svg viewBox="0 0 360 202" role="img" aria-label="' +
       t('Modeled filter response before preamp', 'Ön kazanç hariç tahmini filtre eğrisi') + '">' +
-      '<g class="ceGrid">' + grid() + '</g><path class="ceLine"/><g class="cePoints"></g></svg></div>' +
-      '<div class="ceTools"><select aria-label="' + bandName + '"></select>' +
-      '<button type="button" data-ce="add">' + t('+ Add', '+ Ekle') + '</button>' +
-      '<button type="button" data-ce="remove">' + t('Remove', 'Kaldır') + '</button></div>' +
-      '<div class="ceFields">' + field('fc', t('Freq. (Hz)', 'Frekans (Hz)'), 'numeric') +
+      '<g class="ceGrid">' + grid() + '</g>' + (unified ? '<path class="ceOriginal"/>' : '') +
+      '<path class="ceLine"/><g class="cePoints"></g></svg></div>' +
+      '<div class="ceTools"><select aria-label="' + bandName + '"></select>' + tools + '</div>' +
+      '<div class="ceFields">' +
+      (unified ? '<label>' + t('Filter', 'Filtre') + '<select data-ce="type">' +
+      Object.entries(types).map(([id,label]) => '<option value="' + id + '">' + label + '</option>').join('') +
+      '</select></label>' : '') + field('fc', t('Freq. (Hz)', 'Frekans (Hz)'), 'numeric') +
       field('gain', t('Gain (dB)', 'Kazanç (dB)'), 'text') + field('q', 'Q', 'decimal') + '</div>' +
       '<div class="ceTrim">' + field('preamp', t('Preamp (dB)', 'Ön kazanç (dB)'), 'text') +
       '<div><span class="cePeak"></span><button type="button" data-ce="fit"></button></div></div>' +
-      '<p class="ceHint" role="status"></p><div class="ceActions">' + cancel +
-      (onHear ? '<button type="button" data-ce="hear">' + t('Hear edit', 'Dinle') + '</button>' : '') +
-      '<button type="button" data-ce="done">' + t('Use as B', onHear?'B yap':'B olarak kullan') + '</button></div>';
+      '<p class="ceHint" role="status"></p>' + actions;
 
-    const svg = get('svg'), select = get('select');
+    const svg = get('.ceChart svg'), select = get('.ceTools select'), type = get('[data-ce=type]');
     const add = get('[data-ce=add]'), remove = get('[data-ce=remove]');
     const fit = get('[data-ce=fit]'), done = get('[data-ce=done]');
     const hear = get('[data-ce=hear]');
@@ -122,32 +167,92 @@
     const format = n => (tr ? String(n).replace('.', ',') : String(n));
     const db = n => format(Math.round(n * 10) / 10) + ' dB';
     // Keep headroom independent of the preview sample rate and sampled maxima.
-    const boosts = () => bands.reduce((sum, b) => sum + Math.max(0, Math.round(b.gain * 10)), 0);
-    const invalid = () => fields.find(el => read(el.name, el.value) === null);
+    // Match the native tenths-of-a-dB bound, including a little reserve
+    // for a nonzero shelf at Q 0.71, just above 1/sqrt(2).
+    const boosts = () => bands.reduce((sum, b) => sum + reserve(b), 0);
+    const fieldValue = el => {
+      const n = read(el.name, el.value);
+      return el.name === 'q' && bands[selected].type !== 4 && n > .71 ? null : n;
+    };
+    const invalid = () => fields.find(el => fieldValue(el) === null);
     const unsafe = () => boosts() + Math.round(draft.preamp * 10) > 0;
+    // A bypass is reversible in the local draft. The transport gets only
+    // stock filters, with disabled bands neutralized and no local flags.
+    const effective = () => copyDraft({...draft, filters:bands.map(b => b.off ? {...b, gain:0} : b)}, unified);
+    const snapshot = () => ({selected, preamp:draft.preamp, filters:bands.map(b => ({...b}))});
+    const signature = p => JSON.stringify([p.preamp, p.filters]);
+    const start = snapshot(), baseline = signature(start);
+    const undo = [], redo = [];
+    const bypass = get('[data-ce=bypass]');
+    let editing = null, drag = null;
+    function remember(before) {
+      if (undo.length === 60) undo.shift();
+      undo.push(before);
+      redo.length = 0;
+    }
+    function restore(s) {
+      selected = s.selected;
+      draft.preamp = s.preamp;
+      bands.splice(0, bands.length, ...s.filters.map(b => ({...b})));
+    }
+    function commit(e, before) {
+      if (unified && e.isTrusted && root.isConnected && !invalid() && !unsafe() &&
+          signature(before) !== signature(draft) && !aboveNyquist()) onCommit?.(effective());
+    }
+    const path = model => model.points.length ? 'M' + model.points.map(([hz, gain]) =>
+      x(hz).toFixed(2) + ' ' + y(gain).toFixed(2)).join('L') : '';
+    let sampleRate = 48000, referenceClipped = false;
+    const aboveNyquist = () => bands.some(b => b.fc >= sampleRate / 2);
+    const clipped = model => model.points.some(([, gain]) => Math.abs(gain) > 15.00001);
+    function setRate(hz) {
+      const known = Number.isFinite(hz) && hz >= 8000 && hz <= 768000;
+      sampleRate = known ? hz : 48000;
+      get('.ceRate').textContent = (known ? t('Filters', 'Filtreler') : t('Reference', 'Referans')) +
+        ' · ' + format(sampleRate / 1000) + ' kHz';
+      const ref = X8EQ.response({...original, preamp:0}, sampleRate);
+      referenceClipped = clipped(ref);
+      get('.ceOriginal').setAttribute('d', path(ref));
+      get('.ceRefKey').hidden = !ref.points.length;
+    }
+    if (unified) {
+      setRate(rate);
+      cleanup.setRate = hz => {
+        if (rate === hz) return;
+        rate = hz;
+        setRate(rate);
+        paint();
+      };
+    }
     function paint() {
-      const model = X8EQ.response({preamp:0, filters:bands}, 48000);
-      const clipped = model.points.some(([, gain]) => Math.abs(gain) > 15.00001);
-      get('.ceLine').setAttribute('d', 'M' + model.points.map(([hz, gain]) =>
-        x(hz).toFixed(2) + ' ' + y(gain).toFixed(2)).join('L'));
+      const clean = effective();
+      const model = X8EQ.response({preamp:0, filters:clean.filters}, sampleRate);
+      get('.ceLine').setAttribute('d', path(model));
       const point = i => '<g transform="translate(' + x(bands[i].fc) + ' ' + y(bands[i].gain) + ')"' +
-        (i === selected ? ' class="ceSelected"' : '') + '><circle r="10"/><text y="4">' + (i+1) + '</text></g>';
+        ' class="' + (i === selected ? 'ceSelected' : '') + (bands[i].off ? ' ceOff' : '') +
+        '"><circle r="10"/><text y="4">' + (i+1) + '</text></g>';
       get('.cePoints').innerHTML = bands.map((_, i) => i === selected ? '' : point(i)).join('') + point(selected);
-      get('.cePeak').textContent = t('Peak with preamp ', 'Ön kazançla tepe ') + db(model.peakDb + draft.preamp);
+      get('.cePeak').textContent = t('Peak with preamp ', 'Ön kazançla tepe ') +
+        (model.peakDb === null ? '—' : db(model.peakDb + draft.preamp));
       const bad = invalid(), total = boosts(), hint = get('.ceHint');
-      select.disabled = !!bad;
-      add.disabled = !!bad || bands.length >= 10;
-      remove.disabled = !!bad || bands.length <= 1;
-      done.disabled = !!bad || unsafe();
+      const blocked = !!bad || unsafe() || !model.points.length;
+      const moving = unified && !!drag;
+      select.disabled = moving || !!bad;
+      add.disabled = moving || !!bad || bands.length >= 10;
+      remove.disabled = moving || !!bad || bands.length <= 1;
+      if (done) done.disabled = blocked;
       cleanup.update?.();
-      fit.disabled = !!bad || total > 150 || !unsafe();
+      fit.disabled = moving || !!bad || total > 150 || !unsafe();
       fit.textContent = total > 150 ? t('Trim limit −15 dB', 'Alt sınır −15 dB') :
         (unsafe() ? t('Set to ', 'Ayarla · ') : t('Max ', 'En fazla ')) + db(-total / 10);
-      hint.classList.toggle('ceWarn', done.disabled);
+      hint.classList.toggle('ceWarn', blocked);
       if (bad) {
-        const [lo, hi, scale] = limits[bad.name];
+        const [lo, max, scale] = limits[bad.name];
+        const hi = bad.name === 'q' && bands[selected].type !== 4 ? .71 : max;
         hint.textContent = bad.parentElement.textContent + ' · ' + format(lo) + ' – ' + format(hi) +
           t(' in steps of ', ' · Adım ') + format(1 / scale);
+      } else if (!model.points.length) {
+        hint.textContent = t('Set each frequency below ', 'Her frekans şu sınırın altında olmalı · ') +
+          format(sampleRate / 2) + ' Hz';
       } else if (total > 150) {
         hint.textContent = t('Reduce total boosts to 15 dB or less. Current total ',
           'Toplam artışı 15 dB veya altına indir. Şu an ') + db(total / 10);
@@ -156,7 +261,19 @@
           t('Manual preamp · ', 'Manuel ön kazanç · ') +
           db((-Math.round(draft.preamp * 10) - total) / 10) + t(' headroom', ' pay');
       }
-      if (clipped) hint.textContent += t(' · Graph limited to ±15 dB', ' · Grafik ±15 dB ile sınırlı');
+      if (clipped(model) || referenceClipped) hint.textContent += t(' · Graph limited to ±15 dB', ' · Grafik ±15 dB ile sınırlı');
+      if (unified) {
+        const dirty = !!bad || signature(draft) !== baseline;
+        const off = !!bands[selected].off;
+        type.disabled = moving || !!bad || off;
+        bypass.disabled = moving || !!bad;
+        bypass.setAttribute('aria-pressed', String(off));
+        get('[data-ce=undo]').disabled = moving || (!bad && !undo.length);
+        get('[data-ce=redo]').disabled = moving || !!bad || !redo.length;
+        get('[data-ce=reset]').disabled = moving || !dirty;
+        for (const field of fields) field.disabled = moving || (off && field.name !== 'preamp');
+        onChange(blocked ? null : clean, dirty);
+      }
     }
 
     function sync() {
@@ -164,41 +281,84 @@
         el.value = format(values(el.name)[el.name]);
         el.removeAttribute('aria-invalid');
       }
-      select.innerHTML = bands.map((_, i) => '<option value="' + i + '">' +
-        bandName + ' ' + (i+1) + ' / ' + bands.length + '</option>').join('');
+      if (type) type.value = String(bands[selected].type);
+      select.innerHTML = bands.map((b, i) => '<option value="' + i + '">' +
+        (unified ? (i+1) + ' · ' + types[b.type] : bandName + ' ' + (i+1) + ' / ' + bands.length) +
+        (b.off ? t(' · Off', ' · Kapalı') : '') + '</option>').join('');
       select.value = String(selected);
       paint();
     }
     for (const el of fields) {
+      // All keystrokes during one visit to a field form a single undo step.
+      // Leaving an input never auditions a curve, even when focus moves to Apply.
+      el.onblur = () => { editing = null; };
       el.oninput = () => {
-        const n = read(el.name, el.value);
+        const n = fieldValue(el);
         el.setAttribute('aria-invalid', String(n === null));
-        if (n !== null) values(el.name)[el.name] = n;
+        if (n !== null && values(el.name)[el.name] !== n) {
+          if (unified && editing !== el) remember(snapshot());
+          editing = el;
+          values(el.name)[el.name] = n;
+        }
         paint();
       };
     }
     select.onchange = () => { selected = Number(select.value); sync(); };
-    add.onclick = () => {
+    function action(button, change, history=false) {
+      button.onclick = e => {
+        if (button.disabled || drag) return;
+        const before = snapshot();
+        change();
+        if (unified && !history && signature(before) !== signature(draft)) remember(before);
+        sync();
+        commit(e, before);
+      };
+    }
+    action(add, () => {
       bands.push({type:4, fc:nextCenter(bands), gain:0, q:1});
       selected = bands.length - 1;
-      sync();
-    };
-    remove.onclick = () => {
+    });
+    action(remove, () => {
       bands.splice(selected, 1);
       selected = Math.min(selected, bands.length-1);
-      sync();
-    };
-    fit.onclick = () => { draft.preamp = -boosts() / 10 || 0; sync(); };
-    get('[data-ce=cancel]').onclick = () => onCancel();
-    done.onclick = () => {
-      if (!invalid() && !unsafe()) onDone(copyDraft(draft));
-    };
+    });
+    action(fit, () => { draft.preamp = -boosts() / 10 || 0; });
+    if (unified) {
+      type.onchange = e => {
+        const id = Number(type.value);
+        if (type.disabled || ![4,5,6].includes(id) || id === bands[selected].type) return;
+        const before = snapshot();
+        bands[selected].type = id;
+        if (id !== 4 && bands[selected].q > .71) bands[selected].q = .7;
+        remember(before);
+        sync();
+        commit(e, before);
+      };
+      action(bypass, () => {
+        if (bands[selected].off) delete bands[selected].off;
+        else bands[selected].off = true;
+      });
+      action(get('[data-ce=reset]'), () => restore(start));
+      action(get('[data-ce=undo]'), () => {
+        if (invalid()) return;
+        redo.push(snapshot());
+        restore(undo.pop());
+      }, true);
+      action(get('[data-ce=redo]'), () => {
+        undo.push(snapshot());
+        restore(redo.pop());
+      }, true);
+    } else {
+      get('[data-ce=cancel]').onclick = () => onCancel();
+      done.onclick = () => {
+        if (!invalid() && !unsafe()) onDone(copyDraft(draft));
+      };
+    }
 
     // Capture on the SVG so dragging survives replacement of the point labels.
     // Preserve grab offset so tapping the edge of a handle never retunes a band.
-    let drag = null;
     svg.onpointerdown = event => {
-      if (drag || event.button !== 0 || invalid()) return;
+      if (drag || event.button !== 0 || invalid() || !event.isPrimary) return;
       const rect = svg.getBoundingClientRect(), scale = rect.width / 360;
       let i = -1, nearest = 22;
       bands.forEach((band, index) => {
@@ -210,10 +370,11 @@
         }
       });
       if (i < 0) return;
-      svg.setPointerCapture(event.pointerId);
       selected = i;
+      if (bands[selected].off) { sync(); return; }
+      svg.setPointerCapture(event.pointerId);
       drag = {id:event.pointerId, scale, x:event.clientX, y:event.clientY,
-        band:bands[i], fc:bands[i].fc, gain:bands[i].gain, moving:false};
+        band:bands[i], fc:bands[i].fc, gain:bands[i].gain, moving:false, before:snapshot()};
       sync();
     };
     svg.onpointermove = event => {
@@ -230,11 +391,32 @@
       paint();
     };
     svg.onlostpointercapture = svg.onpointerup = svg.onpointercancel = event => {
-      if (drag && event.pointerId === drag.id) drag = null;
+      if (!drag || event.pointerId !== drag.id) return;
+      const before = drag.before;
+      drag = null;
+      if (event.type !== 'pointerup') {
+        restore(before);
+        sync();
+        return;
+      }
+      if (unified && signature(before) !== signature(draft)) remember(before);
+      paint();
+      commit(event, before);
     };
     sync();
     return cleanup;
   }
   editor.canEdit = preset => !!copyDraft(preset);
+  editor.canEditUnified = preset => !!copyDraft(preset, true);
+  // Auto compensation is opaque. Offer a separate manual draft only when
+  // every original filter can be represented without coercion.
+  editor.manualCopy = preset => {
+    if (preset?.autoPre !== 1 || !Number.isFinite(preset.preamp)) return null;
+    const p = copyDraft({...preset, autoPre:0, preamp:0}, true);
+    if (!p) return null;
+    const required = p.filters.reduce((sum,b) => sum + reserve(b), 0);
+    p.preamp = Math.max(-150, Math.min(Math.floor(preset.preamp * 10), -required)) / 10 || 0;
+    return p;
+  };
   window.X8CurveEditor = editor;
 })();

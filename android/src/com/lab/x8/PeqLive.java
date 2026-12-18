@@ -236,17 +236,25 @@ final class PeqLive {
 
     private static void requireManual(Map<?,?> candidate) {
         // A new manual curve is a stricter subset. Reserve enough preamp
-        // headroom even if every positive peak overlaps at one frequency.
+        // headroom even if every positive band overlaps at one frequency.
         require(Long.valueOf(0).equals(candidate.get("autoPre")));
         List<?> bands = (List<?>) candidate.get("filters");
         require(!bands.isEmpty());
         long tenths = scaled(candidate.get("preamp"), 10);
         for (Object band : bands) {
             Map<?,?> f = object(band);
-            require(Long.valueOf(4).equals(f.get("type")));
+            long type = (Long) f.get("type");
+            require(type == 4 || type == 5 || type == 6);
             scaled(f.get("fc"), 1);
-            scaled(f.get("q"), 100);
-            tenths += Math.max(0L, scaled(f.get("gain"), 10));
+            long q = scaled(f.get("q"), 100);
+            long gain = scaled(f.get("gain"), 10);
+            if (type == 5 || type == 6) {
+                require(q <= 71);
+                // Q 0.71 is slightly above 1/sqrt(2). Both boosted and cut
+                // shelves can overshoot, so reserve a tenth for each one.
+                if (q == 71 && gain != 0) tenths++;
+            }
+            tenths += Math.max(0L, gain);
         }
         require(tenths <= 0);
     }

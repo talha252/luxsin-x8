@@ -4,7 +4,7 @@
 #dashboard .withModes button+button{border-left:1px solid var(--line)}
 #dashboard #quickModes,#dashboard #quickModes .i{color:var(--mint)}
 @media(max-width:370px),(max-height:465px){
- #dashboard .withModes #quickCompare .i,#dashboard .withModes #quickStudio .i{display:none}
+ #dashboard .withModes .i{width:16px;height:16px}
  #dashboard .eqActions.withModes button{font-size:12px;gap:3px}
 }
 #modePicker{color:var(--text);background:linear-gradient(160deg,#20262d,#13171c 47%);border:1px solid #394149;border-radius:23px;padding:13px 18px 12px;box-shadow:0 18px 64px #0009;width:min(94vw,440px);max-width:96vw;max-height:96vh;overscroll-behavior:contain}

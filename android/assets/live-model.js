@@ -70,12 +70,13 @@
 
   // Compare the complete record, with order-sensitive bands and no tolerance
   // for rounded values. Only stock string and integer filter IDs are aliases.
+  function sameBand(f,g){
+    return !!(f&&g&&type(f.type)===type(g.type)&&f.fc===g.fc&&f.gain===g.gain&&f.q===g.q);
+  }
+
   function same(a,b){
-    return fields.every(k=>a[k]===b[k])&&a.filters.length===b.filters.length&&
-      a.filters.every((f,i)=>{
-        const g=b.filters[i];
-        return type(f.type)===type(g.type)&&f.fc===g.fc&&f.gain===g.gain&&f.q===g.q;
-      });
+    return validPreset(a)&&validPreset(b)&&fields.every(k=>a[k]===b[k])&&a.filters.length===b.filters.length&&
+      a.filters.every((f,i)=>sameBand(f,b.filters[i]));
   }
 
   function plan(e){
@@ -161,15 +162,26 @@
       const slot=rows.findIndex(row=>same(row,p));
       return slot<0?null:{slot,preset:rows[slot]};
     }
-    const hits=window.X8ModeSlots(p,rows);
+    // A deliberate flat edit may still carry a manual preamp. Never reuse
+    // a different trim or auto-preamp slot just because both curves are flat.
+    const hits=window.X8ModeSlots(p,rows,draft.editor===true);
     if(hits.length){
       const slot=hits.includes(bank.peqSelect)?bank.peqSelect:hits[0];
       return {slot,preset:rows[slot]};
     }
-    const preset={...p,autoPre:0,canDel:1};
-    for(let n=2;seen.has(key(preset.name));n++)preset.name=p.name+' ('+n+')';
+    if(!validName(p.name))return null;
+    const stem=p.name.trim();
+    const preset={...p,name:stem,autoPre:0,canDel:1};
+    // The native manual-curve validator needs a band even at zero gain.
+    if(draft.editor&&Array.isArray(p.filters)&&!p.filters.length)
+      preset.filters=[{type:4,fc:1000,gain:0,q:1}];
+    for(let n=2;seen.has(key(preset.name));n++){
+      const suffix=' ('+n+')';
+      // Don't split a supplementary Unicode character at the 80-unit limit.
+      preset.name=stem.slice(0,80-suffix.length).replace(/[\ud800-\udbff]$/,'').trimEnd()+suffix;
+    }
     return validPreset(preset)?{slot:-1,preset}:null;
   }
 
-  window.X8LiveModel=Object.freeze({matches,simulate,rate,playable,target});
+  window.X8LiveModel=Object.freeze({matches,simulate,rate,playable,target,same,sameBand});
 })();

@@ -249,6 +249,60 @@ public final class PeqLiveTest {
         d.run(d.request("select", "slot", 2L), null, 3);
     }
 
+    private static void manualShelves() {
+        for (long type : new long[]{5, 6}) {
+            Map<String,Object> shelf = curve("Shelf", type, -2.1);
+            band(shelf).put("q", 0.70);
+            Device d = new Device();
+            d.run(d.request("audition", "preset", shelf), null, 3);
+            Map<String,Object> applied = copy(shelf);
+            applied.put("name", "Factory");
+            applied.put("canDel", 0L);
+            check(d.command().equals(map("peqApply", applied)));
+
+            band(shelf).put("q", 0.71);
+            new Device().reject("audition", "preset", shelf);
+            new Device().reject("create", "preset", shelf);
+            shelf.put("preamp", -2.2);
+            d = new Device();
+            rows(d.last).add(shelf);
+            d.run(d.request("create", "preset", shelf), null, 3);
+            check(d.command().equals(map("peqChange", shelf)));
+
+            for (double q : new double[]{0.09, 0.701, 0.72, 1.12}) {
+                Map<String,Object> invalid = copy(shelf);
+                band(invalid).put("q", q);
+                new Device().reject("create", "preset", invalid);
+                new Device().reject("audition", "preset", invalid);
+            }
+            for (Map.Entry<String,Object> field : map("fc", 85.5, "gain", 2.01, "type", 3L).entrySet()) {
+                Map<String,Object> invalid = copy(shelf);
+                band(invalid).put(field.getKey(), field.getValue());
+                new Device().reject("create", "preset", invalid);
+            }
+
+            shelf.put("preamp", 0.0);
+            band(shelf).put("gain", -1.0);
+            new Device().reject("audition", "preset", shelf);
+            band(shelf).put("gain", 0.0);
+            d = new Device();
+            d.run(d.request("audition", "preset", shelf), null, 3);
+        }
+
+        // +2.1 dB peak, +1.3 dB low shelf and a high shelf cut. The cut
+        // supplies no headroom and both Q 0.71 shelves require a reserve.
+        Map<String,Object> mix = curve("Mixed", 4L, -3.5);
+        mix.put("filters", Arrays.asList(band(mix),
+                map("type", 5L, "fc", 120.0, "gain", 1.3, "q", 0.71),
+                map("type", 6L, "fc", 8000.0, "gain", -2.0, "q", 0.71)));
+        new Device().reject("create", "preset", mix);
+        mix.put("preamp", -3.6);
+        Device d = new Device();
+        rows(d.last).add(mix);
+        d.run(d.request("create", "preset", mix), null, 3);
+        check(d.command().equals(map("peqChange", mix)));
+    }
+
     private static void rejected() {
         Map<String,Object> manual = curve("New", 4L, -2.1);
         new Device().reject("replace", "slot", 2L, "preset", manual);
@@ -458,6 +512,7 @@ public final class PeqLiveTest {
 
     public static void main(String[] args) {
         successes();
+        manualShelves();
         rejected();
         consistency();
         lifecycle();

@@ -31,9 +31,9 @@
 
   // Compare actual active bands, preserving duplicates. A name or remembered
   // slot alone cannot identify a listening mode after a bank edit.
-  host.X8ModeSlots=function(wanted,bank){
+  host.X8ModeSlots=function(wanted,bank,allowFlat=false){
     const target=peaks(wanted?.filters),hits=[];
-    if(!target?.length||!db(wanted.preamp)||!Array.isArray(bank))return hits;
+    if(!target||(!target.length&&!allowFlat)||!db(wanted.preamp)||!Array.isArray(bank))return hits;
     bank.forEach((p,i)=>{
       if(!p||p.invalid||p.autoPre!==0||p.preamp!==wanted.preamp)return;
       const actual=peaks(p.filters);
@@ -78,7 +78,7 @@
     const p=b.peq[slot];
     if(!p||p.invalid||typeof p.name!=='string')return {status:'unread'};
     const target=peaks(wanted?.filters),actual=peaks(p.filters);
-    if(!target?.length||!db(wanted.preamp)||!actual)return {status:'unknown',slot};
+    if(!target||(!target.length&&!draft.editor)||!db(wanted.preamp)||!actual)return {status:'unknown',slot};
     if(target.length!==actual.length||target.some((f,i)=>f!==actual[i]))return {status:'filters',slot};
     if(p.autoPre===1)return {status:'auto',slot};
     if(!db(p.preamp))return {status:'unknown',slot};

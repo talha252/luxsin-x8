@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 2303,
-  "versionName": "0.23.3",
-  "size": 689213,
-  "sha256": "d531536104f8eb675d2a2322fbc5e7852625643a37db09fb3c17a03e7a60a58c",
-  "notes": "Read the X8 setting in dB on Overview and the widget. The dial gives more space to -40 through -15 dB. Variable XLR shows a LYD 5 estimate and headphones show T5 gain. Save speaker settings and an optional seat reading in Listening level. Profile changes leave playback untouched."
+  "versionCode": 2400,
+  "versionName": "0.24.0",
+  "size": 701638,
+  "sha256": "169525caa4bbeafaa941578e7a49d760d0969ada8f84eeedd1a5ca6566bdf9ed",
+  "notes": "Tap Edit EQ on Overview to edit a copy of the selected X8 preset. Compare Original and Edited, or switch on Live to preview on release. Apply on X8 reuses a matching preset or creates and verifies a new one. Return to the original without overwriting it."
 }

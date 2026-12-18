@@ -59,6 +59,8 @@
 .versionEdit label{margin:5px 0 9px}
 .versionEdit input,.versionEdit textarea{display:block;margin:6px 0;background:#101419;resize:vertical}
 .versionEdit button{padding:0 1px;font-size:13px}
+.versionEdit .editCurveVersion{display:flex;align-items:center;justify-content:center;gap:7px;background:#302920;color:var(--gold);border:1px solid #57442e;border-radius:12px;width:100%;min-height:44px;margin-top:7px}
+.versionEdit .editCurveVersion .i{width:17px;height:17px}
 .versionEdit .removeVersion{color:var(--red)}
 .libSummary{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr;gap:5px;padding:14px 0 19px}
 .libSummary span{color:var(--muted);font-size:12px;text-align:center}

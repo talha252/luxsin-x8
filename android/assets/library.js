@@ -1,6 +1,6 @@
 'use strict';
 // A single local workspace shared by the AI editor, room display and listening diary.
-window.X8Library=function({$,esc,icon,collection:db,ui,studio,edit}){
+window.X8Library=function({$,esc,icon,collection:db,ui,studio,edit,editCurve}){
   const hub=$('listeningHub'), body=$('libBody'), main=document.querySelector('main');
   const t=(en,tr)=>window.X8Locale.get()==='tr'?tr:en;
   const trName=name=>window.X8Locale.get()==='tr'?name.replace(/^((?:T5|LYD5) )(.+)$/,(_,device,title)=>
@@ -138,7 +138,8 @@ window.X8Library=function({$,esc,icon,collection:db,ui,studio,edit}){
       const card=document.createElement('details');card.className='panel versionItem';
       const dt=new Date(v.at).toLocaleDateString(t('en-GB','tr-TR'),{day:'numeric',month:'short',year:'numeric'});
       card.innerHTML='<summary><span>v'+v.id+'</span><div><strong>'+esc(v.name)+'</strong><p>'+esc(v.note||dt)+'</p></div>'+icon('next')+'</summary>'+
-        '<div class="versionEdit"><div class="row"><button class="libLink previewVersion">'+t('Open in AI EQ','AI EQ ile aç')+'</button>'+
+        '<div class="versionEdit">'+(ui.view().state?'<button class="editCurveVersion" aria-haspopup="dialog">'+icon('editCurve')+t('Edit EQ','EQ düzenle')+'</button>':'')+
+        '<div class="row"><button class="libLink previewVersion">'+t('Open in AI EQ','AI EQ ile aç')+'</button>'+
         '<button class="libLink chooseVersion">'+t('Use as A','A olarak seç')+'</button></div>'+
         '<label>'+t('Name','Ad')+'<input maxlength="48" class="savedName"></label>'+
         '<label>'+t('Listening notes','Dinleme notları')+'<textarea class="savedNote" maxlength="400" rows="3"></textarea></label>'+
@@ -146,6 +147,12 @@ window.X8Library=function({$,esc,icon,collection:db,ui,studio,edit}){
         '<button class="libLink editVersion">'+t('Save changes','Değişiklikleri kaydet')+'</button></div></div>';
       const find=cls=>card.querySelector('.'+cls);
       find('savedName').value=v.name;find('savedNote').value=v.note;
+      const openCurve=find('editCurveVersion');
+      if(openCurve)openCurve.onclick=e=>{
+        if(!e.isTrusted||hub.hidden||!ui.view().state)return;
+        const {preset,id}=target('v'+v.id);
+        editCurve({preset,device:model,phoneId:id});
+      };
       find('previewVersion').onclick=()=>{close();edit(v,model);};
       find('chooseVersion').onclick=()=>{
         const id='v'+v.id;

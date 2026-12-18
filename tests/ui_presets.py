@@ -69,6 +69,7 @@ def run(browser, width, height, lang, shots):
     def compare(recipe):
         check_presets(page, lang)
         expect(el('#copyBatch')).to_be_hidden()
+        expect(el('#editDraft')).to_have_text('Edit EQ' if lang=='en' else 'EQ düzenle')
         if page.evaluate('Monitor.view().demo'):
             expect(el('#setupEQ')).to_be_hidden()
         else:
@@ -76,7 +77,7 @@ def run(browser, width, height, lang, shots):
             expect(el('#setupEQ')).to_be_enabled()
         assert page.evaluate("""() => {
             const max=document.querySelector('#tabs').getBoundingClientRect().top;
-            const ids=['aiT5','aiLyd','adjust','saveDraft','auditionAI','compareAI'];
+            const ids=['aiT5','aiLyd','adjust','saveDraft','editDraft','auditionAI','compareAI'];
             if(!Monitor.view().demo)ids.push('setupEQ');
             return ids.every(id=>{
                 const button=document.getElementById(id),r=button.getBoundingClientRect();

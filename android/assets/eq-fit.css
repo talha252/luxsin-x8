@@ -13,6 +13,12 @@
 #equalizer .pair{padding:2px}
 #equalizer .pair button{padding:0 2px;min-height:42px}
 #equalizer select{min-width:0;height:44px;min-height:44px;text-overflow:ellipsis}
+#equalizer .eqPicker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+#editPicked{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;border-radius:12px;background:#302920;color:var(--gold);border:1px solid #57442e;font-size:13px}
+#editPicked .i{width:16px;height:16px}
+@media(max-width:350px),(orientation:landscape) and (max-height:430px){
+  #editPicked{font-size:12px;gap:4px;padding:0 7px}
+}
 #equalizer .comparisonInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 9px}
 #equalizer .comparisonInputs label{grid-row:1;margin:0}
 #equalizer .comparisonInputs label:before{content:'';display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-top:2px solid}
