@@ -69,17 +69,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          base="repos/$GITHUB_REPOSITORY/contents/distribution/android"
+          base="https://api.github.com/repos/talha252/luxsin-x8/contents/distribution/android"
           name="X8-Monitor-v$(jq -r .versionName android/approved.json).apk"
           mkdir -p "$RUNNER_TEMP/remote"
           fetch() {
-            gh api -H 'Accept: application/vnd.github.raw+json' -H 'Accept-Encoding: identity' -H 'Cache-Control: no-store' "$base/$1?ref=main" > "$RUNNER_TEMP/remote/$1"
+            # Raw APK data must remain binary. Send the same headers as ReleaseFeed.
+            curl --silent --show-error --fail --proto '=https' --connect-timeout 7 --max-time 45 \
+              --user-agent X8-Monitor-Android --header 'Accept: application/vnd.github.raw+json' \
+              --header 'Accept-Encoding: identity' --header 'Cache-Control: no-store' \
+              --header @- --output "$RUNNER_TEMP/remote/$1" --write-out 'HTTP %{http_code}, %{size_download} bytes\n' \
+              "$base/$1?ref=main" <<< "Authorization: Bearer $GH_TOKEN"
           }
           for attempt in 1 2 3 4 5; do
             if fetch stable.json &&
-              cmp -s android/approved.json "$RUNNER_TEMP/remote/stable.json" &&
+              cmp android/approved.json "$RUNNER_TEMP/remote/stable.json" &&
               fetch "$name" &&
-              cmp -s "distribution/android/$name" "$RUNNER_TEMP/remote/$name"; then
+              cmp "distribution/android/$name" "$RUNNER_TEMP/remote/$name"; then
               echo "Published feed and signed APK match the approved release."
               exit 0
             fi
