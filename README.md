@@ -8,12 +8,15 @@
 
 Reopen X8 Monitor with **Automatic updates** on. Since v0.15 the app checks GitHub on launch. If **… → App updates** shows **Connect GitHub**, complete the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone). On v0.14 use **Check now → Install update** once. Keep the app installed to retain your library.
 
-With v0.17.1 installed, the app also checks every 15 minutes while open. You get one quiet notice per verified upgrade and the dashboard stays clear. Android may ask you to allow installation. The [private stable feed](distribution/android/stable.json) shows exactly what the phone can find. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
+Since v0.17.1, the app also checks every 15 minutes while open. You get one quiet notice per verified upgrade and the dashboard stays clear. Android may ask you to allow installation. The [private stable feed](distribution/android/stable.json) shows exactly what the phone can find. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
 
 ## Find a feature
 
 | I want to | Start here |
 | --- | --- |
+| Use the volume dial while the phone is locked | [Live → Lock screen dial → Open dial](GUIDE.md#lock-screen-dial) |
+| Transfer and check a preset | [AI EQ → Set up on X8](GUIDE.md#listening-presets) |
+| Keep stereo meters beside the volume controls | [Visuals → Overview](android/docs/visualizer.md#meters-on-overview) |
 | Preview Speech, Stadium or Music | [AI EQ → Listening presets](profiles/Listening.md) |
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
 | Try the continuous dial offline | [Explore demo → Volume](GUIDE.md#volume) |

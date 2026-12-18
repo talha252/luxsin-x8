@@ -6,18 +6,16 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 ## Android · X8 Monitor
 
-**Live on GitHub · v0.17.3** improves [volume control](GUIDE.md#volume) and adds [EQ setup guidance](profiles/Listening.md). The [private feed](distribution/android/stable.json) passed the [delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50243656527). The v0.17.2 updater recognized and staged the release from the downloaded GitHub files in a simulated startup.
+**Live on GitHub · v0.18.0** adds a [lock screen volume dial, guided EQ setup and Overview meters](GUIDE.md#listening-controls-in-v0180). The [private feed](distribution/android/stable.json) passed the [delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50250473848). The v0.17.3 updater recognized and staged the release from the GitHub files in a simulated startup.
 
-**Device checks** · Confirm v0.17.3 in **… → App updates** on the Honor Magic8 Pro. Check that the saved library and GitHub connection remain available. Try the dial in the demo first. On the X8, verify one downward step, then check a sustained turn and a center slide. Confirm that lifting stops new requests. In **AI EQ → LYD 5 → Music**, check for **Gentle** and a single −2 dB preamp in the copied text.
+**Device checks** · Confirm v0.18.0 in **… → App updates** on the Honor Magic8 Pro. Verify that saved EQ versions and the GitHub connection remain available. Start **Live → Lock screen dial**, lock and wake the phone, then unlock the dial and check a single downward step on the X8. End the session. Check **AI EQ → LYD 5 → Music → Set up on X8** with Gentle strength and one −2 dB preamp. Verify that **Visuals → Overview** fits the meters and dial together and that **Stop** restores the EQ preview.
 
 | Priority | Change | Acceptance test |
 | --- | --- | --- |
-| 1 · v0.18 | Fit listening controls on one screen | Keep route, verified volume and meters visible together on the Honor. Check rapid turns, cancellation, stale reads, a player that blocks capture and switching apps. Never queue a burst of volume changes. |
-| 2 · v0.19 | Calibrate the LYD 5 over XLR | Store the measured reference with the exact listening position, sensitivity and X8 attenuation. Mark it invalid when the setup changes. Show the T5 estimate separately. Phone signal levels must stay distinct from measured sound pressure. |
+| 1 · v0.19 | Calibrate the LYD 5 over XLR | Store the measured reference with the exact listening position, sensitivity and X8 attenuation. Mark it invalid when the setup changes. Show the T5 estimate separately. Keep phone signal levels distinct from measured sound pressure. |
+| 2 · EQ comparison | Compare AI drafts with the current X8 preset and saved A/B preferences | Keep preset switching on the X8. Verify preview and comparison issue no device writes. |
 
-**Then** compare AI EQ drafts with the current X8 preset and saved A/B preferences. Keep preset switching on the X8. Check that preview and comparison issue no device writes.
-
-**Release rule** · Publish each approved signed build through the private GitHub workflow. Verify the live feed with the previous reader, then record publication in the [release history](CHANGELOG.md). Track on-phone installation separately. [Update procedure](android/docs/updates.md#approved-builds)
+**Release rule** · Publish each signed Android release automatically to private GitHub after validation. The owner has authorized future releases without a separate approval request. Verify the live feed with the previous reader and record publication in the [release history](CHANGELOG.md). Track on-phone installation separately. [Update procedure](android/docs/updates.md#approved-builds)
 
 ## Firmware · Offline only
 

@@ -4,6 +4,16 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.18.0 · 18 December 2026
+
+**Published** · version code 1800 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/d7d422220f24e3a1822b386f5fd842ca218c3877) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50250473848)
+
+- **Live → Lock screen dial → Open dial** starts an optional 30-minute session. Anyone holding the phone can adjust the X8 during that time. The dial relocks on sleep and requires fresh readings on wake. **End session** stops access early.
+- **AI EQ → Set up on X8** copies the curve and preamp and opens Luxsin’s editor. Paste into a blank HP-EQ slot, save and select it, then return to check it against the draft.
+- **Visuals → Overview** keeps stereo meters, route and volume on one screen. The meters reflect eligible phone audio. [Preview all three features](GUIDE.md#listening-controls-in-v0180)
+
+All three GitHub jobs passed. The downloaded manifest and 343,280-byte release matched the signed build and [certificate report](https://github.com/talha252/luxsin-x8/blob/4505cf8c1f2db07a2fe7faf351da8523429b1c21/reports/apk.txt). A simulated v0.17.3 launch using those GitHub files staged the update, requested one quiet notice and reused the cached download. The v0.18.0 reader reported current. Installation on the Honor, lock screen behavior and live X8 readback remain unverified.
+
 ## v0.17.3 · 18 December 2026
 
 **Published** · version code 1703 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/d508cd86cea527bb744501c343871bd9aebf2ec0) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50243656527)
