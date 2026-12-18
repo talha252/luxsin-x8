@@ -4,6 +4,16 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.17.1 · 18 December 2026
+
+**Published** · version code 1701 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/b3c280761893b9605e4f115a5c80788f199126e8) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50237885874)
+
+- With automatic updates on, the app checks at launch and every 15 minutes while open. Timed checks download and verify the update without opening the installer while you listen.
+- Each newly verified version gets one quiet notice. The dashboard stays clear. If Android notifications are blocked, the app gives one short message on a verified foreground check.
+- [App updates](android/docs/updates.md#quiet-updates-in-v0171) shows the installed and published versions, the last successful check and any failure. Cancelled Android sessions can be retried manually.
+
+The private feed and the signed download matched the approved bytes. The v0.16.0 and v0.17.0 readers recognized the upgrade in offline replay. Installation and native notifications on the Honor still need device verification.
+
 ## v0.17.0 · 18 December 2026
 
 **Published** · version code 1700 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/abcb27cfa110aa782acdf97853b457486f2a4c8d) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50236280576)

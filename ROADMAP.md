@@ -6,13 +6,14 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 ## Android · X8 Monitor
 
-**Live on GitHub · v0.17.0 · [Volume dial](GUIDE.md#volume)** moves continuous rotation and display units ahead of the planned update diagnostics. The [feed](distribution/android/stable.json) determines availability. The remaining phone checks are an in-place update on the Honor Magic8 Pro, saved EQ library, private connection, touch responsiveness and one verified downward step on the X8. Compare the model against a future measurement at the seat.
+**Live on GitHub · v0.17.1 · [Quiet updates](android/docs/updates.md#quiet-updates-in-v0171)** adds automatic checks while listening, one notice per verified version and update diagnostics. The [feed](distribution/android/stable.json) includes the [continuous dial and display units](GUIDE.md#volume) from v0.17.0.
+
+**Device checks** · Verify the in-place upgrade on the Honor Magic8 Pro, saved EQ library and GitHub connection. Confirm notification delivery and duplicate suppression when another release becomes available. Check touch responsiveness and one verified downward step on the X8.
 
 | Priority | Change | Acceptance test |
 | --- | --- | --- |
-| 1 · v0.17.1 | Make update failures obvious | Show installed and published versions, last successful check and one next action. Test current, newer, offline, expired access, bad signature and Android approval. A failed check must never say “up to date” or install stale files. |
-| 2 · v0.18 | Fit listening controls on one screen | Keep route, verified volume and meters visible together on the Honor. Check rapid turns, cancellation, stale reads, a player that blocks capture and switching apps. Never queue a burst of volume changes. |
-| 3 · v0.19 | Calibrate the LYD 5 over XLR | Store the measured reference with the exact listening position, sensitivity and X8 attenuation. Mark it invalid when the setup changes. Show the T5 estimate separately. Phone signal levels must stay distinct from measured sound pressure. |
+| 1 · v0.18 | Fit listening controls on one screen | Keep route, verified volume and meters visible together on the Honor. Check rapid turns, cancellation, stale reads, a player that blocks capture and switching apps. Never queue a burst of volume changes. |
+| 2 · v0.19 | Calibrate the LYD 5 over XLR | Store the measured reference with the exact listening position, sensitivity and X8 attenuation. Mark it invalid when the setup changes. Show the T5 estimate separately. Phone signal levels must stay distinct from measured sound pressure. |
 
 **Then** compare AI EQ drafts with the current X8 preset and saved A/B preferences. Keep preset switching on the X8. Check that preview and comparison issue no device writes.
 
