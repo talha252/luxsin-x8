@@ -6,9 +6,9 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 ## Android · X8 Monitor
 
-**Live on GitHub · v0.17.1 · [Quiet updates](android/docs/updates.md#quiet-updates-in-v0171)** adds automatic checks while listening, one notice per verified version and update diagnostics. The [feed](distribution/android/stable.json) includes the [continuous dial and display units](GUIDE.md#volume) from v0.17.0.
+**Live on GitHub · v0.17.2 · [Listening presets](profiles/Listening.md)** adds Speech, Stadium and Music previews for the LYD 5 and T5. The [private feed](distribution/android/stable.json) passed the [delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50241440063) and the v0.17.1 startup updater recognized the downloaded release in replay.
 
-**Device checks** · Verify the in-place upgrade on the Honor Magic8 Pro, saved EQ library and GitHub connection. Confirm notification delivery and duplicate suppression when another release becomes available. Check touch responsiveness and one verified downward step on the X8.
+**Device checks** · Confirm the in-place upgrade to v0.17.2 on the Honor Magic8 Pro, saved EQ library and GitHub connection. Check the [quiet update notice](android/docs/updates.md#quiet-updates-in-v0171) and compare Stadium with Music on a broadcast at similar loudness. Verify the [continuous dial](GUIDE.md#volume) with one downward step on the X8.
 
 | Priority | Change | Acceptance test |
 | --- | --- | --- |

@@ -4,6 +4,15 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.17.2 · 18 December 2026
+
+**Published** · version code 1702 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/bf56d8449bd052422a1704bcd85f8460f6af2d18) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50241440063)
+
+- In **AI EQ**, choose **LYD 5** or **T5**, then tap **Speech**, **Stadium** or **Music**. Each model has its own tuning. Preview the curve, adjust strength or compare it with the X8.
+- **Save version** stores a local copy. To hear the result, use **Copy EQ** and a new blank slot in Luxsin’s editor. [All six presets and filter values](profiles/Listening.md)
+
+GitHub served the approved 314,297-byte build with the expected certificate and [SHA-256](reports/apk.txt). In an offline replay of those files, the v0.17.1 startup updater detected v0.17.2, staged it for automatic installation and requested one notice. A second check reused the download without another notice. The test simulated Android services. The Honor installation and X8 playback still need device verification.
+
 ## v0.17.1 · 18 December 2026
 
 **Published** · version code 1701 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/b3c280761893b9605e4f115a5c80788f199126e8) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50237885874)
