@@ -1,0 +1,272 @@
+{
+  "comparison": {
+    "from": "1.0.31.0",
+    "initial_region_changed": true,
+    "nested_partitions": {
+      "app.bin": "changed",
+      "bloader.bin": "same",
+      "mbrec.bin": "same",
+      "nvram.bin": "same",
+      "param.bin": "changed",
+      "sdfs.bin": "same",
+      "sdfs_k.bin": "changed"
+    },
+    "resources": {
+      "/backup/B/ctrlboard.ini": "same",
+      "/backup/B/ite_crc.dat": "same",
+      "/backup/B/peq.ini": "same",
+      "/codec/mp3.codecs": "same",
+      "/codec/wave.codecs": "same",
+      "/font/MiSans-Light.ttf": "changed",
+      "/ota/paw.bin": "changed",
+      "/ota/paw_version.txt": "changed",
+      "/recover/B/test.txt": "same",
+      "/sounds/key1.wav": "same",
+      "/sounds/key2.wav": "same",
+      "/sounds/key3.wav": "same",
+      "/template.itu": "changed",
+      "/ts.conf": "same"
+    },
+    "to": "1.0.34.0"
+  },
+  "packages": [
+    {
+      "SMEDIA02_region": {
+        "bytes": 1741722,
+        "sha256": "107b8a54b44a4ffde88c5c7478371aafa9d5b7f8244df1af82c4ff58cf75ae35"
+      },
+      "bytes": 7331170,
+      "dsp": {
+        "board_label": "dsp_eversolo_PRO_ATS3625_Vxxx",
+        "build": "V2.3.0_2609181052",
+        "partitions": {
+          "app.bin": {
+            "bytes": 283872,
+            "crc32": "fd099240",
+            "sha256": "8acb5434ac4f319a5ed1847dfa6ad1af1320f190204b939941185ee697f7339c",
+            "type": "SYSTEM"
+          },
+          "bloader.bin": {
+            "bytes": 4512,
+            "crc32": "55abab43",
+            "sha256": "b52e4e9299d553279b91630366f16cc196ead61db15a2312cb348cc0b4dce0b3",
+            "type": "RECOVERY"
+          },
+          "mbrec.bin": {
+            "bytes": 6144,
+            "crc32": "7b9819ea",
+            "sha256": "d5c2f06511d556c735f9a9f5db6edb92e86dd88c5d50f6b32b50272010152cbd",
+            "type": "BOOT"
+          },
+          "nvram.bin": {
+            "bytes": 2048,
+            "crc32": "eaa64b48",
+            "sha256": "7aad16d01c67fc0d458f7edb609e96593d82a9ed2f9df4170472d612890d1bfc",
+            "type": "DATA"
+          },
+          "param.bin": {
+            "bytes": 1024,
+            "crc32": "9dec2378",
+            "sha256": "8cb3a42aa808dcd68a21319704b03b1a9b017742f994990ec71d9f4d867caeae",
+            "type": "SYS_PARAM"
+          },
+          "sdfs.bin": {
+            "bytes": 320,
+            "crc32": "c5d498e9",
+            "sha256": "395b4f90ea71f9a3615dd052e24291c26f89e21333d261006212d6eb4ba62360",
+            "type": "DATA"
+          },
+          "sdfs_k.bin": {
+            "bytes": 636864,
+            "crc32": "79758beb",
+            "sha256": "605344cd8224b7b8bfb72607072e2895761bf4c3aa2436b90f3b694b00414843",
+            "type": "DATA"
+          }
+        }
+      },
+      "excluded_records": 2,
+      "paw_version_text": "354",
+      "release": "1.0.31.0",
+      "resources": {
+        "/backup/B/ctrlboard.ini": {
+          "bytes": 5702,
+          "sha256": "3e2ee3e3c2b8aceb50dee1f88a5d12a001062b870c1152d2ea4f2f4378d76516"
+        },
+        "/backup/B/ite_crc.dat": {
+          "bytes": 36,
+          "sha256": "9aa74389bf077cfd591178eeb199c80a372adbefbb352806a0cde2284a42ee05"
+        },
+        "/backup/B/peq.ini": {
+          "bytes": 2,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "/codec/mp3.codecs": {
+          "bytes": 186308,
+          "sha256": "3668d04ffd1d0d381b8017655313004004af9da5c23d7a003702f171847695bf"
+        },
+        "/codec/wave.codecs": {
+          "bytes": 14052,
+          "sha256": "d9da53f192de28eb0a4ea81bfab9760ca34f09fd8f44d8f6d530128fc1895848"
+        },
+        "/font/MiSans-Light.ttf": {
+          "bytes": 1313336,
+          "sha256": "1e9f027220c0f34d7a6740de22c600910253fafe4924c36b6d49055bf3516fa3"
+        },
+        "/ota/paw.bin": {
+          "bytes": 939008,
+          "sha256": "19ebb932aa21096599caf3cdf812cee7525d3bb7d44fedc0bb58baf398cb8765"
+        },
+        "/ota/paw_version.txt": {
+          "bytes": 3,
+          "sha256": "09a1b036b82baba3177d83c27c1f7d0beacaac6de1c5fdcc9680c49f638c5fb9"
+        },
+        "/recover/B/test.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "/sounds/key1.wav": {
+          "bytes": 1070,
+          "sha256": "1682ff9c5397d7ea4d4a36d6a67dfee89a0257ae4f7ab2857a7b4125d06a7d3e"
+        },
+        "/sounds/key2.wav": {
+          "bytes": 1070,
+          "sha256": "124c85d9ccd250add8a9008f0e4ba0e30848eef4997d3eb3287c9a5b81e07a4c"
+        },
+        "/sounds/key3.wav": {
+          "bytes": 1070,
+          "sha256": "24f5813bbba56bdf9ad50975fc394607d23b29cd42e68683d8b0d1d7a51b079c"
+        },
+        "/template.itu": {
+          "bytes": 3124037,
+          "sha256": "b6b4b41457d6704a2db22022e81a08942b898da5c5f2d60095404a2206cf04aa"
+        },
+        "/ts.conf": {
+          "bytes": 105,
+          "sha256": "d5c2906bb35c80c127032f1ebaf884a4d9b60447e0ace7bfef3dad35d0736a61"
+        }
+      },
+      "sha256": "0308fa6b5b0dacdd3e5b1c68ea0c6ff0f00d36c655b6ad0e232b0c77be721033",
+      "source": "https://am.luxsinaudio.com/ota/202609/x8/f4f1c/LUXSIN_X8.PKG",
+      "touch_module": "ft6336u"
+    },
+    {
+      "SMEDIA02_region": {
+        "bytes": 1741212,
+        "sha256": "9afb8f31c23995641d126b987f3c485a3910e794191831a2fabcad386f119d1c"
+      },
+      "bytes": 7454030,
+      "dsp": {
+        "board_label": "dsp_eversolo_PRO_ATS3625_Vxxx",
+        "build": "V2.3.0_2610140153",
+        "partitions": {
+          "app.bin": {
+            "bytes": 284544,
+            "crc32": "1b62fd6d",
+            "sha256": "ed8ad55a97ba73890b42a124eadc17e4c3fa37cccd902b462cce052ffa23f20e",
+            "type": "SYSTEM"
+          },
+          "bloader.bin": {
+            "bytes": 4512,
+            "crc32": "55abab43",
+            "sha256": "b52e4e9299d553279b91630366f16cc196ead61db15a2312cb348cc0b4dce0b3",
+            "type": "RECOVERY"
+          },
+          "mbrec.bin": {
+            "bytes": 6144,
+            "crc32": "7b9819ea",
+            "sha256": "d5c2f06511d556c735f9a9f5db6edb92e86dd88c5d50f6b32b50272010152cbd",
+            "type": "BOOT"
+          },
+          "nvram.bin": {
+            "bytes": 2048,
+            "crc32": "eaa64b48",
+            "sha256": "7aad16d01c67fc0d458f7edb609e96593d82a9ed2f9df4170472d612890d1bfc",
+            "type": "DATA"
+          },
+          "param.bin": {
+            "bytes": 1024,
+            "crc32": "5e882025",
+            "sha256": "3fb9b11f41b3401bd3a1a03b52824b20a351d4c5d6bbfc819a8953e274626e82",
+            "type": "SYS_PARAM"
+          },
+          "sdfs.bin": {
+            "bytes": 320,
+            "crc32": "c5d498e9",
+            "sha256": "395b4f90ea71f9a3615dd052e24291c26f89e21333d261006212d6eb4ba62360",
+            "type": "DATA"
+          },
+          "sdfs_k.bin": {
+            "bytes": 645184,
+            "crc32": "fb1ea570",
+            "sha256": "a965025f40ffb69a9930af1100aafc3f90e40503279495f5ae5af7b738ba13f0",
+            "type": "DATA"
+          }
+        }
+      },
+      "excluded_records": 2,
+      "paw_version_text": "359",
+      "release": "1.0.34.0",
+      "resources": {
+        "/backup/B/ctrlboard.ini": {
+          "bytes": 5702,
+          "sha256": "3e2ee3e3c2b8aceb50dee1f88a5d12a001062b870c1152d2ea4f2f4378d76516"
+        },
+        "/backup/B/ite_crc.dat": {
+          "bytes": 36,
+          "sha256": "9aa74389bf077cfd591178eeb199c80a372adbefbb352806a0cde2284a42ee05"
+        },
+        "/backup/B/peq.ini": {
+          "bytes": 2,
+          "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "/codec/mp3.codecs": {
+          "bytes": 186308,
+          "sha256": "3668d04ffd1d0d381b8017655313004004af9da5c23d7a003702f171847695bf"
+        },
+        "/codec/wave.codecs": {
+          "bytes": 14052,
+          "sha256": "d9da53f192de28eb0a4ea81bfab9760ca34f09fd8f44d8f6d530128fc1895848"
+        },
+        "/font/MiSans-Light.ttf": {
+          "bytes": 1427244,
+          "sha256": "78418661a4a9abc77f44d703be2ee78a07655fafccffd6eebc83be0c09742188"
+        },
+        "/ota/paw.bin": {
+          "bytes": 948224,
+          "sha256": "f00ce79af0177a0e7c4c428b14ecb4c2f28c85b8f55477d3030a66e4af42c510"
+        },
+        "/ota/paw_version.txt": {
+          "bytes": 3,
+          "sha256": "9197e4844abed2fea3569a2acf7b0d584c979c333ab7ae10ba6c339898776f5a"
+        },
+        "/recover/B/test.txt": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "/sounds/key1.wav": {
+          "bytes": 1070,
+          "sha256": "1682ff9c5397d7ea4d4a36d6a67dfee89a0257ae4f7ab2857a7b4125d06a7d3e"
+        },
+        "/sounds/key2.wav": {
+          "bytes": 1070,
+          "sha256": "124c85d9ccd250add8a9008f0e4ba0e30848eef4997d3eb3287c9a5b81e07a4c"
+        },
+        "/sounds/key3.wav": {
+          "bytes": 1070,
+          "sha256": "24f5813bbba56bdf9ad50975fc394607d23b29cd42e68683d8b0d1d7a51b079c"
+        },
+        "/template.itu": {
+          "bytes": 3124283,
+          "sha256": "c843418ad848b07d00996f50fef8b323c56c493724d463f6d9d935d691ecc1a4"
+        },
+        "/ts.conf": {
+          "bytes": 105,
+          "sha256": "d5c2906bb35c80c127032f1ebaf884a4d9b60447e0ace7bfef3dad35d0736a61"
+        }
+      },
+      "sha256": "dcd246420ddb98839e9d925d90a12c97c5ba39468f13686bf49ce20d30ed710f",
+      "source": "https://am.luxsinaudio.com/ota/202610/x8/0cfd3/LUXSIN_X8.PKG",
+      "touch_module": "ft6336u"
+    }
+  ]
+}

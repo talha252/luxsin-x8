@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: file:; font-src file:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<title>X8 Monitor</title>
+<link rel="stylesheet" href="app.css">
+<script defer src="eq.js"></script><script defer src="profiles.js"></script><script defer src="monitor.js"></script><script defer src="screen.js"></script></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+<symbol id="signal" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-14v8m4-11v14m4-9v4"/></symbol>
+<symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8Q12-1 22 8M5 12q7-7 14 0M8 16q4-4 8 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></symbol>
+<symbol id="hp" viewBox="0 0 24 24"><path d="M3 16v-5a9 9 0 0118 0v5M4 13h4v8H6a3 3 0 01-3-3v-4zM20 13h-4v8h2a3 3 0 003-3v-4z"/></symbol>
+<symbol id="spk" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="14.5" r="4"/><circle cx="12" cy="6" r="1"/></symbol>
+<symbol id="mix" viewBox="0 0 24 24"><path d="M5 3v6m0 5v7M12 3v10m0 5v3M19 3v3m0 5v10"/><circle cx="5" cy="11.5" r="2.5"/><circle cx="12" cy="15.5" r="2.5"/><circle cx="19" cy="8.5" r="2.5"/></symbol>
+<symbol id="dial" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-5"/><circle cx="12" cy="12" r="1"/></symbol>
+<symbol id="activity" viewBox="0 0 24 24"><path d="M1 13h5l3-9 5 16 3-9 2 2h4"/></symbol>
+<symbol id="chip" viewBox="0 0 24 24"><rect x="5" y="5" rx="2" width="14" height="14"/><path d="M9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 9h6v6H9z"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+<symbol id="refresh" viewBox="0 0 24 24"><path d="M20 6v6h-6M4 18v-6h6M20 12a8 8 0 00-14-6M4 12a8 8 0 0014 6"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3m-4 4v3"/></symbol>
+</defs></svg>
+<main>
+<header><div class="logo"><svg class="i"><use href="#signal"/></svg> X8 <span>Monitor</span></div><button id="status" aria-label="Connection settings"><i></i><span>Offline</span><svg class="i"><use href="#next"/></svg></button></header>
+<section id="welcome">
+<div class="machine">
+<svg viewBox="0 0 380 166" width="100%" role="img" aria-label="Illustration of the X8 front panel">
+<defs>
+<linearGradient id="chassis" x2=".3" y2="1"><stop stop-color="#525351"/><stop offset=".27" stop-color="#363838"/><stop offset="1" stop-color="#1c1e1f"/></linearGradient>
+<linearGradient id="top" x2="1" y2=".2"><stop stop-color="#272b2e"/><stop offset=".5" stop-color="#555558"/><stop offset="1" stop-color="#25282b"/></linearGradient>
+<linearGradient id="knob"><stop stop-color="#393c3e"/><stop offset=".24" stop-color="#16181b"/><stop offset=".76" stop-color="#434749"/><stop offset="1" stop-color="#181a1e"/></linearGradient>
+<linearGradient id="gold" x2=".6" y2=".9"><stop stop-color="#ffe7b3"/><stop offset="1" stop-color="#a97446"/></linearGradient>
+<radialGradient id="metal"><stop stop-color="#3c4041"/><stop offset=".94" stop-color="#25292b"/><stop offset="1" stop-color="#0d1014"/></radialGradient>
+<pattern id="mesh" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 0h2" stroke="#000" stroke-opacity=".2" stroke-width=".5"/></pattern>
+</defs>
+<ellipse cx="191" cy="141" rx="174" ry="10" fill="#000" opacity=".43"/>
+<path d="M11 56L55 20H325L369 56Z" fill="url(#top)" stroke="#555"/>
+<rect x="30" y="122" width="35" height="19" rx="3" fill="#101114"/><rect x="313" y="122" width="35" height="19" rx="3" fill="#101114"/>
+<rect x="11" y="53" width="358" height="79" rx="6" fill="url(#chassis)" stroke="#666865"/>
+<rect x="12" y="54" width="356" height="76" rx="6" fill="url(#mesh)"/>
+<text x="27" y="74" font-weight="bold" font-size="10" letter-spacing="1" fill="#eef0ed">LUXSIN</text>
+<circle cx="45" cy="100" r="15.5" fill="#131418" stroke="#08090b" stroke-width="2"/>
+<g fill="#050608" stroke="#997750"><circle cx="40" cy="95" r="2.3"/><circle cx="50" cy="95" r="2.3"/><circle cx="40" cy="105" r="2.3"/><circle cx="50" cy="105" r="2.3"/></g>
+<g fill="#090b0c" stroke="url(#gold)" stroke-width="4"><circle cx="82" cy="87" r="6"/><circle cx="82" cy="110" r="8"/></g>
+<rect x="113" y="57" width="152" height="71" rx="4" fill="#090c0e" stroke="#555"/>
+<g stroke="#3d3934" stroke-width=".5"><path d="M120 73H258M120 91H258M120 109H258M150 64V120M189 64V120M228 64V120"/></g>
+<path d="M121 94Q133 93 139 85T151 92T168 97T187 83T207 91T222 95T240 88T257 90" fill="none" stroke="#ffc170" stroke-width="1.9"/>
+<text x="121" y="70" fill="#ccc" font-size="5.5" letter-spacing="1">X8</text><text x="256" y="118" text-anchor="end" fill="#f9c06e" font-size="5.5" letter-spacing="1">PCM</text>
+<circle cx="317" cy="93" r="29" fill="#06080a" stroke="#8b8880"/>
+<circle cx="317" cy="93" r="26" fill="url(#knob)" stroke="#e6ad64" stroke-width="1.3"/>
+<circle cx="317" cy="96" r="25.5" fill="url(#metal)" stroke="#505152" stroke-width=".7"/>
+<path d="M306 79l-2-4" stroke="#fbd294" stroke-width="2" stroke-linecap="round"/>
+</svg></div>
+<small>LOCAL CONNECTION</small>
+<h1>Connect your X8</h1>
+<p>Use the address under <strong>About → Mobile Control</strong> on your X8. Keep both devices on the same Wi-Fi network.</p>
+<label for="host">Device IP address</label>
+<div class="input"><svg class="i"><use href="#wifi"/></svg><input id="host" spellcheck="false" inputmode="url" maxlength="15" autocomplete="off" placeholder="192.168.1.100"></div>
+<button class="primary" id="connect">Connect read-only</button>
+<div id="error" role="status"></div>
+<p class="fine"><svg class="i"><use href="#lock"/></svg>Reads status and EQ only. No changes to your X8.</p>
+<div class="choices"><button id="demo">Explore demo</button><button id="openLab"><svg class="i"><use href="#chip"/></svg> Firmware lab</button></div>
+</section>
+<section id="connected" hidden>
+<div class="info" id="banner"></div>
+<div id="dashboard"></div><div id="equalizer" hidden></div><div id="events" hidden></div>
+</section>
+</main>
+<nav id="tabs" hidden>
+<button data-tab="dashboard"><svg class="i"><use href="#dial"/></svg>Overview</button>
+<button data-tab="equalizer"><svg class="i"><use href="#mix"/></svg>EQ presets</button>
+<button data-tab="events"><svg class="i"><use href="#activity"/></svg>Activity</button>
+<button id="navLab"><svg class="i"><use href="#chip"/></svg>Lab</button>
+</nav>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-label="Connection"><div class="row"><h2>Connection</h2><button id="close">Done</button></div><p id="detail"></p><button id="retry" class="primary">Refresh status</button><button id="stop">Disconnect</button></div></div>
+</body></html>

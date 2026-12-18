@@ -1,0 +1,142 @@
+package com.lab.x8;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.SocketTimeoutException;
+import java.net.URL;
+import java.util.List;
+import java.util.Map;
+import java.util.zip.GZIPOutputStream;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+/** Synthetic responses only. No implementation of connect() is allowed to touch a network. */
+public final class TransportTest {
+    private static int checks;
+    private static final String HOST = "192.168.1.100";
+    private static final String SAMPLE = "{\"device\":\"Luxsin-X8\",\"version\":31,\"msgCount\":199}";
+    // Created independently using Python base64.b64encode and bytes.translate.
+    private static final String ENCODED = "nEVtkJkyj5erArVYmJqFNI1cIPprXMV5kJVFNI6gUsxFYHirOJZwC564OwCrAsQ2AJ3=";
+    static final class Fake extends HttpURLConnection {
+        private final byte[] body;
+        private boolean closed, inspected;
+        private int status = 200;
+        private long len = -1;
+        Fake(byte[] body) throws Exception {
+            super(new URL("http://example.invalid/"));
+            this.body = body;
+        }
+        @Override public void connect() { throw new AssertionError("Unexpected network connection"); }
+        @Override public boolean usingProxy() { return false; }
+        @Override public void disconnect() { closed = true; }
+        @Override public int getResponseCode() throws SocketTimeoutException {
+            inspected = true;
+            if (status == -1) throw new SocketTimeoutException();
+            if (status == -2) throw new SecurityException("redacted");
+            return status;
+        }
+        @Override public long getContentLengthLong() { return len; }
+        @Override public InputStream getInputStream() {
+            if (status != 200) throw new AssertionError("Read an error or redirect body");
+            return new ByteArrayInputStream(body);
+        }
+    }
+    private static byte[] gzip(byte[] bytes) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (GZIPOutputStream zip = new GZIPOutputStream(out)) { zip.write(bytes); }
+        return out.toByteArray();
+    }
+    private static void check(boolean test) {
+        if (!test) throw new AssertionError("Failed check " + (checks+1));
+        ++checks;
+    }
+    private static String result(String kind, Fake fake, String failure) {
+        X8Client.Result value = new X8Client(HOST,kind).receive(fake);
+        check(fake.closed && fake.inspected && !fake.getInstanceFollowRedirects());
+        check(fake.getRequestMethod().equals("GET") && !fake.getDoOutput());
+        check(!fake.getUseCaches() && fake.getConnectTimeout()>0 && fake.getReadTimeout()>0);
+        check(value.ok == (failure == null));
+        if (failure != null) check(value.json.equals("\"" + failure + "\""));
+        return value.json;
+    }
+    private static String result(String kind, String input, String failure) throws Exception {
+        return result(kind, new Fake(input.getBytes(UTF_8)), failure);
+    }
+    private static void rejected(String input) {
+        try { Json.parse(input); throw new AssertionError("Accepted malformed JSON"); }
+        catch (IllegalArgumentException ok) { ++checks; }
+    }
+    public static void main(String[] args) throws Exception {
+        for (String good : new String[]{HOST,"10.0.0.1","10.255.255.254","172.16.0.1","172.31.255.254"})
+            check(X8Client.privateIp(good));
+        for (String bad : new String[]{null,"","localhost","::1","127.0.0.1","169.254.0.1","172.15.1.1",
+                "172.32.0.1","192.167.1.1","8.8.8.8","192.168.1.00","192.168.1.256","192.168.1.255",
+                "192.168.1.0","10.2.3.4/","10.2.3.4:80","192.168.1.1?","192.168.1.1#",
+                "10.2.3.4@a","010.2.3.5","10.2.3.4 ","10.2.3.4\n","10.2.3.4."}) check(!X8Client.privateIp(bad));
+        check(X8Client.endpoint("counter").equals("/msgCount"));
+        check(X8Client.endpoint("state").equals("/dev/info.cgi?action=syncData"));
+        check(X8Client.endpoint("peq").equals("/dev/info.cgi?action=syncPeq"));
+        for (String bad : new String[]{"sync","setting","msgAdd","state?test",null})
+            check(X8Client.endpoint(bad)==null);
+        for (String input : new String[]{"0","199","  199\r\n","4294967295","-1"})
+            check(result("counter",input,null).equals(input.trim()));
+        for (String bad : new String[]{"199.0","\"199\"","199 html","4294967296","", "{}"})
+            result("counter",bad,"invalid_data");
+        check(result("state", ENCODED, null).equals(SAMPLE));
+        check(result("state", ENCODED.replace("=",""), null).equals(SAMPLE));
+        check(result("state", new Fake(gzip(ENCODED.getBytes(UTF_8))), null).equals(SAMPLE));
+        check(result("state", new Fake(gzip(SAMPLE.getBytes(UTF_8))), null).equals(SAMPLE));
+        check(result("state", SAMPLE+"\n", null).equals(SAMPLE));
+        result("state",SAMPLE.replace("Luxsin-X8","Other"),"wrong_device");
+        for (String v : new String[]{"null","true","31.0","-1","4294967296","\"31\""})
+            result("state",SAMPLE.replace("31,",v+","),"invalid_data");
+        result("state",SAMPLE.replace("31,","0,"),null);
+        result("state",SAMPLE.replace("31,","4294967295,"),null);
+        result("state",SAMPLE.replace("31,","31,\"version\":32,"),"invalid_data");
+        result("state",ENCODED+"!","invalid_data");
+        result("state",new Fake(new byte[]{(byte)0xc3,0x20}),"invalid_data");
+        result("state",new Fake(new byte[]{0x1f,(byte)0x8b,0x00}),"invalid_data");
+        result("state",new Fake(gzip(new byte[262145])),"too_large");
+        result("state",new Fake(new byte[262145]),"too_large");
+        Fake huge = new Fake(new byte[0]);huge.len=262145;
+        result("state", huge, "too_large");
+        for (int status : new int[]{301,302,307,401,403,404,500,-1,-2}) {
+            Fake f = new Fake(new byte[0]); f.status=status;
+            result("state",f,status==-1?"timeout":status==-2?"denied":"http");
+        }
+        X8Client client = new X8Client(HOST, "state");
+        client.cancel();
+        Fake denied = new Fake(new byte[0]);
+        check(!client.receive(denied).ok && denied.closed && !denied.inspected);
+        String redacted = result("state","{\"device\":\"Luxsin-X8\",\"version\":1,\"mac\":\"sensitive\","
+                + "\"bt_artist\":\"sensitive\",\"input\":6,\"output\":3,\"volume\":201,\"dsp_enable\":true}",null);
+        check(redacted.equals("{\"device\":\"Luxsin-X8\",\"version\":1,\"output\":3,\"dsp_enable\":1}"));
+        String filters = "[{\"type\":\"PEAKING\",\"fc\":80,\"q\":0.7,\"gain\":-1.5,\"other\":\"secret\"}]";
+        String presetName = "Ölçüm 🎧 </script> \"quoted\" \u2028";
+        for (String value : new String[]{Json.encode(filters),filters}) {
+            String peq = "{\"peqSelect\":0,\"peqEnable\":1,\"peq\":[{\"name\":"+Json.encode(presetName)
+                    +",\"preamp\":-3.2,\"filters\":"+value+"}]}";
+            String normalized = result("peq",peq,null);
+            check(!normalized.contains("secret") && !normalized.contains("<") && !normalized.contains("\u2028"));
+            Map<?,?> preset=(Map<?,?>)((List<?>)((Map<?,?>)Json.parse(normalized)).get("peq")).get(0);
+            check(preset.get("name").equals(presetName));
+            check(preset.get("filters") instanceof List);
+        }
+        result("peq","{\"peq\":[{\"name\":\"A\",\"filters\":[{\"type\":4,\"fc\":100,\"q\":0.7,\"gain\":2}]}]}",null);
+        result("peq","{\"peq\":[{\"name\":\"Flat\",\"filters\":\"[]\"}]}",null);
+        result("peq","{\"peq\":[{\"name\":\"Bad\",\"filters\":\"[}\"}]}","invalid_data");
+        String mixed = result("peq","{\"peqSelect\":1,\"peq\":[{\"name\":\"private\",\"filters\":\"[}\"},"
+                + "{\"name\":\"Second\",\"preamp\":0,\"filters\":[]}]}",null);
+        Map<?,?> bank = (Map<?,?>) Json.parse(mixed);
+        List<?> entries = (List<?>) bank.get("peq");
+        check(!mixed.contains("private") && entries.size()==2);
+        check(Long.valueOf(1).equals(((Map<?,?>)entries.get(0)).get("invalid")));
+        check(Long.valueOf(1).equals(bank.get("peqSelect")));
+        check("Second".equals(((Map<?,?>)entries.get(1)).get("name")));
+        for(String bad : new String[]{"{\"x\":1,\"x\":2}","{\"x\":1,\"\\u0078\":2}","[1,,2]","[1,]",
+                "{a:1}","1.","-01","1e","NaN","1e500","true false","\"\\ud800\"","\"\\udfff\"",
+                "[[[[[[[[[[[[[[[[[[[[[[[[[[0]]]]]]]]]]]]]]]]]]]]]]]]]]"}) rejected(bad);
+        System.out.println("PASS " + checks + " transport, wire decoding, privacy and validation assertions. Zero live requests.");
+    }
+}

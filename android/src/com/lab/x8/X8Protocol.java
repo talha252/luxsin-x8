@@ -1,0 +1,137 @@
+package com.lab.x8;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/** Validate before exposing documented fields. Never forward an arbitrary object to the UI. */
+final class X8Protocol {
+    private static final long UINT_MAX = 4294967295L;
+    private static final Pattern TYPE = Pattern.compile("[A-Za-z0-9_ -]{1,48}");
+
+    static final class WrongDevice extends IllegalArgumentException {
+        private static final long serialVersionUID = 1L;
+    }
+
+    static String counter(String body) {
+        return String.valueOf(integer(Json.parse(body), Integer.MIN_VALUE, UINT_MAX));
+    }
+
+    static String sanitize(String kind, String body) {
+        Map<?,?> src = object(Json.parse(body));
+        Map<String,Object> out = new LinkedHashMap<>();
+        if ("state".equals(kind)) {
+            if (!"Luxsin-X8".equals(src.get("device"))) throw new WrongDevice();
+            out.put("device", "Luxsin-X8");
+            out.put("version", integer(src.get("version"), 0, UINT_MAX));
+            if (src.get("audioFormat") != null) out.put("audioFormat", label(src.get("audioFormat"), 128));
+            number(src, out, "input", 0, 5);
+            number(src, out, "output", 0, 3);
+            number(src, out, "volume", 0, 200);
+            number(src, out, "screenLight", 0, 2);
+            number(src, out, "dacGain", 0, 3);
+            number(src, out, "dacVolumeDirect", 0, 2);
+            number(src, out, "pcm", 0, 5);
+            number(src, out, "balance", -150, 150);
+            number(src, out, "effect_value", 0, 15);
+            number(src, out, "crossfeed_value", 0, 2);
+            number(src, out, "width_value", 0, 100);
+            for (String key : new String[]{"uac_ver", "dsp_enable", "audio_enable", "dreMode",
+                    "dacImpedance", "crossfeed_enable", "effect_enable", "loudness_enable",
+                    "width_enable", "color_enable", "scene_enable"}) number(src, out, key, 0, 1);
+        } else if ("peq".equals(kind)) {
+            if (src.containsKey("device") && !"Luxsin-X8".equals(src.get("device"))) throw new WrongDevice();
+            List<Object> presets = new ArrayList<>();
+            int invalid = 0;
+            for (Object value : list(src.get("peq"), 512)) {
+                try {
+                    presets.add(preset(object(value)));
+                } catch (IllegalArgumentException rejected) {
+                    // Preserve array positions. Dropping one entry might mislabel the active preset.
+                    Map<String,Object> unavailable = new LinkedHashMap<>();
+                    unavailable.put("name", "Preset " + presets.size() + " · unreadable");
+                    unavailable.put("invalid", 1L);
+                    presets.add(unavailable);
+                    invalid++;
+                }
+            }
+            if (invalid > 0 && invalid == presets.size()) throw new IllegalArgumentException();
+            out.put("peq", presets);
+        } else throw new IllegalArgumentException();
+        number(src, out, "msgCount", Integer.MIN_VALUE, UINT_MAX);
+        number(src, out, "peqSelect", 0, 65535);
+        number(src, out, "peqEnable", 0, 1);
+        String result = Json.encode(out);
+        if (result.length() > 750000) throw new IllegalArgumentException();
+        return result;
+    }
+
+    private static Map<String,Object> preset(Map<?,?> src) {
+        Map<String,Object> out = new LinkedHashMap<>();
+        out.put("name", label(src.get("name"), 192));
+        if (src.get("preamp") != null) out.put("preamp", decimal(src.get("preamp")));
+        number(src, out, "canDel", 0, 1);
+        number(src, out, "autoPre", 0, 1);
+        Object raw = src.get("filters");
+        if (raw instanceof String) raw = Json.parse((String) raw);
+        List<Object> filters = new ArrayList<>();
+        for (Object value : list(raw, 128)) {
+            Map<?,?> filter = object(value);
+            Map<String,Object> normalized = new LinkedHashMap<>();
+            Object type = filter.get("type");
+            if (type instanceof String) {
+                if (!TYPE.matcher((String)type).matches()) throw new IllegalArgumentException();
+                normalized.put("type", type);
+            } else normalized.put("type", integer(type, 0, 65535));
+            for (String key : new String[]{"fc","gain","q"}) {
+                if (filter.get(key) != null) normalized.put(key, decimal(filter.get(key)));
+                else if (!"BYPASS".equals(type) && !Long.valueOf(10).equals(type))
+                    throw new IllegalArgumentException();
+            }
+            filters.add(normalized);
+        }
+        out.put("filters", filters);
+        return out;
+    }
+
+    private static String label(Object value, int max) {
+        if (!(value instanceof String) || ((String)value).length() > max) throw new IllegalArgumentException();
+        return (String)value;
+    }
+
+    private static Map<?,?> object(Object value) {
+        if (!(value instanceof Map)) throw new IllegalArgumentException();
+        return (Map<?,?>)value;
+    }
+
+    private static List<?> list(Object value, int max) {
+        if (!(value instanceof List) || ((List<?>)value).size() > max) throw new IllegalArgumentException();
+        return (List<?>)value;
+    }
+
+    private static long integer(Object value, long low, long high) {
+        if (!(value instanceof Long)) throw new IllegalArgumentException();
+        long n = (Long)value;
+        if (n < low || n > high) throw new IllegalArgumentException();
+        return n;
+    }
+
+    private static double decimal(Object value) {
+        if (!(value instanceof Number)) throw new IllegalArgumentException();
+        double d = ((Number)value).doubleValue();
+        if (!Double.isFinite(d)) throw new IllegalArgumentException();
+        return d;
+    }
+
+    // Unknown optional enum values stay absent, never mapped to a plausible, incorrect label.
+    private static void number(Map<?,?> src, Map<String,Object> out, String key, long min, long max) {
+        Object value = src.get(key);
+        if (value == null) return;
+        if (value instanceof Boolean && min == 0 && max == 1) value = ((Boolean)value) ? 1L : 0L;
+        if (!(value instanceof Long)) throw new IllegalArgumentException();
+        long n = (Long)value;
+        if (n >= min && n <= max) out.put(key, n);
+    }
+}

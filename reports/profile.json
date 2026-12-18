@@ -1,0 +1,26 @@
+[
+  {
+    "application_bytes": 3883008,
+    "application_sha256": "b968828f0a5de53a32b1f05370495af8a0f2a56b825e599da554798f11adae87",
+    "package_sha256": "0308fa6b5b0dacdd3e5b1c68ea0c6ff0f00d36c655b6ad0e232b0c77be721033",
+    "paths_relative_to_sdk": {
+      "graphics": "sdk/itu/share/itu_renderer/it9860/itu_m2d.c",
+      "project": "project/luxsin_x8/backup.c",
+      "rtos_adapter": "sdk/driver/itp/itp_posix_openrtos.c"
+    },
+    "release": "1.0.31.0",
+    "sdk_path_fragment": "/SDK_V2.4.8.0/ite_sdk/"
+  },
+  {
+    "application_bytes": 3883008,
+    "application_sha256": "5b3736680ebaac4489903567d0e35806a429f789827b0d1dab0e8a38a4082bd3",
+    "package_sha256": "dcd246420ddb98839e9d925d90a12c97c5ba39468f13686bf49ce20d30ed710f",
+    "paths_relative_to_sdk": {
+      "graphics": "sdk/itu/share/itu_renderer/it9860/itu_m2d.c",
+      "project": "project/luxsin_x8/backup.c",
+      "rtos_adapter": "sdk/driver/itp/itp_posix_openrtos.c"
+    },
+    "release": "1.0.34.0",
+    "sdk_path_fragment": "/SDK_V2.4.8.0/ite_sdk/"
+  }
+]

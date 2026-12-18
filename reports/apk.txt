@@ -1,0 +1,24 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: CN=X8 Monitor private test build
+Signer #1 certificate SHA-256 digest: 08356baee559d9f661f5f024413fc9117cb227a3ff5de60176574efbfc10bd9a
+Signer #1 certificate SHA-1 digest: 9f213c6f65aab5764490b87c495564258ea828d6
+Signer #1 certificate MD5 digest: 6576f81d9deeb3a6358b44f0801bd764
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 3072
+Signer #1 public key SHA-256 digest: afaba3787b7fcdb34366eea4291081e07120c2aabe1dc10ae0f34e50d9ae1231
+Signer #1 public key SHA-1 digest: c873ec8d97ea7acf6bdd98d85adf477ec2a43e35
+Signer #1 public key MD5 digest: c68258b8185e1577d4a34485027eacfa
+package: name='com.lab.x8' versionCode='600' versionName='0.6.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'26'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+launchable-activity: name='com.lab.x8.MainActivity'  label='' icon=''
+APK: X8-Monitor-v0.6.0.apk
+SHA-256: 817e31d1792370e175f655b9cad669f4c5353f1598e949a88176cb0970c36aa7

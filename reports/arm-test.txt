@@ -1,0 +1,22 @@
+python3 -B tests/arm_smoke.py
+PASS  Arm926 recovery_cases (simulated)
+PASS  Arm926 test_detect (simulated)
+PASS  Arm926 test_audio_guard (simulated)
+PASS  Arm926 test_supervisor (simulated)
+PASS  Arm926 test_persist (simulated)
+PASS  Arm926 test_ram_probe (simulated)
+PASS  Arm926 test_bench (simulated)
+PASS  Arm926 test_console (simulated)
+        0 ms  draw=1  04c05a1d08476a4a004cde4419be4c5f0078336e0618bf9abdb96b253fe4119e
+      250 ms  draw=0  04c05a1d08476a4a004cde4419be4c5f0078336e0618bf9abdb96b253fe4119e
+      999 ms  draw=0  04c05a1d08476a4a004cde4419be4c5f0078336e0618bf9abdb96b253fe4119e
+     1000 ms  draw=1  c4d206b88ef74ae66ef1f73b6e784c24fec69bbd6e84bae0ea11302a92941a06
+    59000 ms  draw=1  89349bc60d7b11fbbf77441f923d14600acb9e02e7d2226ed77a622fcbe3ce97
+    59999 ms  draw=0  89349bc60d7b11fbbf77441f923d14600acb9e02e7d2226ed77a622fcbe3ce97
+    60000 ms  draw=1  22c5ed4643ce8a1ada383f6c212a1a3b2fbf433324b331aa7b8565de888951a5
+  3599999 ms  draw=1  31bb5c804965a6ab0e4425c31948b943976cb32738290750f551e80a498faf30
+  3600000 ms  draw=1  54204c603448a1465e883b8f2c1c801eb5f5405a1b4742e2da3ccf19c1c1156a
+  3661000 ms  draw=1  42b4e54f94cf9b4dbacd1fc51439f5b188a6dd2003ae73810952407e872e4dd4
+359999000 ms  draw=1  580c24f0b88c0c7ea704052327577539fc08c58b900febb2e549dbec91b7f88a
+360000000 ms  draw=1  04c05a1d08476a4a004cde4419be4c5f0078336e0618bf9abdb96b253fe4119e
+PASS  12 Arm926 ticks match native frames, 960x480 RGB565 LE.

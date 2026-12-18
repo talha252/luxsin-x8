@@ -1,0 +1,12 @@
+Preset,Manual preamp dB,Band,Type,Frequency Hz,Gain dB,Q
+T5 Vocal,-5.0,1,Peak,150,-4.0,0.8
+T5 Vocal,-5.0,2,Peak,850,-1.0,1.1
+T5 Vocal,-5.0,3,Peak,2400,3.5,1.0
+T5 Balanced,-5.0,1,Peak,150,-2.5,0.8
+T5 Balanced,-5.0,2,Peak,2400,2.0,1.0
+T5 Bass trim,-5.0,1,Peak,150,-4.0,0.8
+LYD5 Vocal,-2.0,1,Peak,160,-1.5,0.9
+LYD5 Vocal,-2.0,2,Peak,2200,1.0,1.0
+LYD5 Balanced,-2.0,1,Peak,160,-1.0,0.9
+LYD5 Balanced,-2.0,2,Peak,2200,0.5,1.0
+LYD5 Bass trim,-2.0,1,Peak,160,-1.5,0.9

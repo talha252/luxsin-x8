@@ -1,2 +1,90 @@
-# luxsin-x8
-Independent Luxsin X8 firmware lab, read-only Android monitor and EQ profiles for the Beyerdynamic T5 and Dynaudio LYD 5.
+# Luxsin X8 · Monitor and firmware lab 0.6.0
+
+18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
+
+Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. The app has no device setting or update actions. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
+
+## What changed in 0.6
+
+- **EQ presets → Compare EQ** overlays any of six [local profiles](profiles/README.md) on a reported X8 preset. Follow the device selection or pin an individual slot. A changed or replaced pin must be selected again. If the device goes offline the reference curve and difference disappear.
+- **Filters only** compares tonal balance. **With preamp** includes both digital trims. The number under the cursor is local gain minus reference gain in dB. Positive means the local model adds more gain at that frequency. Tapping a frequency button moves the cursor to a filter center. No selection in this view is sent to the X8.
+- **Lab → Scenarios → Double failure → Run RAM test** starts the [offline rescue diagnostic](docs/ram-rescue.md). The renderer runs in simulated RAM with audio blocked and both failed builds still excluded. The simulator checks synthetic proof of output inhibition. The physical circuit remains unknown.
+
+## First session on the phone
+
+1. Install the separately supplied test-signed **X8-Monitor-v0.6.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
+2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
+3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect read-only**. No connection starts on launch.
+4. Compare the input, output group and format with the front panel. Open **EQ presets**. Check the selected name against Luxsin’s interface. Preview a different preset, then check that the selection on the X8 is unchanged. There is no need to change sources, play sound or adjust the volume.
+5. Select **EQ presets → Compare EQ**. Choose **T5 Vocal** or **LYD5 Vocal**, then choose a reference. To check the calculations without hardware, compare T5 Vocal against Flat reference in the demo. At 2400 Hz expect +3.36 dB with Filters only and −1.64 dB with the preamp.
+6. Tap **Lab** to suspend monitoring. Android Back returns to the dashboard. **Firmware lab** is also accessible before connecting.
+
+The owner’s browser showed **199** at the counter endpoint. This is one sample of a state-change counter. It can change or reset. It says nothing about the level, number of presets, device identity or firmware version. The app still requires a valid model and numeric version from a separate status response. We have not tested on a physical phone or X8.
+
+## Interpreting the EQ view
+
+![Local T5 Vocal overlaid on a demo reference](reports/eq-preview.png)
+
+Gold follows the preview. The dashed mint curve represents the reference. A demo reference always uses sample data. Both curves share the same scale and sample rate. Drag horizontally or enter an integer frequency to evaluate the filter cascade directly. A marker reaches the plot boundary when the magnitude falls outside the displayed scale. The response is floored at −160 dB.
+
+The plot sums the modeled magnitude of each filter in decibels and adds each reported preamp once when preamps are included. The calculation uses 513 logarithmic anchor points, in-range filter centers and a refined estimate of the strongest sampled peak. The [filter implementation](android/assets/eq.js) supports the 11 documented enum values. It uses Q-based shelves, unity-peak band-pass and bilinear first-order filters. All-pass changes phase only. Bypass has unity magnitude. The [Audio EQ Cookbook](https://www.w3.org/TR/audio-eq-cookbook/) describes the reference filter equations.
+
+The readout estimates a digital response. Automatic gain compensation, channel-specific behavior, phase, intersample peaks, analog gain and the headphone or room response are outside the model. A positive peak flags potential clipping of a full-scale signal. A negative one cannot establish listening safety. Missing rate information, DSD or PCM above 192 kHz gives a labeled 48 kHz reference. A preset may be selected while EQ processing is off.
+
+## Connection behavior and diagnostics
+
+| Observation | Meaning and next check |
+| --- | --- |
+| Live · Read only | A filtered status snapshot passed validation. The volume field is a raw index. Physical mute and jack identity remain unknown. |
+| Stale | The previous data is retained for reference. Check the device IP, Wi-Fi, VPN routing and network isolation. Tap the status indicator to retry. |
+| Status works but no EQ | Reopen the EQ tab or use refresh. Preset schema support must be checked separately. A rejected entry keeps its original index. The viewer hides the curve if the result cannot be modeled. |
+| X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
+| No X8 available | The demo, packaged lab and standalone HTML run offline. |
+
+The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open. Failed reads invalidate pending work. The dashboard remembers only the local IP. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+
+## Offline firmware lab
+
+Open [X8-Firmware-Lab-v0.6.0.html](X8-Firmware-Lab-v0.6.0.html) in a modern browser with WebAssembly enabled or use the Android lab. The C module is embedded. The layout reflects a 960 × 480 display target. Time advances on events. All feedback, identities, faults, level values and limits are synthetic. No sound is generated.
+
+![The RAM display passes while both applications stay excluded](reports/bench-preview.png)
+
+| Exercise | Expected result |
+| --- | --- |
+| Scenarios → B fails once | B passes its trial and fails during confirmed startup. The next reset excludes B and returns to A muted. |
+| Scenarios → Double failure | A also fails. Both builds stay excluded. The supervisor selects rescue and blocks audio. |
+| Scenarios → Verified path | Verified feedback still requires a separate simulated unmute. Changing format or editing a level cancels the earlier permission. |
+| Power cut → plus → Before commit → Cut power and restart | Step 290 restores the old profile. The level returns to its previous value, muted. |
+| Power cut → plus → After commit → Cut power and restart | Step 291 restores the new profile even when the acknowledgment was lost. The level moves by 0.5 dB, muted. |
+| Startup → trial controls | A trial cannot save a profile. A reset while startup is pending counts as an interruption. |
+
+Scenario presets run in a sandbox. Return to the saved bench to leave it. **New bench** requires two taps and discards the local simulation only. The browser can restrict file storage. A **Session only** indicator means settings may disappear on reload. If another tab writes a new journal, reload before proceeding.
+
+The [journal](docs/persistence.md) uses two 145-byte logical pages with checksums and a final commit marker. It stores image history, the selected output, six levels and six ceilings. The other volatile state, such as an unmute permission, never comes from this journal. The [startup supervisor](docs/recovery.md) and [audio guard](docs/audio-guard.md) run in C. Browser storage models the result of an injected failure. It cannot establish atomic writes, erase behavior, independent output inhibition or boot recovery on the retail unit.
+
+## Reproduce the checks
+
+Start in the extracted project root. The HTML and reports are prebuilt. Build tools, firmware downloads, test signing secrets and compiled Android intermediates are excluded.
+
+| Target or file | Purpose |
+| --- | --- |
+| `make check` | Run the local C, Python, Node, embedded WebAssembly and profile consistency checks without an Android SDK. |
+| `make test` | Run nine native C binaries and the Python test suite. Use Make, C11 and Python 3.9 or newer. |
+| `make arm` | Run eight policy and integration test entries plus twelve display timestamps on generic ARM926EJ-S under Unicorn. Use Zig 0.14.1, Unicorn 2.1.4 and pyelftools 0.32. |
+| `make simulator` | Compile the same C policies to a freestanding WebAssembly module. Generate the HTML in build and update the Android asset. |
+| `node tests/check_bench.mjs X8-Firmware-Lab-v0.6.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
+| `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
+| `tests/ui_monitor.py` and `tests/ui_bench.py` | Run with Python Playwright. Both accept `--chromium` and `--shots`. The browser runs offline. |
+| [Android build](android/BUILD.md) and [transport tests](android/docs/transport.md) | Rebuild and verify the APK and run the Java fixtures. A locally generated signing key differs from the supplied test key. |
+| `make console` and `make sample` | Rebuild the older [0.4 console fixture](X8-Recovery-Lab.html) and the RGB565 display diagnostic. |
+
+The earlier stock comparison tools accept only the documented fingerprints. The [official downloads](https://luxsinaudio.com/pages/download-for-x8/) share a filename. For optional offline verification, provide separate local files as OLD and NEW to the compare and profile Make targets. The profile check requires libucl1. No vendor code or packages are bundled.
+
+## Evidence and next milestones
+
+- [Native reports](reports/host-tests.txt) · [Sanitizers](reports/sanitizers.txt) · [ARM emulation](reports/arm-test.txt) · [Browser and WebAssembly](reports/browser-tests.txt) · [Monitor and EQ](reports/monitor-test.txt)
+- [Development roadmap](docs/Luxsin-X8-Development-Plan.md) · [Hardware evidence](docs/hardware.md) · [Board analysis](docs/board.md) · [Hardware map](reports/Luxsin-X8-Hardware-Map.json) · [Regression matrix](docs/regressions.md)
+- [Stock recovery](docs/stock-recovery.md) · [Package inventory](reports/stock.json) · [Application fingerprints](reports/profile.json) · [Detection model](docs/detection.md)
+- [Draft questions for Luxsin](docs/luxsin-request.md) and [ITE](docs/ite-request.md) remain unsent.
+
+Device validation is pending for the live EQ comparison on 1.0.31.0. The first hardware milestone is a supported RAM-only display trial on matching development hardware with independently verified output inhibition and recovery. Board revision, processor variant, flash geometry, calibration boundaries, the physical mute circuit and a dependable recovery path remain unresolved. The simulator makes no changes to the factory bootloader, DSP or storage.

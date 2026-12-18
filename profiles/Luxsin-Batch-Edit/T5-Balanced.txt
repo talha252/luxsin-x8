@@ -1,0 +1,11 @@
+Preamp:-5dB
+Filter 1: ON PEAK Fc 150 Hz Gain -2.5 dB Q 0.8
+Filter 2: ON PEAK Fc 2400 Hz Gain 2 dB Q 1
+Filter 3: ON PEAK Fc 2500 Hz Gain 0 dB Q 1
+Filter 4: ON PEAK Fc 3000 Hz Gain 0 dB Q 1
+Filter 5: ON PEAK Fc 4000 Hz Gain 0 dB Q 1
+Filter 6: ON PEAK Fc 5500 Hz Gain 0 dB Q 1
+Filter 7: ON PEAK Fc 7500 Hz Gain 0 dB Q 1
+Filter 8: ON PEAK Fc 10000 Hz Gain 0 dB Q 1
+Filter 9: ON PEAK Fc 14000 Hz Gain 0 dB Q 1
+Filter 10: ON PEAK Fc 18000 Hz Gain 0 dB Q 1

@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+"""Build an Android test APK using only local Android SDK tools and the JDK."""
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import tempfile
+from xml.etree import ElementTree as ET
+import zipfile
+
+HERE = Path(__file__).resolve().parent
+LOCAL = HERE.parent.parent / "tmp" / "android-tools"
+DEFAULT_SDK = os.getenv("ANDROID_HOME") or os.getenv("ANDROID_SDK_ROOT") or LOCAL / "sdk"
+DEFAULT_KEYS = (LOCAL / "signing" if (LOCAL / "sdk").exists()
+                else Path.home() / ".local" / "share" / "x8-monitor" / "signing")
+ANDROID = "{http://schemas.android.com/apk/res/android}"
+MIN_SDK, TARGET_SDK = 26, 35
+ASSET_EXTENSIONS = {
+    ".html", ".css", ".js", ".json", ".svg", ".png", ".jpg", ".webp", ".ico",
+    ".woff", ".woff2", ".ttf", ".otf", ".wasm", ".txt",
+}
+RESOURCE_EXTENSIONS = {".xml", ".png", ".webp", ".jpg", ".ttf", ".otf"}
+
+
+def inputs(root, allowed):
+    """Only include source or runtime files, skipping hidden and test paths."""
+    for path in sorted(root.rglob("*")):
+        if path.is_symlink():
+            raise SystemExit("Unexpected symlink in application tree: " + str(path))
+        parts = path.relative_to(root).parts
+        if any(s.startswith(".") or s.lower() in ("test", "tests", "node_modules",
+                                                  "__pycache__", "androidtest") for s in parts):
+            continue
+        if path.is_file() and path.suffix.lower() in allowed:
+            yield path
+
+
+def stage(root, target, allowed):
+    for path in inputs(root, allowed):
+        dest = target / path.relative_to(root)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+
+
+def run(*argv, **kwargs):
+    return subprocess.run([str(x) for x in argv], check=True, **kwargs)
+
+
+def sign(aligned, signed, tools, directory):
+    """Make a private test identity once and reuse it for subsequent builds."""
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if directory.stat().st_mode & 0o077:
+        raise SystemExit("The signing directory must be accessible only by its owner (0700).")
+    ks, pwd = directory / "monitor.p12", directory / "monitor.pass"
+    if ks.exists() != pwd.exists():
+        raise SystemExit("Incomplete signing identity. Restore the matching key and passphrase.")
+    if not ks.exists():
+        with pwd.open("x") as f:
+            f.write(secrets.token_hex(32))
+    env = dict(os.environ, X8_LOCAL_KEYPASS=pwd.read_text().strip())
+    if not ks.exists():
+        run("keytool", "-genkeypair", "-keystore", ks, "-storetype", "PKCS12",
+            "-alias", "monitor", "-storepass:env", "X8_LOCAL_KEYPASS",
+            "-keyalg", "RSA", "-keysize", "3072", "-validity", "7300",
+            "-dname", "CN=X8 Monitor private test build", "-noprompt", env=env)
+    run(tools / "apksigner", "sign", "--ks", ks, "--ks-key-alias", "monitor",
+        "--ks-pass", "env:X8_LOCAL_KEYPASS", "--v4-signing-enabled", "false",
+        "--out", signed, aligned, env=env)
+    run(tools / "zipalign", "-c", 4, signed)
+    run(tools / "apksigner", "verify", "--verbose", "--print-certs", signed)
+
+
+def build(args):
+    project = args.project.resolve()
+    output = args.output.resolve()
+    sdk = args.sdk.expanduser().resolve()
+    keys = args.signing_dir.expanduser().resolve()
+    if keys == project.parent or project.parent in keys.parents:
+        raise SystemExit("Place the signing directory outside the source tree.")
+    tools = sdk / "build-tools" / "35.0.0"
+    android = sdk / "platforms" / "android-35" / "android.jar"
+    if not android.is_file() or not (tools / "aapt2").is_file():
+        raise SystemExit("Install Android platform 35 and Build Tools 35.0.0 or set --sdk.")
+    manifest = project / "AndroidManifest.xml"
+    doc = ET.parse(manifest).getroot()
+    package = doc.attrib["package"]
+    api = doc.find("uses-sdk")
+    if (api is None or int(api.get(ANDROID + "minSdkVersion", "0")) != MIN_SDK
+            or int(api.get(ANDROID + "targetSdkVersion", "0")) != TARGET_SDK):
+        raise SystemExit("Expected manifest minSdkVersion=26 and targetSdkVersion=35.")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent, prefix=".x8-apk-") as scratch:
+        tmp = Path(scratch)
+        gen, classes, dex = tmp / "gen", tmp / "classes", tmp / "dex"
+        for d in (gen, classes, dex):
+            d.mkdir()
+        unsigned = tmp / "app.apk"
+        resources = tmp / "resources.zip"
+        res, assets = tmp / "res", tmp / "assets"
+        stage(project / "res", res, RESOURCE_EXTENSIONS)
+        stage(project / "assets", assets, ASSET_EXTENSIONS)
+        if package == "com.lab.x8":
+            for entry in ("index.html", "simulator.html", "screen.js", "monitor.js", "app.css", "profiles.js", "eq.js"):
+                if not (assets / entry).is_file() or not (assets / entry).stat().st_size:
+                    raise SystemExit("Missing dashboard or simulator entry point: " + entry)
+        link = [tools / "aapt2", "link", "-I", android, "--manifest", manifest,
+                "--java", gen, "-o", unsigned]
+        if assets.is_dir():
+            link += ["-A", assets]
+        if res.is_dir() and any(p.is_file() for p in res.rglob("*")):
+            run(tools / "aapt2", "compile", "--dir", res, "-o", resources)
+            link += [resources]
+        run(*link)
+        sources = list(inputs(project / "src", {".java"})) + sorted(gen.rglob("*.java"))
+        compiler = (["javac"] if shutil.which("javac") else
+                    ["java", "-m", "jdk.compiler/com.sun.tools.javac.Main"])
+        run(*compiler, "-encoding", "UTF-8", "-proc:none", "-g:none", "-source", 8,
+            "-target", 8, "-Xlint:-options", "-bootclasspath",
+            os.pathsep.join(map(str, (android, tools / "core-lambda-stubs.jar"))),
+            "-d", classes, *sources)
+        with zipfile.ZipFile(tmp / "app.jar", "w") as jar:
+            for path in sorted(classes.rglob("*.class")):
+                jar.write(path, path.relative_to(classes).as_posix())
+        run(tools / "d8", "--release", "--min-api", MIN_SDK, "--lib", android,
+            "--output", dex, tmp / "app.jar")
+        with zipfile.ZipFile(unsigned, "a") as apk:
+            for path in sorted(dex.glob("classes*.dex")):
+                apk.writestr(zipfile.ZipInfo(path.name), path.read_bytes())
+        aligned, signed = tmp / "aligned.apk", tmp / "signed.apk"
+        run(tools / "zipalign", "-f", 4, unsigned, aligned)
+        sign(aligned, signed, tools, keys)
+        with zipfile.ZipFile(signed) as apk:
+            if apk.testzip() or "classes.dex" not in apk.namelist():
+                raise SystemExit("APK integrity check failed.")
+            packaged = {name for name in apk.namelist() if name.startswith("assets/")}
+            expected = {asset.relative_to(tmp).as_posix(): asset
+                        for asset in assets.rglob("*") if asset.is_file()}
+            if packaged != set(expected):
+                raise SystemExit("Unexpected packaged asset set.")
+            for name, asset in expected.items():
+                if apk.read(name) != asset.read_bytes():
+                    raise SystemExit("Packaged asset does not match " + str(asset))
+        info = run(tools / "aapt", "dump", "badging", signed,
+                   stdout=subprocess.PIPE, text=True).stdout
+        if "package: name='" + package + "'" not in info or "launchable-activity:" not in info:
+            raise SystemExit("Manifest has no launcher or has the wrong package.")
+        for line in info.splitlines():
+            if line.startswith(("package:", "sdkVersion:", "targetSdkVersion:",
+                                "uses-permission:", "launchable-activity:")):
+                print(line)
+        os.replace(signed, output)
+    print("APK:", output)
+    print("SHA-256:", hashlib.sha256(output.read_bytes()).hexdigest())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sdk", type=Path, default=DEFAULT_SDK)
+    parser.add_argument("--signing-dir", type=Path, default=DEFAULT_KEYS)
+    parser.add_argument("--project", type=Path, default=HERE)
+    parser.add_argument("--output", type=Path,
+                        default=HERE.parent / "build" / "X8-Monitor-v0.6.0.apk")
+    os.umask(0o077)
+    build(parser.parse_args())

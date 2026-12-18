@@ -1,0 +1,214 @@
+{
+  "model": "Luxsin X8",
+  "as_of": "2026-12-18",
+  "scope": "Static analysis of two stock updates. No device access. No write map or certified mute state.",
+  "unit": {
+    "installed_version": "1.0.31.0",
+    "hw_version": null,
+    "processor_marking": null,
+    "dsp_marking": null,
+    "main_flash_capacity_bytes": null,
+    "physical_recovery_verified": false,
+    "fail_silent_verified": false,
+    "version_source": "Owner report, 18 December 2026. No physical readback.",
+    "running_dsp_marker": null,
+    "confirmed_failure_policy": "Exclude after one incomplete confirmed start on next reset (model only)."
+  },
+  "releases": {
+    "1.0.31.0": {
+      "package_url": "https://am.luxsinaudio.com/ota/202609/x8/f4f1c/LUXSIN_X8.PKG",
+      "package_bytes": 7331170,
+      "package_sha256": "0308fa6b5b0dacdd3e5b1c68ea0c6ff0f00d36c655b6ad0e232b0c77be721033",
+      "application_sha256": "b968828f0a5de53a32b1f05370495af8a0f2a56b825e599da554798f11adae87",
+      "application_bytes": 3883008,
+      "ite_files_by_volume": [
+        16,
+        0,
+        0,
+        0
+      ],
+      "ite_file_bytes_by_volume": [
+        5588657,
+        0,
+        0,
+        0
+      ],
+      "dsp_build": "V2.3.0_2609181052",
+      "dsp_crc32_verified_entries": 8,
+      "packaged_dsp_marker": 354
+    },
+    "1.0.34.0": {
+      "package_url": "https://am.luxsinaudio.com/ota/202610/x8/0cfd3/LUXSIN_X8.PKG",
+      "package_bytes": 7454030,
+      "package_sha256": "dcd246420ddb98839e9d925d90a12c97c5ba39468f13686bf49ce20d30ed710f",
+      "application_sha256": "5b3736680ebaac4489903567d0e35806a429f789827b0d1dab0e8a38a4082bd3",
+      "application_bytes": 3883008,
+      "ite_files_by_volume": [
+        16,
+        0,
+        0,
+        0
+      ],
+      "ite_file_bytes_by_volume": [
+        5712027,
+        0,
+        0,
+        0
+      ],
+      "dsp_build": "V2.3.0_2610140153",
+      "dsp_crc32_verified_entries": 8,
+      "packaged_dsp_marker": 359
+    }
+  },
+  "controller": {
+    "build": "ITE SDK 2.4.8.0 / it9860 / OpenRTOS adapter / A32 little-endian",
+    "configured_ram_limit_bytes": 67108864,
+    "candidate": "IT9867 class",
+    "hw_version": {
+      "configuration_key": "zdsettings:hw_version",
+      "unset": -1,
+      "channel_argument": 5,
+      "successful_conversions": 10,
+      "integer_mean_below_100": 0,
+      "integer_mean_at_least_100": 1,
+      "physical_meaning": null
+    }
+  },
+  "ite_package": {
+    "target": "NOR",
+    "device_index": 1,
+    "nonpartition_bytes": 2490368,
+    "volume_size_fields_bytes": [
+      11141120,
+      13631488,
+      524288,
+      0
+    ],
+    "zero_size_interpretation": "Unresolved. May use remainder.",
+    "fixed_total_bytes": 27787264,
+    "physical_layout_verified": false
+  },
+  "audio_processor": {
+    "board_name": "dsp_eversolo_PRO_ATS3625_Vxxx",
+    "candidate": "ATS3625N",
+    "storage_id": 0,
+    "scope": "Logical DSP manifest ranges. Unlisted gaps have unknown purpose.",
+    "partitions": [
+      {
+        "name": "fw0_boot",
+        "file": "mbrec.bin",
+        "start_hex": "0x000000",
+        "end_exclusive_hex": "0x002000",
+        "span_bytes": 8192,
+        "payload_changed_between_releases": false
+      },
+      {
+        "name": "fw0_param",
+        "file": "param.bin",
+        "start_hex": "0x002000",
+        "end_exclusive_hex": "0x003000",
+        "span_bytes": 4096,
+        "payload_changed_between_releases": true
+      },
+      {
+        "name": "fw0_rec",
+        "file": "bloader.bin",
+        "start_hex": "0x006000",
+        "end_exclusive_hex": "0x008000",
+        "span_bytes": 8192,
+        "payload_changed_between_releases": false
+      },
+      {
+        "name": "fw0_sys",
+        "file": "app.bin",
+        "start_hex": "0x008000",
+        "end_exclusive_hex": "0x0C8000",
+        "span_bytes": 786432,
+        "payload_changed_between_releases": true
+      },
+      {
+        "name": "fw0_sdfs_k",
+        "file": "sdfs_k.bin",
+        "start_hex": "0x188000",
+        "end_exclusive_hex": "0x228000",
+        "span_bytes": 655360,
+        "payload_changed_between_releases": true
+      },
+      {
+        "name": "fw0_sdfs",
+        "file": "sdfs.bin",
+        "start_hex": "0x2C8000",
+        "end_exclusive_hex": "0x3A8000",
+        "span_bytes": 917504,
+        "payload_changed_between_releases": false
+      },
+      {
+        "name": "nvram_factory",
+        "file": "nvram.bin",
+        "start_hex": "0x488000",
+        "end_exclusive_hex": "0x48A000",
+        "span_bytes": 8192,
+        "payload_changed_between_releases": false
+      }
+    ]
+  },
+  "audio_control": {
+    "chip": "CS43198",
+    "pcm_mute_register": "0x090003",
+    "dsd_processor_mute_register": "0x070002",
+    "observed_change_mask": "0x03",
+    "route_expander_target": "0x22",
+    "expander_protocol_candidate": "TCA6424A compatible",
+    "software_route_associations": {
+      "XLR": "P17",
+      "RCA": "P23",
+      "headphone_group": [
+        "P13",
+        "P14",
+        "P15"
+      ]
+    },
+    "electrical_polarity": null,
+    "relay_mapping": null,
+    "independent_mute_verified": false
+  },
+  "references": {
+    "scope": "Byte offsets in decompressed controller application, never chip addresses. Pair order 1.0.31.0 then 1.0.34.0.",
+    "ram_limit": [
+      "0x1453C0",
+      "0x143ECC"
+    ],
+    "hw_class_threshold": [
+      "0x151748",
+      "0x147054"
+    ],
+    "upgrade_device_log": [
+      "0x14975C",
+      "0x152D08"
+    ],
+    "dac_mute_log": [
+      "0x152768",
+      "0x148074"
+    ],
+    "mute_scheduling_and_route_clear": [
+      "0x1559B4",
+      "0x14B658"
+    ],
+    "output_selection_log": [
+      "0x157D6C",
+      "0x14DA60"
+    ],
+    "headphone_mode_log": [
+      "0x157FB4",
+      "0x14DCA8"
+    ],
+    "clear_gpio_read_call": [
+      "0x09DCCC",
+      "0x10A9FC"
+    ],
+    "dsp_version_comparison": [
+      "0x0E2AA8",
+      "0x0FBE6C"
+    ]
+  }
+}

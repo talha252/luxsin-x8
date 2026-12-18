@@ -1,0 +1,2 @@
+Preamp: -5.0 dB
+Filter 1: ON PK Fc 150 Hz Gain -4.0 dB Q 0.8

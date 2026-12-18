@@ -1,0 +1,38 @@
+mkdir -p build
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/supervisor.c src/recovery.c src/audio_guard.c src/persist.c src/ram_probe.c tests/test_ram_probe.c -o build/test-ram
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/supervisor.c src/recovery.c src/audio_guard.c src/persist.c tests/test_persist.c -o build/test-persist
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/supervisor.c src/recovery.c src/audio_guard.c src/persist.c src/ram_probe.c src/panel.c tools/bench.c tests/test_bench.c -o build/test-bench
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/panel.c src/uptime.c tests/test_panel.c -o build/test-panel
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/recovery.c src/audio_guard.c tests/recovery_cases.c -o build/test-recovery
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/audio_guard.c tests/test_audio_guard.c -o build/test-audio-guard
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/detect.c tests/test_detect.c -o build/test-detect
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/supervisor.c src/recovery.c src/audio_guard.c tests/test_supervisor.c -o build/test-supervisor
+cc -O1 -g -std=c11 -Wall -Wextra -Werror -pedantic -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie -Isrc src/supervisor.c src/recovery.c src/audio_guard.c tools/console.c tests/test_console.c -o build/test-console
+./build/test-ram
+PASS  RAM diagnostic prerequisites, independent image, wraparound, lost proofs and stale journal
+./build/test-persist
+PASS  295 save boundaries across 6 transitions, 86436 paired cuts, 2320 bit flips
+PASS  Atomic profiles, trial isolation, stale generations, exclusion and muted restart
+./build/test-bench
+PASS  integrated journal, six outputs, rollback, corruption and isolated RAM rescue across five power cuts
+./build/test-panel
+Display tests passed, including padded rows, tick wrap and 100-hour rollover.
+./build/test-recovery
+PASS  A to B and B to A, 98 journal interruption checks, 384 single-bit corruptions
+PASS  128 incomplete sizes, 30 pre-confirmation resets, 63 incomplete health masks
+PASS  Rescue selection, storage budget, image binding, watchdog gap, audio inhibition
+./build/test-audio-guard
+PASS  6 routes x 2 paths, 21 incomplete proofs, stale tickets, deadlines and monitoring
+./build/test-detect
+PASS  Detector: 131 constant sets, mixed readings, retries, stalls, rollover and deadlines
+./build/test-supervisor
+PASS  30 interrupted trials, 63 trial and 63 confirmed startup failures
+PASS  Retained quarantine, stale events, DSP mismatch, stalled heartbeat, double failure
+./build/test-console
+PASS  Console scenarios, double failure, blocked commands, clock loss and rescue
+python3 -B -m unittest discover -s tests
+............
+----------------------------------------------------------------------
+Ran 12 tests in 0.003s
+
+OK

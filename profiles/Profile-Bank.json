@@ -1,0 +1,126 @@
+{
+  "title": "X8 Vocal EQ · v1.0",
+  "usage": "Local profile data. Paste only the batch string for the chosen profile into a new X8 preset.",
+  "peq": [
+    {
+      "name": "T5 Vocal",
+      "preamp": -5.0,
+      "description": "Moves the singer forward by easing midbass and lifting the consonants that help words stand out.",
+      "listen": "Listen for the words under the bass guitar. If voices sound too close, try Balanced. If S sounds get sharp, try Bass trim.",
+      "filters": [
+        {
+          "type": "PEAKING",
+          "fc": 150,
+          "gain": -4.0,
+          "q": 0.8
+        },
+        {
+          "type": "PEAKING",
+          "fc": 850,
+          "gain": -1.0,
+          "q": 1.1
+        },
+        {
+          "type": "PEAKING",
+          "fc": 2400,
+          "gain": 3.5,
+          "q": 1.0
+        }
+      ],
+      "batch": "Preamp:-5dB\nFilter 1: ON PEAK Fc 150 Hz Gain -4 dB Q 0.8\nFilter 2: ON PEAK Fc 850 Hz Gain -1 dB Q 1.1\nFilter 3: ON PEAK Fc 2400 Hz Gain 3.5 dB Q 1\nFilter 4: ON PEAK Fc 3000 Hz Gain 0 dB Q 1\nFilter 5: ON PEAK Fc 4000 Hz Gain 0 dB Q 1\nFilter 6: ON PEAK Fc 5500 Hz Gain 0 dB Q 1\nFilter 7: ON PEAK Fc 7500 Hz Gain 0 dB Q 1\nFilter 8: ON PEAK Fc 10000 Hz Gain 0 dB Q 1\nFilter 9: ON PEAK Fc 14000 Hz Gain 0 dB Q 1\nFilter 10: ON PEAK Fc 18000 Hz Gain 0 dB Q 1"
+    },
+    {
+      "name": "T5 Balanced",
+      "preamp": -5.0,
+      "description": "Keeps more warmth in the bass and gives the voice a smaller lift.",
+      "listen": "Compare a full chorus with Vocal. The kick drum should have more weight and the lead should sit closer to the band.",
+      "filters": [
+        {
+          "type": "PEAKING",
+          "fc": 150,
+          "gain": -2.5,
+          "q": 0.8
+        },
+        {
+          "type": "PEAKING",
+          "fc": 2400,
+          "gain": 2.0,
+          "q": 1.0
+        }
+      ],
+      "batch": "Preamp:-5dB\nFilter 1: ON PEAK Fc 150 Hz Gain -2.5 dB Q 0.8\nFilter 2: ON PEAK Fc 2400 Hz Gain 2 dB Q 1\nFilter 3: ON PEAK Fc 2500 Hz Gain 0 dB Q 1\nFilter 4: ON PEAK Fc 3000 Hz Gain 0 dB Q 1\nFilter 5: ON PEAK Fc 4000 Hz Gain 0 dB Q 1\nFilter 6: ON PEAK Fc 5500 Hz Gain 0 dB Q 1\nFilter 7: ON PEAK Fc 7500 Hz Gain 0 dB Q 1\nFilter 8: ON PEAK Fc 10000 Hz Gain 0 dB Q 1\nFilter 9: ON PEAK Fc 14000 Hz Gain 0 dB Q 1\nFilter 10: ON PEAK Fc 18000 Hz Gain 0 dB Q 1"
+    },
+    {
+      "name": "T5 Bass trim",
+      "preamp": -5.0,
+      "description": "Uses the same bass cut as Vocal and leaves the upper mids alone.",
+      "listen": "Try this first if cymbals already sound bright. Compare with Flat to hear how much clarity comes from bass reduction alone.",
+      "filters": [
+        {
+          "type": "PEAKING",
+          "fc": 150,
+          "gain": -4.0,
+          "q": 0.8
+        }
+      ],
+      "batch": "Preamp:-5dB\nFilter 1: ON PEAK Fc 150 Hz Gain -4 dB Q 0.8\nFilter 2: ON PEAK Fc 350 Hz Gain 0 dB Q 1\nFilter 3: ON PEAK Fc 2500 Hz Gain 0 dB Q 1\nFilter 4: ON PEAK Fc 3000 Hz Gain 0 dB Q 1\nFilter 5: ON PEAK Fc 4000 Hz Gain 0 dB Q 1\nFilter 6: ON PEAK Fc 5500 Hz Gain 0 dB Q 1\nFilter 7: ON PEAK Fc 7500 Hz Gain 0 dB Q 1\nFilter 8: ON PEAK Fc 10000 Hz Gain 0 dB Q 1\nFilter 9: ON PEAK Fc 14000 Hz Gain 0 dB Q 1\nFilter 10: ON PEAK Fc 18000 Hz Gain 0 dB Q 1"
+    },
+    {
+      "name": "LYD5 Vocal",
+      "preamp": -2.0,
+      "description": "Takes a little weight out of the upper bass and adds definition to speech and singing.",
+      "listen": "Listen at your usual seat, then move slightly forward. If the boom changes a lot, leave the cut modest until you measure the room.",
+      "filters": [
+        {
+          "type": "PEAKING",
+          "fc": 160,
+          "gain": -1.5,
+          "q": 0.9
+        },
+        {
+          "type": "PEAKING",
+          "fc": 2200,
+          "gain": 1.0,
+          "q": 1.0
+        }
+      ],
+      "batch": "Preamp:-2dB\nFilter 1: ON PEAK Fc 160 Hz Gain -1.5 dB Q 0.9\nFilter 2: ON PEAK Fc 2200 Hz Gain 1 dB Q 1\nFilter 3: ON PEAK Fc 2500 Hz Gain 0 dB Q 1\nFilter 4: ON PEAK Fc 3000 Hz Gain 0 dB Q 1\nFilter 5: ON PEAK Fc 4000 Hz Gain 0 dB Q 1\nFilter 6: ON PEAK Fc 5500 Hz Gain 0 dB Q 1\nFilter 7: ON PEAK Fc 7500 Hz Gain 0 dB Q 1\nFilter 8: ON PEAK Fc 10000 Hz Gain 0 dB Q 1\nFilter 9: ON PEAK Fc 14000 Hz Gain 0 dB Q 1\nFilter 10: ON PEAK Fc 18000 Hz Gain 0 dB Q 1"
+    },
+    {
+      "name": "LYD5 Balanced",
+      "preamp": -2.0,
+      "description": "Keeps the monitors close to their original balance with just a little extra separation.",
+      "listen": "Check an acoustic track or spoken voice. If a male voice loses its chest tone, compare with Flat before keeping this preset.",
+      "filters": [
+        {
+          "type": "PEAKING",
+          "fc": 160,
+          "gain": -1.0,
+          "q": 0.9
+        },
+        {
+          "type": "PEAKING",
+          "fc": 2200,
+          "gain": 0.5,
+          "q": 1.0
+        }
+      ],
+      "batch": "Preamp:-2dB\nFilter 1: ON PEAK Fc 160 Hz Gain -1 dB Q 0.9\nFilter 2: ON PEAK Fc 2200 Hz Gain 0.5 dB Q 1\nFilter 3: ON PEAK Fc 2500 Hz Gain 0 dB Q 1\nFilter 4: ON PEAK Fc 3000 Hz Gain 0 dB Q 1\nFilter 5: ON PEAK Fc 4000 Hz Gain 0 dB Q 1\nFilter 6: ON PEAK Fc 5500 Hz Gain 0 dB Q 1\nFilter 7: ON PEAK Fc 7500 Hz Gain 0 dB Q 1\nFilter 8: ON PEAK Fc 10000 Hz Gain 0 dB Q 1\nFilter 9: ON PEAK Fc 14000 Hz Gain 0 dB Q 1\nFilter 10: ON PEAK Fc 18000 Hz Gain 0 dB Q 1"
+    },
+    {
+      "name": "LYD5 Bass trim",
+      "preamp": -2.0,
+      "description": "Reduces upper-bass weight without any presence boost.",
+      "listen": "Compare with Vocal on the same line of a song. If the words are clear already, this is the simpler option.",
+      "filters": [
+        {
+          "type": "PEAKING",
+          "fc": 160,
+          "gain": -1.5,
+          "q": 0.9
+        }
+      ],
+      "batch": "Preamp:-2dB\nFilter 1: ON PEAK Fc 160 Hz Gain -1.5 dB Q 0.9\nFilter 2: ON PEAK Fc 350 Hz Gain 0 dB Q 1\nFilter 3: ON PEAK Fc 2500 Hz Gain 0 dB Q 1\nFilter 4: ON PEAK Fc 3000 Hz Gain 0 dB Q 1\nFilter 5: ON PEAK Fc 4000 Hz Gain 0 dB Q 1\nFilter 6: ON PEAK Fc 5500 Hz Gain 0 dB Q 1\nFilter 7: ON PEAK Fc 7500 Hz Gain 0 dB Q 1\nFilter 8: ON PEAK Fc 10000 Hz Gain 0 dB Q 1\nFilter 9: ON PEAK Fc 14000 Hz Gain 0 dB Q 1\nFilter 10: ON PEAK Fc 18000 Hz Gain 0 dB Q 1"
+    }
+  ]
+}
