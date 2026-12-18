@@ -36,7 +36,8 @@ def read_markers(raw):
     return {"sdk_path_fragment": ROOT.decode(), "paths_relative_to_sdk": found}
 
 
-def profile(package):
+def verified_application(package):
+    """Return the public metadata and verified, in-memory application bytes."""
     digest = sha256(package).hexdigest()
     check(digest in RELEASES, "unknown package SHA-256")
     version, _ = RELEASES[digest]
@@ -63,7 +64,12 @@ def profile(package):
     check(fingerprint == EXPECTED[version], "unexpected application fingerprint")
     return {"release": version, "package_sha256": digest,
             "application_bytes": len(raw), "application_sha256": fingerprint,
-            **read_markers(raw)}
+            **read_markers(raw)}, raw
+
+
+def profile(package):
+    metadata, _ = verified_application(package)
+    return metadata
 
 
 def main():

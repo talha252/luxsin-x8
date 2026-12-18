@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
-<title>X8 Display Lab 0.8</title>
+<title>X8 Display Lab 0.9</title>
 <style>
 :root{color-scheme:dark;--ink:#f4f2ec;--muted:#aab4bb;--line:#30373d;--card:#171c20;--soft:#22292f;--amber:#f5c17e;--mint:#8bdcca;--warn:#ffa38b;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
 *{box-sizing:border-box}
@@ -33,11 +33,11 @@ section{border:1px solid var(--line);background:var(--card);border-radius:19px;p
 .line svg{color:var(--amber)}
 .spec{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);padding:10px 1px}
 #pitch{color:var(--mint)}
-button,input{font:inherit;background:var(--soft);border:1px solid #353e46;border-radius:11px;color:var(--ink);min-height:44px}
+button,input,select{font:inherit;background:var(--soft);border:1px solid #353e46;border-radius:11px;color:var(--ink);min-height:44px}
 button{justify-content:center;gap:7px;cursor:pointer;font-size:14px;font-weight:560;padding:9px 12px;touch-action:manipulation;line-height:1.25}
-button:disabled{opacity:.45;cursor:default}
+:is(button,input,select):disabled{opacity:.45;cursor:default}
 button:active:not(:disabled){filter:brightness(.81)}
-button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+:is(button,input,select):focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(1.15)}}
 .segments{display:flex;padding:3px;gap:2px;border-radius:12px;background:#101519;border:1px solid #30383e}
 .segments button{flex:1;background:none;border:none;color:var(--muted);font-size:13px;padding:6px 3px;border-radius:8px;min-height:38px;white-space:nowrap}
@@ -70,6 +70,29 @@ progress::-moz-progress-bar{background:var(--tone)}
 #guide{min-height:3.1em}
 .field{display:grid;gap:6px;font-size:13px;color:var(--muted)}
 .field b{font-weight:500}
+.power{border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;align-items:end;gap:10px}
+.power label{flex:1;min-width:0}
+.power select{cursor:pointer;min-width:0;width:100%;padding:0 7px;font-size:14px;color:var(--ink)}
+#power{padding-inline:14px;min-width:144px;color:var(--warn);background:#392923;border-color:#594039}
+#power[data-mode=restore]{color:#112a24;background:var(--mint);border-color:var(--mint)}
+#power[data-mode=fresh]{color:var(--amber);background:#3a3026;border-color:#695036}
+#results{width:min(90%,400px);margin:0;text-align:center}
+#results dt{color:var(--muted);font-size:13px}
+#results dd{margin:6px 0 0;font:600 16px var(--mono);color:var(--tone)}
+#results>div{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+#results dl{margin:0;min-width:0}
+#results dl+dl{border-left:1px solid #304044}
+#outcome{font-size:18px;margin-bottom:17px;font-weight:580;color:var(--ink)}
+#scope[data-recovery=true] .window{aspect-ratio:2}
+#scope[data-recovery=true] .transport{display:none}
+#scope[data-recovery=true] #guide{margin-top:10px}
+#scope[data-recovery=true] .spec{opacity:.65}
+@media(max-width:560px){
+  #power{min-width:0;padding-inline:11px;font-size:13px}
+  #results dd{font-size:13px}
+  #results dt{font-size:12px}
+  #outcome{font-size:15px;margin-bottom:11px}
+}
 .twocol{display:grid;grid-template-columns:1.45fr 1fr;gap:10px}
 input{padding:8px 11px;width:100%;min-width:0;color:var(--ink);font-size:16px;min-height:46px}
 input:invalid{border-color:var(--warn)}
@@ -107,7 +130,9 @@ input:invalid{border-color:var(--warn)}
   .segments button,.keys button{font-size:12px}
   #status{font-size:13px}
   .transport button{padding:8px 5px;font-size:13px}
-  .keys svg{display:none}
+  .keys svg,#power svg{display:none}
+  .power{gap:6px}
+  .power select{font-size:13px}
 }
 </style>
 </head>
@@ -116,7 +141,7 @@ input:invalid{border-color:var(--warn)}
   <header>
     <div class="brand">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-6m7 6V9m7 11V4"/></svg>
-      <h1>X8 Display Lab</h1><small>0.8</small>
+      <h1>X8 Display Lab</h1><small>0.9</small>
     </div>
     <span class="pill"><i class="dot"></i>Simulation only</span>
   </header>
@@ -134,6 +159,14 @@ input:invalid{border-color:var(--warn)}
         <div id="blank">
           <svg viewBox="0 0 74 45" aria-hidden="true"><rect x="2" y="2" width="70" height="41" rx="6" fill="#10181b"/><path d="M10 11h12M10 35h54" opacity=".5"/><path d="M29 28v-5m8 5V18m8 10V13" stroke-width="4"/></svg>
           <span id="caption">Loading simulator…</span>
+        </div>
+        <div id="results" hidden role="status">
+          <p id="outcome"></p>
+          <div>
+            <dl><dt>Audio</dt><dd id="audioResult"></dd></dl>
+            <dl><dt>Excluded</dt><dd id="excluded"></dd></dl>
+            <dl><dt>Settings</dt><dd id="settingsResult"></dd></dl>
+          </div>
         </div>
       </div>
       <div class="spec"><span id="geometry">960 × 480 px</span><span id="pitch">1,920 B / row</span></div>
@@ -156,6 +189,20 @@ input:invalid{border-color:var(--warn)}
         </button>
       </div>
       <p id="guide">Offline simulation. No connection to the X8, audio output or firmware installation.</p>
+      <div class="power">
+        <label class="field" for="scenario">Simulated boot history
+          <select id="scenario" disabled>
+            <option value="0">A confirmed</option>
+            <option value="1">B failed once</option>
+            <option value="2">Both failed</option>
+            <option value="3">Bad journal</option>
+          </select>
+        </label>
+        <button id="power" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v9M6.2 5.5a9 9 0 1 0 11.6 0"/></svg>
+          <span id="powerAction">Cut power</span>
+        </button>
+      </div>
     </section>
     <section class="controls" aria-labelledby="layoutTitle">
       <div class="row"><h2 id="layoutTitle">Panel layout</h2><small>15,360 B tile</small></div>
@@ -203,10 +250,9 @@ input:invalid{border-color:var(--warn)}
     </section>
   </div>
   <div class="foot">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>
-    <p><strong>Identify your X8.</strong> Crop About → My Device to the model and firmware version. Include a rear HW or REV marking only if already visible. Hide serial numbers, network details, barcodes and QR codes. Leave the X8 in place.</p>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 4V2m8 2V2M8 22v-2m8 2v-2M4 8H2m2 8H2m18-8h2m-2 8h2M9 9h6v6H9z"/></svg>
+    <p><strong>Offline simulation.</strong> Boot histories are examples. Restore power reads the saved journal. New test creates a fresh one. No connection to the X8, audio output or firmware installation.</p>
   </div>
-  <p>Offline simulation only. No connection to the X8, audio output or firmware installation.</p>
 </main>
 <script>
 'use strict';
@@ -214,6 +260,9 @@ input:invalid{border-color:var(--warn)}
   const $=id=>document.getElementById(id);
   const put=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   const faults=document.querySelectorAll('[data-fault]');
+  const config=document.querySelectorAll('.controls button, #seconds, #scenario, [data-view]');
+  const OFF=9,BOOT_A=10,RESCUE=11,BAD_JOURNAL=12,LOCKED=13;
+  let interrupted='';
   const canvas=$('panel'),ctx=canvas.getContext('2d');
   const options={rotation:0,format:0,padding:0,view:'raw'};
   let api=null,width=960,height=480,code=0,rows=0,playing=false,request=0,last=0;
@@ -269,24 +318,59 @@ input:invalid{border-color:var(--warn)}
     $('blank').hidden=true;
     canvas.hidden=false;
   }
+  function recovery(){
+    const off=code===OFF,locked=code===BAD_JOURNAL||code===LOCKED;
+    const description={
+      [OFF]:['Power off',interrupted,'Restore power to restart from the saved journal. The old frame cannot resume.'],
+      [BOOT_A]:['A restored','Confirmed build A','Build A restarted muted. A new test creates a fresh simulated journal.'],
+      [RESCUE]:['Rescue mode','No eligible build','Both builds are excluded. Rescue keeps the outputs blocked.'],
+      [BAD_JOURNAL]:['Boot locked','Damaged journal','The saved journal failed validation. No build was started and no settings were loaded.'],
+      [LOCKED]:['Test stopped','Recovery check failed','Recovery could not be verified. Start a new test to discard this simulated run.']
+    }[code];
+    $('scope').dataset.tone=locked?'bad':code===BOOT_A?'good':'active';
+    put('state',description[0]);
+    put('guide',description[2]);
+    $('blank').hidden=!off;
+    $('results').hidden=off;
+    if(off){
+      put('caption',description[1]);
+    }else{
+      put('outcome',description[1]);
+      const known=code!==LOCKED;
+      put('audioResult',known&&api.audio_blocked()?(code===BOOT_A?'Muted':'Blocked'):'Unknown');
+      put('excluded',known?(['None','A','B','A + B'][api.excluded()]||'Unknown'):'Unknown');
+      put('settingsResult',known&&api.settings_ok()?'Matched':'Unknown');
+    }
+    put('powerAction',off?'Restore power':'New test');
+    $('power').dataset.mode=off?'restore':'fresh';
+    $('power').disabled=false;
+  }
   function update(){
-    const ready=code===2,failed=code>=3,commit=code===1&&rows===height;
+    const recovering=code>=OFF;
+    $('scope').dataset.recovery=String(recovering);
+    for(const field of config)field.disabled=recovering;
     const invalid=!$('seconds').validity.valid;
+    put('rows',rows+' / '+height+' rows');
+    $('progress').max=height;
+    $('progress').value=rows;
+    $('step').disabled=recovering||playing||invalid;
+    $('reset').disabled=recovering;
+    $('start').disabled=recovering||invalid;
+    for(const b of faults)b.disabled=recovering||invalid;
+    if(recovering){recovery();return;}
+    $('results').hidden=true;
+    $('power').disabled=code!==1&&code!==2;
+    $('power').dataset.mode='cut';
+    put('powerAction','Cut power');
+    const ready=code===2,failed=code>=3,commit=code===1&&rows===height;
     $('scope').dataset.tone=failed||invalid?'bad':ready?'good':'active';
     put('state',invalid?'Check clock':failed?errors[code][0]:ready?'Frame ready':commit?'Awaiting commit':
       playing?'Staging':rows?'Paused':'Ready to start');
     put('caption',invalid?'Clock out of range':failed?'Frame withheld':commit?'Waiting for commit':
       rows||playing?'Partial frame hidden':'No frame yet');
-    put('rows',rows+' / '+height+' rows');
-    $('progress').max=height;
-    $('progress').value=rows;
     put('action',playing?'Pause':ready?'Run again':failed?'Retry':rows?'Resume':'Start');
     put('single',commit?'Commit':'Step');
     $('play').setAttribute('d',playing?'M6 5h3v14H6zM15 5h3v14h-3z':'M6 4l13 8-13 8z');
-    $('step').disabled=playing||invalid;
-    $('reset').disabled=false;
-    $('start').disabled=invalid;
-    for(const b of faults)b.disabled=invalid;
     put('guide',invalid?'Enter a whole number of seconds from 0 to 3,600.':
       failed?errors[code][1]:ready?'All rows committed. Switch between physical memory and the upright view.':
       commit?'All rows staged. The final step publishes the complete frame.':
@@ -297,7 +381,7 @@ input:invalid{border-color:var(--warn)}
     pause();hide();code=8;update();
   }
   function reset(){
-    if(!api)return;
+    if(!api||code>=OFF)return;
     pause();hide();
     width=options.rotation%180?480:960;
     height=width===480?960:480;
@@ -306,7 +390,11 @@ input:invalid{border-color:var(--warn)}
     put('geometry',width+' × '+height+' px');
     put('pitch',(width*2+options.padding).toLocaleString('en-US')+' B / row');
     if($('seconds').validity.valid){
-      try{code=api.reset(options.rotation,options.format,options.padding,$('seconds').valueAsNumber);}
+      try{
+        const n=Number($('scenario').value);
+        if(api.scenario(n)!==n)throw Error();
+        code=api.reset(options.rotation,options.format,options.padding,$('seconds').valueAsNumber);
+      }
       catch(e){failed();return;}
     }
     update();
@@ -346,6 +434,26 @@ input:invalid{border-color:var(--warn)}
   };
   $('step').onclick=()=>{if(prepare())advance(0);};
   $('seconds').oninput=reset;
+  $('scenario').onchange=reset;
+  $('power').onclick=()=>{
+    if(code>OFF){code=0;reset();return;}
+    if(code!==OFF&&code!==1&&code!==2)return;
+    pause();
+    hide();
+    if(code!==OFF){
+      interrupted=code===2?'Published frame cleared':rows?rows+' staged rows discarded':'Display session discarded';
+    }
+    rows=0;
+    try{
+      const cutting=code!==OFF;
+      code=cutting?api.power_cut():api.restore();
+      if((cutting?code!==OFF:code<BOOT_A||code>LOCKED) ||
+         api.status()!==code||api.frame()!==0||api.rows()!==0||!api.audio_blocked())
+        code=LOCKED;
+      update();
+    }catch(e){code=LOCKED;update();}
+    $('scope').scrollIntoView({block:'nearest'});
+  };
   for(const b of faults)b.onclick=()=>{
     if(prepare())advance(Number(b.dataset.fault));
     $('scope').scrollIntoView({block:'nearest'});

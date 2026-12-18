@@ -6,7 +6,9 @@ BOOT_SRC = src/supervisor.c src/recovery.c src/audio_guard.c
 BOOT_HDR = $(BOOT_SRC:.c=.h)
 
 .PHONY: test sample compare arm profile console
-test: build/test-display build/test-tile build/test-ram build/test-persist build/test-bench build/test-panel build/test-recovery build/test-audio-guard build/test-detect build/test-supervisor build/test-console
+test: build/test-startup build/test-cold build/test-display build/test-tile build/test-ram build/test-persist build/test-bench build/test-panel build/test-recovery build/test-audio-guard build/test-detect build/test-supervisor build/test-console
+	./build/test-startup
+	./build/test-cold
 	./build/test-display
 	./build/test-tile
 	./build/test-ram
@@ -99,13 +101,14 @@ check: test
 	node tests/check_mcp.mjs
 	node tests/check_http.mjs
 	node tests/check_bench.mjs android/assets/simulator.html
-	node tests/check_display.mjs X8-Display-Lab-v0.8.0.html
+	node tests/check_display.mjs X8-Display-Lab-v0.9.0.html
+	node tests/check_startup.mjs X8-Startup-Lab-v0.10.0.html
 	node tests/check_console.mjs X8-Recovery-Lab.html
 
-DISPLAY_SRC = $(BENCH_SRC) src/display_port.c
-DISPLAY_HDR = $(PERSIST_HDR) src/ram_probe.h src/panel.h src/display_port.h
+DISPLAY_SRC = $(BENCH_SRC) src/display_port.c src/cold_start.c
+DISPLAY_HDR = $(PERSIST_HDR) src/ram_probe.h src/panel.h src/display_port.h src/cold_start.h
 build/display.wasm: $(DISPLAY_SRC) $(DISPLAY_HDR) tools/display.c | build
-	zig cc -target wasm32-freestanding -std=c11 -Oz -ffreestanding -nostdlib -fno-builtin -Isrc $(DISPLAY_SRC) tools/display.c -Wl,--no-entry -Wl,--export=reset -Wl,--export=step -Wl,--export=frame -Wl,--export=rows -Wl,--export=pitch -Wl,--export=status -Wl,--export-memory -Wl,--strip-all -o $@
+	zig cc -target wasm32-freestanding -std=c11 -Oz -ffreestanding -nostdlib -fno-builtin -Isrc $(DISPLAY_SRC) tools/display.c -Wl,--no-entry -Wl,--export=reset -Wl,--export=step -Wl,--export=frame -Wl,--export=rows -Wl,--export=pitch -Wl,--export=status -Wl,--export=scenario -Wl,--export=power_cut -Wl,--export=restore -Wl,--export=excluded -Wl,--export=generation -Wl,--export=audio_blocked -Wl,--export=settings_ok -Wl,--export=journal_ptr -Wl,--export-memory -Wl,--strip-all -o $@
 
 build/test-display: $(DISPLAY_SRC) $(DISPLAY_HDR) tools/display.c tests/test_display.c | build
 	$(CC) $(CFLAGS) -Isrc $(DISPLAY_SRC) tools/display.c tests/test_display.c -o $@
@@ -116,3 +119,26 @@ build/test-tile: $(PANEL) tests/test_tile.c | build
 .PHONY: display
 display: build/display.wasm tools/display_lab.html tools/pack_display.py
 	$(PYTHON) -B tools/pack_display.py
+
+build/test-cold: $(STORAGE) $(PERSIST_HDR) src/cold_start.c src/cold_start.h tests/test_cold.c | build
+	$(CC) $(CFLAGS) -Isrc $(STORAGE) src/cold_start.c tests/test_cold.c -o $@
+
+STARTUP_SRC = $(STORAGE) src/cold_start.c src/startup.c tools/startup.c
+STARTUP_HDR = $(PERSIST_HDR) src/cold_start.h src/startup.h
+
+build/startup.wasm: $(STARTUP_SRC) $(STARTUP_HDR) | build
+	zig cc -target wasm32-freestanding -std=c11 -Oz -ffreestanding -nostdlib -fno-builtin -Isrc $(STARTUP_SRC) -Wl,--no-entry -Wl,--export=start -Wl,--export=advance -Wl,--export=read -Wl,--strip-all -o $@
+
+.PHONY: startup
+startup: build/startup.wasm tools/startup_lab.html tools/pack_startup.py
+	$(PYTHON) -B tools/pack_startup.py
+
+build/test-startup: $(STARTUP_SRC) $(STARTUP_HDR) tests/test_startup.c | build
+	$(CC) $(CFLAGS) -Isrc $(STARTUP_SRC) tests/test_startup.c -o $@
+
+.PHONY: stock-check
+stock-check: compare profile
+	$(PYTHON) -B tools/inventory.py --layout "$(OLD)" "$(NEW)" > build/stock-layout.json
+	cmp reports/stock-layout.json build/stock-layout.json
+	$(PYTHON) -B tools/peripheral_profile.py "$(OLD)" "$(NEW)" > build/peripheral-profile.json
+	cmp reports/peripheral-profile.json build/peripheral-profile.json

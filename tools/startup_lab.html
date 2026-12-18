@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>X8 Startup Lab 0.10</title>
+<style>
+:root{
+  color-scheme:dark;--ink:#f4f2ec;--muted:#a9b5bd;--line:#303a40;--card:#161c20;
+  --soft:#222b31;--amber:#ffd194;--mint:#8bdfcb;--warn:#ffa38b;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{background:#0c1114;color:var(--ink);margin:0;font:15px/1.45 Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:1030px;margin:auto;padding:0 20px 12px}
+header,.row,.brand,.line,.pill,button,.switch,.summary,.guard{display:flex;align-items:center}
+header,.row,.summary{justify-content:space-between;gap:8px}
+header{padding:20px 2px}
+.brand,.line,button,.guard{gap:7px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:21px;letter-spacing:-.7px}
+h2{font-size:16px;letter-spacing:-.3px}
+small,.dim,p,label,dt,time{color:var(--muted)}
+small,time,.numeric,dd{font:12px/1.4 var(--mono);font-variant-numeric:tabular-nums}
+p{font-size:13px;line-height:1.5}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.brand svg{width:23px;height:23px;stroke-width:3.3;color:var(--amber)}
+.pill{color:var(--mint);background:#162a27;border:1px solid #27413d;font-size:12px;padding:5px 10px;border-radius:22px;gap:7px;font-weight:550}
+.dot{width:6px;height:6px;display:inline-block;background:currentColor;border-radius:50%;flex:none}
+.layout{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+section{border:1px solid var(--line);background:var(--card);border-radius:19px;padding:19px;min-width:0}
+#scope{--tone:var(--amber);background:linear-gradient(150deg,#20282d,#151b1e 53%)}
+#scope[data-tone=good]{--tone:var(--mint)}
+#scope[data-tone=bad]{--tone:var(--warn)}
+button,select{font:inherit;background:var(--soft);border:1px solid #39444b;border-radius:11px;color:var(--ink);min-height:44px;cursor:pointer;touch-action:manipulation;line-height:1.25}
+button{justify-content:center;font-size:14px;font-weight:600;padding:9px 12px}
+:is(button,input,select):disabled{opacity:.45;cursor:default}
+button:active:not(:disabled){filter:brightness(.81)}
+:is(button,input,select):focus-visible,#events:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+@media(hover:hover){button:hover:not(:disabled){filter:brightness(1.13)}}
+label{font-size:13px}
+.choose{display:flex;align-items:center;gap:12px}
+.choose label{display:flex;align-items:center;gap:7px}
+.choose svg{color:var(--amber)}
+select{padding:7px 10px;width:100%;min-width:0;font-size:15px;font-weight:550}
+option{background:var(--soft)}
+.panel{position:relative;isolation:isolate;background:#0b1115;border:1px solid #354146;border-radius:14px;padding:18px 15px 15px;margin:16px 0 13px;overflow:hidden}
+.panel::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 0 0,#30434570,transparent 73%),radial-gradient(#253238 1px,transparent 1px) 60% 60%/17px 17px;opacity:.59}
+#state{color:var(--tone);font-size:23px;font-weight:650;letter-spacing:-.6px;line-height:1.15}
+#elapsed{white-space:nowrap;color:#d2dfe4;font-size:14px}
+#stages{display:flex;list-style:none;margin:22px -11px 18px;padding:0}
+#stages li{position:relative;color:#9cabb2;font-size:12px;flex:1;text-align:center}
+.icon{display:grid;place-items:center;width:39px;height:39px;margin:0 auto 8px;border:1px solid #38464c;border-radius:50%;background:#151d22;position:relative}
+.icon svg{width:20px;height:20px}
+#stages li+li::before{content:"";position:absolute;right:50%;width:100%;height:2px;top:19px;background:#334047;z-index:-1}
+#stages li[data-step=ok],#stages li[data-step=ok]::before{color:var(--mint)}
+#stages li[data-step=ok] .icon{border-color:#337366;background:#13332e}
+#stages li[data-step=ok]::before,#stages li[data-step=active]::before,#stages li[data-step=error]::before{background:#347566}
+#stages li[data-step=active]{color:var(--amber)}
+#stages li[data-step=active] .icon{background:#3c2e1d;border-color:var(--amber);box-shadow:0 0 0 4px #f2bf7420}
+#stages li[data-step=error]{color:var(--warn)}
+#stages li[data-step=error] .icon{background:#43271f;border-color:var(--warn)}
+#stages li[data-step=error] .icon::after,#stages li[data-step=ok] .icon::after{
+  content:"";position:absolute;right:-4px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:var(--mint);border:2px solid #0e161a;
+}
+#stages li[data-step=error] .icon::after{background:var(--warn);content:"!";font:700 11px/14px var(--mono);color:#421c10}
+#stages li[data-step=ok] .icon::before{content:"";position:absolute;z-index:1;right:1px;bottom:6px;width:6px;height:3px;border-left:2px solid #0a392d;border-bottom:2px solid #0a392d;transform:rotate(-45deg)}
+#hint{color:#bfccd2;min-height:2.9em;font-size:13px}
+.guard{font-size:13px;color:var(--mint);font-weight:600}
+.guard svg{width:16px;height:16px}
+.summary{border-top:1px solid #303c41;padding-top:12px;margin-top:8px}
+#attempt{font-size:12px;color:var(--muted)}
+.transport{display:grid;grid-template-columns:1.25fr 1fr auto;gap:8px;margin-top:14px}
+#run{background:var(--amber);border-color:transparent;color:#291b0c}
+#run,#step,#reset{min-height:48px}
+#reset{width:48px}
+.switch{cursor:pointer;min-height:44px;margin-top:5px;gap:10px;width:max-content;max-width:100%}
+.switch input{margin:0;appearance:none;background:#37424a;width:36px;height:21px;border:1px solid #57656c;border-radius:20px;cursor:pointer;flex:none}
+.switch input:checked{background:var(--mint);border-color:var(--mint)}
+.switch input::after{content:"";display:block;width:15px;height:15px;border-radius:50%;background:#becacf;margin:2px}
+.switch input:checked::after{transform:translateX(15px);background:#14463c}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);padding-top:13px;margin-top:3px;border-top:1px solid var(--line)}
+.stats div{text-align:center}
+.stats div+div{border-left:1px solid var(--line)}
+dt{font-size:12px}
+dd{font-size:15px;font-weight:600;margin-top:4px}
+.log{display:flex;flex-direction:column}
+.log h2 svg{color:var(--amber)}
+.logHead{padding-bottom:13px;border-bottom:1px solid var(--line)}
+#events{list-style:none;padding:0 5px 0 0;margin:0;overflow-y:auto;flex:1 1 0;min-height:0;scrollbar-color:#465359 transparent;scrollbar-width:thin;overscroll-behavior-y:contain}
+#events li{display:grid;grid-template-columns:62px 1px 24px 1fr;gap:12px;align-items:center;min-height:31px;padding:3px 0;font-size:13px;--mark:#65838c}
+#events li[data-tone=bad]{--mark:var(--warn);color:var(--warn)}
+#events li[data-tone=good]{--mark:var(--mint);color:var(--mint)}
+#events li[data-tone=note]{--mark:var(--amber);color:var(--amber)}
+#events li:first-child{font-weight:650}
+time{text-align:right;white-space:nowrap}
+#events:has(li:only-child){flex:0 0 auto}
+.intro{display:none}
+#events:has(li:only-child)+.intro{display:flex;flex-direction:column;justify-content:center;flex:1;min-height:0;padding:10px 12px;background:#10171b;border-radius:11px;margin:8px 0 15px}
+.intro strong{color:var(--amber);font-size:13px;margin-bottom:3px}
+#events:not(:has(li:only-child)){flex:1 1 0}
+
+.tick{position:relative;height:calc(100% + 6px);background:#364248;display:grid;align-items:center}
+.tick::before{content:"";width:7px;height:7px;position:absolute;left:-3px;background:var(--mark);border-radius:50%;box-shadow:0 0 0 3px var(--card)}
+#events li:first-child .tick{background:linear-gradient(transparent 50%,#364248 50%)}
+#events li:last-child .tick{background:linear-gradient(#364248 50%,transparent 50%)}
+#events li:only-child .tick{background:transparent}
+.slot{font:600 12px/1 var(--mono);color:#c6d3d9;border:1px solid #3f4a50;background:#222b30;border-radius:6px;padding:4px 0;text-align:center}
+.logFoot{display:flex;justify-content:space-between;gap:8px;color:var(--muted);border-top:1px solid var(--line);padding-top:12px}
+.logFoot small{font-size:11px}
+footer{padding:15px 4px 4px;display:flex;gap:9px;align-items:flex-start}
+footer svg{color:var(--mint);margin-top:1px}
+footer p{font-size:12px}
+@media(max-width:800px){
+  main{display:flex;flex-direction:column;max-width:590px;padding:0 13px 10px;min-height:100svh}
+  header{padding:15px 1px}
+  h1{font-size:18px}
+  .brand{gap:6px}
+  .brand svg{width:21px}
+  .pill{font-size:11px;padding:5px 8px;gap:5px}
+  .layout{display:flex;flex-direction:column;gap:11px;flex:1}
+  section{padding:13px;border-radius:16px}
+  .log{flex:1;min-height:164px}
+  .logHead{padding-bottom:8px}
+  .logFoot{padding-top:8px}
+  #events:has(li:only-child)+.intro{margin:4px 0 8px}
+  #events li{min-height:34px;gap:10px;grid-template-columns:53px 1px 22px 1fr;font-size:13px}
+  time{font-size:11px}
+  .choose{gap:9px}
+  .choose svg{display:none}
+  select{padding:5px 7px;font-size:14px}
+  #state{font-size:20px}
+  .panel{padding:13px 11px 11px;margin:11px 0 0}
+  #stages{margin:16px -7px 11px}
+  .icon{width:34px;height:34px;margin-bottom:6px}
+  .icon svg{width:17px;height:17px}
+  #stages li+li::before{top:16px}
+  #hint{min-height:3em}
+  .summary{padding-top:9px;margin-top:5px}
+  .transport{margin-top:11px}
+  .switch{margin:0}
+  .stats{margin:0;padding-top:10px}
+  dd{font-size:14px;margin-top:2px}
+  footer{padding:9px 1px 0}
+  footer p{font-size:11px}
+  footer svg{width:15px;height:15px}
+}
+@media(max-width:800px) and (max-height:750px){
+  #events:has(li:only-child)+.intro{display:none}
+  #events:has(li:only-child){flex:1 1 0}
+}
+@media(max-width:365px),(max-width:800px) and (max-height:715px){
+  main{padding:0 8px 6px}
+  header{padding:9px 1px}
+  .brand small{font-size:10px}.brand svg{width:18px}h1{font-size:16px}
+  .pill{font-size:10px;padding:4px 6px}
+  section{padding:10px}
+  .layout{gap:8px}
+  #elapsed{font-size:12px}
+  #state{font-size:17px}
+  .choose label{font-size:12px}
+  .choose{gap:6px}
+  select{font-size:13px}
+  .panel{padding:10px 9px 9px;margin-top:8px}
+  .transport{margin-top:8px}
+  #run,#step,#reset{min-height:44px}
+  #reset{width:44px}
+  #stages{margin:13px -7px 8px}
+  #stages li{font-size:11px}
+  .icon{width:31px;height:31px;margin-bottom:5px}
+  #stages li+li::before{top:15px}
+  #stages li[data-step=ok] .icon::before{right:1px}
+  #hint{font-size:12px}
+  .switch,.guard{font-size:12px}
+  .stats{padding-top:7px}
+  #attempt,dt{font-size:11px}
+  .summary{padding-top:7px}
+  #events li{font-size:12px;gap:8px;min-height:32px}
+  .log{min-height:147px}
+  .logFoot small{font-size:10px}
+  h2{font-size:14px}
+  footer{padding-top:7px}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-6m7 6V9m7 11V4"/></svg>
+      <h1>X8 Startup Lab</h1><small>0.10</small>
+    </div>
+    <span class="pill"><i class="dot"></i>Simulation only</span>
+  </header>
+  <div class="layout">
+    <section id="scope" aria-labelledby="state">
+      <div class="choose">
+        <label for="scenario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m5 0h7M3 12h12m5 0h1M3 18h2m5 0h11"/><circle cx="11.5" cy="6" r="2.5"/><circle cx="17.5" cy="12" r="2.5"/><circle cx="7.5" cy="18" r="2.5"/></svg>
+          Scenario
+        </label>
+        <select id="scenario" disabled>
+          <option value="0">Healthy startup</option>
+          <option value="1" selected>Display timeout on B</option>
+          <option value="2">Clock timeout on B</option>
+          <option value="3">DSP rejection on B</option>
+          <option value="4">CPU stall on B</option>
+          <option value="5">Late display reply</option>
+          <option value="6">Inhibit lost on B</option>
+          <option value="7">Display timeout on both</option>
+          <option value="8">Corrupt journal</option>
+          <option value="9">No inhibit on either build</option>
+        </select>
+      </div>
+      <div class="panel">
+        <div class="row"><h2 id="state" role="status">Loading lab</h2><span class="numeric" id="elapsed">—</span></div>
+        <ol id="stages" aria-label="Startup sequence">
+          <li><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 3v6c0 4-3 8-8 11-5-3-8-7-8-11V5z"/><path d="m9 10 6 6m0-6-6 6"/></svg></span>Inhibit</li>
+          <li><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>Clock</li>
+          <li><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></svg></span>Display</li>
+          <li><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 2v3m6-3v3m-6 14v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3"/><rect x="9" y="9" width="6" height="6"/></svg></span>DSP</li>
+          <li><span class="icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg></span>Health</li>
+        </ol>
+        <p id="hint">Loading the offline controller…</p>
+        <div class="summary">
+          <div class="guard">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3zM17 10l5 5m0-5-5 5"/></svg>
+            <span id="audio">Audio unknown</span>
+          </div>
+          <span id="attempt">Attempt —</span>
+        </div>
+      </div>
+      <div class="transport">
+        <button id="run" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play" d="M6 4l13 8-13 8z" fill="currentColor"/></svg>
+          <span id="action">Run</span>
+        </button>
+        <button id="step" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg>
+          Step
+        </button>
+        <button id="reset" disabled title="Restart scenario" aria-label="Restart scenario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>
+        </button>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="breakpoint" role="switch" disabled>
+        Pause before fallback
+      </label>
+      <dl class="stats">
+        <div><dt>Failed starts</dt><dd id="failures">—</dd></div>
+        <div><dt>Excluded</dt><dd id="excluded">—</dd></div>
+        <div><dt>Stale replies</dt><dd id="ignored">—</dd></div>
+      </dl>
+    </section>
+    <section class="log" aria-labelledby="logTitle">
+      <div class="row logHead">
+        <h2 class="line" id="logTitle">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Boot events
+        </h2>
+        <small id="count">0 events</small>
+      </div>
+      <ol id="events" tabindex="0" aria-label="Boot events, newest first"></ol>
+      <div class="intro">
+        <strong id="introTitle">Test setup</strong>
+        <p id="introText"></p>
+      </div>
+      <div class="logFoot"><small>Newest first</small><small id="epoch">Simulated time</small></div>
+    </section>
+  </div>
+  <footer>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg>
+    <p>Simulated timing. One failed start excludes a build on restart. No X8 connection or audio output.</p>
+  </footer>
+</main>
+<script>
+'use strict';
+(()=>{
+  const $=id=>document.getElementById(id);
+  const put=(id,s)=>{const el=$(id);if(el.textContent!==s)el.textContent=s};
+  const steps=Array.from($('stages').children);
+  const stageNames=['Startup','Inhibit','Clock','Display','DSP','Health','Ready'];
+  const waitFor=['startup','output inhibit and DAC mute','clock lock','the display','the DSP','a health check'];
+  const setups=[
+    'All five checks receive valid responses. Run to see when the startup record is confirmed.',
+    'Build B gets no display reply. Watch for the timeout, then follow build A through recovery.',
+    'The audio clock on build B never locks. Watch which checks the controller skips.',
+    'The DSP rejects its initialization request. Compare the response with a timeout.',
+    'Build B stops reporting health. The watchdog keeps counting even when the CPU stalls.',
+    'An old display reply arrives before the current one. Only the new reply can advance startup.',
+    'The output inhibit signal drops during health checks. Watch the guard and the next boot.',
+    'Neither build receives a display reply. Watch what happens when no eligible build remains.',
+    'The controller cannot validate its startup records. Choose another scenario to begin a new test.',
+    'Both builds lack output inhibit feedback. Watch which startup stages remain inactive.'
+  ];
+  const WAIT=1,REBOOT=2,MUTED=3,RESCUE=4,LOCKED=5,ERROR=6;
+  let api,s,playing=false,timer=0;
+  const ms=n=>n.toLocaleString('en-US')+' ms';
+  const label=i=>['A','B','—'][i];
+  const terminal=()=>s.status>=MUTED;
+
+  function observe(status){
+    const v=Array.from({length:14},(_,i)=>api.read(i));
+    if(v[0]!==status||status<WAIT||status>ERROR||v[1]>2||v[4]>6||v[5]>16||
+       (v[6]>3&&v[6]!==255)||v[7]>1||v[13]>6)throw Error();
+    return {status,slot:label(v[1]),time:v[2],attempt:v[3],stage:v[4],event:v[5],
+            excluded:v[6],guard:v[7],epoch:v[8],stale:v[9],fails:v[10],age:v[11],
+            budget:v[12],from:v[13]};
+  }
+  function eventText(){
+    const name=stageNames[s.from];
+    return ['Idle','Startup armed','Output blocked, DAC muted','Clock locked','Display ready',
+      'DSP ready','Health check passed','Stale reply ignored',name+' timed out',
+      name+' rejected request','Watchdog expired','Output inhibit lost','Ready, audio muted',
+      'Rescue mode entered','Journal unreadable','Recovery check failed','Waiting for '+waitFor[s.stage]][s.event];
+  }
+  function logEvent(){
+    const li=document.createElement('li');
+    li.dataset.event=s.event;
+    li.dataset.tone=s.status===MUTED?'good':s.status!==WAIT?'bad':s.event===7||s.event===1?'note':'';
+    const time=document.createElement('time'),mark=document.createElement('span'),
+          slot=document.createElement('span'),title=document.createElement('span');
+    time.textContent=ms(s.time);
+    mark.className='tick';
+    slot.className='slot';
+    slot.textContent=s.slot;
+    slot.setAttribute('aria-label',s.slot==='—'?'No build':'Build '+s.slot);
+    title.textContent=eventText();
+    li.append(time,mark,slot,title);
+    const log=$('events');
+    log.prepend(li);
+    log.scrollTop=0;
+    put('count',log.childElementCount+' event'+(log.childElementCount===1?'':'s'));
+  }
+  function describe(){
+    const next=playing?'Restarting…':'Step or resume to restart.';
+    switch(s.status){
+      case WAIT:{
+        const wait=s.stage===1?'Checking inhibit and DAC mute.':'Waiting for '+waitFor[s.stage]+'.';
+        return (s.event===7?'Stale reply ignored. ':'')+wait+(s.budget?' Limit '+ms(s.budget).replace(' ','\u00a0')+'.':'');
+      }
+      case REBOOT:return eventText()+'. '+next;
+      case MUTED:return s.fails?($('events').querySelector('li[data-tone=bad] span:last-child')?.textContent||'Previous start failed')+
+        '. Fallback to '+s.slot+' succeeded.':
+        'All checks passed. Audio stays muted until separately authorized.';
+      case RESCUE:return 'Both builds failed. The controller stays in rescue with audio blocked.';
+      case LOCKED:return 'The saved journal is unreadable. No build can be selected.';
+      default:return 'A recovery check failed. Restart the scenario to clear the simulation.';
+    }
+  }
+  function draw(){
+    const final=terminal(),failed=s.status===REBOOT;
+    $('scope').dataset.tone=s.status===MUTED?'good':s.status===WAIT?'active':'bad';
+    put('state',['Idle','Starting build '+s.slot,'Build '+s.slot+' failed','Build '+s.slot+' ready',
+                 'Rescue mode','Startup locked','Test stopped'][s.status]);
+    put('elapsed',ms(s.time));
+    put('attempt',s.status===RESCUE?s.attempt+' attempts':s.attempt?'Attempt '+s.attempt+' · '+ms(s.age):'No attempt');
+    put('audio',s.guard?'Audio muted':'Audio blocked');
+    put('failures',String(s.fails));
+    put('excluded',['None','A','B','A + B'][s.excluded]||'Unknown');
+    put('ignored',String(s.stale));
+    put('epoch',s.epoch?'Boot epoch '+s.epoch:'Simulated time');
+    put('hint',describe());
+    for(let i=1;i<=steps.length;i++){
+      const item=steps[i-1];
+      const phase=failed&&((s.event===11&&i===1)||i===s.from)?'error':s.status===MUTED?'ok':
+        !final&&i<s.stage?'ok':!final&&!failed&&i===s.stage?'active':'idle';
+      item.dataset.step=phase;
+      item.setAttribute('aria-label',stageNames[i]+', '+({error:'failed',ok:'passed',active:'waiting',idle:'inactive'})[phase]);
+    }
+    put('action',playing?'Pause':final?'Replay':$('events').childElementCount===1?'Run':'Resume');
+    $('play').setAttribute('d',playing?'M6 5h3v14H6zM15 5h3v14h-3z':'M6 4l13 8-13 8z');
+    $('run').disabled=final&&$('events').childElementCount===1;
+    $('step').disabled=playing||final;
+  }
+  function pause(){
+    clearTimeout(timer);
+    playing=false;
+  }
+  function unavailable(){
+    pause();
+    for(const el of document.querySelectorAll('input,button,select'))el.disabled=true;
+    $('scope').dataset.tone='bad';
+    put('state','Lab unavailable');
+    put('audio','Audio unknown');
+    put('hint','Open the complete lab file in a browser with WebAssembly enabled.');
+    for(const item of steps)item.dataset.step='idle';
+  }
+  function reset(){
+    pause();
+    try{
+      const scenario=Number($('scenario').value);
+      s=observe(api.start(scenario));
+      put('introTitle',s.status===LOCKED?'Startup blocked':'What to watch');
+      put('introText',setups[scenario]);
+      $('events').replaceChildren();
+      logEvent();
+      draw();
+      return true;
+    }catch{unavailable();return false}
+  }
+  function advance(){
+    try{
+      if(terminal())return;
+      s=observe(api.advance());
+      logEvent();
+      if(terminal()||(s.status===REBOOT&&$('breakpoint').checked))pause();
+      draw();
+      if(playing)timer=setTimeout(advance,s.status===REBOOT?1030:360);
+    }catch{unavailable()}
+  }
+  $('run').onclick=()=>{
+    if(playing){pause();draw();return;}
+    if(terminal()&&(!reset()||terminal()))return;
+    playing=true;
+    advance();
+  };
+  $('step').onclick=()=>{if(!playing)advance()};
+  $('reset').onclick=reset;
+  $('scenario').onchange=reset;
+  $('breakpoint').onchange=()=>{
+    if(playing&&s.status===REBOOT&&$('breakpoint').checked){pause();draw();}
+  };
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&playing){pause();draw();}
+  });
+  (async()=>{
+    const bytes=Uint8Array.from(atob('__MODULE__'),c=>c.charCodeAt(0));
+    const {instance}=await WebAssembly.instantiate(bytes,{});
+    api=instance.exports;
+    for(const id of ['scenario','reset','breakpoint'])$(id).disabled=false;
+    reset();
+  })().catch(unavailable);
+})();
+</script>
+</body>
+</html>

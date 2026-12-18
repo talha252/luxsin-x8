@@ -1,0 +1,141 @@
+{
+  "distinct_sdk_c_paths_only_in_one_release": 0,
+  "fingerprints": {
+    "1.0.31.0": {
+      "application_sha256": "b968828f0a5de53a32b1f05370495af8a0f2a56b825e599da554798f11adae87",
+      "package_sha256": "0308fa6b5b0dacdd3e5b1c68ea0c6ff0f00d36c655b6ad0e232b0c77be721033",
+      "sdk_c_paths": 64,
+      "sdk_c_paths_sha256": "afd9f6e7b6a95757eb64ee8898ddc98f23d0ea20346068dfd866772e8dcb1e12"
+    },
+    "1.0.34.0": {
+      "application_sha256": "5b3736680ebaac4489903567d0e35806a429f789827b0d1dab0e8a38a4082bd3",
+      "package_sha256": "dcd246420ddb98839e9d925d90a12c97c5ba39468f13686bf49ce20d30ed710f",
+      "sdk_c_paths": 64,
+      "sdk_c_paths_sha256": "afd9f6e7b6a95757eb64ee8898ddc98f23d0ea20346068dfd866772e8dcb1e12"
+    }
+  },
+  "record_counts": {
+    "audio.cs43198_clock": [
+      1,
+      1
+    ],
+    "audio.dac_test_i2c0": [
+      1,
+      1
+    ],
+    "audio.dac_test_i2c2": [
+      1,
+      1
+    ],
+    "audio.i2s_init_dac": [
+      1,
+      1
+    ],
+    "audio.mute_thread": [
+      1,
+      1
+    ],
+    "bus.iic_init_error": [
+      1,
+      1
+    ],
+    "bus.iic_nack": [
+      1,
+      1
+    ],
+    "display.backlight": [
+      1,
+      1
+    ],
+    "display.mipi_disable_label": [
+      1,
+      1
+    ],
+    "display.pitch_check": [
+      1,
+      1
+    ],
+    "display.screen": [
+      1,
+      1
+    ],
+    "storage.nand_label": [
+      1,
+      1
+    ],
+    "storage.nor_init": [
+      1,
+      1
+    ],
+    "storage.nor_ready_error": [
+      1,
+      1
+    ],
+    "touch.ft6336u": [
+      1,
+      1
+    ],
+    "touch.init_complete": [
+      1,
+      1
+    ],
+    "touch.wake_pin_warning": [
+      1,
+      1
+    ],
+    "usb.standby_connection": [
+      0,
+      1
+    ],
+    "usb.standby_mode_setting": [
+      0,
+      1
+    ],
+    "usb.standby_signal": [
+      0,
+      1
+    ],
+    "watchdog.device_label": [
+      1,
+      1
+    ],
+    "watchdog.dma_timeout": [
+      1,
+      1
+    ],
+    "wifi.link_down_retry": [
+      1,
+      0
+    ],
+    "wifi.sdio_probe_error": [
+      1,
+      1
+    ],
+    "wifi.sdio_probe_reset": [
+      0,
+      1
+    ],
+    "wifi.sdio_probe_rssi": [
+      0,
+      1
+    ],
+    "wifi.sdio_probe_success": [
+      1,
+      1
+    ]
+  },
+  "release_order": [
+    "1.0.31.0",
+    "1.0.34.0"
+  ],
+  "scope": "Static controller build records only. Wiring and execution remain unverified.",
+  "selected_shared_driver_paths": [
+    "sdk/driver/ith/ith_cmdq.c",
+    "sdk/driver/ith/ith_dma_axi.c",
+    "sdk/driver/ith/ith_ir.c",
+    "sdk/driver/ith/ith_vmem.c",
+    "sdk/driver/itp/itp_codec.c",
+    "sdk/driver/itp/usbhcc/itp_usbh_mst.c"
+  ],
+  "shared_sdk_c_paths": 64
+}

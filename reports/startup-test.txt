@@ -1,0 +1,47 @@
+X8 Startup Lab 0.10.0  |  18 December 2026
+Offline controller logic. All timings and driver feedback are synthetic.
+No retail X8, bootloader, native firmware install, electronic measurement or Android release.
+
+SHA-256
+61ed9b3d71c32ed6f31cca9079a63f03c212f1deab0ead89811324783c348127  X8-Startup-Lab-v0.10.0.html
+a387ac8a5100cdc0cfc80407551c520f3648dcbbc3978b1b4b6a4f7cb294eade  build/startup.wasm
+e8e1acacadde23553c6329f56a4cdd465cc48dbc40097df6d58a222d3a2fe178  reports/peripheral-profile.json
+f5f493c8e6d8590a8d00045943039ca644a766e0fd561d3501c6ed676c33f2d7  reports/stock-layout.json
+
+C11 and Python
+PASS  160 stage and feedback combinations, 15 deadline probes, 10 histories, stale and duplicate replies, rollover and journal consistency
+PASS  590 restart save boundaries, stale identities, missing mute, rollover and damaged journal
+Ran 28 tests in 0.005s
+OK
+
+Freestanding ARM926EJ-S under Unicorn 2.1.4, Zig 0.14.1
+PASS  Arm926 recovery_cases (simulated)
+PASS  Arm926 test_detect (simulated)
+PASS  Arm926 test_audio_guard (simulated)
+PASS  Arm926 test_supervisor (simulated)
+PASS  Arm926 test_persist (simulated)
+PASS  Arm926 test_ram_probe (simulated)
+PASS  Arm926 test_bench (simulated)
+PASS  Arm926 test_cold (simulated)
+PASS  Arm926 test_startup (simulated)
+PASS  Arm926 test_display (simulated)
+PASS  Arm926 test_console (simulated)
+PASS  12 Arm926 ticks match native frames, 960x480 RGB565 LE.
+
+Packaged WebAssembly and recovery regression tests
+PASS  768 power cuts across 48 layouts, four points and four histories. No stale frames or audio grants.
+PASS  576 intact journals retained exclusions and all settings. 192 corrupt histories stayed locked.
+PASS  Offline startup ABI, zero imports, 10 timed traces, stale replies, one-failure exclusion and rescue
+PASS  100 scenario transitions, 93 interrupted prefixes and 8 invalid choices
+
+Headless Chromium with network access disabled
+PASS  320×640 offline. Automatic fallback, pause, restart, timeline, all 10 scenarios and guard states.
+PASS  390×844 offline. Automatic fallback, pause, restart, timeline, all 10 scenarios and guard states.
+PASS  1140×790 offline. Automatic fallback, pause, restart, timeline, all 10 scenarios and guard states.
+PASS  Local file URL. 13 events, display timeout at 451 ms, automatic A fallback at 476 ms, late B response at 676 ms, muted A at 3476 ms.
+
+AddressSanitizer and UndefinedBehaviorSanitizer for native startup checks, leak detection disabled in traced environment
+PASS  160 stage and feedback combinations, 15 deadline probes, 10 histories, stale and duplicate replies, rollover and journal consistency
+
+Static package analysis. Inputs are the SHA-256 pinned downloads in reports/stock.json.
+PASS  Full inventory, application fingerprints, detailed volume and settings comparison, peripheral metadata reproduced.

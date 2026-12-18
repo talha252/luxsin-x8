@@ -1,0 +1,98 @@
+{
+  "packages": [
+    {
+      "backup_sha256": "3e2ee3e3c2b8aceb50dee1f88a5d12a001062b870c1152d2ea4f2f4378d76516",
+      "fixed_header_total_bytes": 27787264,
+      "groups": [
+        {
+          "declared_bytes": 11141120,
+          "files": 16,
+          "payload_bytes": 5588657
+        },
+        {
+          "declared_bytes": 13631488,
+          "files": 0,
+          "payload_bytes": 0
+        },
+        {
+          "declared_bytes": 524288,
+          "files": 0,
+          "payload_bytes": 0
+        },
+        {
+          "declared_bytes": 0,
+          "files": 0,
+          "payload_bytes": 0
+        }
+      ],
+      "initial_region_bytes": 1741722,
+      "package_bytes": 7331170,
+      "package_sha256": "0308fa6b5b0dacdd3e5b1c68ea0c6ff0f00d36c655b6ad0e232b0c77be721033",
+      "release": "1.0.31.0",
+      "scope": "Package declarations only. Physical flash and installed settings unknown.",
+      "selected_backup_keys": [
+        "dacbootvolume",
+        "dacoutput",
+        "dacxlrvolume",
+        "dacrcavolume",
+        "dacheadsetvolume",
+        "xlr_peq_enable",
+        "xlr_peq_select",
+        "xlr_dsp_enable",
+        "rca_peq_enable",
+        "rca_peq_select",
+        "rca_dsp_enable",
+        "hp_peq_enable",
+        "hp_peq_select",
+        "hp_dsp_enable"
+      ]
+    },
+    {
+      "backup_sha256": "3e2ee3e3c2b8aceb50dee1f88a5d12a001062b870c1152d2ea4f2f4378d76516",
+      "fixed_header_total_bytes": 27787264,
+      "groups": [
+        {
+          "declared_bytes": 11141120,
+          "files": 16,
+          "payload_bytes": 5712027
+        },
+        {
+          "declared_bytes": 13631488,
+          "files": 0,
+          "payload_bytes": 0
+        },
+        {
+          "declared_bytes": 524288,
+          "files": 0,
+          "payload_bytes": 0
+        },
+        {
+          "declared_bytes": 0,
+          "files": 0,
+          "payload_bytes": 0
+        }
+      ],
+      "initial_region_bytes": 1741212,
+      "package_bytes": 7454030,
+      "package_sha256": "dcd246420ddb98839e9d925d90a12c97c5ba39468f13686bf49ce20d30ed710f",
+      "release": "1.0.34.0",
+      "scope": "Package declarations only. Physical flash and installed settings unknown.",
+      "selected_backup_keys": [
+        "dacbootvolume",
+        "dacoutput",
+        "dacxlrvolume",
+        "dacrcavolume",
+        "dacheadsetvolume",
+        "xlr_peq_enable",
+        "xlr_peq_select",
+        "xlr_dsp_enable",
+        "rca_peq_enable",
+        "rca_peq_select",
+        "rca_dsp_enable",
+        "hp_peq_enable",
+        "hp_peq_select",
+        "hp_dsp_enable"
+      ]
+    }
+  ]
+}

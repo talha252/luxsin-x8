@@ -43,6 +43,39 @@ def run(browser, html, width, height, shots):
         expect(ui('#state')).to_have_text('Awaiting commit')
         withheld()
 
+    def power_cycle(caption, state, audio, excluded, settings):
+        ui('#power').click()
+        expect(ui('#state')).to_have_text('Power off')
+        expect(ui('#powerAction')).to_have_text('Restore power')
+        expect(ui('#caption')).to_have_text(caption)
+        expect(ui('#rows')).to_have_text('0 / 960 rows')
+        assert ui('#progress').evaluate('el => el.value === 0')
+        for selector in ('#start', '#step', '#reset', '#seconds', '#scenario',
+                         '[data-rotation="0"]', '[data-view=raw]', '[data-fault="3"]'):
+            expect(ui(selector)).to_be_disabled()
+        # Wait for two animation frames to rule out a queued draw after a cut.
+        page.evaluate('() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))')
+        expect(ui('#state')).to_have_text('Power off')
+        withheld()
+        capture('off-' + ui('#scenario').input_value())
+        ui('#power').click()
+        expect(ui('#results')).to_be_visible()
+        expect(ui('#state')).to_have_text(state)
+        expect(ui('#audioResult')).to_have_text(audio)
+        expect(ui('#excluded')).to_have_text(excluded)
+        expect(ui('#settingsResult')).to_have_text(settings)
+        expect(ui('#powerAction')).to_have_text('New test')
+        expect(ui('#step')).to_be_disabled()
+        withheld()
+        capture('reboot-' + ui('#scenario').input_value())
+        ui('#power').click()
+        expect(ui('#results')).to_be_hidden()
+        expect(ui('#state')).to_have_text('Ready to start')
+        expect(ui('#powerAction')).to_have_text('Cut power')
+        expect(ui('#scenario')).to_be_enabled()
+        expect(ui('#step')).to_be_enabled()
+        withheld()
+
     try:
         page.set_content(html)
         expect(ui('#state')).to_have_text('Ready to start')
@@ -93,8 +126,32 @@ def run(browser, html, width, height, shots):
         assert pixels() != baseline
         ui('[data-fault="1"]').click()
         withheld()
+        expect(ui('#power')).to_be_disabled()
+        ui('#reset').click()
+        ui('#step').click()
+        power_cycle('8 staged rows discarded', 'A restored', 'Muted', 'None', 'Matched')
+        ui('#scenario').select_option('1')
+        stage_all()
+        ui('#step').click()
+        expect(ui('#panel')).to_be_visible()
+        power_cycle('Published frame cleared', 'A restored', 'Muted', 'B', 'Matched')
+        ui('#scenario').select_option('2')
+        stage_all()
+        power_cycle('960 staged rows discarded', 'Rescue mode', 'Blocked', 'A + B', 'Matched')
+        ui('#scenario').select_option('3')
+        power_cycle('Display session discarded', 'Boot locked', 'Blocked', 'Unknown', 'Unknown')
+        ui('#scenario').select_option('0')
+        ui('#start').click()
+        expect(ui('#rows')).not_to_have_text('0 / 960 rows')
+        ui('#power').click()
+        expect(ui('#state')).to_have_text('Power off')
+        expect(ui('#caption')).to_contain_text('staged rows discarded')
+        withheld()
+        ui('#power').click()
+        expect(ui('#state')).to_have_text('A restored')
+        withheld()
         assert not errors, errors
-        print(f'PASS  {width}×{height} animation, commit, orientation, 565 packing, stride, clock and four faults')
+        print(f'PASS  {width}×{height} animation, commit, orientation, 565 packing, stride, clock, four faults and five power cuts')
     finally:
         page.close()
 
@@ -109,7 +166,7 @@ if __name__ == '__main__':
     source = (ROOT / 'tools/display_lab.html').read_text(encoding='utf-8')
     assert source.count('__MODULE__') == 1
     compiled = b64encode((ROOT / 'build/display.wasm').read_bytes()).decode()
-    packed = (ROOT / 'X8-Display-Lab-v0.8.0.html').read_text(encoding='utf-8')
+    packed = (ROOT / 'X8-Display-Lab-v0.9.0.html').read_text(encoding='utf-8')
     assert packed == source.replace('__MODULE__', compiled), 'Rebuild with make display'
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium, args=['--disable-dev-shm-usage'])

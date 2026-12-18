@@ -194,7 +194,13 @@ Scenario presets run in a sandbox. Return to the saved bench to leave it. **New 
 
 The [journal](docs/persistence.md) uses two 145-byte logical pages with checksums and a final commit marker. It stores image history, the selected output, six levels and six ceilings. The other volatile state, such as an unmute permission, never comes from this journal. The [startup supervisor](docs/recovery.md) and [audio guard](docs/audio-guard.md) run in C. Browser storage models the result of an injected failure. It cannot establish atomic writes, erase behavior, independent output inhibition or boot recovery on the retail unit.
 
+## Startup lab
+
+Open [X8-Startup-Lab-v0.10.0.html](X8-Startup-Lab-v0.10.0.html). Press **Run** to watch B miss the display deadline and automatically fall back to A. Each event appears in the log. A should finish muted and B should remain excluded. **Step** and **Pause before fallback** let you inspect transitions. [Trace, ten scenarios and limits](docs/startup.md).
+
 ## Display lab
+
+Use [X8-Display-Lab-v0.9.0.html](X8-Display-Lab-v0.9.0.html) for [power cuts](docs/power-loss.md). **B failed once → Step → Cut power → Restore power** should recover A muted. **Both failed** leads to rescue. **Bad journal** locks startup.
 
 Open [X8-Display-Lab-v0.8.0.html](X8-Display-Lab-v0.8.0.html) locally in a WebAssembly-capable browser. Select **90° → Start**, wait for **Frame ready**, then choose **Upright**. Select **Step → Inhibit loss** to see a partial frame withheld. The lab uses synthetic signals. It cannot access the X8.
 
@@ -207,8 +213,10 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | Target or file | Purpose |
 | --- | --- |
 | `make check` | Run the C, Python, Node, WebAssembly, profile, AI model and MCP tests. The HTTP tests use temporary loopback listeners. No Android SDK is needed. |
-| `make test` | Run eleven native C binaries and the Python test suite. Use Make, C11 and Python 3.9 or newer. |
-| `make arm` | Run nine policy and integration test entries plus twelve display timestamps on generic ARM926EJ-S under Unicorn. Use Zig 0.14.1, Unicorn 2.1.4 and pyelftools 0.32. |
+| `make test` | Run thirteen native C binaries and the Python test suite. Use Make, C11 and Python 3.9 or newer. |
+| `make arm` | Run eleven policy and integration test entries plus twelve display timestamps on generic ARM926EJ-S under Unicorn. Use Zig 0.14.1, Unicorn 2.1.4 and pyelftools 0.32. |
+| `make startup` | Rebuild the 0.10 standalone lab with Zig 0.14.1 and Python. Use `python3 -B tests/ui_startup.py` with Python Playwright and Chromium for offline interface checks. |
+| `make stock-check OLD=old.pkg NEW=new.pkg` | Recheck [two downloaded releases](docs/stock-peripherals.md), 1.0.31.0 followed by 1.0.34.0. Requires libucl1 and the original files. |
 | `make display` | Rebuild the standalone display lab with Zig 0.14.1 and Python. Run `python3 -B tests/ui_display.py` with Playwright and Chromium to check the packaged page. |
 | `make simulator` | Compile the same C policies to a freestanding WebAssembly module. Generate the HTML in build and update the Android asset. |
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
@@ -221,6 +229,7 @@ The earlier stock comparison tools accept only the documented fingerprints. The 
 
 ## Evidence
 
+- [Startup lab tests](reports/startup-test.txt) · [Power-loss tests](reports/power-loss-test.txt) · [Stock peripheral evidence](docs/stock-peripherals.md)
 - [Display lab tests](reports/display-test.txt) · [Memory and frame contract](docs/display-port.md)
 - [Native reports](reports/host-tests.txt) · [Sanitizers](reports/sanitizers.txt) · [ARM emulation](reports/arm-test.txt) · [Browser and WebAssembly](reports/browser-tests.txt) · [Monitor and EQ](reports/monitor-test.txt)
 - [Roadmap](ROADMAP.md) · [Technical design](docs/Luxsin-X8-Development-Plan.md) · [Hardware evidence](docs/hardware.md) · [Board analysis](docs/board.md) · [Hardware map](reports/Luxsin-X8-Hardware-Map.json) · [Regression matrix](docs/regressions.md)

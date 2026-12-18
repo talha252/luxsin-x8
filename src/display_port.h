@@ -42,7 +42,7 @@ typedef struct {
 
 /* The caller owns disjoint buffers for staging and scratch. Never scan out
  * from staging. A successful frame is an immutable snapshot only until the
- * next begin. A borrow must end before reuse. Times are synthetic. */
+ * next begin or discard. A borrow must end before reuse. Times are synthetic. */
 DisplayStatus display_begin(DisplayJob *job, DisplayLayout layout,
                             uint8_t *buffer, uint32_t capacity_bytes,
                             uint32_t seconds, const DisplayWitness *w);
@@ -50,5 +50,6 @@ DisplayStatus display_step(DisplayJob *job, uint16_t *scratch,
                            uint32_t scratch_pixels, uint32_t available_bytes,
                            const DisplayWitness *w);
 const uint8_t *display_frame(const DisplayJob *job);
+void display_discard(DisplayJob *job);
 
 #endif

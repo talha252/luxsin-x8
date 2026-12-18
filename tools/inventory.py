@@ -74,7 +74,31 @@ def dsp_index(blob):
     return {"board_label": board, "build": version, "partitions": manifest}
 
 
-def inspect(data):
+def settings_names(item):
+    """Compare only explicit key names from the packaged backup, never values."""
+    keys = set()
+    for line in item.splitlines():
+        name, sep, _ = line.partition(b"=")
+        if sep:
+            keys.add(name.strip().lower())
+    names = ["dacbootvolume", "dacoutput", "dacxlrvolume", "dacrcavolume", "dacheadsetvolume"]
+    names.extend(f"{route}_{setting}" for route in ("xlr", "rca", "hp")
+                 for setting in ("peq_enable", "peq_select", "dsp_enable"))
+    return [name for name in names if name.encode("ascii") in keys]
+
+
+def check_layout(data, volumes):
+    # Four length fields in these two pinned headers are repeated as resource
+    # group descriptors. Preserve the zero rather than interpreting it.
+    check(len(data) >= 96 and u32(data, 36) == len(volumes) == 4, "unexpected volume count")
+    declared = struct.unpack_from("<4Q", data, 40)
+    check(tuple(v["declared_bytes"] for v in volumes) == declared,
+          "header and group lengths disagree")
+    check(u32(data, 32) == u32(data, 76), "prefix lengths disagree")
+    return u32(data, 32) + sum(declared)
+
+
+def inspect(data, *, layout=False):
     identity = section(data)
     match = RELEASES.get(identity["sha256"])
     check(match, "unknown SHA-256, only the two documented X8 packages are supported")
@@ -85,12 +109,19 @@ def inspect(data):
     check(96 < end <= len(data), "invalid initial region")
     result = {"release": release, "source": url, **identity,
               "SMEDIA02_region": section(data[96:end]), "resources": {}}
+    volumes = []
+    route_keys = None
     pos = end
     skipped = 0
     while pos < len(data) - 8:
         tag = u32(data, pos)
         pos += 4
         if tag == 4:
+            if layout:
+                check(pos + 12 <= len(data) and u32(data, pos) == 0,
+                      "unexpected group descriptor")
+                size, = struct.unpack_from("<Q", data, pos + 4)
+                volumes.append({"declared_bytes": size, "files": 0, "payload_bytes": 0})
             pos += 12
             continue
         check(tag in (5, 6), "unsupported record")
@@ -107,13 +138,19 @@ def inspect(data):
         check(pos + size <= len(data), "truncated resource")
         begin = pos
         pos += size
-        # Exclude certificate material completely from the report.
+        if layout:
+            check(volumes, "resource outside a group")
+            volumes[-1]["files"] += 1
+            volumes[-1]["payload_bytes"] += size
+        # No certificate names, data, individual sizes or fingerprints.
         if name.startswith("/ca/"):
             skipped += 1
             continue
         item = data[begin:pos]
         check(name not in result["resources"], "duplicate resource")
         result["resources"][name] = section(item)
+        if layout and name == "/backup/B/ctrlboard.ini":
+            route_keys = settings_names(item)
         if name == "/ota/paw.bin":
             result["dsp"] = dsp_index(item)
         elif name == "/ota/paw_version.txt":
@@ -124,6 +161,16 @@ def inspect(data):
             check(item[:4] == b"ITU\0", "unknown UI header")
     check(pos == len(data)-8 and u32(data, pos) == 0 and "dsp" in result
           and "/template.itu" in result["resources"], "incomplete package")
+    if layout:
+        check(route_keys is not None, "missing settings resource")
+        return {
+            "release": release, "package_sha256": identity["sha256"],
+            "package_bytes": len(data), "initial_region_bytes": end - 96,
+            "fixed_header_total_bytes": check_layout(data, volumes), "groups": volumes,
+            "backup_sha256": result["resources"]["/backup/B/ctrlboard.ini"]["sha256"],
+            "selected_backup_keys": route_keys,
+            "scope": "Package declarations only. Physical flash and installed settings unknown.",
+        }
     result["excluded_records"] = skipped
     return result
 
@@ -141,6 +188,8 @@ def compare(a, b):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--layout", action="store_true",
+                        help="Check volume lengths and selected packaged route keys")
     parser.add_argument("packages", nargs="+", type=Path, help="one or two original .PKG files")
     args = parser.parse_args()
     if len(args.packages) > 2:
@@ -151,12 +200,12 @@ def main():
             with path.open("rb") as f:
                 data = f.read(MAX_BYTES + 1)
             check(len(data) <= MAX_BYTES, "package exceeds analysis size limit")
-            reports.append(inspect(data))
+            reports.append(inspect(data, layout=args.layout))
     except (OSError, ValueError, ElementTree.ParseError) as exc:
         print(f"Inventory stopped: {exc}", file=sys.stderr)
         return 1
     result = {"packages": reports}
-    if len(reports) == 2:
+    if len(reports) == 2 and not args.layout:
         result["comparison"] = compare(*reports)
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0

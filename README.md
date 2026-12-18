@@ -22,6 +22,8 @@ With v0.17.1 installed, the app also checks every 15 minutes while open. You get
 | Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
 | Draft an EQ curve | [AI EQ](GUIDE.md#ai-eq) · [Optional MCP tools](mcp/README.md) |
 | Estimate level at the listening seat | [Soundware → LYD 5 → Listening level](GUIDE.md#listening-level) |
+| Watch automatic fallback after a display timeout | [Startup Lab 0.10](X8-Startup-Lab-v0.10.0.html) → **Run** · [Reading the log](docs/startup.md) |
+| Simulate a power cut | [Display Lab 0.9](X8-Display-Lab-v0.9.0.html) → **Cut power → Restore power** |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
 Only **Enable PEQ** and unlocked volume steps can change the X8. Both check device state before and after a change. The visualizer reads eligible phone playback. It cannot measure acoustic output.
@@ -29,7 +31,7 @@ Only **Enable PEQ** and unlocked volume steps can change the X8. Both check devi
 ## Development
 
 - **Android** · [Build and signing](android/BUILD.md) · [Device transport](android/docs/transport.md) · [Release procedure](android/docs/updates.md#approved-builds)
-- **Firmware** · [Architecture and API](docs/Luxsin-X8-Development-Plan.md) · [Board evidence](docs/hardware.md) · [Recovery policy](docs/recovery.md) · [Display](docs/display-port.md)
+- **Firmware** · [Architecture and API](docs/Luxsin-X8-Development-Plan.md) · [Board evidence](docs/hardware.md) · [Recovery policy](docs/recovery.md) · [Display](docs/display-port.md) · [Stock comparison](docs/stock-peripherals.md)
 - **Testing** · [Reproduce the checks](GUIDE.md#reproducing-the-checks) · [Evidence and limits](GUIDE.md#evidence)
 
 The retail X8 remains on owner-reported **1.0.31.0**. Custom startup and recovery are simulated. There is no installable X8 firmware here.

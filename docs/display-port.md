@@ -2,6 +2,8 @@
 
 18 December 2026 · Original C code · Host memory only
 
+The [0.9 power-loss lab](power-loss.md) adds cold restart to this renderer. The 0.8 file below is preserved as a reference. Current build and browser test targets use 0.9.
+
 The first target is a visible build ID on matching development hardware with the audio path independently inhibited. The [product page](https://luxsinaudio.com/products/x8) describes both 960 × 480 and 480 × 960. The [manual](https://cdn.shopify.com/s/files/1/0705/3112/1379/files/Luxsin_X8_Manual_Slim_20261023.pdf?v=1792741086#page=6) gives 480 × 960. Neither specifies the framebuffer layout. Keeping rotation and byte order configurable lets us test the same logical artwork now. None of the simulated configurations identifies the actual display bus.
 
 ## Run a test

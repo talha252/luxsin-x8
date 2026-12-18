@@ -2,7 +2,7 @@
 
 [Current priorities](../ROADMAP.md) · [Monitor guide](../GUIDE.md#overview) · [AI EQ](../GUIDE.md#ai-eq) · [Release history](../CHANGELOG.md)
 
-The [Android feed](../distribution/android/stable.json) distributes X8 Monitor for the stock controller. The [embedded recovery simulator](../GUIDE.md#offline-firmware-lab) and [standalone display lab](display-port.md) exercise controller logic offline. The retail unit remains on owner-reported 1.0.31.0. No custom build has run on it.
+The [Android feed](../distribution/android/stable.json) distributes X8 Monitor for the stock controller. The [embedded recovery simulator](../GUIDE.md#offline-firmware-lab), [power-loss lab](power-loss.md) and [startup lab](startup.md) exercise controller logic offline. The retail unit remains on owner-reported 1.0.31.0. No custom build has run on it.
 
 Use sections 1–5 for stock API behavior. Sections 6–8 give the prerequisites for any future hardware tests. The [roadmap](../ROADMAP.md) tracks acceptance tests separately from shipped features.
 

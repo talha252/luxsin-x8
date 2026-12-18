@@ -23,8 +23,10 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 | Stage | Evidence needed to move on |
 | --- | --- |
-| Current baseline | Android embeds the [0.7 recovery simulator](GUIDE.md#offline-firmware-lab). Main has the [0.8 display lab](docs/display-port.md) with 48 simulated layouts. Neither runs on the retail controller. |
-| Next · Review 0.9 | Replay the [power-loss branch tests](https://github.com/talha252/luxsin-x8/blob/47af4b2439dc1fbd979b275d7778254c848841e7/docs/power-loss.md). One failed confirmed start of B must return to eligible A muted. If both fail, request rescue. If both journal copies are corrupt, keep audio locked. |
+| Current baseline | Android embeds the [0.7 recovery simulator](GUIDE.md#offline-firmware-lab). The standalone [0.9 power-loss lab](docs/power-loss.md) and [0.10 startup lab](docs/startup.md) test recovery and driver behavior offline. The [stock comparison](docs/stock-peripherals.md) covers 1.0.31.0 and 1.0.34.0. |
+| Next · 0.11 | Simulate touch and encoder events. Check press, drag, reverse and cancel behavior. Reject events left over from a reset. |
+| 0.12 | Model route-specific audio and DSP state. Check independent XLR, RCA and headphone EQ selection, mute interlocks and format changes without hardware writes. |
+| 0.13 | Combine startup, display, controls and audio policy in one virtual controller. Verify recovery through a repeatable fault suite. |
 | Identify hardware | Match [board and controller evidence](docs/hardware.md) to the unit. Verify the DSP revision, memory map, storage geometry and supported volatile loader. Mark unresolved details unknown. |
 | Prove recovery | Demonstrate independent output inhibition through reset and controller failure on matching bench hardware. Verify a recovery path independent of the running app. [Recovery requirements](docs/stock-recovery.md) |
 | First hardware run | On matching development hardware only, show a build ID from RAM with audio inhibited. Cold restart must restore stock operation and settings. Record the result before considering any persistent change. |
