@@ -4,6 +4,17 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.24.0 · 18 December 2026
+
+**Published** · version code 2400 · [Source](https://github.com/talha252/luxsin-x8/commit/f355dfea2bce24f6dcd9b3ae586dd13532603546) · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/15f10d1384ea9661b1c01845afcd4eab29f1e856) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)
+
+- Tap the graph or **Edit EQ** on [Overview](https://github.com/talha252/luxsin-x8/blob/f355dfea2bce24f6dcd9b3ae586dd13532603546/reports/overview-0240.png) to edit a copy of the selected X8 preset. The preset name opens the browser. **Compare EQ** is under **EQ presets**. The same [editor](https://github.com/talha252/luxsin-x8/blob/f355dfea2bce24f6dcd9b3ae586dd13532603546/reports/editor-0240.png) opens from a saved X8 row, AI design or saved phone version.
+- Drag a point or enter frequency, gain and Q. Compare the original and edited curves, bypass individual bands, undo edits or reset the draft. Edit peak filters and low or high shelves. Compatible automatic preamp presets offer a manual copy. [Filter limits and headroom](android/docs/transport.md#live-eq)
+- **Live starts off.** Tap **Original** or **Edited** to compare. With Live on, releasing a dragged point sends one valid temporary preview. After typing, tap **Edited** to listen. The X8 can report the saved selection but cannot confirm which temporary curve is audible.
+- [Apply on X8](https://github.com/talha252/luxsin-x8/blob/f355dfea2bce24f6dcd9b3ae586dd13532603546/reports/apply-0240.png) restores an active preview before review. Confirm to reuse a match or create and verify a new preset. Existing rows stay intact. PEQ enabling remains separate. **Return to original** reselects the original preset after a fresh identity check. [Step-by-step guide](GUIDE.md#edit-and-apply-eq)
+
+All three delivery jobs passed. The downloaded 701,638 bytes matched the [build report](https://github.com/talha252/luxsin-x8/blob/f355dfea2bce24f6dcd9b3ae586dd13532603546/reports/apk.txt), signer, assets and SHA-256 `169525caa4bbeafaa941578e7a49d760d0969ada8f84eeedd1a5ca6566bdf9ed`. The v0.23.3 updater staged the exact download once in a simulated launch. All 31 packaged UI suites and 37 native, model and protocol suites passed, including 209 simulated EQ transactions. Installation on the Honor and audible results on the physical X8 still need device verification.
+
 ## v0.23.3 · 18 December 2026
 
 **Published** · version code 2303 · [Source](https://github.com/talha252/luxsin-x8/commit/f79eda6a10f1af36ec7008d3b672c1be025d26f1) · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/eaf6aa6fa04a429fe339c289867709955bc95d97) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)

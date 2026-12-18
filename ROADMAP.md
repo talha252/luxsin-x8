@@ -6,7 +6,7 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The next Android priority is [editing and applying EQ](#v024--edit-and-apply-eq). Keep the current Overview layout, volume controls and widget. Room calibration follows the EQ work.
+The private feed now includes the [unified EQ editor](GUIDE.md#edit-and-apply-eq). The immediate priority is to verify the listening and recovery flow on the Honor and X8. Use those results to refine editing before starting room calibration.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
@@ -18,6 +18,15 @@ The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The n
 | **v0.23.1 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)** | [Single-screen Overview](reports/overview-0231.png), [direct EQ and missing modes](GUIDE.md#listening-presets). | English and Turkish layout and preset tests passed. The v0.23.0 updater staged the published package in simulation. |
 | **v0.23.2 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)** | [Home screen widget](GUIDE.md#home-screen-widget), [centered dial](reports/overview-0232.png) and six verified processing switches. | The v0.23.1 updater staged the published package in simulation. Verify launcher sizing and live readback on the Honor. |
 | **v0.23.3 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)** | [X8 dB display](reports/overview-0233.png), [automatic output profiles and saved speaker settings](android/docs/levels.md). | The v0.23.2 updater staged the verified release in simulation. Compare both displays with the front panel. |
+| **v0.24.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)** | [Edit a copy](reports/editor-0240.png), opt-in Live preview, Original and Edited, [review and apply](reports/apply-0240.png), Return to original. | The previous updater staged the downloaded bytes in simulation. Verify the audible transitions and saved selection on the X8. |
+
+### Check v0.24.0 on the Honor and X8
+
+1. Confirm the installed version in **App updates**. At a low listening level, tap **Edit EQ** on [Overview](reports/overview-0240.png). The starting preset should match the X8 even if another row was last browsed.
+2. With Live off, lower one band slightly. The draft should change on screen without changing playback. Use **Edited** and **Original** on the same passage. With Live on, drag a point and listen for a change at release. Try Undo and restore the saved selection before leaving.
+3. Review **Apply on X8**. Check the output, current and target preset, changed bands and preamp. After confirmation, check the saved selection and original row. Reapply the same settings and check that no duplicate appears. Try **Return to original**.
+4. With playback paused, check the editor handles an output switch from LYD 5 to T5. The previous draft must never be sent to the new route. Confirm that a reconnect does not repeat a command.
+5. Check the keyboard, band controls, A/B buttons and return flow on the phone. Report any clipping or hard-to-reach controls in either orientation. Record the firmware ID, signal format, output and action for any failed verification.
 
 ### Check v0.23.3 on the Honor
 
@@ -32,40 +41,6 @@ The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The n
 1. Note the current preset and output on the X8.
 2. At a low listening level, open **AI EQ** and choose a listening preset for the connected output. Tap **Apply on X8**, check the two names and confirm. Compare the reported selection with the X8.
 3. Reopen the same curve. A matching preset should be reused. After a strength change, confirm the original preset remains available. If PEQ is off, decide separately whether to enable it.
-
-### v0.24 · Edit and apply EQ
-
-**Proposed workflow** · From Overview, change one band on the selected X8 preset, hear the difference, and keep or discard the change without leaving the editor.
-
-In v0.23.3, tapping the curve opens the preset browser. **Edit B** edits the comparison candidate, which excludes the selected preset by default. Editing the original requires going through **Live A/B → Presets → current row → Edit a copy**. An AI draft already has a direct, verified apply path. Use that same path for hand edits.
-
-#### 1. Start from the right preset
-
-- Tap the curve to edit a copy of the X8 selection. Read the bank automatically if needed. Tap the preset name to switch or browse. Opening either view sends no audio commands.
-- Show the current output, selected X8 preset, processing state and draft name together. Distinguish a selected preset with PEQ off from one that can process the current signal.
-- Give saved X8 presets, phone designs and AI drafts the same editor and **Apply on X8** action. Keep advanced management, backup and listening history available separately.
-
-#### 2. Change and listen
-
-- Overlay **Original** and **Edited** on the same graph. Use the reported sample rate and one consistent preamp convention. Label a fallback reference rate. Show changed bands, preamp and remaining headroom.
-- Drag a point for frequency and gain. Tap it for exact frequency, gain and Q. Add per-band bypass, undo, redo and reset. Keep the listening controls and Apply visible while editing.
-- Preserve every untouched filter. Cover shelves and automatic preamp explicitly. If a preset cannot round-trip through the X8, explain which setting prevents editing and leave the source intact.
-- Keep **Original** and **Edited** listening controls on the editor. Distinguish a phone-only draft, a temporary preview sent to the X8 and a verified saved selection. The X8 cannot confirm which temporary curve is audible.
-
-#### 3. Apply or go back
-
-- **Apply on X8** opens one review showing the output, current preset, destination, changed bands and preamp. Resolve any temporary preview from here. Recheck the device, route and bank before committing.
-- Reuse an exact match. Otherwise back up the bank, create a uniquely named preset, select it if necessary and verify the resulting curve, original rows and selection. Never overwrite an existing preset. A full bank still allows selection of a matching preset.
-- If PEQ is off, offer **Enable PEQ** separately. Explain bypass, unknown processing and unsupported formats. Keep input, output, hardware volume and gain unchanged.
-- **Return to original** restores the original selection after checking its identity. On a disconnect or external change, preserve the local draft, discard pending commands and require a fresh review. Never retry a write automatically.
-
-#### Acceptance checks
-
-1. Open the selected preset from Overview while another preset was last browsed. Confirm that the copied settings match the X8 selection. Compare a single band edit against the original and discard it without changing the bank.
-2. Apply the same curve twice. The second application must create no duplicate. Repeat with a full bank, identical names but different curves, PEQ off, an unsupported filter and a lost confirmation after creation.
-3. Switch from LYD 5 to T5 mid-edit. No draft or pending audition may be sent to the other output. Recover after reconnection without an automatic write.
-4. Test English and Turkish, small screens, landscape and the on-screen keyboard. Keep Overview on one screen. Check actual preview, restore and saved selection on the X8 separately from simulated tests.
-5. For release, replay the v0.23.3 updater against the next signed APK and verify the downloaded bytes.
 
 ### Later · LYD 5 calibration
 
