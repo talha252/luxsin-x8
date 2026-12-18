@@ -25,6 +25,7 @@
   let compare=newComparison();
   const dial=window.X8Dial({$,ui,icon});
   const levels=window.X8Level({$,ui,icon});
+  const visualizer=window.X8Visualizer({$,ui,icon,dial});
   const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,actions:{
     bank(){choice=null;compare.open=false;switchTab('equalizer');},
     compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
@@ -404,7 +405,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(levels.close()||library.back()||tools.close())return true;
+    if(visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
@@ -463,6 +464,7 @@
   $('host').onkeydown=e=>{if(e.key==='Enter')$('connect').click();};
   $('demo').onclick=()=>ui.connect('',true);
   $('openLevel').onclick=()=>levels.open();
+  $('openVis').onclick=()=>visualizer.open();
   $('openLab').onclick=$('navLab').onclick=()=>{if(window.X8)window.X8.openSimulator();else location.href='simulator.html';};
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   window.onMonitorChange=paint;

@@ -10,7 +10,8 @@ window.X8Updates=function({$,icon,show}){
     key:'The phone could not open its secure storage. Reconnect with a new token.',
     storage:'Couldn’t save the update. Check available storage.',
     failed:'Update check failed. Check again or reconnect.',
-    installer:'Android could not open its installer. Check the app installation permission.',
+    installer:'Android couldn’t finish installing. Check permissions and try again.',
+    cancelled:'Installation cancelled. You can retry below.',
     older:'The feed has an older release. Your installed app stays in place.'
   };
   host.innerHTML=
@@ -23,14 +24,18 @@ window.X8Updates=function({$,icon,show}){
     '<p>Use a fine-grained token for <strong>talha252/luxsin-x8</strong>. Select only this repository and give <strong>Contents</strong> read-only access.</p>'+
     '<button data-feed="github" class="updateLine">'+icon('lock')+'Create token on GitHub'+icon('next')+'</button>'+
     '<button data-feed="connect" class="primary">Connect on this phone</button>'+
-    '<p class="small">Enter the token in the Android dialog. Keep it private. The app checks now and enables daily downloads on unmetered networks.</p></section>'+
+    '<p class="small">Enter the token only in the Android dialog. Connecting enables automatic updates, including over mobile data.</p></section>'+
     '<section class="panel pad" id="feedConfig" hidden>'+
-    '<div class="row"><h3>Automatic updates</h3><button id="feedAuto" role="switch" aria-checked="false">Off</button></div>'+
-    '<p id="autoHint"></p><button class="primary" data-feed="check">Check now</button>'+
+    '<div class="row"><h3 id="autoLabel">Automatic updates</h3><button id="feedAuto" role="switch" aria-labelledby="autoLabel" aria-checked="false">Off</button></div>'+
+    '<p id="autoHint"></p><p id="jobHint" class="small" hidden>Daily background checks use unmetered networks.</p>'+
+    '<button class="updateLine" data-feed="permission" hidden>'+icon('lock')+'Allow installs in Android'+icon('next')+'</button>'+
+    '<button class="primary" data-feed="check">Check now</button>'+
     '<div class="row feedLinks"><button data-feed="connect">Replace token</button><button data-feed="forget">Disconnect</button></div>'+
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
-    '<p class="small feedScope">'+icon('lock')+'<span>Updates only X8 Monitor. Android asks before installing. Your X8 firmware and audio settings stay untouched.</span></p>'+
+    '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.16.0 · Visualizer</strong><p>Turn the textured dial with smooth visual feedback. Explore the 3D spectrum, EQ curves and twin VU meters.</p>'+
+    '<strong>0.15.0 · Startup updates</strong><p>Each launch checks for approved builds. Android may ask for confirmation before installing.</p>'+
     '<strong>0.14.0 · Volume knob</strong><p>Unlock the knob to adjust X8 volume one step at a time. Try it in the demo first.</p>'+
     '<strong>0.13.0 · Listening level</strong><p>Estimate LYD 5 or T5 sound levels. Analyze a local music file or use a reading at your seat.</p>'+
     '<strong>0.12.0 · PEQ and LYD 5</strong><p>Enable the selected X8 preset with one tap and check the result. Explore the LYD 5 rear panel.</p>'+
@@ -46,13 +51,15 @@ window.X8Updates=function({$,icon,show}){
     setTimeout(refresh,150);
   }
   function paint(s){
-    const available=!!s.version, linked=!!s.configured, ready=!!s.ready;
-    const error=errors[s.result]||'';
-    put('installed','v'+(s.version||'0.14.0'));
-    put('feedTag',!available?'Preview':s.busy?'Checking…':error?'Review':ready?'Verified':s.auto?'Automatic':linked?'Paused':'Set up');
-    $('feedTag').classList.toggle('ok',!error&&!s.busy&&(ready||s.auto));
+    const available=!!s.version, linked=!!s.configured, ready=!!s.ready&&!s.installing;
+    const error=errors[s.result]||'', needsPermission=linked&&s.auto&&!s.allowed;
+    put('installed','v'+(s.version||'0.16.0'));
+    put('feedTag',!available?'Preview':s.installing?'Installing…':s.busy?'Checking…':error?'Review':
+      ready?'Verified':needsPermission?'Finish setup':s.auto?'Automatic':linked?'Paused':'Set up');
+    $('feedTag').classList.toggle('ok',!error&&!s.busy&&(ready||(s.auto&&!needsPermission)));
     $('feedStatus').classList.toggle('warning',!!error&&!s.busy);
     put('feedStatus',!available?'Open X8 Monitor on Android to manage updates.':
+      s.installing?'Android is installing the verified update. It may ask for confirmation.':
       s.busy?'Checking the private release and verifying files…':error||
       (ready?'A verified app update is ready.':!linked?'Set up automatic app updates.':
       s.result==='current'?'You have the latest release.':'Ready to check for updates.'));
@@ -63,9 +70,10 @@ window.X8Updates=function({$,icon,show}){
     $('feedAuto').setAttribute('aria-checked',String(!!s.auto));
     put('feedAuto',s.auto?'On':'Off');
     $('feedAuto').onclick=()=>action(s.auto?'pause':'resume');
-    put('autoHint',s.auto?(s.scheduled?'Checks daily on unmetered networks. New versions download automatically.':
-      'Background scheduling unavailable. Checks when you open the app on an unmetered network.'):
-      'Automatic downloads are paused. Check now uses your current connection.');
+    put('autoHint',s.auto?'Checks on every launch, including on mobile data. Installs verified updates when Android allows.':
+      'Automatic updates are paused. Check now uses your current connection.');
+    $('jobHint').hidden=!s.auto||!s.scheduled;
+    host.querySelector('[data-feed=permission]').hidden=!linked||!!s.allowed||!!s.ready;
     $('readyCard').hidden=banner.hidden=!ready;
     $('more').classList.toggle('waiting',ready);
     if(ready){
@@ -73,8 +81,8 @@ window.X8Updates=function({$,icon,show}){
       put('releaseName','X8 Monitor '+s.ready);
       put('releaseNotes',s.notes);
       put('releaseHash','Same package and signing certificate · '+Math.ceil(s.size/1024)+' KiB · SHA-256 '+s.sha);
-      put('installHint',s.allowed?'Android will ask you to confirm the installation.':
-        'Allow this app to install updates in Android settings. Return here and tap Install update.');
+      put('installHint',s.allowed?'Android may ask for confirmation.':
+        'Allow installs from X8 Monitor, then return to continue.');
       host.querySelector('[data-feed=install]').textContent=s.allowed?'Install update':'Open Android settings';
     }
     for(const button of host.querySelectorAll('button'))button.disabled=!!s.busy||!available;

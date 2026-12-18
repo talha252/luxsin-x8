@@ -65,7 +65,6 @@ final class Updates {
         }
         if (!enabled(app)) return;
         p.edit().putBoolean("scheduled", UpdateJob.schedule(app, true)).apply();
-        auto(app, new AtomicBoolean(), () -> {}, false);
     }
 
     // Only allowlisted status fields cross the bridge. Release text is displayed as plain text.
@@ -78,7 +77,10 @@ final class Updates {
         s.put("configured", p.contains("credential") ? 1 : 0);
         s.put("auto", enabled(c) ? 1 : 0);
         s.put("scheduled", p.getBoolean("scheduled", false) ? 1 : 0);
-        s.put("busy", busy.get() ? 1 : 0);
+        boolean installing = InstallSession.active();
+        s.put("busy", busy.get() || installing ? 1 : 0);
+        s.put("installing", installing ? 1 : 0);
+        s.put("allowed", allowed(c) ? 1 : 0);
         s.put("checked", p.getLong("checked", 0));
         s.put("result", p.getString("result", ""));
         if (f != null) {
@@ -86,13 +88,17 @@ final class Updates {
             s.put("notes", f.notes);
             s.put("size", f.size);
             s.put("sha", f.sha256);
-            s.put("allowed", c.getPackageManager().canRequestPackageInstalls() ? 1 : 0);
         }
         return Json.encode(s);
     }
 
+    static boolean allowed(Context c) {
+        try { return c.getPackageManager().canRequestPackageInstalls(); }
+        catch (RuntimeException blocked) { return false; }
+    }
+
     private static boolean submit(Runnable task, Runnable done) {
-        if (!busy.compareAndSet(false, true)) return false;
+        if (InstallSession.active() || !busy.compareAndSet(false, true)) return false;
         worker.execute(() -> {
             try { task.run(); }
             finally { busy.set(false); done.run(); }
@@ -105,9 +111,8 @@ final class Updates {
     }
 
     static void mode(Context c, boolean enable) {
-        if (busy.get() || !prefs(c).contains("credential")) return;
+        if (busy.get() || InstallSession.active() || !prefs(c).contains("credential")) return;
         prefs(c).edit().putBoolean("auto", enable).putBoolean("scheduled", UpdateJob.schedule(c, enable)).apply();
-        if (enable) auto(c, new AtomicBoolean(), () -> {}, false);
     }
 
     static void forget(Context c) {
@@ -132,37 +137,42 @@ final class Updates {
         } catch (RuntimeException e) { return false; }
     }
 
-    static boolean auto(Context c, AtomicBoolean cancelled, Runnable done, boolean job) {
+    static boolean background(Context c, AtomicBoolean cancelled, Runnable done) {
         Context app = c.getApplicationContext();
         if (!enabled(app) || !unmetered(app)) return false;
         long elapsed = System.currentTimeMillis() - prefs(app).getLong("checked", 0);
-        if (elapsed >= 0 && elapsed < (job ? UpdateJob.DAY / 2 : UpdateJob.DAY)) return false;
+        if (elapsed >= 0 && elapsed < UpdateJob.DAY / 2) return false;
         return submit(() -> check(app, null, cancelled), done);
     }
 
-    static void manual(Context c, String newToken) {
+    // No metering or time gate in the foreground. Only a successful read of the
+    // current private feed can trigger automatic installation, never stale state.
+    static boolean foreground(Context c, String newToken, boolean automatic, Runnable ready) {
         Context app = c.getApplicationContext();
-        submit(() -> check(app, newToken, null), () -> {});
+        AtomicBoolean verified = new AtomicBoolean();
+        return submit(() -> {
+            if (!automatic || enabled(app)) verified.set(check(app, newToken, null));
+        }, () -> { if (verified.get()) ready.run(); });
     }
 
     private static boolean stopped(Context c, AtomicBoolean cancel) {
         return cancel != null && (cancel.get() || !enabled(c) || !unmetered(c));
     }
 
-    private static void check(Context app, String fresh, AtomicBoolean cancel) {
+    private static boolean check(Context app, String fresh, AtomicBoolean cancel) {
         SharedPreferences p = prefs(app);
         File tmp = file(app, "incoming.apk");
         try {
-            if (stopped(app, cancel) || (fresh == null && !p.contains("credential"))) return;
+            if (stopped(app, cancel) || (fresh == null && !p.contains("credential"))) return false;
             p.edit().putLong("checked", System.currentTimeMillis()).apply();
             String token = fresh != null ? fresh : UpdateSecret.open(p.getString("credential", ""));
             ReleaseFeed next = ReleaseFeed.latest(token);
-            if (stopped(app, cancel)) return;
+            if (stopped(app, cancel)) return false;
             if (fresh != null) {
                 // Only persist a credential after a successful read of the private feed.
                 String vault = UpdateSecret.seal(token);
                 if (!p.edit().putString("credential", vault).putBoolean("auto", true).commit()) {
-                    result(app, "key"); return;
+                    result(app, "key"); return false;
                 }
                 p.edit().putBoolean("scheduled", UpdateJob.schedule(app, true)).apply();
             }
@@ -170,7 +180,7 @@ final class Updates {
             if (next.versionCode <= current) {
                 clearReady(app);
                 result(app, next.versionCode == current ? "current" : "older");
-                return;
+                return false;
             }
             ReleaseFeed available = staged(app, current);
             if (available != null && available.versionCode == next.versionCode
@@ -178,34 +188,36 @@ final class Updates {
                 try {
                     next.verifyBytes(ready(app));
                     result(app, "ready");
-                    return;
+                    return true;
                 } catch (IOException invalid) { clearReady(app); }
             }
             if (available != null && available.versionCode > next.versionCode) {
-                clearReady(app); result(app, "older"); return;
+                clearReady(app); result(app, "older"); return false;
             }
             clearReady(app);
             if (!tmp.getParentFile().isDirectory() && !tmp.getParentFile().mkdirs()) {
-                result(app, "storage"); return;
+                result(app, "storage"); return false;
             }
-            if (stopped(app, cancel)) return;
+            if (stopped(app, cancel)) return false;
             next.download(token, tmp);
-            if (stopped(app, cancel)) return;
+            if (stopped(app, cancel)) return false;
             try { UpdateInstaller.verify(app, tmp, next.versionCode, next.versionName); }
-            catch (IOException rejected) { result(app, "invalid"); return; }
-            if (stopped(app, cancel)) return;
+            catch (IOException rejected) { result(app, "invalid"); return false; }
+            if (stopped(app, cancel)) return false;
             try { Os.rename(tmp.getAbsolutePath(), ready(app).getAbsolutePath()); }
-            catch (android.system.ErrnoException e) { result(app, "storage"); return; }
+            catch (android.system.ErrnoException e) { result(app, "storage"); return false; }
             p.edit().putString("ready", next.raw).putString("result", "ready").apply();
+            return true;
         } catch (ReleaseFeed.AccessException access) { result(app, "access"); }
         catch (ReleaseFeed.InvalidException invalid) { result(app, "invalid"); }
         catch (GeneralSecurityException e) { result(app, "key"); }
         catch (IOException network) { result(app, "network"); }
         catch (RuntimeException unexpected) { result(app, "failed"); }
         finally { tmp.delete(); }
+        return false;
     }
 
-    interface InstallReady { void verified(File file); }
+    interface InstallReady { void verified(File file, ReleaseFeed release); }
 
     static void confirm(Context c, InstallReady callback) {
         Context app = c.getApplicationContext();
@@ -216,7 +228,7 @@ final class Updates {
                 File apk = ready(app);
                 f.verifyBytes(apk);
                 UpdateInstaller.verify(app, apk, f.versionCode, f.versionName);
-                callback.verified(apk);
+                callback.verified(apk, f);
             } catch (IOException | RuntimeException e) {
                 clearReady(app);
                 result(app, "invalid");
@@ -224,5 +236,6 @@ final class Updates {
         }, () -> {});
     }
 
+    static void installCancelled(Context c) { result(c, "cancelled"); }
     static void installFailed(Context c) { result(c, "installer"); }
 }

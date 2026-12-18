@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.lab.x8" android:versionCode="1400" android:versionName="0.14.0">
+    package="com.lab.x8" android:versionCode="1600" android:versionName="0.16.0">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <queries>
         <intent>
             <action android:name="android.intent.action.INSTALL_PACKAGE"/>
@@ -26,6 +31,9 @@
         </activity>
         <provider android:name=".UpdateInstaller$ApkProvider" android:authorities="com.lab.x8.updates"
             android:exported="false" android:grantUriPermissions="true"/>
+        <receiver android:name=".InstallSession" android:exported="false"/>
+        <service android:name=".MeterService" android:exported="false"
+            android:foregroundServiceType="mediaProjection" android:stopWithTask="true"/>
         <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="true"/>
         <activity android:name=".SimulatorActivity" android:exported="false"

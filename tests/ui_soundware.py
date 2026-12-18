@@ -7,7 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 from ui_monitor import FAKE, START, check_width
 
 BRIDGE = """
-window.feed = {version:'0.10.0',configured:0,auto:0,busy:0,checked:0,result:''};
+window.feed = {version:'0.15.0',configured:0,auto:0,busy:0,checked:0,result:'',allowed:0,installing:0};
 window.calls = [];
 window.AppUpdates = {
     state(){return JSON.stringify(feed);},
@@ -81,6 +81,7 @@ def run(browser, width, height, shots):
         ui('#updatesTab').click()
         expect(ui('#feedSetup')).to_be_visible()
         expect(ui('#updates input')).to_have_count(0)
+        expect(ui('[data-feed=permission]')).to_be_hidden()
         capture('updates')
         ui('#feedSetup [data-feed=github]').click()
         ui('#feedSetup [data-feed=connect]').click()
@@ -93,10 +94,24 @@ def run(browser, width, height, shots):
         expect(ui('#feedSetup')).to_be_hidden()
         expect(ui('#feedAuto')).to_have_attribute('aria-checked','true')
         expect(ui('#feedStatus')).to_contain_text('latest release')
+        expect(ui('#feedTag')).to_have_text('Finish setup')
+        expect(ui('#autoHint')).to_contain_text('every launch')
+        expect(ui('#autoHint')).to_contain_text('mobile data')
+        expect(ui('#jobHint')).to_be_visible()
+        expect(ui('[data-feed=permission]')).to_be_visible()
         capture('linked')
+        ui('[data-feed=permission]').click()
+        assert page.evaluate('calls')==['github','connect','permission']
+        state(dict(allowed=1,scheduled=0))
+        expect(ui('#feedTag')).to_have_text('Automatic')
+        expect(ui('[data-feed=permission]')).to_be_hidden()
+        expect(ui('#jobHint')).to_be_hidden()
+        expect(ui('#autoHint')).to_contain_text('every launch')
         ui('#feedAuto').click()
-        state(dict(auto=0))
+        state(dict(auto=0,scheduled=1))
         expect(ui('#feedAuto')).to_have_text('Off')
+        expect(ui('#jobHint')).to_be_hidden()
+        expect(ui('#autoHint')).to_contain_text('paused')
         ui('#feedAuto').click()
         ui('[data-feed=check]').click()
         assert page.evaluate('calls.slice(-3)')==['pause','resume','check']
@@ -104,11 +119,12 @@ def run(browser, width, height, shots):
             state(dict(result=problem))
             expect(ui('#feedStatus.warning')).to_be_visible()
             expect(ui('#newBuild')).to_be_hidden()
-        state(dict(result='ready',auto=1,ready='0.10.1',size=123456,sha='0'*64,
+        state(dict(result='ready',auto=1,ready='0.15.1',size=123456,sha='0'*64,
                    notes='<img id="injected" src="x">Release notes',allowed=0))
         expect(ui('#releaseNotes')).to_contain_text('<img')
         expect(ui('#injected')).to_have_count(0)
         expect(ui('[data-feed=install]')).to_have_text('Open Android settings')
+        expect(ui('[data-feed=permission]')).to_be_hidden()
         ui('#toolsDone').click()
         ui('#newBuild').click()
         expect(ui('#updates')).to_be_visible()
@@ -116,6 +132,18 @@ def run(browser, width, height, shots):
         state(dict(allowed=1,notes='Test release · simulated package only'))
         expect(ui('[data-feed=install]')).to_have_text('Install update')
         capture('pending')
+        state(dict(busy=1,installing=1))
+        expect(ui('#feedTag')).to_have_text('Installing…')
+        expect(ui('#readyCard')).to_be_hidden()
+        expect(ui('#newBuild')).to_be_hidden()
+        expect(ui('[data-feed=check]')).to_be_disabled()
+        expect(ui('#feedAuto')).to_be_disabled()
+        state(dict(busy=0,installing=0,result='cancelled'))
+        expect(ui('#feedStatus.warning')).to_contain_text('cancelled')
+        expect(ui('[data-feed=install]')).to_be_enabled()
+        state(dict(result='installer'))
+        expect(ui('#feedStatus.warning')).to_contain_text('try again')
+        assert 'install' not in page.evaluate("calls")
         ui('[data-feed=install]').click()
         ui('[data-feed=forget]').click()
         assert page.evaluate('calls.slice(-2)')==['install','forget']
@@ -146,7 +174,7 @@ def run(browser, width, height, shots):
         assert not errors, errors
         assert all(r.startswith('file:') for r in requests),requests
         print(f'PASS  {width}×{height} LYD 5 (five switch groups, 13 positions, EN/TR) and T5, matching EQ, AI selection isolation, '
-              'update setup, pause, failure, explicit install, escaped notes, local requests only')
+              'startup updates, setup, permission, pause, failure, installing, retry, escaped notes, local requests only')
     finally:
         context.close()
 

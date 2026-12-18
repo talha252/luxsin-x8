@@ -39,12 +39,12 @@ public final class UpdateJob extends JobService {
                 || !params.getNetwork().equals(cm.getActiveNetwork())))) return false;
         AtomicBoolean cancel = new AtomicBoolean();
         running = cancel;
-        boolean started = Updates.auto(this, cancel, () -> main.post(() -> {
+        boolean started = Updates.background(this, cancel, () -> main.post(() -> {
             if (running == cancel) {
                 running = null;
                 jobFinished(params, false);
             }
-        }), true);
+        }));
         if (!started) running = null;
         return started;
     }

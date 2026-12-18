@@ -2,28 +2,45 @@
 // The hardware, physical mute and SPL cannot be inferred from an index.
 window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
   const dashboard=$('dashboard');
-  let last='', cachedArc={};
-  function gauge(value,stale){
-    const valid=Number.isInteger(value)&&value>=0&&value<=200;
-    // 270° around a fixed index. A zero reading lights no segments.
-    const segments=valid?Math.round(value*80/200):0;
-    const key=(valid?'v':'empty')+segments;
-    if(cachedArc.key!==key){
-      let bars='';
-      for(let j=0;j<80;j++){
-        const long=j%10===0||j===79;
-        bars+='<path class="'+(j<segments?'lit':'unlit')+'" transform="rotate('+(-135+j*270/79).toFixed(2)+' 92 92)" d="M92 8v'+(long?14:9)+'" stroke-width="'+(long?3.1:2.4)+'"/>';
-      }
-      cachedArc={key,bars};
+  let last='';
+  function gauge(){
+    let bars='';
+    for(let j=0;j<80;j++){
+      const long=j%10===0||j===79;
+      bars+='<path class="unlit" transform="rotate('+(-135+j*270/79).toFixed(2)+' 92 92)" d="M92 8v'+(long?14:9)+'" stroke-width="'+(long?3.1:2.4)+'"/>';
     }
-    const angle=valid?(value*1.35-135):0;
     return '<div class="dialWrap"><button id="volMinus" class="nudge" aria-label="Lower volume">'+icon('minus')+'</button>'+
-      '<div class="meter" id="volumeDial" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Volume index" aria-valuemin="0" aria-valuemax="200" '+
-      (valid?'aria-valuenow="'+value+'"':'aria-valuetext="Unknown"')+'>'+
-      '<svg viewBox="0 0 184 184" aria-hidden="true"><g stroke-linecap="round">'+cachedArc.bars+'</g></svg>'+
-      '<div class="dialCap"><div class="notch" style="transform:rotate('+angle+'deg)" '+(!valid?'hidden':'')+'></div>'+
-      '<div class="dialFace"><small>'+(stale?'LAST KNOWN':'VOLUME')+'</small><strong>'+(valid?value:'—')+'</strong><span>Raw index</span></div></div>'+
+      '<div class="meter" id="volumeDial" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Volume index" aria-valuemin="0" aria-valuemax="200">'+
+      '<svg viewBox="0 0 184 184" aria-hidden="true"><g stroke-linecap="round">'+bars+'</g></svg>'+
+      '<i class="dialMotion" aria-hidden="true"></i><div class="dialCap"><div class="notch" hidden></div>'+
+      '<div class="dialFace"><small></small><strong></strong><span>Raw index</span></div></div>'+
       '</div><button id="volPlus" class="nudge" aria-label="Raise volume">'+icon('plus')+'</button></div>';
+  }
+  // The same slider element must retain pointer capture through every refresh.
+  // Only the reported position moves the golden notch and changes the index.
+  function paintGauge(value,stale){
+    const knob=$('volumeDial');
+    const valid=Number.isInteger(value)&&value>=0&&value<=200;
+    const state=String(stale)+(valid?value:'?');
+    if(knob.dataset.state===state)return;
+    knob.dataset.state=state;
+    if(valid){
+      knob.setAttribute('aria-valuenow',value);
+      knob.removeAttribute('aria-valuetext');
+    }else{
+      knob.removeAttribute('aria-valuenow');
+      knob.setAttribute('aria-valuetext','Unknown');
+    }
+    const segments=valid?Math.round(value*80/200):0;
+    knob.querySelectorAll('svg path').forEach((bar,i)=>{
+      const key=i<segments?'lit':'unlit';
+      if(!bar.classList.contains(key))bar.setAttribute('class',key);
+    });
+    const notch=knob.querySelector('.notch');
+    notch.hidden=!valid;
+    if(valid)notch.style.transform='rotate('+(value*1.35-135)+'deg)';
+    knob.querySelector('small').textContent=stale?'LAST KNOWN':'VOLUME';
+    knob.querySelector('strong').textContent=valid?value:'—';
   }
   function port(label,value,type){
     return '<div class="port">'+icon(type)+'<div><small>'+label+'</small><strong>'+esc(value||'Unknown')+'</strong></div></div>';
@@ -55,8 +72,14 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     const fresh=!stale&&v.eqAt&&(v.demo||Date.now()-v.eqAt<30000);
     const bank=fresh?v.peq:null, selected=bank?.peqSelect??a.peqSelect;
     const preset=bank?.peq[selected];
-    const key=JSON.stringify([a.input,a.output,a.volume,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
-      a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank,v.events[0]?.time]);
+    if(!$('volumeDial')){
+      dashboard.innerHTML='<div class="panel signalPanel"><div class="ports"></div>'+
+        '<div class="instrument">'+gauge()+'<div id="volHint"><button id="volLock" disabled></button><span id="volState" role="status"></span></div></div>'+
+        '<div class="formatLine"></div></div><div class="panel presetCard"></div>';
+    }
+    paintGauge(a.volume,stale);
+    const key=JSON.stringify([a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
+      a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank]);
     if(key===last){tick(v);return;}
     last=key;
     const focus=dashboard.contains(document.activeElement)?document.activeElement.id:'';
@@ -78,18 +101,18 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     const routeIcon=a.output===2?'hp':routes[a.output]?'spk':'mix';
     const sourceIcon=['usb','usb','coax','signal','bluetooth','chip'][a.input]||'signal';
     dashboard.classList.toggle('old',stale);
-    dashboard.innerHTML='<div class="panel signalPanel"><div class="ports">'+port('INPUT',names[a.input],sourceIcon)+
-      '<div class="routeLine">'+icon('signal')+'</div>'+port('OUTPUT',routes[a.output],routeIcon)+'</div>'+
-      '<div class="instrument">'+gauge(a.volume,stale)+'<div id="volHint"><button id="volLock" disabled></button><span id="volState" role="status"></span></div></div>'+
-      '<div class="formatLine">'+icon('signal')+'<strong>'+esc(a.audioFormat||'Format unknown')+'</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span></div></div>'+
-      '<div class="panel presetCard"><button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
+    dashboard.querySelector('.ports').innerHTML=port('INPUT',names[a.input],sourceIcon)+
+      '<div class="routeLine">'+icon('signal')+'</div>'+port('OUTPUT',routes[a.output],routeIcon);
+    dashboard.querySelector('.formatLine').innerHTML=icon('signal')+'<strong>'+esc(a.audioFormat||'Format unknown')+
+      '</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span>';
+    dashboard.querySelector('.presetCard').innerHTML='<button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
       '<span class="mark '+(bypass?'warn':!checking&&!stale&&enabled===1?'green':'')+'">'+tag+'</span>'+icon('next')+'</button>'+
       (model?'<button id="openCurve" aria-label="Inspect selected EQ preset">'+model+'</button>':'')+
       '<div class="meta"><span>'+esc(presetData)+'</span>'+
       (load?'<button id="loadCurve" '+(disabled?'disabled':'')+'>'+icon('refresh')+(v.eqError?'Retry':'Load curve')+'</button>':
       model&&Number.isFinite(gain)?'<span>'+(preset.autoPre===1?'Auto preamp ':'Preamp ')+(gain>0?'+':'')+gain+' dB</span>':'')+'</div>'+
       '<div class="eqActions"><button id="quickCompare">'+icon('layers')+'Compare EQ</button>'+
-      '<button id="quickStudio">'+icon('spark')+'AI EQ</button></div></div>';
+      '<button id="quickStudio">'+icon('spark')+'AI EQ</button></div>';
     $('peqLink').onclick=actions.bank;
     if($('openCurve'))$('openCurve').onclick=actions.bank;
     $('quickCompare').onclick=actions.compare;

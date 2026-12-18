@@ -1,0 +1,149 @@
+package com.lab.x8;
+
+import android.content.Context;
+import java.io.*;
+import java.net.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import static java.nio.charset.StandardCharsets.UTF_8;
+
+/** Only the Android boundaries are simulated. Feed parsing, hashing, staging and dispatch are real. */
+final class InstallSession {
+    static boolean active() { return false; }
+}
+
+final class UpdateJob {
+    static final long DAY = 86400000L;
+    static boolean schedule(Context context, boolean enable) { return enable; }
+}
+
+final class UpdateSecret {
+    static String seal(String token) { return "fixture"; }
+    static String open(String stored) throws java.security.GeneralSecurityException { return "github_pat_offline_fixture_value"; }
+    static void remove() throws java.security.GeneralSecurityException {}
+}
+
+final class UpdateInstaller {
+    static boolean accepted = true;
+    static void verify(Context c, File file, int code, String name) throws IOException {
+        if (!accepted || code != 1600 || !"0.16.0".equals(name)) throw new IOException();
+    }
+}
+
+public final class UpdateStartupTest extends URLStreamHandler {
+    private static final String SHA = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    private static final Path READY = Path.of("updates/ready.apk");
+    private final Context app = new Context();
+    private final ExecutorService worker;
+    private int status = 200, version = 1500, checks, downloads, callbacks;
+    private String body = "abc";
+
+    private UpdateStartupTest() throws ReflectiveOperationException {
+        // A queue barrier observes completion even when a check must NOT run its success callback.
+        var field = Updates.class.getDeclaredField("worker");
+        field.setAccessible(true);
+        worker = (ExecutorService)field.get(null);
+    }
+
+    private void awaitWorker() throws Exception {
+        worker.submit(() -> {}).get(3, TimeUnit.SECONDS);
+    }
+
+    private static void require(boolean ok, String reason) {
+        if (!ok) throw new AssertionError(reason);
+    }
+
+    @Override protected URLConnection openConnection(URL url) {
+        throw new AssertionError("Unmocked connection");
+    }
+
+    @Override protected URLConnection openConnection(URL url, Proxy proxy) {
+        boolean feed = url.getPath().endsWith("/stable.json");
+        if (feed) checks++;
+        else downloads++;
+        String response = feed ? "{\"schema\":1,\"package\":\"com.lab.x8\",\"size\":3,\"notes\":\"Test\","
+                + "\"versionCode\":" + version + ",\"versionName\":\"0." + version / 100
+                + ".0\",\"sha256\":\"" + SHA + "\"}" : body;
+        return new HttpURLConnection(url) {
+            @Override public void connect() { throw new AssertionError("No network"); }
+            @Override public boolean usingProxy() { return false; }
+            @Override public void disconnect() {}
+            @Override public int getResponseCode() { return status; }
+            @Override public InputStream getInputStream() { return new ByteArrayInputStream(response.getBytes(UTF_8)); }
+        };
+    }
+
+    private void launch(String expected, int reads, int apks, int ready) throws Exception {
+        int before = checks, fetched = downloads, calls = callbacks;
+        Updates.resume(app);
+        Updates.foreground(app, null, true, () -> callbacks++);
+        awaitWorker();
+        require(checks - before == reads && downloads - fetched == apks, "Wrong requests for " + expected);
+        require(callbacks - calls == ready, "Wrong install callbacks for " + expected);
+        String result = app.prefs.getString("result", "");
+        require(expected.equals(result), "Expected " + expected + ", got " + result);
+        require(!Files.exists(Path.of("updates/incoming.apk")), "Temporary APK left behind");
+    }
+
+    private void test() throws Exception {
+        launch("", 0, 0, 0); // Disconnected.
+        app.prefs.edit().putString("credential", "fixture").apply();
+        Updates.mode(app, true);
+        launch("current", 1, 0, 0);
+        version = 1600;
+        launch("ready", 1, 1, 1); // Same day, still metered.
+        require(Files.readString(READY).equals("abc"), "APK not staged");
+        app.network.metered = false;
+        require(!Updates.background(app, new AtomicBoolean(), () -> {}), "Recent background check ran");
+        app.prefs.edit().remove("checked").apply();
+        app.network.metered = true;
+        require(!Updates.background(app, new AtomicBoolean(), () -> {}), "Metered background check ran");
+        Updates.mode(app, false);
+        launch("ready", 0, 0, 0); // Paused with an existing APK.
+        Updates.mode(app, true);
+        status = 403;
+        launch("access", 1, 0, 0);
+        require(Files.exists(READY), "Staged update missing after access error");
+        status = 200;
+        launch("ready", 1, 0, 1); // Reuse only after rechecking the feed.
+        Files.writeString(READY, "xyz");
+        body = "xyz";
+        launch("invalid", 1, 1, 0); // Both cache and download are the right size with a bad digest.
+        require(!Files.exists(READY), "Bad digest promoted");
+        body = "abc";
+        UpdateInstaller.accepted = false;
+        launch("invalid", 1, 1, 0);
+        require(!Files.exists(READY), "Rejected signer promoted");
+        UpdateInstaller.accepted = true;
+        launch("ready", 1, 1, 1);
+        UpdateInstaller.accepted = false;
+        int before = callbacks;
+        Updates.confirm(app, (file, release) -> callbacks++);
+        awaitWorker();
+        require(callbacks == before && !Files.exists(READY), "Signer rejection ignored at handoff");
+        UpdateInstaller.accepted = true;
+        app.network.metered = false;
+        app.prefs.edit().remove("checked").apply();
+        AtomicBoolean finished = new AtomicBoolean();
+        require(Updates.background(app, new AtomicBoolean(), () -> finished.set(true)), "Due job skipped");
+        awaitWorker();
+        require(finished.get() && Files.exists(READY), "Unmetered job failed to stage");
+        version = 1400;
+        launch("older", 1, 0, 0);
+        require(!Files.exists(READY), "Previously staged APK survived a withdrawn release");
+    }
+
+    public static void main(String[] args) throws Exception {
+        UpdateStartupTest test = new UpdateStartupTest();
+        URL.setURLStreamHandlerFactory(protocol -> test);
+        try {
+            test.test();
+            System.out.println("PASS startup worker, metering, cache, access, digest and signer rejection");
+        } finally {
+            test.worker.shutdownNow();
+        }
+    }
+}

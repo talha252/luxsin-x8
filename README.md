@@ -1,12 +1,22 @@
-# Luxsin X8 · Monitor 0.14.0 and firmware lab 0.8.0
+# Luxsin X8 · Monitor 0.16.0 and firmware lab 0.8.0
 
 18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
 
 Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. Only the unlocked volume controls and **Enable PEQ** can change the X8. Its updater handles Android app releases. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
 
-## Volume control in 0.14
+## Visualizer and touch dial in 0.16
 
-Open **App updates → Check now** to download the signed release from the [private feed](distribution/android/stable.json). For direct installation use [X8-Monitor-v0.14.0.apk](distribution/android/X8-Monitor-v0.14.0.apk). Both paths use the same package and signing identity. [Update setup and release checks](android/docs/updates.md).
+Tap the gold waves at the top for a [rotatable spectrum, EQ models and dual VU meters](android/docs/visualizer.md). The silent demo works offline. To use your own music, start playback on this phone and choose **Use phone audio → Start**. The player must permit capture. The app processes the signal locally and stops when you leave. These readings describe the phone signal. The X8 and speakers can alter the sound downstream.
+
+On the dashboard the textured rim and mint arc follow your finger. The gold indicator and number reflect the last confirmed volume. Try it in **Explore demo** before unlocking the live control.
+
+## Automatic startup updates in 0.15
+
+Coming from 0.14 or earlier, use **App updates → Check now → Install update** once the new build appears in the [private feed](distribution/android/stable.json). You can also install the signed 0.15.0 APK over your current copy. Keep the app installed to retain your settings and saved work.
+
+Connect the private feed once, leave **Automatic updates** on and choose **Allow installs in Android** if prompted. Every launch then checks the feed on the current connection, including mobile data. The app verifies a newer release and asks Android to install it. Android may still need your approval. When the app is closed, the daily job can download an update on an unmetered connection and hold it for the next launch. [Update setup and release checks](android/docs/updates.md).
+
+## Volume control in 0.14
 
 Choose **Explore demo** to try the knob offline. For a real X8, connect, check the output on **Overview**, then tap **Unlock X8 volume**. Turn the ring, drag the center up or down, or tap **−** or **+**. Each gesture requests one index step and waits for readback. The control relocks after 20 seconds of inactivity or when you leave the dashboard. [How the volume control works](android/docs/transport.md#changing-volume).
 
@@ -49,7 +59,7 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 
 ## Soundware and private app updates in 0.10
 
-Open **App updates** and follow the [one-time GitHub setup](android/docs/updates.md). The app checks daily on unmetered connections and downloads newer signed APKs automatically. Android asks you to confirm installation. The X8 firmware stays unchanged.
+Open **App updates** and follow the [one-time GitHub setup](android/docs/updates.md). Version 0.15 adds a launch check and automatic installation to the original daily download. The X8 firmware stays unchanged.
 
 Open **Soundware** on the start screen or tap **…** while connected. Switch between models to inspect specifications, connector details and LYD 5 switches. The cards link to each model’s three local profile comparisons in a demo or connected session. Tap **Listening on** in AI EQ to view your selected model. See [sources and next priorities](docs/soundware.md).
 
@@ -108,7 +118,7 @@ These are software test results. Android installation, the stock 1.0.31.0 respon
 
 ## First session on the phone
 
-1. Install the separately supplied test-signed **X8-Monitor-v0.14.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
+1. Install the separately supplied test-signed **X8-Monitor-v0.16.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect**. No connection starts on launch.
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.

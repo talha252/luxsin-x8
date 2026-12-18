@@ -80,8 +80,23 @@ def run(browser, width, height, shots):
         expect(el('#feedSetup')).to_contain_text('anahtar')
         capture('updates')
         page.evaluate("""() => {
-          Object.assign(feed,{configured:1,ready:'0.12.0',allowed:1,sha:'a'.repeat(64),size:1024,
+          Object.assign(feed,{configured:1,auto:1,scheduled:1,result:'current'});
+          dispatchEvent(new Event('focus'));
+        }""")
+        expect(el('#autoHint')).to_contain_text('Her açılışta')
+        expect(el('#feedTag')).to_have_text('Kurulumu tamamla')
+        expect(el('#jobHint')).to_contain_text('kotasız')
+        expect(el('[data-feed=permission]')).to_have_text('Android’de yüklemeye izin ver')
+        capture('permission')
+        page.evaluate("""() => {
+          Object.assign(feed,{ready:'0.15.1',allowed:1,busy:1,installing:1,sha:'a'.repeat(64),size:1024,
             notes:'Overview',result:'ready'});
+          dispatchEvent(new Event('focus'));
+        }""")
+        expect(el('#feedTag')).to_have_text('Yükleniyor…')
+        expect(el('#feedStatus')).to_contain_text('Onay isteyebilir')
+        page.evaluate("""() => {
+          Object.assign(feed,{busy:0,installing:0});
           dispatchEvent(new Event('focus'));
         }""")
         expect(el('#releaseNotes')).to_have_text('Overview')

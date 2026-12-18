@@ -29,6 +29,7 @@ public final class MainActivity extends AssetActivity {
     private enum Operation { READ, ENABLE_PEQ, STEP_VOLUME }
     private int lastWriteId;
     private boolean openingLab;
+    volatile boolean writing;
     private X8Client active;
     private Future<?> task;
     private Runnable deadline;
@@ -37,6 +38,7 @@ public final class MainActivity extends AssetActivity {
     private UpdatePanel updatePanel;
     private LibraryBridge files;
     private TrackLevel trackLevel;
+    private PlaybackMeter meter;
 
     @Override boolean simulator() { return false; }
 
@@ -47,6 +49,8 @@ public final class MainActivity extends AssetActivity {
         page.addJavascriptInterface(updatePanel, "AppUpdates");
         files = new LibraryBridge(this);
         page.addJavascriptInterface(files, "X8Files");
+        meter = new PlaybackMeter(this);
+        page.addJavascriptInterface(meter, "X8Audio");
         trackLevel = new TrackLevel(this);
         page.addJavascriptInterface(trackLevel, "TrackLevel");
         if (Build.VERSION.SDK_INT >= 33) unregisterBack = PlatformBack.register(this);
@@ -54,8 +58,17 @@ public final class MainActivity extends AssetActivity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        updatePanel.returning();
         files.result(requestCode, resultCode, data);
         trackLevel.result(requestCode, resultCode, data);
+        meter.result(requestCode, resultCode, data);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                                     int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        updatePanel.returning();
+        meter.permission(requestCode, grantResults);
     }
 
     // Isolate the API 33 types so Android 8–12 can load MainActivity.
@@ -171,7 +184,8 @@ public final class MainActivity extends AssetActivity {
                 if (page == null) return;
                 if (!foreground || openingLab || token != session.get()) reply(id, false, "\"paused\"");
                 else if (!getAddress().equals(host)) reply(id, false, "\"invalid_host\"");
-                else if (active != null) reply(id, false, "\"busy\"");
+                else if (active != null || (operation != Operation.READ && InstallSession.active()))
+                    reply(id, false, "\"busy\"");
                 else if (operation != Operation.READ && id <= lastWriteId) reply(id, false, "\"changed\"");
                 else {
                     if (operation != Operation.READ) lastWriteId = id;
@@ -195,6 +209,7 @@ public final class MainActivity extends AssetActivity {
                        String expected, int token, long expires) {
         final X8Client job = new X8Client(host, kind);
         active = job;
+        writing = operation != Operation.READ;
         deadline = () -> {
             if (job == active) {
                 cancelJob();
@@ -215,6 +230,7 @@ public final class MainActivity extends AssetActivity {
             ui.post(() -> {
                 if (job != active || !foreground || page == null || session.get() != token) return;
                 ui.removeCallbacks(deadline);
+                writing = false;
                 active = null;
                 task = null;
                 if (SystemClock.elapsedRealtime() >= expires) reply(id, false, "\"timeout\"");
@@ -230,6 +246,7 @@ public final class MainActivity extends AssetActivity {
     private void cancelJob() {
         X8Client old = active;
         if (old == null) return;
+        writing = false;
         active = null;
         ui.removeCallbacks(deadline);
         old.cancel();
@@ -240,18 +257,21 @@ public final class MainActivity extends AssetActivity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (openingLab) updatePanel.returning();
         openingLab = false;
         foreground = true;
         updatePanel.resume();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
         files.resume();
         trackLevel.resume();
+        meter.resume();
     }
 
     @Override protected void onPause() {
         foreground = false;
         session.incrementAndGet();
         cancelJob();
+        meter.pause();
         trackLevel.pause();
         files.pause();
         updatePanel.pause();
@@ -260,11 +280,18 @@ public final class MainActivity extends AssetActivity {
         super.onPause();
     }
 
+    @Override protected void onStop() {
+        updatePanel.stopped();
+        super.onStop();
+    }
+
     @Override void closing() {
         foreground = false;
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();
         cancelJob();
+        meter.close();
+        page.removeJavascriptInterface("X8Audio");
         trackLevel.close();
         page.removeJavascriptInterface("TrackLevel");
         files.close();

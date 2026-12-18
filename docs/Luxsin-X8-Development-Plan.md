@@ -1,6 +1,18 @@
 # Luxsin X8 · Firmware and API development plan
 
-**Roadmap revision 10 · 18 December 2026 · Stock 1.0.31.0**
+**Roadmap revision 12 · 18 December 2026 · Stock 1.0.31.0**
+
+## Current development status
+
+| Area | Implemented | Next evidence |
+| --- | --- | --- |
+| Android 0.16 | Smooth touch tracking and a [playback visualizer](../android/docs/visualizer.md) with a rotatable spectrum, EQ profiles and stereo meters. | Test capture approval, player support and on-device responsiveness on the Honor. |
+| Android 0.15 | Signed build with [startup checks and self-updates](../android/docs/updates.md). The 0.14 feed reader accepts its manifest and APK in a local replay. [Stable feed](../distribution/android/stable.json) identifies the published version. | Verify an in-place phone upgrade preserves the private connection and saved EQ library. Observe the Honor installer with the next approved version. |
+| Android 0.14 | [Volume knob](../android/docs/transport.md#changing-volume) with a one-step limit, readback and automatic locking. | Check the displayed output and readback before relying on remote adjustments. |
+| Android 0.13 | [Listening level](../android/docs/levels.md) for LYD 5 and T5, with local file analysis. | Calibrate the LYD 5 over XLR with a measurement at the listening seat. |
+| Firmware Lab 0.8 | One-failure fallback, muted restart and [display validation](display-port.md) across 48 simulated layouts. No program has run on the retail controller. | Match the board and DSP revision to documentation, prove hardware mute and independent recovery, then display a build ID from RAM on matching development hardware. |
+
+## Prior milestones
 
 > **Android 0.12.0** · One explicit [Enable PEQ](../android/docs/transport.md#enabling-peq) action on the selected stock preset plus an interactive [LYD 5 rear panel](soundware.md). Verify the control on the owner's 1.0.31.0 unit with the intended output selected. No firmware, volume, routing or bank edits are part of this release.
 
@@ -20,7 +32,7 @@
 
 > **0.5.0 implementation note** · This is the original planning baseline. See the [release guide](../README.md) for what shipped. The read-only Android app, preset curves, simulator and journal now run against fixtures. The owner observed 199 on the counter endpoint. Live status, EQ compatibility and hardware recovery are still open. The proposed versioned API and board drivers remain future work.
 
-**First useful result** — A local dashboard on your Android phone that shows what your X8 is doing, follows changes from its knob or remote and previews EQ profiles. You can use Luxsin’s own interface immediately. The custom dashboard, API and firmware below are proposed work.
+**First useful result** — A local dashboard on your Android phone that shows what your X8 is doing, follows changes from its knob or remote and previews EQ profiles. You can use Luxsin’s own interface immediately. The dashboard now runs against the stock API. The replacement API and on-device firmware remain development goals.
 
 **Long-term result** — An original controller running on the X8 with a 960 × 480 touchscreen interface, predictable output switching and recovery after one failed startup. Keep the original DSP, boot environment and calibration intact through the first trial.
 
@@ -50,7 +62,7 @@ Luxsin documents the developer API over Wi-Fi. USB can continue to carry music. 
 | `GET /dev/info.cgi?action=syncData` | Common state including input, output, volume, audio format and effect flags. | Confirm model, keep the raw version, display reported settings. |
 | `GET /dev/info.cgi?action=syncPeq` | Preset list, selection, enable flag and counter. | Read and compare presets. Parse the embedded filter string separately. |
 | `GET /dev/info.cgi?action=sync` | Common state and PEQ in one response. | Optional reconciliation after reconnect or inconsistent separate reads. |
-| Settings operation | The vendor exposes input, output, absolute volume, display controls, EQ selection, crossfeed and other controls. | Delay all writes until the status reader works. Start with a reversible display change. |
+| Settings operation | The vendor exposes input, output, absolute volume, display controls, EQ selection, crossfeed and other controls. | Only explicit PEQ enable and unlocked single-step volume changes are implemented. Both require fresh state and readback. |
 | PEQ editing by POST | The vendor describes a possible message shape but explicitly leaves the handler firmware-dependent. | Keep the first EQ editor local. Require a verified round trip before ever writing a preset. |
 
 The sync responses use gzip and a custom Base64 alphabet. A browser may already have removed gzip. Decode at most once, translate the alphabet, decode UTF-8 JSON and validate each field. An encoded string in the browser is expected for these sync operations. Keep raw responses private because they can contain a MAC address, Bluetooth device name and track details.

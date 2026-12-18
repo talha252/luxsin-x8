@@ -1,0 +1,28 @@
+# X8 Monitor 0.16 · Visualizer
+
+Open the gold waves in the top bar. This works even before you connect an X8. **Demo** generates silent sample data so you can explore the controls. Nothing you do on this screen changes playback, volume, PEQ or firmware.
+
+## Phone audio
+
+1. Start music playing on this phone, then open X8 Monitor.
+2. Tap the waves, **Use phone audio** and **Start**. Android asks for audio access and a media projection grant. Android can describe the second permission as sharing the screen. X8 Monitor requests media playback samples only. It never creates a video display, reads the microphone or saves a recording.
+3. Check the source badge. **Phone audio** shows permitted playback. **No signal** means the app received silence or stopped receiving fresh frames. A player can block capture. Music playing on another device, even if controlled by this phone, is outside this meter's signal path.
+4. Choose **Stop**, **Demo** or back out of the visualizer to end capture. Leaving the app or revoking the Android grant also ends an active session. Start again to obtain a fresh grant.
+
+The app uses [Android playback capture](https://developer.android.com/media/platform/av-capture) on Android 10 and later. The audio permission, a [media projection foreground service](https://developer.android.com/media/grow/media-projection) and a per-session grant are required for this feature. There is no automatic capture at launch. The UI receives only levels, band values, sample rate, channel count and session state. No audio is transmitted to the X8 or a server. The Android foreground notification provides a second stop control when visible.
+
+## Reading the displays
+
+| Display | What it shows |
+| --- | --- |
+| 3D spectrum | A log-frequency mesh with 72 points from 30 Hz to 16 kHz. The front line is the latest sample. Earlier samples recede into the distance. Drag to rotate and tilt. The circular arrow resets the view. |
+| EQ curves | A 48 kHz filter model without preamp. The front edge is the sum of the filter responses. The deeper layers build up the filters in order from a flat reference. Choose any of the six local profiles. A recently loaded, supported X8 selection is also available as a snapshot. Changing the preview leaves the selected preset on the X8 alone. |
+| Stereo VU | Left and right playback levels with an analog-style response. Zero VU corresponds to a −18 dBFS sine. The needles stop at +3 VU. The readouts show the input level in dBFS. |
+
+Expand either panel for a larger view. Android Back first restores both panels. The VU readout precedes any physical X8 gain or downstream speaker response. For an estimate at the listening seat use [Listening level](levels.md).
+
+## Signal processing and checks
+
+The native worker requests 48 kHz stereo signed 16-bit PCM with media usage. The analyzer runs every 1,920 stereo frames. The FFT uses 4,096 Hann-windowed frames, zero-padded to 8,192 points. It combines left and right spectral powers so opposing signals stay visible. The level calculation uses full-wave rectification and two first-order filters with a combined 99% rise time of approximately 300 ms. The drawing code interpolates needle positions while preserving the measured numerical values.
+
+[Analyzer checks](../tests/com/lab/x8/SpectrumTest.java) cover tone level and location, channel separation, silence and timing. [Browser checks](../../tests/ui_visualizer.py) use a simulated Android source for consent, fresh audio, loss of signal, stop and return. A phone test is still required for the Honor's permission flow, actual player support, frame rate and Bluetooth routing. The downloadable HTML demo contains only simulated data.

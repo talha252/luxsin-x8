@@ -1,6 +1,8 @@
 package com.lab.x8;
 
-import android.app.Activity;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
@@ -20,17 +22,30 @@ import java.io.IOException;
 public final class UpdatePanel {
     private static final String TEMPLATE =
         "https://github.com/settings/personal-access-tokens/new?name=X8+Monitor&target_name=talha252&contents=read";
-    private final Activity owner;
+    private final MainActivity owner;
+    private final UpdateLaunch launch = new UpdateLaunch();
+    private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile boolean active;
-    private int generation;
-    private AlertDialog dialog;
+    private volatile AlertDialog dialog;
+    private boolean automaticGrant;
 
-    UpdatePanel(Activity activity) { this.owner = activity; }
+    UpdatePanel(MainActivity activity) { this.owner = activity; }
     void resume() {
         active = true;
         Updates.resume(owner);
+        UpdateLaunch.Next next = launch.resume(Updates.enabled(owner), Updates.allowed(owner));
+        if (next == UpdateLaunch.Next.INSTALL) install(automaticGrant);
+        else if (next == UpdateLaunch.Next.CHECK) check(null, true);
+        automaticGrant = false;
     }
-    void pause() { active = false; generation++; }
+
+    void returning() { launch.returning(); }
+    void stopped() { launch.stopped(); }
+    void pause() {
+        active = false;
+        launch.pause();
+        ui.removeCallbacksAndMessages(null);
+    }
     void close() {
         pause();
         if (dialog != null) dialog.dismiss();
@@ -48,13 +63,15 @@ public final class UpdatePanel {
             try {
                 switch (name) {
                     case "github":
-                        owner.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TEMPLATE))); break;
+                        owner.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TEMPLATE)));
+                        returning(); break;
                     case "connect": connect(); break;
-                    case "check": Updates.manual(owner, null); break;
+                    case "check": check(null, false); break;
                     case "pause": Updates.mode(owner, false); break;
-                    case "resume": Updates.mode(owner, true); break;
+                    case "resume": Updates.mode(owner, true); check(null, true); break;
                     case "forget": forget(); break;
-                    case "install": install(); break;
+                    case "permission": permission(false, false); break;
+                    case "install": install(false); break;
                     default: break;
                 }
             } catch (RuntimeException unavailable) {
@@ -82,9 +99,9 @@ public final class UpdatePanel {
         dialog = new AlertDialog.Builder(owner).setTitle(tr ? "Özel depoya bağlan" : "Connect private updates")
             .setMessage(tr ? "talha252/luxsin-x8 deposu için yalnızca Contents okuma izni olan bir "
                 + "GitHub erişim anahtarı (fine-grained) yapıştırın. Güncellemeler şimdi kontrol edilir. "
-                + "Sonrasında uygulama kotasız ağlarda günde bir kez yeni sürümleri kontrol edip indirir."
+                + "Her açılışta mobil veri dahil güncellemeleri denetler ve Android izin verirse yükler."
                 : "Paste a fine-grained token with read-only Contents access to talha252/luxsin-x8. "
-                + "This starts a check now and enables daily automatic updates on unmetered networks.")
+                + "Checks now and on every launch, including mobile data. Installs verified updates when Android allows.")
             .setView(field)
             .setNegativeButton(tr ? "İptal" : "Cancel", null)
             .setPositiveButton(tr ? "Bağlan" : "Connect", null).create();
@@ -100,7 +117,7 @@ public final class UpdatePanel {
                 return;
             }
             dialog.dismiss();
-            Updates.manual(owner, token);
+            check(token, false);
         });
         field.requestFocus();
     }
@@ -119,17 +136,76 @@ public final class UpdatePanel {
         dialog.show();
     }
 
-    private void install() {
-        if (!owner.getPackageManager().canRequestPackageInstalls()) {
+    private void check(String token, boolean startup) {
+        int request = launch.token();
+        if (startup && (!Updates.enabled(owner) || InstallSession.active())) return;
+        boolean started = Updates.foreground(owner, token, startup, () -> ui.post(() -> {
+            if (canInstall(request) && launch.claim(request, Updates.enabled(owner)))
+                install(true);
+        }));
+        // A running background download must not swallow a new launch check.
+        if (!started && startup) ui.postDelayed(() -> {
+            if (launch.valid(request)) check(null, true);
+        }, 500);
+    }
+
+    boolean canInstall(int request) {
+        return launch.valid(request) && dialog == null && !owner.writing
+                && !owner.isFinishing() && !owner.isDestroyed();
+    }
+
+    boolean approve(int request, Intent intent) {
+        if (!canInstall(request)) return false;
+        try {
+            owner.startActivity(intent);
+            returning();
+            return true;
+        } catch (RuntimeException unavailable) { return false; }
+    }
+
+    private void permission(boolean installOnGrant, boolean automatic) {
+        try {
             owner.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + owner.getPackageName())));
+            automaticGrant = automatic;
+            launch.requestPermission(installOnGrant);
+        } catch (RuntimeException unavailable) { Updates.installFailed(owner); }
+    }
+
+    private void offerPermission() {
+        boolean tr = LibraryBridge.turkish();
+        dialog = new AlertDialog.Builder(owner)
+            .setTitle(tr ? "Uygulama güncellemesi hazır" : "App update ready")
+            .setMessage(tr ? "Doğrulanmış sürümü yüklemek için Android ayarlarında X8 Monitor’e izin verin."
+                    : "Allow installs from X8 Monitor in Android settings to apply this verified update.")
+            .setPositiveButton(tr ? "Ayarları aç" : "Open settings",
+                    (d, which) -> { if (active) permission(true, true); })
+            .setNegativeButton(tr ? "Daha sonra" : "Later", null).create();
+        dialog.setOnDismissListener(d -> dialog = null);
+        dialog.show();
+    }
+
+    private void install(boolean automatic) {
+        if (automatic && !Updates.enabled(owner)) return;
+        if (!Updates.allowed(owner)) {
+            if (automatic) offerPermission();
+            else permission(true, false);
             return;
         }
-        int request = generation;
-        Updates.confirm(owner, file -> owner.runOnUiThread(() -> {
-            if (!active || request != generation || owner.isFinishing() || owner.isDestroyed()) return;
-            try { UpdateInstaller.install(owner, file); }
-            catch (IOException unavailable) { Updates.installFailed(owner); }
-        }));
+        int request = launch.token();
+        Updates.confirm(owner, (file, release) -> {
+            if (automatic && Build.VERSION.SDK_INT >= 31) {
+                InstallSession.begin(owner.getApplicationContext(), this, request, file, release);
+                return;
+            }
+            // Older Android versions and manual retries use the system confirmation UI.
+            ui.post(() -> {
+                if (!canInstall(request) || (automatic && !Updates.enabled(owner))) return;
+                try {
+                    UpdateInstaller.install(owner, file);
+                    returning();
+                } catch (IOException unavailable) { Updates.installFailed(owner); }
+            });
+        });
     }
 }

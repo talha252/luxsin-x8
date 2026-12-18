@@ -1,0 +1,133 @@
+"""Exercise the actual visualizer in an offline WebView-like browser."""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+from ui_monitor import START, FAKE
+
+AUDIO = """
+const player=window.player={status:'idle',seq:0,starts:0,stops:0,freeze:false,silent:false};
+window.X8Audio={
+ start(){player.starts++;player.status='asking';return true;},
+ stop(){player.stops++;player.status='stopped';},
+ state(){
+   if(!player.freeze) player.seq++;
+   const frame={channels:2,rate:48000,left:player.silent?-96:-20.2,right:player.silent?-96:-26.7,
+       bands:Array.from({length:72},(_,i)=>player.silent?-96:-50+10*Math.cos(i*.18+player.seq/15))};
+   return JSON.stringify({status:player.status,seq:player.seq,frame});
+ }
+};
+X8.stepVolume=X8.enablePeq=()=>{throw new Error('visualizer wrote to hardware')};
+"""
+
+def run(browser,w,h,tr=False):
+    p=browser.new_page(viewport={'width':w,'height':h},has_touch=True,offline=True,is_mobile=True)
+    errors=[]
+    p.on('pageerror',lambda err:errors.append(str(err)))
+    p.add_init_script(FAKE+AUDIO)
+    p.set_default_timeout(3900)
+    p.goto(START)
+    if tr:p.evaluate("X8Locale.set('tr')")
+    q=p.locator
+
+    def check():
+        result=p.evaluate("""()=>{
+          const a=document.querySelector('#visualizer');
+          const bad=[...a.querySelectorAll('button,canvas,output,select')].filter(n=>n.getClientRects().length)
+            .filter(n=>{const b=n.getBoundingClientRect();return !b.width||!b.height||b.left<0||b.right>innerWidth+1||b.top<0||b.bottom>innerHeight+1;});
+          return [a.scrollWidth-a.clientWidth,a.scrollHeight-a.clientHeight,bad.map(x=>x.id)];
+        }""")
+        assert result==[0,0,[]],(w,h,tr,result)
+    try:
+        p.click('#openVis')
+        expect(q('#visSource')).to_have_text('Demo')
+        assert p.evaluate("document.querySelector('main').inert && !player.starts")
+        check()
+        p.click('#visOther')
+        before=p.evaluate("visPlot.toDataURL()")
+        pos=q('#visPlot').bounding_box()
+        x=pos['x']+pos['width']/2
+        y=pos['y']+pos['height']/2
+        p.mouse.move(x,y)
+        p.mouse.down()
+        p.mouse.move(x-38,y+24,steps=6)
+        p.mouse.up()
+        assert before!=p.evaluate("visPlot.toDataURL()")
+        p.click('#visReset')
+        assert before==p.evaluate("visPlot.toDataURL()")
+        p.click('#visEQ')
+        check()
+        expect(q('#visPreset option')).to_have_count(6)
+        expect(q('#visPreset')).to_have_value('3')
+        p.select_option('#visPreset','1')
+        p.click('#visExpand')
+        check()
+        p.keyboard.press('Escape')
+        expect(q('#visR')).to_be_visible()
+        p.click('#visWide')
+        check()
+        expect(q('#visPlot')).to_be_hidden()
+        p.evaluate('x8Back()')
+        p.click('#visSpectrum')
+        p.click('#visStart')
+        check()
+        assert p.evaluate('!player.starts')
+        p.evaluate("document.querySelector('#visStart').click()")
+        assert p.evaluate('!player.starts')
+        p.click('#visStart')
+        assert p.evaluate('player.starts===1')
+        p.evaluate("player.status='denied'")
+        expect(q('#visMessage')).to_contain_text('İzin' if tr else 'declined')
+        p.click('#visStart')
+        p.click('#visStart')
+        p.evaluate("player.status='running'")
+        expect(q('#visDbL')).to_have_text('−20.2')
+        expect(q('#visDbR')).to_have_text('−26.7')
+        expect(q('#visSource')).to_have_text('Telefon sesi' if tr else 'Phone audio')
+        check()
+        if w==390:
+            p.evaluate('player.freeze=true')
+            expect(q('#visDbL')).to_have_text('−∞')
+            p.wait_for_timeout(300)
+            expect(q('#visDbL')).to_have_text('−∞')
+            p.evaluate('player.freeze=false;player.silent=true')
+            expect(q('#visMessage')).to_contain_text('No signal')
+            p.evaluate('player.silent=false')
+            expect(q('#visDbL')).to_have_text('−20.2')
+        p.click('#visStart')
+        assert p.evaluate("player.stops===1")
+        expect(q('#visDbL')).to_have_text('−∞')
+        p.click('#visOther')
+        expect(q('#visSource')).to_have_text('Demo')
+        p.click('#visStart')
+        p.click('#visStart')
+        p.evaluate("player.status='running'")
+        expect(q('#visDbL')).to_have_text('−20.2')
+        p.evaluate('x8Back()')
+        assert p.evaluate("player.stops===2 && !document.querySelector('main').inert && !fixture.reads.length")
+        p.click('#connect')
+        p.click('#loadCurve')
+        expect(q('#openCurve')).to_be_visible()
+        p.click('#volLock')
+        p.click('#openVis')
+        p.click('#visEQ')
+        expect(q('#visPreset option')).to_have_count(7)
+        expect(q('#visPreset')).to_have_value('6')
+        expect(q('#visualizer [data-probe]')).to_have_count(0)
+        p.click('#visClose')
+        expect(q('#volPlus')).to_be_disabled()
+        assert not errors,errors
+        print('PASS',w,h,'tr' if tr else 'en','demo, drag, zoom, EQ, permission, audio levels, Stop, Back, re-lock',flush=True)
+    finally:
+        p.close()
+
+if __name__=='__main__':
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--chromium',type=Path)
+    args=ap.parse_args()
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=args.chromium,args=['--disable-dev-shm-usage'])
+        try:
+            for w,h in [(390,844),(320,680),(430,932),(844,390),(640,360)]:
+                run(browser,w,h,w in (320,640))
+        finally:
+            browser.close()

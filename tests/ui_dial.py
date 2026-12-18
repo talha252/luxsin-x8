@@ -1,5 +1,6 @@
 """Exercise actual pointer gestures with an offline X8 bridge. No hardware calls."""
 import argparse
+import math
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from ui_monitor import START, FAKE
@@ -47,11 +48,18 @@ def run(browser):
         p.mouse.down()
         p.mouse.move(x,y+delta,steps=4)
         p.mouse.up()
-    def rotate():
+    def point(degrees):
         x,y,r=xy()
-        p.mouse.move(x,y-r*.8)
+        angle=math.radians(degrees)
+        return x+.8*r*math.sin(angle),y-.8*r*math.cos(angle)
+    def begin(degrees=0):
+        p.mouse.move(*point(degrees))
         p.mouse.down()
-        p.mouse.move(x+.64*r,y-.53*r,steps=4)
+    def move(degrees):
+        p.mouse.move(*point(degrees))
+    def rotate():
+        begin()
+        move(20)
         p.mouse.up()
     def update(fields):
         p.evaluate("""fields=>{
@@ -68,6 +76,13 @@ def run(browser):
     index(83)
     stroke(32)
     index(82)
+    begin(-112)
+    move(-49)  # Cross the angular wrap without lifting.
+    index(82)
+    move(1)
+    index(82)
+    p.mouse.up()
+    index(83)
     count(0)
     assert not p.evaluate('fixture.reads.length')
     p.click('#status')
@@ -162,8 +177,86 @@ def run(browser):
     expect(q('#volPlus')).to_be_enabled()
     count(6)
     assert p.evaluate("fixture.steps.map(x=>x.direction)")==[1,-1,1,-1,1,-1]
+    # Long sweeps only preview direction. The gold notch stays on the verified
+    # index while a separate mint marker tracks movement, even below threshold.
+    update(dict(volume=70))
+    p.click('#loadCurve')
+    expect(q('.miniCurve')).to_be_visible()
+    p.click('#volLock')
+    p.evaluate("fixture.hold=true; fixture.before=document.querySelector('#volumeDial')")
+    before=xy()
+    begin()
+    expect(knob).to_have_attribute('data-rim','')
+    angle=knob.evaluate("el=>el.querySelector('.dialMotion').style.transform")
+    grip=knob.evaluate("el=>el.querySelector('.dialCap').style.getPropertyValue('--grip')")
+    move(8)
+    assert knob.evaluate("el=>el.querySelector('.dialCap').style.getPropertyValue('--grip')")!=grip
+    assert knob.evaluate("el=>el.querySelector('.dialMotion').style.transform")!=angle
+    expect(knob).to_have_attribute('data-turn','')
+    move(31)
+    expect(knob).to_have_attribute('data-turn','up')
+    # An unrelated status refresh cannot discard capture or move the control.
+    update(dict(audioFormat='PCM 48 kHz'))
+    assert knob.evaluate('el=>fixture.before===el') and xy()==before
+    for degrees in range(60,460,45):
+        move(degrees)
+    next_gesture()
+    count(6)
+    index(70)
+    p.mouse.up()
+    count(7)
+    index(70)
+    assert not knob.evaluate("el=>el.hasAttribute('data-rim')")
+    p.evaluate("""fixture.hold=false;fixture.state.volume++;fixture.state.msgCount++;
+                  x8Reply(fixture.id,true,{...fixture.state})""")
+    index(71)
+    count(7)
+    next_gesture()
+    # Reverse to the start to cancel the change.
+    begin()
+    move(55)
+    move(7)
+    p.mouse.up()
+    count(7)
+    begin()
+    move(24)
+    update(dict(volume=60))
+    move(49)
+    p.mouse.up()
+    count(7)
+    expect(q('#volPlus')).to_be_disabled()
+    p.click('#volLock')
+    # Browser touch input exercises true multitouch interruption and cancel.
+    channel=p.context.new_cdp_session(p)
+    def touch(kind,*angles):
+        pts=[dict(id=i+1,x=px,y=py) for i,(px,py) in enumerate(map(point,angles))]
+        channel.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=pts))
+    touch('Start',0)
+    touch('Move',-20)
+    next_gesture()
+    touch('Move',-47)
+    count(7)
+    touch('End')
+    index(59)
+    count(8)
+    next_gesture()
+    touch('Start',0)
+    touch('Move',47)
+    touch('Start',47,-80)
+    touch('Move',94,-80)
+    touch('End')
+    count(8)
+    expect(q('#volPlus')).to_be_disabled()
+    p.click('#volLock')
+    touch('Start',0)
+    touch('Move',31)
+    assert knob.evaluate("el=>el.hasAttribute('data-rim')")
+    touch('Cancel')
+    count(8)
+    assert not knob.evaluate("el=>el.hasAttribute('data-rim')")
+    channel.detach()
     assert not errors,errors
-    print('PASS  Rotary and vertical gestures, keyboard, explicit unlock, demo, readback, throttling, interruption, route, external changes, bounds, errors, auto-lock and lifecycle')
+    print('PASS  Rotary and vertical gestures, keyboard, explicit unlock, demo, readback, one step per release, throttle, long turns, multitouch, interruption, route, external changes, bounds, errors, auto-lock and lifecycle')
     p.close()
 
 if __name__=='__main__':

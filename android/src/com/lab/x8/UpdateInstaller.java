@@ -116,7 +116,7 @@ final class UpdateInstaller {
         }
     }
 
-    /** Caller initiates this on the foreground activity after an explicit tap. */
+    /** Foreground fallback for Android 8–11 or an explicit manual retry. */
     static void install(Activity activity, File apk) throws IOException {
         Uri uri = approved.getAndSet(null);
         try {

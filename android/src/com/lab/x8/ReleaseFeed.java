@@ -100,6 +100,11 @@ final class ReleaseFeed {
 
     void verifyBytes(File file) throws IOException {
         if (file == null || !file.isFile() || file.length() != size) throw new InvalidException();
+        try (FileInputStream input = new FileInputStream(file)) { verifyStream(input); }
+    }
+
+    // Also verify the exact bytes handed to Android's PackageInstaller session.
+    void verifyStream(InputStream input) throws IOException {
         MessageDigest digest;
         try {
             digest = MessageDigest.getInstance("SHA-256");
@@ -108,12 +113,10 @@ final class ReleaseFeed {
         }
         int total = 0;
         byte[] buffer = new byte[16384];
-        try (FileInputStream input = new FileInputStream(file)) {
-            for (int n; (n = input.read(buffer)) != -1;) {
-                if (n > size - total) throw new InvalidException();
-                digest.update(buffer, 0, n);
-                total += n;
-            }
+        for (int n; (n = input.read(buffer)) != -1;) {
+            if (n > size - total) throw new InvalidException();
+            digest.update(buffer, 0, n);
+            total += n;
         }
         StringBuilder hex = new StringBuilder(64);
         for (byte b : digest.digest()) {
