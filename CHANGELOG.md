@@ -4,6 +4,17 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.17.3 · 18 December 2026
+
+**Published** · version code 1703 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/d508cd86cea527bb744501c343871bd9aebf2ec0) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50243656527)
+
+- The [volume dial](GUIDE.md#volume) filters small movements. Keep turning the rim or slide vertically from the center for continuous adjustment. The X8 must confirm each step. Lifting stops new requests and each touch allows up to eight increases.
+- In **AI EQ**, **Start here** marks the suggested strength for the [six listening presets](profiles/Listening.md). **Setup & details** explains how to use each preset. **Copy EQ** includes the manual preamp once.
+
+In the [simulated dial tests](tests/ui_dial_motion.py), a one-second half-turn with prompt replies produced five steps in either direction, up from three. A small wobble produced none. Slower replies can reduce the step count.
+
+The private feed served the approved 314,297-byte build with the expected [certificate and SHA-256](https://github.com/talha252/luxsin-x8/blob/149bd993ef4d8cd9d9b8a814de4f5f15061aa1ea/reports/apk.txt). In an offline replay of those files, the v0.17.2 startup updater staged v0.17.3 once, requested one quiet notice and reused the download. Android services were simulated. Installation on the Honor and the feel of the dial on the real X8 still need verification.
+
 ## v0.17.2 · 18 December 2026
 
 **Published** · version code 1702 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/bf56d8449bd052422a1704bcd85f8460f6af2d18) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50241440063)
@@ -11,7 +22,7 @@ The phone reads the stable feed on the private main branch. A build appears here
 - In **AI EQ**, choose **LYD 5** or **T5**, then tap **Speech**, **Stadium** or **Music**. Each model has its own tuning. Preview the curve, adjust strength or compare it with the X8.
 - **Save version** stores a local copy. To hear the result, use **Copy EQ** and a new blank slot in Luxsin’s editor. [All six presets and filter values](profiles/Listening.md)
 
-GitHub served the approved 314,297-byte build with the expected certificate and [SHA-256](reports/apk.txt). In an offline replay of those files, the v0.17.1 startup updater detected v0.17.2, staged it for automatic installation and requested one notice. A second check reused the download without another notice. The test simulated Android services. The Honor installation and X8 playback still need device verification.
+GitHub served the approved 314,297-byte build with the expected certificate and [SHA-256](https://github.com/talha252/luxsin-x8/blob/545bbfdad2b89a98180001211060650bb2cdab0d/reports/apk.txt). In an offline replay of those files, the v0.17.1 startup updater detected v0.17.2, staged it for automatic installation and requested one notice. A second check reused the download without another notice. The test simulated Android services. The Honor installation and X8 playback still need device verification.
 
 ## v0.17.1 · 18 December 2026
 

@@ -6,9 +6,9 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 ## Android · X8 Monitor
 
-**Live on GitHub · v0.17.2 · [Listening presets](profiles/Listening.md)** adds Speech, Stadium and Music previews for the LYD 5 and T5. The [private feed](distribution/android/stable.json) passed the [delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50241440063) and the v0.17.1 startup updater recognized the downloaded release in replay.
+**Live on GitHub · v0.17.3** improves [volume control](GUIDE.md#volume) and adds [EQ setup guidance](profiles/Listening.md). The [private feed](distribution/android/stable.json) passed the [delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50243656527). The v0.17.2 updater recognized and staged the release from the downloaded GitHub files in a simulated startup.
 
-**Device checks** · Confirm the in-place upgrade to v0.17.2 on the Honor Magic8 Pro, saved EQ library and GitHub connection. Check the [quiet update notice](android/docs/updates.md#quiet-updates-in-v0171) and compare Stadium with Music on a broadcast at similar loudness. Verify the [continuous dial](GUIDE.md#volume) with one downward step on the X8.
+**Device checks** · Confirm v0.17.3 in **… → App updates** on the Honor Magic8 Pro. Check that the saved library and GitHub connection remain available. Try the dial in the demo first. On the X8, verify one downward step, then check a sustained turn and a center slide. Confirm that lifting stops new requests. In **AI EQ → LYD 5 → Music**, check for **Gentle** and a single −2 dB preamp in the copied text.
 
 | Priority | Change | Acceptance test |
 | --- | --- | --- |
