@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 2200,
-  "versionName": "0.22.0",
-  "size": 454793,
-  "sha256": "010343032f941779fef259f9eba17f7a9079f861816ff2d14a26f340c3cf05ae",
-  "notes": "Connect once to remember your X8. Reconnect on launch checks its identity. Find X8 looks for local announcements when the IP changes. A failed connection keeps your last working address."
+  "versionCode": 2300,
+  "versionName": "0.23.0",
+  "size": 475410,
+  "sha256": "799ed84b804f78930f71ef93184d3da6ab1e96946dafd486299cf4cd00b084c1",
+  "notes": "Live Processing is now on Overview. Review audio, Bluetooth, display, DAC, routing and power settings in Controls. Advanced changes require a second confirmation. Find device checks in Activity."
 }
