@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+globalThis.window={};
+await import('../android/assets/level-model.js');
+const {decimal,pair,settings,seat,t5,interpolate}=window.X8LevelModel;
+const base={vol:-30,signal:-18,trim:0,full:4.2,metres:3.5,switchDb:0};
+function near(x,y){assert.ok(Math.abs(x-y)<1e-6,`${x} ≠ ${y}`);}
+
+test('English and Turkish signed decimal inputs, with no implied reading for a missing field',()=>{
+  near(decimal(' −32,5 '),-32.5);
+  near(decimal('+.5'),.5);
+  for(const bad of ['',' ','-','1e3','~30','1,2.3',[],null,undefined,Infinity])assert.ok(Number.isNaN(decimal(bad)));
+});
+test('Dynaudio single 85 dB reference plus 3.0103 dB power sum at 1 m',()=>{
+  near(pair(100,1,0).lo,88.01029995664);
+  near(pair(100,1,-6).lo,82.01029995664);
+  near(pair(100,1,6).lo,94.01029995664);
+  near(pair(200,2,0).lo,pair(100,1,0).hi);
+  const all=pair(100,3.5,null);
+  near(all.hi-all.lo,12);
+  near(all.rows[1],(all.lo+all.hi)/2);
+});
+test('XLR example, halved reference for RCA, attenuation, distance and unknown switch',()=>{
+  const r=settings(base);
+  near(r.mv,16.72050116);
+  near(r.lo,85+20*Math.log10(42/3.5)+10*Math.log10(2)-48);
+  assert.deepEqual(settings({...base,switchDb:null}).rows.map(Math.round),[56,62,68]);
+  near(settings({...base,full:2.1}).lo,r.lo-6.02059991328);
+  near(settings({...base,trim:-5}).lo,r.lo-5);
+  near(settings({...base,vol:-42}).lo,r.lo-12);
+  near(settings({...base,metres:7}).lo,r.lo-6.02059991328);
+  near(settings({...base,signal:-12}).lo,r.lo+6);
+  assert.equal(r.headroom,false);
+});
+test('Reject index-as-dB, invalid inputs and over-range signals',()=>{
+  for(const ov of [{vol:75},{vol:null},{vol:NaN},{signal:Infinity},{metres:0},{trim:1},{full:0},{full:undefined},{switchDb:3}]){
+    assert.equal(settings({...base,...ov}).error,'input');
+  }
+  assert.equal(pair(0,3,0).error,'input');
+  assert.equal(pair(900,3,null).error,'range');
+  assert.equal(pair(900,3,6).rows[2],null);
+  assert.ok(Number.isFinite(pair(900,3,-6).lo));
+  assert.equal(settings({...base,vol:0,signal:-28}).headroom,true);
+});
+test('Measured seat reference moves by the displayed change once',()=>{
+  near(seat({reading:65,refVol:-35,vol:-30}).lo,70);
+  near(seat({reading:65,refVol:-35,vol:-38.5}).delta,-3.5);
+  assert.equal(seat({reading:65,refVol:null,vol:-35}).error,'input');
+  assert.equal(seat({reading:90,refVol:-50,vol:0}).error,'range');
+});
+test('T5 32 ohm per-ear equivalents with no stereo correction',()=>{
+  near(t5(1,'mW').lo,100);
+  near(t5(.01,'mW').lo,80);
+  near(t5(Math.sqrt(320),'mV').lo,80);
+  near(t5(Math.sqrt(32000),'mV').mw,1);
+  assert.equal(t5(-1,'mV').error,'input');
+  assert.equal(t5(0,'mW').error,'input');
+  assert.equal(t5(Infinity,'mW').error,'input');
+  assert.equal(t5(500,'mW').error,'range');
+});
+test('Follow strictly inside two increasing observed points, never extrapolate',()=>{
+  const a={index:60,db:-45},b={index:80,db:-33};
+  near(interpolate([a,b],60),-45);
+  near(interpolate([a,b],75),-36);
+  near(interpolate([a,b],80),-33);
+  for(const idx of [59,81,60.5,null,NaN,'70'])assert.equal(interpolate([a,b],idx),null);
+  for(const points of [[],[a],[a,a],[b,a],[a,{...b,db:-46}],[{index:0,db:-70},b],[a,{...b,index:201}],[null,b]]){
+    assert.equal(interpolate(points,70),null);
+  }
+});

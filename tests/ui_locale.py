@@ -28,19 +28,19 @@ def run(browser, width, height, shots):
 
     try:
         page.goto(START)
-        expect(el('#connect')).to_have_text('Connect read-only')
+        expect(el('#connect')).to_have_text('Connect')
         el('#quickLanguage').click()
-        expect(el('#connect')).to_have_text('Salt okunur bağlan')
+        expect(el('#connect')).to_have_text('Bağlan')
         expect(el('#quickLanguage')).to_have_attribute('aria-label', 'English')
         assert page.evaluate("JSON.parse(fixture.library).lang") == 'tr'
         el('#quickLanguage').click()
-        expect(el('#connect')).to_have_text('Connect read-only')
+        expect(el('#connect')).to_have_text('Connect')
         assert page.evaluate("JSON.parse(fixture.library).lang") == 'en'
         # The library renders its own bilingual strings.
         original = el('#listeningHub').inner_html()
         language('tr')
         assert el('#listeningHub').inner_html() == original
-        expect(el('#connect')).to_have_text('Salt okunur bağlan')
+        expect(el('#connect')).to_have_text('Bağlan')
         expect(el('#status')).to_have_attribute('aria-label', 'Bağlantı ayarları')
         expect(el('#host')).to_have_value('192.168.1.100')
         capture('welcome')

@@ -62,9 +62,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("apk", type=Path)
     parser.add_argument("--notes", required=True)
+    parser.add_argument("--approved-sha256",
+                        help="Stage an approved release for CI using the exact reviewed APK hash.")
     parser.add_argument("--sdk", type=Path, default=DEFAULT_SDK)
     args = parser.parse_args()
     data = inspect(args.apk, args.sdk / "build-tools" / "35.0.0", args.notes)
+    if args.approved_sha256 is not None:
+        require(args.approved_sha256 == data["sha256"], "APK differs from the approved digest.")
     FEED.mkdir(parents=True, exist_ok=True)
     pointer = FEED / "stable.json"
     name = FEED / ("X8-Monitor-v" + data["versionName"] + ".apk")
@@ -76,8 +80,11 @@ def main():
     require(hashlib.sha256(blob).hexdigest() == data["sha256"], "APK changed during preparation.")
     require(not name.exists() or blob == name.read_bytes(), "Do not overwrite versioned APKs.")
     save(name, blob)
+    if args.approved_sha256 is not None:
+        # The workflow validates the actual APK before promoting this manifest.
+        pointer = HERE / "approved.json"
     save(pointer, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
-    print("Prepared", name.name, data["sha256"], "for a single private Git commit.")
+    print("Prepared", name.name, data["sha256"], "with", pointer.name)
 
 
 if __name__ == "__main__":

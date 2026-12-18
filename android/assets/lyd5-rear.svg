@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 496">
+  <defs>
+    <linearGradient id="body" x2=".3" y2="1">
+      <stop stop-color="#414347"/><stop offset=".28" stop-color="#232426"/><stop offset=".88" stop-color="#18191b"/><stop offset="1" stop-color="#202023"/>
+    </linearGradient>
+    <linearGradient id="flange" x2=".04" y2="1">
+      <stop stop-color="#090a0c"/><stop offset=".2" stop-color="#121414"/><stop offset=".65" stop-color="#202225"/><stop offset="1" stop-color="#47494c"/>
+    </linearGradient>
+    <linearGradient id="plate" x1="0" y1="0" x2=".68" y2="1">
+      <stop stop-color="#37383b"/><stop offset=".55" stop-color="#222325"/><stop offset="1" stop-color="#17181a"/>
+    </linearGradient>
+    <linearGradient id="gray" x2=".9" y2=".5">
+      <stop stop-color="#b4b4b1"/><stop offset=".59" stop-color="#a6a7a6"/><stop offset="1" stop-color="#9c9e9d"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".5" y2="1">
+      <stop stop-color="#939393"/><stop offset=".36" stop-color="#292b2c"/><stop offset=".7" stop-color="#08090a"/><stop offset="1" stop-color="#595959"/>
+    </linearGradient>
+    <linearGradient id="rca" x2="1" y2=".45">
+      <stop stop-color="#855021"/><stop offset=".17" stop-color="#f5b24b"/><stop offset=".38" stop-color="#fce5a4"/><stop offset=".65" stop-color="#be7629"/><stop offset=".84" stop-color="#ffe18c"/><stop offset="1" stop-color="#b37526"/>
+    </linearGradient>
+    <pattern id="brush" width="3" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h3M0 3h2" stroke="#fff" stroke-opacity=".035" stroke-width=".7"/></pattern>
+    <pattern id="grain" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1 1h1M0 2h1M3 3h1" stroke="#000" stroke-opacity=".12"/></pattern>
+    <g id="bolt">
+      <circle r="5.4" fill="#111214" stroke="#535555" stroke-width=".7"/>
+      <circle r="4.5" fill="url(#rim)"/><circle r="3.7" fill="#232426"/>
+      <path d="M-1-2H1L2.4 0 1 2H-1L-2.4 0Z" fill="#050607"/>
+    </g>
+    <g id="pin"><circle r="4.3" fill="#090909" stroke="#5e5d58"/><circle r="2.5" fill="none" stroke="#806038"/></g>
+  </defs>
+  <!-- The five switch wells are HTML buttons over the plate, in hardware order. -->
+  <rect x="1" y="1" width="358" height="494" rx="15" fill="url(#body)" stroke="#555657"/>
+  <rect x="3" y="3" width="354" height="490" rx="13" fill="url(#grain)" stroke="#111214" stroke-width="2"/>
+  <rect x="14" y="16" width="332" height="67" rx="26" fill="url(#flange)" stroke="#17181a" stroke-width="1.6"/>
+  <path d="M48 31H312C337 31 336 62 312 62H48C24 62 23 31 48 31" fill="#060709"/>
+  <rect x="44" y="38" width="272" height="17" rx="8" fill="#020303"/>
+  <rect x="15" y="98" width="330" height="381" rx="6" fill="url(#plate)" stroke="#090a0b" stroke-width="3"/>
+  <rect x="16" y="99" width="328" height="379" rx="5" fill="url(#brush)" stroke="#575757" stroke-width=".85"/>
+  <use xlink:href="#bolt" x="28" y="111"/><use xlink:href="#bolt" x="332" y="111"/>
+  <use xlink:href="#bolt" x="28" y="465"/><use xlink:href="#bolt" x="332" y="465"/>
+  <g font-family="Arial,sans-serif" fill="#ececeb" text-anchor="middle">
+    <text x="180" y="125" font-size="17" font-weight="900" letter-spacing="2.6">DYNAUDIO</text>
+    <path d="M119 130h120" stroke="#d4d5d6" stroke-width="1.7"/>
+    <g transform="translate(70 177)">
+      <rect x="-29" y="-29" width="58" height="58" rx="6" fill="#101113" stroke="url(#rim)" stroke-width="2"/>
+      <use xlink:href="#bolt" x="-22" y="-22"/><use xlink:href="#bolt" x="22" y="22"/>
+      <circle r="25" stroke="#000" fill="url(#rim)"/>
+      <circle r="21.3" stroke="#020304" stroke-width="3" fill="#202123"/>
+      <path d="M-6-25h12v7h-12Z" fill="#090a0b"/>
+      <use xlink:href="#pin" x="-10" y="-5"/><use xlink:href="#pin" x="10" y="-5"/><use xlink:href="#pin" y="10"/>
+    </g>
+    <g transform="translate(70 231)">
+      <circle r="17" stroke="#080808" stroke-width="2" fill="url(#rim)"/>
+      <circle r="13.8" fill="url(#rca)"/><circle r="11.2" fill="#1e170c"/><circle r="9.6" fill="#e9dcc1"/>
+      <circle r="6" fill="#100d0b" stroke="url(#rca)" stroke-width="2"/>
+    </g>
+    <text x="70" y="264" font-size="10.5" font-weight="bold" letter-spacing="1">INPUT</text>
+    <path d="M117 151v108" stroke="#515253"/>
+    <rect x="28" y="278" width="304" height="130" rx="6" fill="url(#gray)" stroke="#121314"/>
+    <rect x="28" y="278" width="304" height="130" rx="6" fill="url(#brush)"/>
+    <path d="M132 290V397M235 290V397" stroke="#111" stroke-opacity=".21"/>
+    <g transform="translate(72 443)">
+      <rect x="-24" y="-22" width="48" height="44" rx="6" fill="#060708" stroke="#515252"/>
+      <rect x="-19" y="-18" width="38" height="36" rx="3" fill="url(#flange)" stroke="#111"/>
+      <path d="M0-13v9" stroke="#eee" stroke-width="1.7"/><circle cy="8" r="4.4" fill="none" stroke="#eee" stroke-width="1.5"/>
+    </g>
+    <text x="165" y="442" font-weight="bold" font-size="18" letter-spacing="2">LYD 5</text>
+    <text x="165" y="455" fill="#bfbfbf" font-size="7.2" letter-spacing="1.3">ACTIVE MONITOR</text>
+    <g transform="translate(268 443)">
+      <rect x="-43" y="-24" width="86" height="48" rx="6" stroke="url(#rim)" stroke-width="2" fill="#141516"/>
+      <path d="M-31 16V-7L-21-16H21L31-7V16Z" fill="#030304" stroke="#37393a" stroke-width="2"/>
+      <path d="M-17 1v9M0-10v10M17 1v9" stroke="#b6b6b5" stroke-width="3.6"/>
+    </g>
+  </g>
+</svg>

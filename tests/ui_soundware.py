@@ -47,6 +47,32 @@ def run(browser, width, height, shots):
         capture('lyd5')
         ui('.gearNotes summary').click()
         expect(ui('.gearNotes')).to_contain_text('50 cm')
+        expect(ui('#specBody')).to_have_class('rearOpen')
+        expect(ui('.rearShell .well')).to_have_count(5)
+        capture('rear')
+        for i, labels in enumerate([['+6 dB','0 dB','−6 dB'],['On','Auto'],
+                                    ['+10 Hz','0 Hz','−10 Hz'],['Bright','Neutral','Dark'],['Wall','Free']]):
+            ui(f'[data-switch="{i}"]').click()
+            expect(ui('[data-detent]')).to_have_text(labels)
+            for j in range(len(labels)):
+                ui(f'[data-detent="{j}"]').click()
+                expect(ui(f'[data-switch="{i}"] .levels>span').nth(j)).to_have_class('set')
+                expect(ui('#rearInfo p')).not_to_be_empty()
+                check_width(page, 'switch')
+        page.evaluate("X8Locale.set('tr')")
+        expect(ui('#rearInfo h3')).to_have_text('Konum')
+        expect(ui('#rearInfo p')).to_have_text('Tüm duvarlar > 50 cm')
+        ui('[data-switch="3"]').click()
+        ui('[data-detent="2"]').click()
+        expect(ui('#rearInfo p')).to_have_text('Daha çok bas · Daha az tiz')
+        expect(ui('.well3 .set')).to_have_text('D')
+        page.evaluate("X8Locale.set('en')")
+        expect(ui('#rearInfo h3')).to_have_text('Sound balance')
+        assert not page.evaluate("fixture.reads.length")
+        assert page.evaluate("window.x8Back()")
+        expect(ui('.rearShell')).to_be_hidden()
+        expect(ui('.gearHero')).to_be_visible()
+        ui('.gearNotes summary').click()
         ui('#gearT5').click()
         expect(ui('#specBody')).to_contain_text('32 Ω')
         expect(ui('#specBody')).to_contain_text('100 dB SPL')
@@ -119,7 +145,7 @@ def run(browser, width, height, shots):
         assert not page.evaluate('fixture.reads.length')
         assert not errors, errors
         assert all(r.startswith('file:') for r in requests),requests
-        print(f'PASS  {width}×{height} LYD 5 and T5, matching EQ, AI selection isolation, '
+        print(f'PASS  {width}×{height} LYD 5 (five switch groups, 13 positions, EN/TR) and T5, matching EQ, AI selection isolation, '
               'update setup, pause, failure, explicit install, escaped notes, local requests only')
     finally:
         context.close()

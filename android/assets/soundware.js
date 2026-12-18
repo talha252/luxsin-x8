@@ -1,6 +1,6 @@
 'use strict';
 // Offline product data. A line output or headphone jack cannot identify a model.
-window.X8Soundware=function({$,esc,icon,ui,compareProfile}){
+window.X8Soundware=function({$,esc,icon,ui,levels,compareProfile}){
   const catalog={
     lyd5:{
       maker:'Dynaudio',name:'LYD 5',type:'Active nearfield monitor',
@@ -14,12 +14,6 @@ window.X8Soundware=function({$,esc,icon,ui,compareProfile}){
         ['Amplification','Class D','50 W per driver'],
         ['Size per monitor','170 × 260 × 211 mm','Width × height × depth'],
         ['Weight','5.7 kg each']
-      ],
-      note:'Rear-panel switches',
-      info:[
-        ['Position','Choose Wall within 50 cm of the rear wall. Dynaudio recommends Free when every wall is more than 50 cm away.'],
-        ['Bass extension','−10 Hz extends the low end with less maximum output. 0 Hz is the reference. +10 Hz trades low bass for more headroom.'],
-        ['Sound balance','Bright, Neutral and Dark adjust the tonal balance. Record these settings before comparing room measurements.']
       ],
       facts:'The published range describes the speaker. Placement and room reflections change what you hear at the listening position.',
       sources:['dynaudio.com/professional-audio/lyd/lyd-5','Dynaudio LYD user manual · DSP settings, page 19'],
@@ -57,14 +51,30 @@ window.X8Soundware=function({$,esc,icon,ui,compareProfile}){
     $('gearT5').setAttribute('aria-pressed',String(id==='t5'));
     const presets=window.X8Profiles.map((p,i)=>p.name.startsWith(g.prefix)?
       '<button data-profile="'+i+'">'+esc(p.name.slice(g.prefix.length))+'</button>':'').join('');
+    const rear=id==='lyd5';
+    $('specBody').classList.remove('rearOpen');
+    const guide='<details class="panel gearNotes rearGuide"><summary>'+icon('mix')+'<span>Rear panel</span><span class="tapHint">Tap a switch</span>'+icon('next')+'</summary>'+
+      '<div class="guideLayout"><div class="rearShell" role="group" aria-label="LYD 5 switch guide"></div><div id="rearInfo" class="rearInfo"></div></div></details>';
     $('specBody').innerHTML='<div class="panel gearPanel"><div class="gearHero"><div><small>'+esc(g.maker)+'</small><h1>'+g.name+'</h1><p>'+g.type+'</p></div>'+
       '<img src="'+id+'.svg" alt="" width="175" height="144"></div><div class="gearStats">'+
       g.metrics.map(([k,v])=>'<div><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div></div>'+
+      (rear?guide:'')+
+      '<button id="gearLevel" class="levelOpen">'+icon('signal')+'Listening level'+icon('next')+'</button>'+
       '<div class="specHeadline"><h3>Specifications</h3><span>Manufacturer data</span></div>'+
       '<dl class="panel specList">'+g.rows.map(([k,v,h])=>'<div><dt>'+k+'</dt><dd>'+v+(h?'<span>'+h+'</span>':'')+'</dd></div>').join('')+'</dl>'+
-      '<details class="panel gearNotes"><summary>'+g.note+'</summary>'+g.info.map(([title,detail])=>'<p><strong>'+title+'</strong> '+detail+'</p>').join('')+'</details>'+
+      (rear?'':'<details class="panel gearNotes"><summary>'+g.note+'</summary>'+g.info.map(([title,detail])=>'<p><strong>'+title+'</strong> '+detail+'</p>').join('')+'</details>')+
       '<div id="gearCompare" class="panel pad" '+(ui.view().state?'':'hidden')+'><h3>Compare a local profile</h3><div>'+presets+'</div></div>'+
       '<p class="small">'+g.facts+'</p><details class="sources"><summary>Sources</summary>'+g.sources.map(s=>'<p>'+s+'</p>').join('')+'</details>';
+    $('gearLevel').onclick=()=>levels.open(id);
+    if(rear){
+      const panel=$('specBody').querySelector('.rearGuide');
+      window.X8Rear(panel);
+      panel.ontoggle=()=>{
+        if(!panel.isConnected)return;
+        $('specBody').classList.toggle('rearOpen',panel.open);
+        tools.scrollTop=0;
+      };
+    }
     for(const button of $('specBody').querySelectorAll('[data-profile]')){
       button.onclick=()=>{
         const index=Number(button.dataset.profile);
@@ -103,5 +113,11 @@ window.X8Soundware=function({$,esc,icon,ui,compareProfile}){
   $('toolsDone').onclick=close;
   $('gearLyd').onclick=()=>select('lyd5');
   $('gearT5').onclick=()=>select('t5');
-  return {close};
+  return {close(){
+    const guide=$('specBody').querySelector('.rearGuide[open]');
+    if(!tools.hidden&&!$('specs').hidden&&guide){
+      guide.open=false;guide.querySelector('summary').focus({preventScroll:true});return true;
+    }
+    return close();
+  }};
 };

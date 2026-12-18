@@ -1,44 +1,52 @@
 PASS  X8EQ · all 11 types, invalid data, preamp, encoded presets and independent RBJ check
 PASS  +8.9918 dB at 1116.99 Hz · 516 points
 PASS  6 local profiles, 60 Luxsin slots, desktop files, 36 models and preamp differences
-✔ No reads before connect, after invalid address, or without a native bridge (2.625716ms)
-✔ Counter 199, unchanged value, increment and reset to zero (1.128529ms)
-✔ State refresh after 30 seconds even when the counter is stuck (0.962331ms)
-✔ A burst of refreshes coalesces behind one native read and one EQ request (0.945727ms)
-✔ Invalid PEQ never overwrites a valid dashboard state, manual retry succeeds (0.902482ms)
-✔ A new counter in the EQ snapshot forces state reconciliation (0.646051ms)
-✔ Loss of connection keeps previous data stale, backs off and revalidates (0.839379ms)
-✔ No native completion expires at 9 s, a reply for the timed-out ID is ignored (0.550038ms)
-✔ Disconnect during a read clears state and ignores late replies across sessions (0.791728ms)
-✔ Backgrounding cancels polling until document and native activity are both visible (0.790546ms)
-✔ An invalid initial response or explicit wrong-device error stops polling (1.465971ms)
-✔ Failed first connect times out and remains idle until explicitly retried (0.464ms)
-✔ Demo mode neither saves addresses nor calls the native reader (0.433756ms)
-✔ Event history stays bounded across repeated volume changes (0.781813ms)
-✔ A counter change during the 4 s cooldown clears old EQ and gets a fresh snapshot (0.548005ms)
-✔ Repeated mismatched snapshots stop after a single automatic PEQ reconciliation (0.569157ms)
-✔ Optional msgCount missing in state causes no repeated full reads (0.504721ms)
-✔ Wrong device or address on an EQ read clears all state and queued work (2.113905ms)
-✔ Conflicting PEQ selection or enable flags get one reconciliation, with or without counters (1.760639ms)
-✔ Omitted selectors inherit only an available status value, without defaulting to row zero (1.120787ms)
-✔ Out-of-range and non-integer indexes cannot select a preset in a nonempty bank (5.464159ms)
-✔ An empty bank has no selection, and the native 512-row limit is enforced (0.510659ms)
-✔ Check records three fresh reads, numeric summaries only and no extra background EQ calls (0.605341ms)
-✔ First failure keeps only a sanitized reason and stops until a new attempt (2.049319ms)
-✔ A changed device or mismatching bank never yields a successful check (1.273024ms)
-✔ Interrupted check cancels the native job, ignores late data and resumes ordinary status (0.458903ms)
-✔ Transient EQ failures revalidate the device and retry once when visible (2.115732ms)
-✔ Check accepts optional counters and an empty bank, and stops after a failed read (0.821932ms)
-ℹ tests 28
+✔ No reads before connect, after invalid address, or without a native bridge (3.922713ms)
+✔ Counter 199, unchanged value, increment and reset to zero (1.80909ms)
+✔ State refresh after 30 seconds even when the counter is stuck (1.531077ms)
+✔ A burst of refreshes coalesces behind one native read and one EQ request (1.384409ms)
+✔ Invalid PEQ never overwrites a valid dashboard state, manual retry succeeds (2.006895ms)
+✔ A new counter in the EQ snapshot forces state reconciliation (1.060587ms)
+✔ Loss of connection keeps previous data stale, backs off and revalidates (1.159163ms)
+✔ No native completion expires at 9 s, a reply for the timed-out ID is ignored (1.115038ms)
+✔ Disconnect during a read clears state and ignores late replies across sessions (1.314074ms)
+✔ Backgrounding cancels polling until document and native activity are both visible (1.444628ms)
+✔ An invalid initial response or explicit wrong-device error stops polling (3.865898ms)
+✔ Failed first connect times out and remains idle until explicitly retried (1.058974ms)
+✔ Demo mode neither saves addresses nor calls the native reader (1.009992ms)
+✔ Event history stays bounded across repeated volume changes (1.663544ms)
+✔ A counter change during the 4 s cooldown clears old EQ and gets a fresh snapshot (1.116ms)
+✔ Repeated mismatched snapshots stop after a single automatic PEQ reconciliation (2.772152ms)
+✔ Optional msgCount missing in state causes no repeated full reads (0.973738ms)
+✔ Wrong device or address on an EQ read clears all state and queued work (2.464355ms)
+✔ Conflicting PEQ selection or enable flags get one reconciliation, with or without counters (4.600851ms)
+✔ Omitted selectors inherit only an available status value, without defaulting to row zero (2.511354ms)
+✔ Out-of-range and non-integer indexes cannot select a preset in a nonempty bank (14.127289ms)
+✔ An empty bank has no selection, and the native 512-row limit is enforced (1.013777ms)
+✔ Check records three fresh reads, numeric summaries only and no extra background EQ calls (1.505989ms)
+✔ First failure keeps only a sanitized reason and stops until a new attempt (5.127735ms)
+✔ A changed device or mismatching bank never yields a successful check (4.21641ms)
+✔ Interrupted check cancels the native job, ignores late data and resumes ordinary status (1.604026ms)
+✔ Transient EQ failures revalidate the device and retry once when visible (2.486067ms)
+✔ Check accepts optional counters and an empty bank, and stops after a failed read (1.296318ms)
+✔ Enable belongs only to a valid live selection in the foreground EQ view (22.514069ms)
+✔ One explicit enable supersedes an in-flight poll and publishes only a reconciled pair (1.473311ms)
+✔ Stale or conflicting verification is re-read, with three pairs maximum and never a repeated write (4.835672ms)
+✔ Only the X8 name and selector are passed even with missing optional fields and arbitrary preset text (3.846911ms)
+✔ Changed target, ambiguous response, rejected request and wrong identity never prompt a second enable (8.259522ms)
+✔ Readback is tied to output, version, slot and preset name (3.995211ms)
+✔ Paused, stopped or interrupted verifications cannot resume a write or commit late callbacks (11.805096ms)
+ℹ tests 35
 ℹ suites 0
-ℹ pass 28
+ℹ pass 35
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 39.335281
+ℹ duration_ms 143.426785
 PASS  EQ library migration, edit/undo, pair resume, failed writes, votes, traces, JSON round-trip, 19 malformed backups, 48-version cap and corrupt-state guard.
 PASS  Room traces, 11 REW / CSV formats, invalid rows, peak-preserving reduction, log cursor, LYD 5 previews with and without trim
 PASS 313 transport, wire decoding, privacy and validation assertions. Zero live requests.
+PASS 71 PEQ enable scenarios. Zero live requests.
 PASS 228 release feed assertions. Strict manifest, fixed URLs, credential boundaries, byte limits, SHA-256, interruption and cleanup. Zero live requests.
 PASS  Actual stable release, version, size and SHA-256 verified by 0.10 feed parser

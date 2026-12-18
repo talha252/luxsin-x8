@@ -14,7 +14,7 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.11\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.14\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
@@ -48,6 +48,10 @@ final class X8Protocol {
     }
 
     static String sanitize(String kind, String body) {
+        return sanitize(kind, body, false);
+    }
+
+    static String sanitize(String kind, String body, boolean preflight) {
         Map<?,?> src = object(Json.parse(body));
         Map<String,Object> out = new LinkedHashMap<>();
         if ("state".equals(kind)) {
@@ -91,6 +95,15 @@ final class X8Protocol {
         number(src, out, "msgCount", Integer.MIN_VALUE, UINT_MAX);
         number(src, out, "peqSelect", 0, 65535);
         number(src, out, "peqEnable", 0, 1);
+        // A missing field may be supplied by the companion read. A malformed
+        // field must never masquerade as a missing one to authorize a write.
+        if (preflight) {
+            for (String key : new String[]{"peqSelect", "peqEnable", "msgCount"})
+                if (src.containsKey(key) && !out.containsKey(key)) throw new IllegalArgumentException();
+            if ("state".equals(kind))
+                for (String key : new String[]{"input", "output", "volume", "dacGain", "dacVolumeDirect"})
+                    if (src.containsKey(key) && !out.containsKey(key)) throw new IllegalArgumentException();
+        }
         String result = Json.encode(out);
         if (result.length() > 750000) throw new IllegalArgumentException();
         return result;

@@ -3,16 +3,22 @@
 'use strict';
 window.X8Locale=(()=>{
   const tr={
+    'Newer events':'Yeni olaylar','Older events':'Eski olaylar','Device':'Cihaz','History':'Geçmiş','Check':'Kontrol',
     'Connection settings':'Bağlantı ayarları','Soundware and app updates':'Ekipman ve güncellemeler',
     'Illustration of the X8 front panel':'X8 ön panel çizimi','LOCAL CONNECTION':'YEREL BAĞLANTI',
     'Connect your X8':'X8’e bağlan','Use the address under':'X8’deki',
     'on your X8. Keep both devices on the same Wi-Fi network.':'menüsünde yazan adresi girin. İki cihaz da aynı Wi-Fi ağına bağlı olmalı.',
-    'Device IP address':'Cihazın IP adresi','Connect read-only':'Salt okunur bağlan','Checking X8…':'X8 aranıyor…',
-    'Reads status and EQ only. No changes to your X8.':'Yalnızca durum ve EQ okunur. X8 ayarları değişmez.',
+    'Device IP address':'Cihazın IP adresi','Connect':'Bağlan','Checking X8…':'X8 aranıyor…',
+    'Volume starts locked. PEQ requires a tap.':'Ses kilitli başlar. PEQ dokunarak açılır.',
+    'Lower volume':'Sesi kıs','Raise volume':'Sesi aç','Lock volume':'Sesi kilitle','Unlock X8 volume':'X8 ses kilidini aç',
+    'X8 changed':'X8 durumu değişti','Check volume on X8':'X8 sesini kontrol et','Checking volume…':'Ses kontrol ediliyor…',
+    'Last known state':'Son bilinen durum','Turn to try':'Denemek için çevir',
+    '0.14.0 · Volume knob':'0.14.0 · Ses düğmesi',
+    'Unlock the knob to adjust X8 volume one step at a time. Try it in the demo first.':'X8 sesini birer kademe değiştirmek için kilidi aç. Önce demoda dene.',
     'Design a curve offline or with ChatGPT':'Çevrimdışı veya ChatGPT ile eğri tasarla',
     'Soundware':'Ekipman','App updates':'Güncellemeler','Explore demo':'Demoyu dene','Firmware lab':'Yazılım labı',
     'Overview':'Genel','EQ presets':'EQ profilleri','AI EQ':'YZ ile EQ','Activity':'Etkinlik','Monitor':'İzleme',
-    'Offline':'Çevrimdışı','Live · Read only':'Canlı · Salt okunur','Stale':'Güncel değil','Connecting':'Bağlanıyor',
+    'Offline':'Çevrimdışı','Live':'Canlı','Stale':'Güncel değil','Connecting':'Bağlanıyor',
     'Sample data · No X8 connected':'Örnek veriler · X8 bağlı değil','Connection':'Bağlantı','Done':'Bitti',
     'Refresh status':'Durumu yenile','Disconnect':'Bağlantıyı kes','Exit demo':'Demodan çık',
     'Demo uses fictional device data. No X8 is connected.':'Demodaki veriler örnektir. X8’e bağlı değilsiniz.',
@@ -27,7 +33,8 @@ window.X8Locale=(()=>{
     'PARAMETRIC EQ':'PARAMETRİK EQ','Inspect selected EQ preset':'Seçili EQ profilini incele',
     'Retry':'Tekrar dene','Load curve':'Eğriyi yükle','Compare EQ':'EQ karşılaştır','USB mode':'USB modu',
     'Processing':'İşleme','Last status':'Son durum','Last read':'Son okuma',
-    'Volume is a device index. Mute and listening level are unknown.':'Ses kademesi cihazdan okunur. Sessiz mod ve gerçek ses düzeyi bilinmiyor.',
+    'Listening level':'Dinleme seviyesi','0.13.0 · Listening level':'0.13.0 · Dinleme seviyesi',
+    'Estimate LYD 5 or T5 sound levels. Analyze a local music file or use a reading at your seat.':'LYD 5 veya T5 ses seviyesini tahmin et. Yerel müzik dosyasını incele veya koltukta ölçülen değeri kullan.',
 
     'Modeled response. Drag to inspect or enter a frequency below.':'Tahmini frekans yanıtı. İncelemek için sürükleyin veya aşağıya bir frekans girin.',
     'Inspect frequency in hertz':'İncelenecek frekans (Hz)','Local':'Yerel','Preview':'Önizleme',
@@ -41,8 +48,15 @@ window.X8Locale=(()=>{
     'No presets reported.':'Cihaz profil bildirmedi.','Selection unknown. Choose a reference above.':'Seçim bilinmiyor. Yukarıdan bir referans seçin.',
     'Reference unavailable. Check its filter types and preamp.':'Referans kullanılamıyor. Filtre türlerini ve ön kazancı kontrol edin.',
     'Local profile':'Yerel profil','Demo reference':'Demo referansı','X8 reference':'X8 referansı',
-    'Choose again':'Yeniden seç','Preview only · X8 settings stay unchanged.':'Önizleme · X8 ayarları değişmez.',
-    'PEQ is off in the reported settings.':'Cihaz ayarlarında PEQ kapalı.',
+    'Choose again':'Yeniden seç','Local curve · Preview only':'Yerel eğri · Yalnızca önizleme',
+    'PEQ off':'PEQ kapalı','PEQ on':'PEQ açık','PEQ unknown':'PEQ belirsiz','Enable PEQ':'PEQ’yu aç',
+    'Enabling PEQ…':'PEQ açılıyor…','Checking PEQ…':'PEQ kontrol ediliyor…','Check the selected preset on the X8.':'X8’de seçili profili kontrol edin.',
+    'X8 selection changed. Review before enabling.':'X8 seçimi değişti. Açmadan önce kontrol edin.',
+    'Couldn’t confirm PEQ. Check the X8.':'PEQ doğrulanamadı. X8’i kontrol edin.',
+    'No confirmation. Refresh or use HP-EQ on the X8.':'Onay alınamadı. Yenileyin veya X8’de HP-EQ’yu açın.',
+    'DSP processing is off. Check Bypass on the X8.':'DSP işleme kapalı. X8’de Bypass ayarını kontrol edin.',
+    'Selected on X8':'X8’de seçili','0.12.0 · PEQ and LYD 5':'0.12.0 · PEQ ve LYD 5',
+    'Enable the selected X8 preset with one tap and check the result. Explore the LYD 5 rear panel.':'X8’de seçili profili tek dokunuşla açıp sonucu kontrol edin. LYD 5’in arka panelini inceleyin.',
     'This format may bypass EQ. Showing a 48 kHz reference.':'Bu biçimde EQ devre dışı kalabilir. Referans 48 kHz.',
     'Response model':'Yanıt modeli','Filters only':'Yalnızca filtreler','With preamp':'Ön kazanç dahil',
     'Both curves include their listed preamps. Automatic compensation and analog gain are unknown.':'İki eğri de belirtilen ön kazancı içerir. Otomatik telafi ve analog kazanç bilinmiyor.',
@@ -154,10 +168,15 @@ window.X8Locale=(()=>{
     'Drivers':'Sürücüler','MSP woofer · soft dome':'MSP bas · yumuşak kubbe','Enclosure':'Kabin',
     'Rear port · two-way':'Arka port · iki yollu','Amplification':'Güç katı','Class D':'D sınıfı',
     '50 W per driver':'Sürücü başına 50 W','Size per monitor':'Boyutlar','Width × height × depth':'En × boy × derinlik',
-    'Weight':'Ağırlık','5.7 kg each':'Her biri 5,7 kg','Rear-panel switches':'Arka panel anahtarları',
-    'Position':'Konum','Choose Wall within 50 cm of the rear wall. Dynaudio recommends Free when every wall is more than 50 cm away.':'Arka duvara mesafe en fazla 50 cm ise Wall seçin. Dynaudio, tüm duvarlardan 50 cm’den daha uzakta Free ayarını önerir.',
-    'Bass extension':'Bas uzantısı','−10 Hz extends the low end with less maximum output. 0 Hz is the reference. +10 Hz trades low bass for more headroom.':'−10 Hz daha derin bas verir ve azami çıkışı azaltır. 0 Hz referanstır. +10 Hz en düşük basları azaltarak ek seviye payı sağlar.',
-    'Sound balance':'Ses dengesi','Bright, Neutral and Dark adjust the tonal balance. Record these settings before comparing room measurements.':'Bright, Neutral ve Dark seçenekleri ton dengesini değiştirir. Oda ölçümlerini karşılaştırmadan önce bu ayarları not edin.',
+    'Weight':'Ağırlık','5.7 kg each':'Her biri 5,7 kg','Rear panel':'Arka panel',
+    'Tap a switch':'Bir anahtara dokun','LYD 5 switch guide':'LYD 5 anahtar kılavuzu','Illustration':'Örnek',
+    'Position':'Konum','Wall':'Duvar','Free':'Serbest','Rear wall ≤ 50 cm':'Arka duvar ≤ 50 cm','All walls > 50 cm':'Tüm duvarlar > 50 cm',
+    'Bass extension':'Bas uzantısı','Less deep bass · More headroom':'Daha az derin bas · Daha yüksek çıkış',
+    'Deeper bass · Less headroom':'Daha derin bas · Daha düşük çıkış','Standard bass extension':'Standart bas uzantısı',
+    'Sound balance':'Ses dengesi','Bright':'Parlak','Neutral':'Nötr','Dark':'Koyu','Less bass · More treble':'Daha az bas · Daha çok tiz',
+    'No tilt':'Dengeli','More bass · Less treble':'Daha çok bas · Daha az tiz','Sensitivity':'Hassasiyet',
+    'Higher input sensitivity':'Yüksek giriş hassasiyeti','Reference sensitivity':'Referans hassasiyeti','Lower input sensitivity':'Düşük giriş hassasiyeti',
+    'Standby mode':'Bekleme modu','Stays awake':'Açık kalır','Sleeps when idle':'Sinyal yokken uyur','Auto':'Otomatik',
     'The published range describes the speaker. Placement and room reflections change what you hear at the listening position.':'Belirtilen aralık hoparlöre aittir. Yerleşim ve odadaki yansımalar dinleme noktasında duyduğunuz sesi değiştirir.',
     '3rd generation · Closed-back headphones':'3. nesil · Kapalı kulaklık','Impedance':'Empedans','At 1 mW':'1 mW’ta',
     'Published range':'Üretici aralığı','Tolerance unspecified':'Tolerans belirtilmemiş','Design':'Tasarım',
@@ -228,7 +247,7 @@ window.X8Locale=(()=>{
     if(/^Filter \d+ · /.test(s))return s.split('. ').map(line=>line.replace(/^Filter (\d+) · (.+)$/,(_,n,detail)=>'Filtre '+n+' · '+lookup(detail))).join('. ');
     if(el.closest('#checkRows'))return s.replace(/^(.*) · (\d+ ms)$/,(_,a,b)=>lookup(a)+' · '+b)
       .replace(/^(\d+) presets? · (\d+) unreadable · (\d+) reconnects?$/,'$1 profil · $2 okunamadı · $3 yeniden bağlantı');
-    if(el.id==='detail')return s.replace(/Last snapshot (\d+) s ago/,'Son durum $1 sn önce').replace('GET requests only · Trusted local networks only','Yalnızca GET istekleri · Güvenilir yerel ağlarda kullanın');
+    if(el.id==='detail')return s.replace(/Last snapshot (\d+) s ago/,'Son durum $1 sn önce').replace('Use only on trusted networks. Volume and Enable PEQ control the X8.','Güvenilir ağlarda kullanın. Ses ve “PEQ’yu aç” X8’i kontrol eder.');
     if(el.id==='banner')return s.replace(/^Last known state · (\d+) s ago\. (.*)$/,(_,n,err)=>'Son durum · '+n+' sn önce. '+lookup(err));
     if(el.closest('#sessionLink,.event'))return s.replace(/^Counter changed · /,'Sayaç değişti · ').replace(/^([^·]+) · /,(_,label)=>lookup(label)+' · ');
     if(el.id==='releaseHash')return s.replace('Same package and signing certificate','Aynı paket ve imzalama sertifikası');

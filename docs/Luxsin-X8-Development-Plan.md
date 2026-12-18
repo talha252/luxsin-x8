@@ -1,6 +1,8 @@
 # Luxsin X8 · Firmware and API development plan
 
-**Roadmap revision 9 · 18 December 2026 · Stock 1.0.31.0**
+**Roadmap revision 10 · 18 December 2026 · Stock 1.0.31.0**
+
+> **Android 0.12.0** · One explicit [Enable PEQ](../android/docs/transport.md#enabling-peq) action on the selected stock preset plus an interactive [LYD 5 rear panel](soundware.md). Verify the control on the owner's 1.0.31.0 unit with the intended output selected. No firmware, volume, routing or bank edits are part of this release.
 
 > **Firmware lab 0.8.0** · The standalone [display diagnostic](display-port.md) renders in eight-row bands with a final check before publication. The next hardware input is an [exterior record](hardware.md#identifying-the-unit-without-moving-it). Confirm revision, panel interface and RAM execution with matching board documentation. The first physical milestone remains open. The Android build and embedded 0.7 lab are unchanged.
 

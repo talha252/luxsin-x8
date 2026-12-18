@@ -8,12 +8,14 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.webkit.JavascriptInterface;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /** Single foreground request. A suspended screen can never publish a stale completion on resume. */
 public final class MainActivity extends AssetActivity {
@@ -23,6 +25,9 @@ public final class MainActivity extends AssetActivity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private volatile boolean foreground;
+    private final AtomicInteger session = new AtomicInteger();
+    private enum Operation { READ, ENABLE_PEQ, STEP_VOLUME }
+    private int lastWriteId;
     private boolean openingLab;
     private X8Client active;
     private Future<?> task;
@@ -31,6 +36,7 @@ public final class MainActivity extends AssetActivity {
     private Runnable unregisterBack;
     private UpdatePanel updatePanel;
     private LibraryBridge files;
+    private TrackLevel trackLevel;
 
     @Override boolean simulator() { return false; }
 
@@ -41,12 +47,15 @@ public final class MainActivity extends AssetActivity {
         page.addJavascriptInterface(updatePanel, "AppUpdates");
         files = new LibraryBridge(this);
         page.addJavascriptInterface(files, "X8Files");
+        trackLevel = new TrackLevel(this);
+        page.addJavascriptInterface(trackLevel, "TrackLevel");
         if (Build.VERSION.SDK_INT >= 33) unregisterBack = PlatformBack.register(this);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         files.result(requestCode, resultCode, data);
+        trackLevel.result(requestCode, resultCode, data);
     }
 
     // Isolate the API 33 types so Android 8–12 can load MainActivity.
@@ -106,13 +115,14 @@ public final class MainActivity extends AssetActivity {
 
         @JavascriptInterface public boolean saveAddress(String host) {
             if (!X8Client.privateIp(host)) return false;
-            prefs.edit().putString("ip", host).apply();
             stop();
+            prefs.edit().putString("ip", host).apply();
             return true;
         }
 
         @JavascriptInterface public void stop() {
-            ui.post(MainActivity.this::cancelRead);
+            session.incrementAndGet();
+            ui.post(MainActivity.this::cancelJob);
         }
 
         @JavascriptInterface public boolean copyReport(String text) {
@@ -143,43 +153,72 @@ public final class MainActivity extends AssetActivity {
         }
 
         @JavascriptInterface public void read(String host, String kind, int id) {
+            dispatch(host, kind, id, Operation.READ, null);
+        }
+
+        @JavascriptInterface public void enablePeq(String host, int id, String expected) {
+            dispatch(host, null, id, Operation.ENABLE_PEQ, expected);
+        }
+
+        @JavascriptInterface public void stepVolume(String host, int id, String expected) {
+            dispatch(host, null, id, Operation.STEP_VOLUME, expected);
+        }
+
+        private void dispatch(String host, String kind, int id, Operation operation, String expected) {
+            int token = session.get();
+            long expires = SystemClock.elapsedRealtime() + 8000L;
             ui.post(() -> {
                 if (page == null) return;
-                if (!foreground || openingLab) reply(id, false, "\"paused\"");
+                if (!foreground || openingLab || token != session.get()) reply(id, false, "\"paused\"");
                 else if (!getAddress().equals(host)) reply(id, false, "\"invalid_host\"");
                 else if (active != null) reply(id, false, "\"busy\"");
-                else begin(host, kind, id);
+                else if (operation != Operation.READ && id <= lastWriteId) reply(id, false, "\"changed\"");
+                else {
+                    if (operation != Operation.READ) lastWriteId = id;
+                    begin(host, kind, id, operation, expected, token, expires);
+                }
             });
         }
 
         @JavascriptInterface public void openSimulator() {
+            session.incrementAndGet();
             ui.post(() -> {
                 if (!foreground || openingLab || page == null) return;
                 openingLab = true;
-                cancelRead();
+                cancelJob();
                 startActivity(new Intent(MainActivity.this, SimulatorActivity.class));
             });
         }
     }
 
-    private void begin(String host, String kind, int id) {
+    private void begin(String host, String kind, int id, Operation operation,
+                       String expected, int token, long expires) {
         final X8Client job = new X8Client(host, kind);
         active = job;
         deadline = () -> {
             if (job == active) {
-                cancelRead();
+                cancelJob();
                 reply(id, false, "\"timeout\"");
             }
         };
-        ui.postDelayed(deadline, 8000);
+        ui.postDelayed(deadline, Math.max(0, expires - SystemClock.elapsedRealtime()));
         task = worker.submit(() -> {
-            X8Client.Result result = job.read();
+            java.util.function.BooleanSupplier current = () -> foreground && session.get() == token
+                    && SystemClock.elapsedRealtime() < expires;
+            final X8Client.Result result;
+            switch (operation) {
+                case READ: result = job.read(); break;
+                case ENABLE_PEQ: result = job.enablePeq(expected, current); break;
+                case STEP_VOLUME: result = job.stepVolume(expected, current); break;
+                default: throw new AssertionError();
+            }
             ui.post(() -> {
-                if (job != active || !foreground || page == null) return;
+                if (job != active || !foreground || page == null || session.get() != token) return;
                 ui.removeCallbacks(deadline);
                 active = null;
                 task = null;
-                reply(id, result.ok, result.json);
+                if (SystemClock.elapsedRealtime() >= expires) reply(id, false, "\"timeout\"");
+                else reply(id, result.ok, result.json);
             });
         });
     }
@@ -188,7 +227,7 @@ public final class MainActivity extends AssetActivity {
         page.evaluateJavascript("if(window.x8Reply)window.x8Reply(" + id + "," + ok + "," + safeJson + ");", null);
     }
 
-    private void cancelRead() {
+    private void cancelJob() {
         X8Client old = active;
         if (old == null) return;
         active = null;
@@ -206,14 +245,17 @@ public final class MainActivity extends AssetActivity {
         updatePanel.resume();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
         files.resume();
+        trackLevel.resume();
     }
 
     @Override protected void onPause() {
+        foreground = false;
+        session.incrementAndGet();
+        cancelJob();
+        trackLevel.pause();
         files.pause();
         updatePanel.pause();
-        foreground = false;
         finishBack(true);
-        cancelRead();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(false);", null);
         super.onPause();
     }
@@ -222,7 +264,9 @@ public final class MainActivity extends AssetActivity {
         foreground = false;
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();
-        cancelRead();
+        cancelJob();
+        trackLevel.close();
+        page.removeJavascriptInterface("TrackLevel");
         files.close();
         page.removeJavascriptInterface("X8Files");
         updatePanel.close();

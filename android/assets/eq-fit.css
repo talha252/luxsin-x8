@@ -1,0 +1,95 @@
+/* The plot and technical readout share the same space. Long names and warnings
+   stay readable even when Android text magnification needs extra height. */
+#connected:has(#equalizer:not([hidden])){
+  padding-top:6px;
+  padding-bottom:calc(var(--dockH,60px) + 4px + env(safe-area-inset-bottom));
+}
+#equalizer{--eq-gap:10px;display:grid;gap:var(--eq-gap);grid-template-columns:minmax(0,1fr)}
+#equalizer .eqControls h2{margin:3px 0 10px}
+.eqHead,.eqFooter,#eqMore{display:flex;align-items:center;gap:8px}
+.eqHead{margin-bottom:var(--eq-gap)}
+#equalizer .eqHead .pair{flex:1;margin:0}
+#readEq{display:grid;place-items:center;width:44px;border-radius:12px;border:1px solid var(--line)}
+#equalizer .pair{padding:2px}
+#equalizer .pair button{padding:0 2px;min-height:42px}
+#equalizer select{min-width:0;height:44px;min-height:44px;text-overflow:ellipsis}
+#equalizer .comparisonInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 9px}
+#equalizer .comparisonInputs label{grid-row:1;margin:0}
+#equalizer .comparisonInputs label:before{content:'';display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-top:2px solid}
+#equalizer .comparisonInputs label:last-of-type:before{border-top-style:dashed}
+#equalizer .previewHint{margin:5px 0 0}
+#equalizer .warning{font-size:12px;line-height:1.35;margin-top:5px}
+#equalizer .peqControl{margin:7px 0 0;padding:8px 10px}
+#equalizer #peqTarget{margin-top:2px;line-height:1.3}
+#equalizer .peqState{font-size:13px}
+#equalizer #peqTarget span{display:inline;margin-right:3px}
+.eqVisual,.eqControls,.eqFooter,.eqHead{min-width:0}
+.eqVisual{position:relative;min-height:190px}
+.eqVisual.showDetails .eqPlot{visibility:hidden}
+#eqFine{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:#5c646b transparent}
+#eqFine .subhead{margin:10px 0 5px}
+#eqFine .panel{margin-bottom:0}
+#eqFine .row{padding:6px 0}
+#eqFine td,#eqFine th{padding:7px 3px}
+#eqFine .eqNames{margin-bottom:6px;overflow-wrap:anywhere;color:var(--gold)}
+#eqFine .eqNames span{display:block}
+#eqFine .eqNames span+span{color:var(--mint)}
+#equalizer .eqPlot{padding:12px 13px;margin:0}
+#equalizer .eqRate{gap:8px}
+#equalizer .mode{margin:0;flex:1}
+#equalizer .chart{margin:8px auto 4px;max-height:none}
+#equalizer .inspect{padding:3px 0 7px;margin:0 0 6px}
+#equalizer .key{margin:6px 0 0}
+#equalizer .key span{white-space:nowrap}
+#equalizer .comparison{margin:4px 0 0}
+#equalizer .stats strong{font-size:15px;margin:0;line-height:1.25}
+#equalizer .frequencies{flex:1;flex-wrap:wrap;min-width:0}
+#eqMore{justify-content:center;flex:1;min-width:0;background:#302920;border:1px solid #57442e;border-radius:12px;color:var(--gold);font-size:13px}
+#eqMore .i{width:17px;height:17px}
+#eqMore[aria-expanded=true] .i:last-child{transform:rotate(-90deg)}
+#eqMore[aria-expanded=true]{background:var(--card)}
+#equalizer .frequencies+#eqMore{flex:none;padding:0 10px}
+#equalizer .frequencies+#eqMore .i:last-child{display:none}
+@media(max-height:829px),(max-width:350px){
+  #equalizer{--eq-gap:6px}
+  #equalizer .eqControls h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+  #equalizer .eqPlot{padding:7px 9px}
+  #equalizer .eqHead{gap:5px}
+  #equalizer .pair button{font-size:12px}
+  #equalizer .eqRate{gap:5px}
+  #equalizer .chip{padding:4px 5px}
+  #equalizer .comparisonInputs{gap:2px 6px}
+  #equalizer .comparisonInputs select{padding:0 7px;font-size:13px}
+  #equalizer .previewHint{margin:3px 0 0;line-height:1.35}
+  #equalizer .peqControl{padding:5px 7px;margin:4px 0 0}
+  #equalizer #peqTarget{font-size:12px}
+  #equalizer .chart{margin-top:3px}
+  #equalizer .key{margin-top:2px;font-size:11px}
+  #equalizer .inspect{margin:0 0 3px;padding:1px 0 4px}
+  #equalizer .delta{font-size:12px}
+  #equalizer .delta strong{font-size:13px}
+  #equalizer .frequencies,.eqFooter{gap:4px}
+  #equalizer .frequencies+#eqMore{padding:0 6px;font-size:12px;gap:4px}
+  #equalizer .frequencies button{font-size:11px}
+}
+@media(orientation:portrait) and (max-height:829px){
+  #equalizer .chart{width:min(100%,max(240px,calc((var(--screenH) - var(--bottom) - 544px) * 1.9)))}
+}
+@media(orientation:portrait) and (min-height:830px){
+  #equalizer .chart{width:min(100%,max(240px,calc((var(--screenH) - var(--bottom) - 652px) * 1.9)))}
+}
+@media(min-width:660px) and (orientation:landscape){
+  #connected:has(#equalizer:not([hidden])){padding-top:4px;padding-bottom:calc(var(--dockH,48px) + 4px + env(safe-area-inset-bottom))}
+  #equalizer{grid-template-columns:minmax(0,42fr) minmax(0,58fr);max-width:100%;column-gap:14px;align-content:start;align-items:start;grid-template-rows:auto 1fr}
+  #equalizer .eqVisual{grid-column:2;grid-row:1/3}
+  #equalizer .eqFooter{grid-column:1;grid-row:2}
+  #equalizer .chart{width:min(100%,max(226px,calc((var(--screenH) - var(--headH) - var(--dockH) - var(--bottom) - 172px) * 1.9)))}
+  #equalizer .comparePlot:not(:has(.small)){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:center}
+  #equalizer .comparePlot>*{grid-column:1/-1}
+  #equalizer .comparePlot .key{grid-column:1;grid-row:4;gap:4px;margin:0}
+  #equalizer .comparePlot .delta{grid-column:2;grid-row:4}
+  #equalizer .comparePlot .key span:before{width:11px;margin-right:3px}
+}
+@media(orientation:landscape) and (max-height:430px){
+  #equalizer .chart text{font-size:13px}
+}

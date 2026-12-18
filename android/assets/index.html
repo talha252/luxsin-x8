@@ -4,15 +4,19 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: file:; font-src file:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>X8 Monitor</title>
 
-<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="soundware.css">
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="soundware.css"><link rel="stylesheet" href="rear.css"><link rel="stylesheet" href="level.css">
 <link rel="stylesheet" href="library.css"><link rel="stylesheet" href="room.css"><link rel="stylesheet" href="listen.css">
+<link rel="stylesheet" href="dock.css"><link rel="stylesheet" href="eq-fit.css">
 <script defer src="intent.js"></script><script defer src="designer.js"></script><script defer src="studio.js"></script>
-<script defer src="eq.js"></script><script defer src="profiles.js"></script><script defer src="monitor.js"></script><script defer src="overview.js"></script><script defer src="soundware.js"></script><script defer src="updates.js"></script><script defer src="room.js"></script><script defer src="listen.js"></script>
+<script defer src="eq.js"></script><script defer src="profiles.js"></script><script defer src="monitor.js"></script><script defer src="dial.js"></script><script defer src="overview.js"></script><script defer src="rear.js"></script><script defer src="soundware.js"></script><script defer src="updates.js"></script><script defer src="room.js"></script><script defer src="listen.js"></script>
 <script defer src="collection.js"></script><script defer src="locale.js"></script>
-<script defer src="library.js"></script><script defer src="screen.js"></script></head>
+<script defer src="library.js"></script><script defer src="level-model.js"></script><script defer src="level.js"></script><script defer src="screen.js"></script></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <defs>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
 <symbol id="dots" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></g></symbol>
 <symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
 <symbol id="usb" viewBox="0 0 24 24"><path d="M12 2v16M9.5 5 12 2l2.5 3M5 10v3l7 4m6-7v1l-6 4"/><circle cx="12" cy="20" r="2"/><circle cx="5" cy="9" r="1.5"/><path d="M16.5 7h3v3h-3z"/></symbol>
@@ -69,10 +73,10 @@
 <p>Use the address under <strong>About → Mobile Control</strong> on your X8. Keep both devices on the same Wi-Fi network.</p>
 <label for="host">Device IP address</label>
 <div class="input"><svg class="i"><use href="#wifi"/></svg><input id="host" spellcheck="false" inputmode="url" maxlength="15" autocomplete="off" placeholder="192.168.1.100"></div>
-<button class="primary" id="connect">Connect read-only</button>
+<button class="primary" id="connect">Connect</button>
 <div id="error" role="status"></div>
 <div id="failedCheck"></div>
-<p class="fine"><svg class="i"><use href="#lock"/></svg>Reads status and EQ only. No changes to your X8.</p>
+<p class="fine"><svg class="i"><use href="#lock"/></svg>Volume starts locked. PEQ requires a tap.</p>
 <div class="entryActions"><button id="openStudio"><svg class="i"><use href="#spark"/></svg><span>AI EQ <small>Design a curve offline or with ChatGPT</small></span><svg class="i"><use href="#next"/></svg></button>
 <button id="openLibrary" data-library="resume"><svg class="i"><use href="#layers"/></svg><span>EQ library</span></button></div>
 <div class="toolstrip"><button data-tools="gear"><svg class="i"><use href="#hp"/></svg>Soundware</button><button data-tools="updates"><svg class="i"><use href="#download"/></svg>App updates</button></div>
@@ -81,7 +85,8 @@
 <section id="connected" hidden>
 <div class="info" id="banner"></div>
 <div id="dashboard"></div>
-<div id="dashTools" class="toolstrip" hidden><button data-library="resume"><svg class="i"><use href="#layers"/></svg>EQ library</button><button data-tools="gear"><svg class="i"><use href="#hp"/></svg>Soundware</button><button data-tools="updates"><svg class="i"><use href="#download"/></svg>App updates</button></div><div id="equalizer" hidden></div>
+<div id="dashTools" class="toolstrip" hidden><button id="openLevel"><svg class="i"><use href="#signal"/></svg><span>Listening level</span><b id="levelBadge" translate="no"></b></button><button data-tools="gear"><svg class="i"><use href="#hp"/></svg>Soundware</button><button data-library="resume"><svg class="i"><use href="#layers"/></svg>EQ library</button></div><div id="equalizer" hidden></div>
+<div id="eventChooser" hidden><button data-event-view="check">Check</button><button data-event-view="values">Device</button><button data-event-view="history">History</button></div>
 <div id="check" class="panel pad" hidden>
 <div class="row"><h3 id="checkTitle">Connection check</h3><span id="checkTag" class="chip"></span></div>
 <p id="checkHelp" aria-live="polite"></p>
@@ -91,6 +96,7 @@
 <pre id="manualCopy" hidden></pre>
 </div>
 <div id="events" hidden></div>
+<div id="historyPages" hidden><button id="newer" aria-label="Newer events"><svg class="i"><use href="#next"/></svg></button><span id="eventPage"></span><button id="older" aria-label="Older events"><svg class="i"><use href="#next"/></svg></button></div>
 </section>
 <section id="studio" hidden>
 <div class="row studioHead"><h2><svg class="i"><use href="#spark"/></svg> AI EQ</h2><button id="studioVersions" data-library="versions">EQ library</button><button id="studioBack">Done</button><span class="chip" id="previewBadge">Preview only</span></div>
@@ -148,7 +154,7 @@
 <button data-tab="events"><svg class="i"><use href="#activity"/></svg>Activity</button>
 <button id="navLab"><svg class="i"><use href="#chip"/></svg>Lab</button>
 </nav>
-<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-label="Connection"><div class="row"><h2>Connection</h2><button id="close">Done</button></div><p id="detail"></p><button id="retry" class="primary">Refresh status</button><button id="stop">Disconnect</button></div></div>
+<div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-label="Connection"><div class="row"><h2>Connection</h2><button id="close">Done</button></div><p id="detail"></p><div id="routeDetail"></div><button id="retry" class="primary">Refresh status</button><button id="stop">Disconnect</button></div></div>
 <section id="tools" role="dialog" aria-modal="true" aria-label="Soundware and app updates" hidden>
 <div class="toolwrap">
 <div class="toolhead"><div class="pair views">
@@ -175,4 +181,5 @@
 <div id="libMessage" role="status"></div>
 <div id="libBody"></div>
 </div></section>
+<section id="levelTool" translate="no" role="dialog" aria-modal="true" aria-label="Listening level" hidden></section>
 </body></html>

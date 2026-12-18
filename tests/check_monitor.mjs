@@ -15,8 +15,9 @@ const presets = (msgCount=199) => ({
   msgCount, peqSelect:0, peqEnable:1, peq:[{name:'Flat',preamp:0,filters:[]}]
 });
 
-function rig({bridge=true,hidden=false}={}) {
+function rig({bridge=true,hidden=false,control=true}={}) {
   const tasks = new Map(), reads = [], saves = [], paints = [], stops = [];
+  const writes=[];
   let clock = 10_000_000, handle = 0, visibility;
   function tick(ms=0) {
     const until = clock + ms;
@@ -41,6 +42,9 @@ function rig({bridge=true,hidden=false}={}) {
     saveAddress(host) { saves.push(host); return host===address; },
     stop() { stops.push(clock); },
     read(host,kind,id) { reads.push({host,kind,id,at:clock}); }
+  };
+  if(bridge&&control)window.X8.enablePeq=(host,id,text)=>{
+    writes.push({host,id,expected:JSON.parse(text)});
   };
   vm.runInNewContext(code,{
     window,document,Date:{now:()=>clock},
@@ -77,7 +81,7 @@ function rig({bridge=true,hidden=false}={}) {
     }
   }
   return {
-    m, v:m.view, reads, paints, saves, stops, tick, idle, answer, live, current, verifyReads,
+    m, v:m.view, reads, writes, paints, saves, stops, tick, idle, answer, live, current, verifyReads,
     hide(on) { document.hidden=on; visibility(); },
     native:window.x8Lifecycle,reply:window.x8Reply
   };
@@ -491,7 +495,7 @@ test('Check records three fresh reads, numeric summaries only and no extra backg
   r.tick(16);r.answer('counter',199);
   r.tick(51);r.answer('peq',{...presets(),peq:[{name:'Private name'},{invalid:1}]});
   assert.equal(r.m.report(),[
-    'X8 Monitor 0.11.0 | Read-only check','syncData ok 12 ms','msgCount ok 16 ms',
+    'X8 Monitor 0.14.0 | Read-only check','syncData ok 12 ms','msgCount ok 16 ms',
     'syncPeq ok 51 ms','Firmware ID 123','Presets 2 | Unreadable 1','Reconnects 0'
   ].join('\n'));
   assert.deepEqual(r.reads.map(x=>x.kind),['state','counter','state','counter','peq']);
@@ -571,4 +575,182 @@ test('Check accepts optional counters and an empty bank, and stops after a faile
   assert(r.m.report().includes('msgCount timeout')&&r.m.report().includes('syncPeq skipped'));
   r.tick(2000);r.answer('state',state());r.tick(1000);r.answer('counter',199);
   assert.equal(r.reads.filter(x=>x.kind==='peq').length,1);
+});
+
+const offState=(extra={})=>state(199,{peqEnable:0,...extra});
+const offBank=(extra={})=>({...presets(),peqEnable:0,...extra});
+function offRig(a={},b={},options={}){
+  const r=rig(options);
+  r.m.connect(address,false);
+  r.answer('state',offState(a));
+  r.m.eq(true);
+  r.answer('peq',offBank(b));
+  return r;
+}
+
+test('Enable belongs only to a valid live selection in the foreground EQ view',()=>{
+  const reject=r=>{
+    assert.equal(r.m.canEnablePeq(),false);
+    assert.equal(r.m.enablePeq(),false);
+    assert.equal(r.writes.length,0);
+  };
+  const demo=rig();demo.m.connect('',true);demo.m.eq(true);reject(demo);
+  const fresh=rig();reject(fresh);fresh.live();reject(fresh);
+  fresh.m.eq(true);fresh.answer('peq',presets());reject(fresh);
+  reject(offRig({},{},{control:false}));
+  for(const output of [undefined,null,-1,4,'2'])reject(offRig({output}));
+  reject(offRig({peqEnable:undefined},{peqEnable:undefined}));
+  reject(offRig({peqSelect:undefined},{peqSelect:undefined}));
+  reject(offRig({},{peqSelect:1}));
+  reject(offRig({},{peq:[]}));
+  reject(offRig({},{peq:[{invalid:1,name:'Unreadable'}]}));
+  for(const block of [r=>r.m.eq(false),r=>r.hide(true),r=>r.native(false),
+      r=>r.m.runCheck(),r=>r.m.refreshEq(),r=>r.m.stop(),r=>r.m.refresh(),
+      r=>{r.tick(1000);r.answer('counter','offline',false);},
+      r=>{r.tick(1000);r.answer('counter',200);},
+      r=>{for(let i=0;i<29;i++){r.tick(1000);r.answer('counter',199);}r.tick(1000);}]){
+    const r=offRig();assert(r.m.canEnablePeq());block(r);reject(r);
+  }
+});
+
+test('One explicit enable supersedes an in-flight poll and publishes only a reconciled pair',()=>{
+  const r=offRig();
+  r.tick(1000);
+  const poll=r.current();
+  assert(r.m.enablePeq());
+  assert.equal(r.v().peqAction,'sending');
+  assert.deepEqual(r.writes,[{host:address,id:poll.id+1,expected:{
+    version:123,output:2,peqSelect:0,name:'Flat',msgCount:199
+  }}]);
+  assert.equal(r.stops.length,1);
+  r.reply(poll.id,true,777);
+  r.m.runCheck();r.m.refreshEq();r.m.refresh();
+  assert(!r.m.enablePeq());
+  assert.equal(r.v().diagnostic,null);
+  const id=r.writes[0].id;
+  r.reply(id,true,true);
+  assert.equal(r.v().peqAction,'verifying');
+  assert.equal(r.v().state.peqEnable,0);
+  assert.equal(r.v().peq.peqEnable,0);
+  r.m.runCheck();r.m.refreshEq();
+  r.idle(249);r.tick(1);
+  r.answer('state',state(200));
+  assert.equal(r.v().state.peqEnable,0);
+  r.tick();
+  assert(!r.m.enablePeq());
+  r.answer('peq',presets(200));
+  assert.equal(r.v().state.peqEnable,1);
+  assert.equal(r.v().peq.peqEnable,1);
+  assert.equal(r.v().peqAction,'');
+  r.reply(id,false,'changed');
+  assert(!r.m.enablePeq());
+  assert.equal(r.writes.length,1);
+  assert.equal(r.v().diagnostic,null);
+  r.tick(1000);r.answer('counter',200);
+  r.verifyReads();
+});
+
+test('Stale or conflicting verification is re-read, with three pairs maximum and never a repeated write',()=>{
+  for(const mode of ['delayed','off','conflict']){
+    const r=offRig();
+    r.m.enablePeq();r.reply(r.writes[0].id,true,true);
+    for(let i=0;i<3;i++){
+      r.tick(i===0?250:500);
+      const success=mode==='delayed'&&i===2;
+      r.answer('state',success||mode==='conflict'?state():offState());
+      r.tick();assert(!r.m.enablePeq());
+      r.answer('peq',success?presets():offBank());
+      if(i<2)assert.equal(r.v().peqAction,'verifying');
+      assert.equal(r.v().state.peqEnable,success?1:0);
+    }
+    assert.equal(r.v().peqAction,mode==='delayed'?'':'unconfirmed');
+    if(mode==='conflict')assert.equal(r.v().peq,null);
+    else {r.tick(1000);r.answer('counter',199);}
+    assert.equal(r.writes.length,1);r.verifyReads();
+  }
+});
+
+test('Only the X8 name and selector are passed even with missing optional fields and arbitrary preset text',()=>{
+  const bankOnly=offRig({msgCount:undefined},{msgCount:1234});
+  assert(bankOnly.m.enablePeq());
+  assert.equal(bankOnly.writes[0].expected.msgCount,1234);
+  const name='A & <B> "PEQ"';
+  for(const source of ['state','bank']){
+    const absent={peqSelect:undefined,peqEnable:undefined};
+    const r=offRig({msgCount:undefined,...(source==='bank'?absent:{})},
+      {msgCount:undefined,peq:[{name,filters:[]}],...(source==='state'?absent:{})});
+    assert(r.m.enablePeq());
+    assert.deepEqual(r.writes[0].expected,{version:123,output:2,peqSelect:0,name});
+    r.reply(r.writes[0].id,true,true);
+    r.tick(250);r.answer('state',state(200,source==='bank'?absent:{}));
+    r.tick();r.answer('peq',{...presets(200),peq:[{name,filters:[]}],...(source==='state'?absent:{})});
+    assert.equal(r.v().peq.peqEnable,1);
+    assert.equal(r.v().peqAction,'');
+  }
+});
+
+test('Changed target, ambiguous response, rejected request and wrong identity never prompt a second enable',()=>{
+  for(const outcome of ['changed','denied','unsupported','wrong_device','invalid_host','timeout','missing']){
+    const r=offRig();
+    r.m.enablePeq();
+    const id=r.writes[0].id;
+    if(outcome==='missing')r.tick(9000);else r.reply(id,false,outcome);
+    if(['invalid_host','wrong_device'].includes(outcome)){
+      assert(!r.v().connected&&!r.v().state);
+      r.idle(30000);
+    }else if(['timeout','missing'].includes(outcome)){
+      assert.equal(r.v().peqAction,'verifying');
+      r.tick(250);r.answer('state',state(202));r.tick();r.answer('peq',presets(202));
+      assert.equal(r.v().peqAction,'');
+      assert.equal(r.v().peq.peqEnable,1);
+    }else{
+      assert.equal(r.v().peqAction,outcome==='changed'?'changed':'failed');
+      assert(!r.m.canEnablePeq());
+      r.tick();r.answer('state',offState());r.tick();r.answer('peq',offBank());
+      assert(r.m.canEnablePeq());
+    }
+    assert.equal(r.writes.length,1);r.verifyReads();
+  }
+});
+
+test('Readback is tied to output, version, slot and preset name',()=>{
+  for(const replacement of [{version:124},{output:0},{peqSelect:1},{name:'Other preset'}]){
+    const r=offRig();
+    r.m.enablePeq();r.reply(r.writes[0].id,true,true);
+    r.tick(250);r.answer('state',state(200,replacement.name?{}:replacement));
+    if(replacement.name){
+      r.tick();r.answer('peq',{...presets(200),peq:[{...replacement,filters:[]}]});
+    }
+    assert.equal(r.v().peqAction,'changed');
+    assert(!r.v().peq&&!r.m.canEnablePeq());
+    assert.equal(r.writes.length,1);
+  }
+});
+
+test('Paused, stopped or interrupted verifications cannot resume a write or commit late callbacks',()=>{
+  for(const stage of ['sending','waiting','state','peq'])for(const interrupt of ['hide','stop','network']){
+    const r=offRig();
+    r.m.enablePeq();
+    if(stage!=='sending')r.reply(r.writes[0].id,true,true);
+    if(['state','peq'].includes(stage))r.tick(250);
+    if(stage==='peq'){r.answer('state',state(200));r.tick();}
+    if(interrupt==='network'){
+      if(!['state','peq'].includes(stage))continue;
+      r.answer(stage,'timeout',false);
+      assert(!r.v().live);
+      assert.equal(r.v().peqAction,'unconfirmed');
+      r.tick(2000);
+    }else{
+      const id=stage==='sending'?r.writes[0].id:r.current().id;
+      if(interrupt==='hide')r.hide(true);else r.m.stop();
+      r.reply(id,true,stage==='state'?state(200):stage==='peq'?presets(200):true);
+      r.idle(15000);
+      assert(!r.v().peq&&!r.v().live);
+      if(interrupt==='hide')r.hide(false);else r.m.connect(address,false);
+    }
+    r.answer('state',offState());
+    if(interrupt!=='stop'){r.tick();r.answer('peq',offBank());}
+    assert.equal(r.writes.length,1);
+    r.verifyReads();
+  }
 });

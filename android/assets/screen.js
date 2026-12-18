@@ -23,13 +23,14 @@
   let draftPreset=null;
   const newComparison=()=>({open:false,profile:0,withTrim:false,pin:null});
   let compare=newComparison();
+  const dial=window.X8Dial({$,ui,icon});
+  const levels=window.X8Level({$,ui,icon});
   const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,actions:{
     bank(){choice=null;compare.open=false;switchTab('equalizer');},
     compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
     studio(){switchTab('studio');},
-    session(){switchTab('events');},
-    load(){ui.eq(true);},
-    refresh:ui.refresh
+
+    load(){ui.eq(true);}
   }});
   let probeHz=1000;
   function chart(model,ref,referenceLabel='X8 selection'){
@@ -101,7 +102,34 @@
     return '<h3 class="subhead">Filter bank · '+p.filters.length+'</h3><div class="panel pad"><table><thead><tr><th>Type</th><th>Hz</th><th>dB</th><th>Q</th></tr></thead><tbody>'+
       p.filters.map(f=>'<tr><td>'+esc(filters[f.type]??String(f.type??'—').replaceAll('_',' ').toLowerCase())+'</td><td>'+esc(f.fc)+'</td><td>'+esc(f.gain)+'</td><td>'+esc(f.q)+'</td></tr>').join('')+'</tbody></table></div>';
   }
-  function renderCompare(v,el,html){
+  const changing=v=>v.peqAction==='sending'||v.peqAction==='verifying';
+  // The amber profile and pinned reference are previews. The live control
+  // always names the selected hardware preset, even when both previews differ.
+  function peqControl(v){
+    if(v.demo||!v.live||!v.eqAt||!v.peq)return '';
+    const {peqSelect:index,peqEnable:flag,peq:presets}=v.peq;
+    const preset=presets[index],valid=preset&&!preset.invalid;
+    const route=routes[v.state.output];
+    const pending=changing(v),on=flag===1&&!pending;
+    const messages={
+      changed:'X8 selection changed. Review before enabling.',
+      unconfirmed:'Couldn’t confirm PEQ. Check the X8.',
+      failed:'No confirmation. Refresh or use HP-EQ on the X8.'
+    };
+    const caption=pending?(v.peqAction==='sending'?'Enabling PEQ…':'Checking PEQ…'):
+      on?'PEQ on':flag===0?'PEQ off':'PEQ unknown';
+    const note=messages[v.peqAction]||(!valid||!route?'Check the selected preset on the X8.':'');
+    const bypass=v.state.audio_enable===0||v.state.dsp_enable===0;
+    const button=!pending&&valid&&route&&flag===0;
+    return '<div class="peqControl'+(on&&!bypass&&!format(v.state.audioFormat).direct?' enabled':'')+'">'+
+      '<div class="peqLine"><div role="status"><div class="peqState"><i></i><b>'+caption+'</b>'+
+      (route?'<span>'+esc(route)+'</span>':'')+'</div>'+
+      (valid?'<div id="peqTarget"><span>Selected on X8</span> <bdi translate="no">'+esc(presetName(preset,index))+'</bdi></div>':'')+
+      '</div>'+(button?'<button id="enablePeq" aria-describedby="peqTarget" '+(ui.canEnablePeq()?'':'disabled')+'>Enable PEQ</button>':'')+'</div>'+
+      (note?'<p class="warning" role="alert">'+note+'</p>':'')+
+      (bypass?'<p>DSP processing is off. Check Bypass on the X8.</p>':'')+'</div>';
+  }
+  function renderCompare(v,el,html,detailView){
     const data=(v.live||v.demo)&&v.eqAt?v.peq:null;
     const device=data?.peq||[],active=data?.peqSelect;
     const bank=draftPreset?[...local,draftPreset]:local;
@@ -130,21 +158,27 @@
       '</select><label for="referencePreset">'+source+' reference</label><select id="referencePreset" '+(!device.length?'disabled':'')+'>'+
       (replaced?'<option value="changed" selected disabled>Choose again</option>':'')+
       '<option value="auto">'+auto+'</option>'+opts+'</select></div>';
-    html+='<p class="small previewHint">Preview only · X8 settings stay unchanged.</p>';
+    html+='<p class="small previewHint">Local curve · Preview only</p>';
     if(status)html+='<p id="refError" class="warning">'+esc(status)+'</p>';
-    if((data?.peqEnable??v.state.peqEnable)===0)html+='<p class="warning">PEQ is off in the reported settings.</p>';
+    html+=peqControl(v);
     if(direct)html+='<p class="warning">This format may bypass EQ. Showing a 48 kHz reference.</p>';
-    html+='<div class="panel pad comparePlot"><div class="row"><h3>Response model</h3><span class="chip">'+(rate/1000)+' kHz'+(!hz||direct?' ref.':'')+'</span></div>'+
-      '<div class="pair mode"><button id="filtersOnly" aria-pressed="'+(!compare.withTrim)+'">Filters only</button><button id="withTrim" aria-pressed="'+compare.withTrim+'">With preamp</button></div>';
+    html+='</div><div class="eqVisual"><div class="panel pad eqPlot comparePlot"><div class="row eqRate">'+
+      '<div class="pair mode" role="group" aria-label="Response model"><button id="filtersOnly" aria-pressed="'+(!compare.withTrim)+'">Filters only</button><button id="withTrim" aria-pressed="'+compare.withTrim+'">With preamp</button></div>'+
+      '<span class="chip">'+(rate/1000)+' kHz'+(!hz||direct?' ref.':'')+'</span></div>';
     const graph=chart(model,ref,source+' reference');
-    html+=graph.html+'<div class="key"><span>'+esc(localPreset.name)+'</span>'+
-      (ref?'<span>'+esc(presetName(reference,pin?pin.slot:active))+'</span>':'')+'</div>'+
-      '<div class="frequencies">'+localPreset.filters.map(b=>'<button data-hz="'+b.fc+'">'+b.fc+' Hz</button>').join('')+'</div></div>';
-    html+='<p class="small">'+(compare.withTrim?'Both curves include their listed preamps.':'Preamps are excluded so you can compare tone directly.')+
-      ' Automatic compensation and analog gain are unknown.</p>';
+    const legend='<span>'+esc(localPreset.name)+'</span>'+
+      (ref?'<span>'+esc(presetName(reference,pin?pin.slot:active))+'</span>':'');
+    html+=graph.html+'<div class="key">'+legend+'</div></div>';
     const preamp=p=>Number.isFinite(p?.preamp)?dec(p.preamp)+(p.autoPre===1?' · Auto':''):'Unknown';
-    html+='<div class="panel pad trims">'+list([['Local preamp',preamp(localPreset)],...(ref?[[source+' preamp',preamp(reference)]]:[])])+'</div>'+
-      filterTable(localPreset);
+    const details='<div class="eqNames" translate="no">'+legend+'</div><p class="small">'+
+      (compare.withTrim?'Both curves include their listed preamps.':'Preamps are excluded so you can compare tone directly.')+
+      ' Automatic compensation and analog gain are unknown.</p><div class="panel pad trims">'+
+      list([['Local preamp',preamp(localPreset)],...(ref?[[source+' preamp',preamp(reference)]]:[])])+'</div>';
+    const jumps='<div class="frequencies">'+(localPreset.filters.length<=3?
+      localPreset.filters.map(b=>'<button data-hz="'+b.fc+'">'+b.fc+' Hz</button>').join(''):
+      '<select id="eqJump" aria-label="Inspect frequency in hertz"><option value="">Hz</option>'+
+      localPreset.filters.map(b=>'<option value="'+b.fc+'">'+b.fc+' Hz</option>').join('')+'</select>')+'</div>';
+    html+=detailView(localPreset,details,jumps);
     el.innerHTML=html;
     graph.bind();
     const redraw=()=>{lastRender='';equalizer(v);};
@@ -155,22 +189,41 @@
     };
     $('filtersOnly').onclick=()=>{compare.withTrim=false;redraw();};
     $('withTrim').onclick=()=>{compare.withTrim=true;redraw();};
-    for(const b of el.querySelectorAll('[data-hz]'))b.onclick=()=>{
-      $('probe').value=b.dataset.hz;$('probe').dispatchEvent(new Event('input'));
+    const jump=hz=>{
+      if(!$('eqFine').hidden)$('eqMore').click();
+      $('probe').value=hz;$('probe').dispatchEvent(new Event('input'));
+    };
+    for(const b of el.querySelectorAll('[data-hz]'))b.onclick=()=>jump(b.dataset.hz);
+    if($('eqJump'))$('eqJump').onchange=e=>{
+      if(e.target.value)jump(e.target.value);
+      e.target.value='';
     };
   }
   function equalizer(v){
     const data=v.peq,el=$('equalizer'),presets=data?.peq||[];
-    const id=JSON.stringify([data,v.live,v.eqError,v.eqLoading,v.eqAt,v.state.audioFormat,v.state.peqEnable,choice,compare]);
+    const id=JSON.stringify([data,v.live,v.eqError,v.eqLoading,v.eqAt,v.state.audioFormat,v.state.peqEnable,v.state.output,
+      v.state.version,v.state.dsp_enable,v.state.audio_enable,v.peqAction,ui.canEnablePeq(),choice,compare]);
     if(id===lastRender)return;
     lastRender=id;
     let graph;
-    let html='<div class="row pageTitle"><h2>Parametric EQ</h2>'+(v.demo?'':'<button id="readEq" class="gold" aria-label="Refresh presets" '+(!v.live||v.eqLoading?'disabled':'')+'>'+icon('refresh')+'</button>')+'</div>';
-    html+='<div class="pair views"><button id="bankTab" aria-pressed="'+(!compare.open)+'">'+(v.demo?'Demo':'X8')+' presets</button><button id="compareTab" aria-pressed="'+compare.open+'">Compare EQ</button></div>';
+    // Keep details in the same footprint as the graph, including across status refreshes.
+    const view=compare.open?'compare':'bank';
+    const expanded=el.dataset.view===view&&$('eqFine')&&!$('eqFine').hidden;
+    const scroll=expanded?$('eqFine').scrollTop:0;
+    el.dataset.view=view;
+    const detailView=(p,body,jumps='')=>{
+      const count=p.filters?.length||0;
+      return '<div class="eqFine" id="eqFine" tabindex="0" hidden>'+body+filterTable(p)+'</div></div>'+
+        '<div class="eqFooter">'+jumps+'<button id="eqMore" aria-controls="eqFine" aria-expanded="false">'+
+        icon('mix')+'<span>Filter bank · '+count+'</span><span hidden>Response model</span>'+icon('next')+'</button></div>';
+    };
+    let html='<div class="eqControls"><h2>Parametric EQ</h2><div class="eqHead">'+
+      '<div class="pair views"><button id="bankTab" aria-pressed="'+(!compare.open)+'">'+(v.demo?'Demo':'X8')+' presets</button><button id="compareTab" aria-pressed="'+compare.open+'">Compare EQ</button></div>'+
+      (v.demo?'':'<button id="readEq" class="gold" aria-label="Refresh presets" '+(!v.live||v.eqLoading||changing(v)?'disabled':'')+'>'+icon('refresh')+'</button>')+'</div>';
     if(compare.open){
-      renderCompare(v,el,html);
+      renderCompare(v,el,html,detailView);
     }else if(!data||!presets.length){
-      html+='<div class="panel pad"><h3>'+(v.eqError?'Couldn’t load EQ':!v.live&&!v.demo?'Waiting for X8':data?'No presets reported':'Reading presets…')+'</h3><p>'+esc(v.eqError||'Previewing EQ leaves all X8 settings unchanged.')+'</p></div>';
+      html+='</div><div class="panel pad"><h3>'+(v.eqError?'Couldn’t load EQ':!v.live&&!v.demo?'Waiting for X8':data?'No presets reported':'Reading presets…')+'</h3><p>'+esc(v.eqError||'Previewing EQ leaves all X8 settings unchanged.')+'</p></div>';
     }else{
       const key=JSON.stringify(presets.map(p=>p.name));
       if(key!==lastList||choice===null||!presets[choice])choice=presets[data.peqSelect]?data.peqSelect:0;
@@ -180,28 +233,42 @@
       const rate=(!hz||direct)?48000:hz;
       const result=window.X8EQ.response(p,rate);
       html+='<select id="pick" aria-label="Preview preset">'+presets.map((p,i)=>'<option value="'+i+'" '+(i===choice?'selected':'')+'>'+esc(p.name||('Preset '+i))+(i===data.peqSelect?(v.demo?' · Demo selection':' · Selected on X8'):'')+'</option>').join('')+'</select>'+
-        '<p class="small" style="margin:9px 0 16px">Preview only. Choosing a preset here never applies it.</p>';
-      if((data.peqEnable??v.state.peqEnable)===0)html+='<p class="warning">PEQ is off in the reported settings.</p>';
+        '<p class="small previewHint">Preview only. Choosing a preset here never applies it.</p>';
+      html+=peqControl(v);
       if(direct)html+='<p class="warning">The reported format may bypass EQ. The curve is a reference only.</p>';
       if(!v.eqAt)html+='<p class="warning">Last preset snapshot. Refresh to check for changes.</p>';
-      html+='<div class="panel pad"><div class="row"><h3>Response model</h3><span class="chip">'+(rate/1000)+' kHz'+(!hz||direct?' ref.':'')+'</span></div>';
+      const selected=presets[data.peqSelect];
+      const ref=result.points.length&&selected&&choice!==data.peqSelect?window.X8EQ.response(selected,rate):null;
+      if(ref)html+='<p class="comparison">'+(ref.points.length?'Dashed · '+esc(selected.name||('Preset '+data.peqSelect)):'The selected preset cannot be modeled.')+'</p>';
+      if(result.peakDb>.05)html+='<p class="warning">The modeled boost may clip a full-scale signal.</p>';
+      html+='</div><div class="eqVisual"><div class="panel pad eqPlot"><div class="row eqRate"><h3>Response model</h3><span class="chip">'+(rate/1000)+' kHz'+(!hz||direct?' ref.':'')+'</span></div>';
       if(result.points.length){
-        const selected=presets[data.peqSelect];
-        const ref=selected&&choice!==data.peqSelect?window.X8EQ.response(selected,rate):null;
         graph=chart(result,ref?.points.length?ref:null,v.demo?'Demo selection':'X8 selection');
-        html+=graph.html;
-        if(ref)html+='<p class="comparison">'+(ref.points.length?'Dashed · '+esc(selected.name||('Preset '+data.peqSelect)):'The selected preset cannot be modeled.')+'</p>';
-        html+=stats([['Preamp',dec(result.preampDb)],['Peak',dec(result.peakDb)],['At',Math.round(result.peakHz)+' Hz']])+
-          (result.peakDb>.05?'<p class="warning" style="margin-top:10px">The modeled boost may clip a full-scale signal.</p>':'');
+        html+=graph.html+stats([['Preamp',dec(result.preampDb)],['Peak',dec(result.peakDb)],['At',Math.round(result.peakHz)+' Hz']]);
       }else html+='<p style="margin-top:14px">'+(p.invalid?'This preset could not be decoded. Select another preset.':esc(result.unsupported.join('. ')))+'</p>';
-      html+='</div><p class="small">'+(p.autoPre===1?'Automatic preamp is enabled. ':'')+'Model includes reported preamp, excludes automatic gain compensation. The actual analog response is unknown.</p>';
-      html+=filterTable(p);
+      html+='</div>'+detailView(p,'<p class="small">'+(p.autoPre===1?'Automatic preamp is enabled. ':'')+
+        'Model includes reported preamp, excludes automatic gain compensation. The actual analog response is unknown.</p>');
     }
     if(!compare.open)el.innerHTML=html;
+    if($('eqMore')){
+      const more=$('eqMore'),fine=$('eqFine'),labels=more.querySelectorAll('span');
+      const detail=show=>{
+        fine.hidden=!show;
+        fine.parentElement.classList.toggle('showDetails',show);
+        more.setAttribute('aria-expanded',String(show));
+        labels[0].hidden=show;labels[1].hidden=!show;
+      };
+      more.onclick=()=>detail(fine.hidden);
+      if(expanded){detail(true);fine.scrollTop=scroll;}
+    }
     $('bankTab').onclick=()=>{compare.open=false;lastRender='';equalizer(v);};
     $('compareTab').onclick=()=>{compare.open=true;lastRender='';equalizer(v);};
     if(graph)graph.bind();
     if($('pick'))$('pick').onchange=e=>{choice=Number(e.target.value);lastRender='';equalizer(v);};
+    if($('enablePeq'))$('enablePeq').onclick=e=>{
+      if(!e.isTrusted||tab!=='equalizer'||!$('tools').hidden||!$('shade').hidden)return;
+      if(!ui.enablePeq())ui.refresh();
+    };
     if($('readEq'))$('readEq').onclick=ui.refreshEq;
   }
   const checks=[['Status','syncData'],['Counter','msgCount'],['EQ presets','syncPeq']];
@@ -215,14 +282,14 @@
     wrong_device:'The address did not identify a Luxsin X8. Check About → Mobile Control.',
     denied:'Local network access was denied. Check the app permissions.'
   };
-  let lastCheck;
+  let lastCheck,eventView='check',eventOffset=0;
   function paintCheck(v){
     const d=v.diagnostic, box=$('check'), connected=!!v.state;
-    box.hidden=v.demo||(connected?tab!=='events':!d);
+    box.hidden=v.demo||(connected?tab!=='events'||eventView!=='check':!d);
     if(box.hidden){if(!d)lastCheck=null;return;}
     const parent=connected?$('connected'):$('failedCheck');
     if(box.parentElement!==parent)parent.insertBefore(box,connected?$('events'):null);
-    const key=JSON.stringify([connected,d]);
+    const key=JSON.stringify([connected,d,v.peqAction,v.volumeAction]);
     if(lastCheck===key)return;
     lastCheck=key;
     const failed=d?.rows.find(x=>x.code!=='ok');
@@ -245,7 +312,7 @@
     }).join('')+(d.total===null?'':'<p class="small">'+d.total+' preset'+(d.total===1?'':'s')+' · '+
       d.unreadable+' unreadable · '+d.recovered+' reconnect'+(d.recovered===1?'':'s')+'</p>');
     $('runCheck').hidden=!connected;
-    $('runCheck').disabled=!!d?.running;
+    $('runCheck').disabled=!!d?.running||changing(v)||v.volumeAction==='sending';
     $('runCheck').textContent=!d?'Run check':d.running?'Checking…':'Run again';
     $('copyReport').hidden=!d||d.running;
     $('copyMessage').textContent=!d||d.running?'':'Report excludes your IP, preset names and audio settings.';
@@ -261,19 +328,39 @@
     $('manualCopy').hidden=copied;
     $('manualCopy').textContent=copied?'':report;
   };
+  const batch=4;
+  const switches=document.querySelectorAll('[data-event-view]');
+  for(const b of switches)b.onclick=()=>{
+    eventView=b.dataset.eventView;eventOffset=0;paint(ui.view(),'view');
+  };
+  $('newer').onclick=()=>{eventOffset=Math.max(0,eventOffset-batch);activity(ui.view());};
+  $('older').onclick=()=>{eventOffset+=batch;activity(ui.view());};
   function activity(v){
     const a=v.state;
-    $('events').innerHTML='<h2 class="pageTitle">Device activity</h2><div class="panel pad">'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
-      '<div class="panel pad"><h3>Reported values</h3>'+list([['Firmware ID',v.demo?'Sample':a.version],['Screen brightness index',a.screenLight],['Headphone gain index',a.dacGain],['Volume direct index',a.dacVolumeDirect],['PCM filter index',a.pcm],['Dynamic range mode',yes(a.dreMode)],['Full snapshot',v.demo?'Sample':age(v.observed)]])+'</div>'+
-      '<div class="row subhead">Session history<span class="small">Only on this screen</span></div>'+
-      v.events.map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('');
+    for(const b of switches){
+      b.hidden=v.demo&&b.dataset.eventView==='check';
+      b.setAttribute('aria-pressed',String(eventView===b.dataset.eventView));
+    }
+    $('historyPages').hidden=eventView!=='history';
+    const count=v.events.length;
+    eventOffset=Math.max(0,Math.min(eventOffset,Math.floor((count-1)/batch)*batch));
+    $('newer').disabled=!eventOffset;$('older').disabled=eventOffset+batch>=count;
+    $('eventPage').textContent=(1+eventOffset/batch)+' / '+Math.max(1,Math.ceil(count/batch));
+    $('events').innerHTML='<div class="eventStats panel pad"><h2>Device activity</h2>'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
+      '<div class="panel pad eventReport" '+(eventView==='values'?'':'hidden')+'><h3>Reported values</h3>'+list([['Firmware ID',v.demo?'Sample':a.version],['Screen brightness index',a.screenLight],['Headphone gain index',a.dacGain],['Volume direct index',a.dacVolumeDirect],['PCM filter index',a.pcm],['Dynamic range mode',yes(a.dreMode)],['Full snapshot',v.demo?'Sample':age(v.observed)]])+'</div>'+
+      '<div class="historyCard panel pad" '+(eventView==='history'?'':'hidden')+'><h3>Session history</h3>'+
+      v.events.slice(eventOffset,eventOffset+batch).map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('')+'</div>';
   }
   function switchTab(next){
+    dial.lock();
     if(next==='studio'){
       $('equalizer').textContent='';
       studio.show(ui.view());
     }else studio.hide();
     tab=next;lastRender='';
+    $('eventChooser').hidden=tab!=='events';$('historyPages').hidden=true;
+    if(tab==='events'){eventView=ui.view().demo?'history':'check';eventOffset=0;}
+    document.body.dataset.screen=tab;
     $('dashTools').hidden=next!=='dashboard';
     $('connected').classList.toggle('studioTab',next==='studio');
     document.querySelectorAll('[data-tab]').forEach(b=>{
@@ -284,26 +371,28 @@
     ui.eq(tab==='equalizer');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
+    levels.sync(v);
     const seen=!!v.state,waiting=!seen&&v.connected&&v.busy,wasWelcome=!$('welcome').hidden;
     $('welcome').hidden=seen;$('connected').hidden=$('tabs').hidden=!seen;
     $('connect').disabled=waiting;$('host').disabled=waiting;
     $('openStudio').disabled=waiting;
-    $('connect').textContent=waiting?'Checking X8…':'Connect read-only';
+    $('connect').textContent=waiting?'Checking X8…':'Connect';
     $('error').textContent=v.reason;
     $('status').className=v.demo?'demo':v.live?'live':seen?'stale':'';
-    $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live · Read only':seen?'Stale':waiting?'Connecting':'Offline';
+    $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
     paintCheck(v);
-    if(!seen){overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
+    if(!seen){delete document.body.dataset.screen;dial.lock();overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
     if(wasWelcome){switchTab('dashboard');return;}
     $('banner').classList.toggle('demoStrip',v.demo);
     $('banner').textContent=v.demo?'Sample data · No X8 connected':!v.live?
       'Last known state · '+age(v.observed)+'. '+v.reason:'';
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
-      'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nGET requests only · Trusted local networks only';
+      'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume and Enable PEQ control the X8.';
     $('retry').hidden=v.demo;
     $('stop').textContent=v.demo?'Exit demo':'Disconnect';
-    if(tab==='dashboard')overview.render(v);
+    if(tab==='dashboard'){overview.render(v);dial.sync();levels.sync(v);}
+    if(!$('shade').hidden)overview.detail(v);
     if(tab==='equalizer')equalizer(v);
     if(tab==='events')activity(v);
   }
@@ -311,12 +400,13 @@
     $('shade').hidden=true;
     if(!$('status').disabled)$('status').focus({preventScroll:true});
   }
-  const tools=window.X8Soundware({$,esc,icon,ui,compareProfile(index){
+  const tools=window.X8Soundware({$,esc,icon,ui,levels,compareProfile(index){
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(library.back()||tools.close())return true;
+    if(levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
+    if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
       if(studio.back?.())return true;
       if(!ui.view().state){$('studioBack').click();return true;}
@@ -326,6 +416,12 @@
   };
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'&&window.x8Back())e.preventDefault();
+    if(e.key==='Tab'&&!$('levelTool').hidden){
+      const items=Array.from($('levelTool').querySelectorAll('button:enabled,summary,input:enabled')).filter(el=>el.getClientRects().length);
+      const first=items[0],last=items[items.length-1];
+      if(e.shiftKey&&document.activeElement===first){last.focus();e.preventDefault();}
+      else if(!e.shiftKey&&document.activeElement===last){first.focus();e.preventDefault();}
+    }
     if(e.key==='Tab'&&!$('shade').hidden){
       const first=$('close'),last=$('stop');
       if(e.shiftKey&&document.activeElement===first){last.focus();e.preventDefault();}
@@ -358,7 +454,7 @@
   $('studioBack').onclick=()=>{
     studio.hide();$('studio').hidden=true;$('welcome').hidden=false;scrollTo(0,0);
   };
-  $('status').onclick=()=>{paint(ui.view(),'age');$('shade').hidden=false;$('close').focus();};
+  $('status').onclick=()=>{paint(ui.view(),'age');overview.detail(ui.view());$('shade').hidden=false;$('close').focus();};
   $('close').onclick=hide;$('shade').onclick=e=>{if(e.target===$('shade'))hide();};
   $('stop').onclick=()=>{hide();ui.stop();scrollTo(0,0);};
   $('retry').onclick=()=>{hide();ui.refresh();};
@@ -366,9 +462,10 @@
   $('connect').onclick=()=>{const ip=$('host').value.trim();$('host').blur();ui.connect(ip,false);};
   $('host').onkeydown=e=>{if(e.key==='Enter')$('connect').click();};
   $('demo').onclick=()=>ui.connect('',true);
+  $('openLevel').onclick=()=>levels.open();
   $('openLab').onclick=$('navLab').onclick=()=>{if(window.X8)window.X8.openSimulator();else location.href='simulator.html';};
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
   window.onMonitorChange=paint;
-  setInterval(()=>{const v=ui.view();if(v.state&&!v.demo&&(!v.live||!$('shade').hidden||tab==='events'))paint(v,'age');},1000);
+  setInterval(()=>{const v=ui.view();if(v.live&&tab==='dashboard'&&$('levelTool').hidden)levels.sync(v);if(v.state&&!v.demo&&(!v.live||!$('shade').hidden||tab==='events'))paint(v,'age');},1000);
   paint(ui.view(),'start');
 })();

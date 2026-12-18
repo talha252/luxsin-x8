@@ -247,3 +247,20 @@ button,input,select,textarea,summary{scroll-margin-block:10px 96px}
   .notice{grid-column:1/-1}
   #equalizer,#events,#check{max-width:570px;margin-inline:auto}
 }
+
+/* Live X8 selection is separate from both preview pickers. */
+.peqControl{border:1px solid #3d3930;border-radius:14px;background:#1d1c1a;padding:10px 11px;margin:8px 0 12px}
+.peqControl.enabled{background:#14231f;border-color:#29493f}
+.peqLine,.peqState{display:flex;gap:8px;align-items:center}
+.peqLine>div{min-width:0;flex:1}
+.peqState{font-size:14px;color:var(--gold);flex-wrap:wrap;gap:6px}
+.peqState i{width:7px;height:7px;background:currentColor;border-radius:50%}
+.enabled .peqState{color:var(--mint)}
+.peqState span{font-weight:500;color:#d1d2d3;font-size:12px;border-left:1px solid #545555;padding-left:7px;margin-left:2px}
+#peqTarget{font-size:13px;color:#efeeeb;overflow-wrap:anywhere;margin-top:4px}
+#peqTarget span{color:#abb0b3;display:block;font-size:11px}
+#peqTarget bdi{white-space:pre-wrap}
+#enablePeq{min-width:102px;padding:0 13px;border-radius:12px;font-size:14px;background:var(--gold);color:#251908}
+#enablePeq:disabled{background:#35383a;color:#dbdad7}
+.peqControl p{margin-top:7px;font-size:12px}
+@media(max-width:350px){#enablePeq{font-size:13px;padding:0 9px;min-width:94px}}

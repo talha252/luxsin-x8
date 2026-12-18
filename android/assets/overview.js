@@ -16,11 +16,14 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
       }
       cachedArc={key,bars};
     }
-    return '<div class="meter"><svg viewBox="0 0 184 170" aria-hidden="true">'+
-      '<g stroke-linecap="round">'+cachedArc.bars+'</g>'+
-      '<path d="M44.6 139.4a67 67 0 1 1 94.8 0" fill="none" stroke="currentColor" opacity=".16"/>'+
-      '<text x="31" y="166">0</text><text x="153" y="166">200</text></svg>'+
-      '<div><small>'+(stale?'LAST KNOWN':'VOLUME')+'</small><strong>'+(valid?value:'—')+'</strong><span>'+(stale?'Volume index':'Raw index')+'</span></div></div>';
+    const angle=valid?(value*1.35-135):0;
+    return '<div class="dialWrap"><button id="volMinus" class="nudge" aria-label="Lower volume">'+icon('minus')+'</button>'+
+      '<div class="meter" id="volumeDial" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Volume index" aria-valuemin="0" aria-valuemax="200" '+
+      (valid?'aria-valuenow="'+value+'"':'aria-valuetext="Unknown"')+'>'+
+      '<svg viewBox="0 0 184 184" aria-hidden="true"><g stroke-linecap="round">'+cachedArc.bars+'</g></svg>'+
+      '<div class="dialCap"><div class="notch" style="transform:rotate('+angle+'deg)" '+(!valid?'hidden':'')+'></div>'+
+      '<div class="dialFace"><small>'+(stale?'LAST KNOWN':'VOLUME')+'</small><strong>'+(valid?value:'—')+'</strong><span>Raw index</span></div></div>'+
+      '</div><button id="volPlus" class="nudge" aria-label="Raise volume">'+icon('plus')+'</button></div>';
   }
   function port(label,value,type){
     return '<div class="port">'+icon(type)+'<div><small>'+label+'</small><strong>'+esc(value||'Unknown')+'</strong></div></div>';
@@ -53,7 +56,7 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     const bank=fresh?v.peq:null, selected=bank?.peqSelect??a.peqSelect;
     const preset=bank?.peq[selected];
     const key=JSON.stringify([a.input,a.output,a.volume,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
-      a.dsp_enable,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank,v.events[0]?.time]);
+      a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank,v.events[0]?.time]);
     if(key===last){tick(v);return;}
     last=key;
     const focus=dashboard.contains(document.activeElement)?document.activeElement.id:'';
@@ -62,7 +65,9 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     const model=curve(preset,rate);
     const title=stale?'Waiting for X8':bank&&!bank.peq.length?'Empty preset bank':
       preset?.name||(Number.isInteger(selected)?'Preset index '+selected:'EQ presets');
-    const tag=f.direct?'Check bypass':enabled===1?'EQ on':enabled===0?'EQ off':'EQ unknown';
+    const checking=v.peqAction==='sending'||v.peqAction==='verifying';
+    const bypass=f.direct||a.audio_enable===0||a.dsp_enable===0;
+    const tag=stale?'EQ unknown':checking?'Checking PEQ…':f.direct||(enabled===1&&bypass)?'Check bypass':enabled===1?'EQ on':enabled===0?'EQ off':'EQ unknown';
     const dsp=a.dsp_enable;
     const plotLabel='Filters only · '+rate/1000+' kHz'+(!f.hz||f.direct?' ref.':'');
     const presetData=model?plotLabel:stale?'Last status retained':v.eqLoading?'Reading presets…':
@@ -72,38 +77,38 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     const gain=preset?.preamp;
     const routeIcon=a.output===2?'hp':routes[a.output]?'spk':'mix';
     const sourceIcon=['usb','usb','coax','signal','bluetooth','chip'][a.input]||'signal';
-    const evt=v.events[0];
-    const activity=stale?'Recovering connection':v.demo?'Demo session':evt?.message||'Connected to Luxsin X8';
     dashboard.classList.toggle('old',stale);
-    dashboard.innerHTML='<div class="panel signalPanel"><div class="instrument">'+gauge(a.volume,stale)+
-      '<div class="ports">'+port('INPUT',names[a.input],sourceIcon)+port('OUTPUT',routes[a.output],routeIcon)+'</div></div>'+
+    dashboard.innerHTML='<div class="panel signalPanel"><div class="ports">'+port('INPUT',names[a.input],sourceIcon)+
+      '<div class="routeLine">'+icon('signal')+'</div>'+port('OUTPUT',routes[a.output],routeIcon)+'</div>'+
+      '<div class="instrument">'+gauge(a.volume,stale)+'<div id="volHint"><button id="volLock" disabled></button><span id="volState" role="status"></span></div></div>'+
       '<div class="formatLine">'+icon('signal')+'<strong>'+esc(a.audioFormat||'Format unknown')+'</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span></div></div>'+
       '<div class="panel presetCard"><button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
-      '<span class="mark '+(f.direct?'warn':!stale&&enabled===1?'green':'')+'">'+tag+'</span>'+icon('next')+'</button>'+
+      '<span class="mark '+(bypass?'warn':!checking&&!stale&&enabled===1?'green':'')+'">'+tag+'</span>'+icon('next')+'</button>'+
       (model?'<button id="openCurve" aria-label="Inspect selected EQ preset">'+model+'</button>':'')+
       '<div class="meta"><span>'+esc(presetData)+'</span>'+
       (load?'<button id="loadCurve" '+(disabled?'disabled':'')+'>'+icon('refresh')+(v.eqError?'Retry':'Load curve')+'</button>':
       model&&Number.isFinite(gain)?'<span>'+(preset.autoPre===1?'Auto preamp ':'Preamp ')+(gain>0?'+':'')+gain+' dB</span>':'')+'</div>'+
       '<div class="eqActions"><button id="quickCompare">'+icon('layers')+'Compare EQ</button>'+
-      '<button id="quickStudio">'+icon('spark')+'AI EQ</button></div></div>'+
-      '<div class="overviewStatus"><div><span>USB mode</span><strong>'+esc(['UAC 2.0','UAC 1.0'][a.uac_ver]||'Unknown')+'</strong></div>'+
-      '<div><span>Processing</span><strong>'+yes(a.audio_enable)+'</strong></div>'+
-      '<div><span>'+(stale?'Last status':'Last read')+'</span><strong id="lastRead"></strong></div></div>'+
-      '<div class="sessionBar"><button id="sessionLink">'+icon('activity')+'<span>'+esc(activity)+'</span>'+icon('next')+'</button>'+
-      (!v.demo?'<button id="syncNow" aria-label="Refresh status">'+icon('refresh')+'</button>':'')+'</div>'+
-      '<p class="small notice">Volume is a device index. Mute and listening level are unknown.</p>';
+      '<button id="quickStudio">'+icon('spark')+'AI EQ</button></div></div>';
     $('peqLink').onclick=actions.bank;
     if($('openCurve'))$('openCurve').onclick=actions.bank;
     $('quickCompare').onclick=actions.compare;
     $('quickStudio').onclick=actions.studio;
-    $('sessionLink').onclick=actions.session;
     if($('loadCurve'))$('loadCurve').onclick=actions.load;
-    if($('syncNow'))$('syncNow').onclick=actions.refresh;
     tick(v);
     if(focus&&$(focus))$(focus).focus({preventScroll:true});
+  }
+  function detail(v){
+    const a=v.state;
+    if(!a)return;
+    const stale=!v.demo&&!v.live;
+    $('routeDetail').innerHTML='<div class="overviewStatus"><div><span>USB mode</span><strong>'+esc(['UAC 2.0','UAC 1.0'][a.uac_ver]||'Unknown')+'</strong></div>'+
+      '<div><span>Processing</span><strong>'+yes(a.audio_enable)+'</strong></div>'+
+      '<div><span>'+(stale?'Last status':'Last read')+'</span><strong id="lastRead"></strong></div></div>';
+    tick(v);
   }
   function tick(v){
     if($('lastRead'))$('lastRead').textContent=v.demo?'Demo':age(v.live?v.checked:v.observed);
   }
-  return {render,reset(){last='';dashboard.textContent='';}};
+  return {render,detail,reset(){last='';dashboard.textContent='';$('routeDetail').textContent='';}};
 };

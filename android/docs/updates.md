@@ -1,6 +1,6 @@
 # X8 Monitor · private app updates
 
-The first version with the updater is **0.10.0**. Open **App updates → Check now** if connected. Otherwise install **0.11.0** manually over the previous version. Both use the same package and signing certificate. Keep your app data in place. The Android updater has no X8 address, audio commands, firmware images or flash access.
+The first version with the updater is **0.10.0**. Open **App updates → Check now** if connected. Otherwise install the APK named by [the current manifest](../../distribution/android/stable.json) over the previous version. Both use the same package and signing certificate. Keep your app data in place. The Android updater has no X8 address, audio commands, firmware images or flash access.
 
 ## One-time connection on the phone
 
@@ -21,8 +21,12 @@ The first version with the updater is **0.10.0**. Open **App updates → Check n
 - A temporary candidate becomes ready through atomic rename. A tap on **Install update** repeats verification, checks Android's [package installation permission](https://developer.android.com/reference/android/content/pm/PackageManager#canRequestPackageInstalls()) and grants a read-only content URI for those exact bytes to a system installer. A private provider rechecks the digest before returning the descriptor. No arbitrary files can be shared.
 - ACCESS_NETWORK_STATE checks the connection. RECEIVE_BOOT_COMPLETED allows Android to retain scheduled work across restarts. REQUEST_INSTALL_PACKAGES supports the explicit installer action. INTERNET also supports the pre-existing local X8 monitor. No external storage permission is used.
 
-## Release procedure
+## Approved builds
 
-Keep the original signing key outside Git. Run the builder using that identity. Run the [release helper](../prepare_update.py) with the APK path and a short ASCII line of notes via `--notes`. It checks the Android signature and pinned distribution certificate, version, package and asset bytes, then prepares the feed. Commit the versioned APK and stable.json together under distribution/android in the private repository. Retain prior immutable APK names. Publish a higher version code to correct a release. A new signing key will require a separate migration.
+Owner approval identifies the reviewed APK by version and SHA-256. Keep the signing key outside Git and CI. Run [prepare_update.py](../prepare_update.py) against the existing signed build with its approved digest in `--approved-sha256` and a short ASCII summary in `--notes`. This validates the signing certificate, version, package and asset bytes and stages the immutable APK plus [approved.json](../approved.json). An ordinary build cannot authorize a release.
 
-The [offline feed tests](../tests/com/lab/x8/ReleaseFeedTest.java) intercept every request. The [browser tests](../../tests/ui_soundware.py) supply synthetic native status, including failed checks and a simulated newer build. The [APK report](../../reports/apk.txt) records the signer and package. Real token access, Android Keystore, scheduling after reboot, installer approval and settings retention across an actual update require a phone test. The stable version is 0.11.0. Older versions remain in the private distribution folder.
+The publication target is the private main branch. [publish_approved.py](../publish_approved.py) independently validates the candidate against the committed app, its digest and the current stable version. It replays the proposed manifest and APK through Android's actual ReleaseFeed reader before changing stable.json. Repeating an identical release is harmless. Failed validation leaves the old update pointer intact.
+
+After publication, retrieve the manifest and referenced APK from main into one temporary directory. Compile Json.java, ReleaseFeed.java and [VerifyPublishedFeed.java](../tests/com/lab/x8/VerifyPublishedFeed.java) together in a fresh JVM, and run `com.lab.x8.VerifyPublishedFeed` with the directory, expected version and integer version code. Verify the same APK with the original distribution certificate and compare its bytes with the approved artifact. Android checks for a higher integer version code. Phones already running the release should report that they are current.
+
+The [offline feed tests](../tests/com/lab/x8/ReleaseFeedTest.java) intercept every request. The [browser tests](../../tests/ui_soundware.py) supply synthetic native status, including failed checks and a simulated newer build. The [APK report](../../reports/apk.txt) records the signer and package. Real token access, Android Keystore, scheduling after reboot, installer approval and settings retention across an actual update require a phone test. The private stable.json file identifies the active release.

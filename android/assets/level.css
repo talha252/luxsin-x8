@@ -1,0 +1,164 @@
+.levelOpen{width:100%;display:flex;align-items:center;gap:10px;font-size:14px;text-align:left;color:var(--gold);border:1px solid #3e3932;background:#201f1c;border-radius:14px;padding:4px 14px;min-height:48px;margin:0 0 12px}
+.levelOpen svg:last-child{margin-left:auto;width:16px}
+.levelOpen .i{width:19px}
+#levelBadge{color:var(--text);font-weight:500;font-size:13px}
+#levelTool{position:fixed;inset:0;z-index:15;background:var(--base);overflow-y:auto;overscroll-behavior:contain}
+.levelWrap{--space:clamp(5px,calc(5vh - 31px),16px);--inset:clamp(5px,calc(4vh - 24px),12px);max-width:540px;margin:auto;padding:0 clamp(10px,3.6vw,22px) env(safe-area-inset-bottom);text-align:left}
+.levelTitle,.levelRow,.levelGroup,.levelInput,#trackPick,.levelGear button{display:flex;align-items:center;gap:8px}
+.levelTitle{position:sticky;z-index:3;top:0;background:var(--base);min-height:clamp(44px,calc(9vh - 17px),63px);color:var(--gold)}
+.levelTitle h2{flex:1;font-size:19px;color:var(--text)}
+.levelTitle button{color:var(--gold);font-size:14px}
+.levelGroup{flex:1;gap:5px}
+.levelGroup button{flex:1;min-width:0;border:1px solid #343b42;background:#1d2125;color:#b6bbc1;border-radius:11px;min-height:44px;padding:2px;font-size:13px}
+.levelGroup button[aria-pressed=true]{color:var(--gold);background:#352d22;border-color:#765e41}
+.levelGear button{justify-content:center;gap:6px}
+.levelGear button[aria-pressed=true]{color:var(--mint);background:#162824;border-color:#417467}
+.levelGear .i{width:18px}
+.levelHero{position:relative;isolation:isolate;border-radius:18px;overflow:hidden;border:1px solid #383a3a;background:radial-gradient(ellipse 55% 90% at 83% 33%,#584631,#302a23 64%,transparent),#191d21;margin:var(--space) 0;padding:var(--inset) 16px 32px}
+.levelHero img{position:absolute;z-index:-1;top:4%;right:0;width:39%;max-width:162px}
+.levelData{max-width:63%}
+.levelData small{font-size:10px;letter-spacing:1.5px;text-transform:uppercase}
+.levelNumber{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:7px;margin:5px 0}
+.levelNumber strong{font-size:clamp(35px,10.3vw,48px);line-height:1.1;color:var(--text);letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+.levelNumber span{font-size:13px;font-weight:500;color:var(--gold)}
+#levelSub,#songSource,#linkHint,.levelWrap p{font-size:12px;color:#bec2c7;line-height:1.45}
+#levelSub{min-height:18px;text-wrap:balance}
+#levelTool .levelInput input:focus-visible{outline:none}
+#levelTool .levelInput:focus-within{box-shadow:0 0 0 1px var(--gold)}
+#levelRuler{position:relative;height:8px;border-radius:2px;background:repeating-linear-gradient(90deg,#60656b 0 1.5px,transparent 1.5px 2%);margin:var(--space) 2px 0}
+#levelRuler span{position:absolute;font:11px var(--mono);transform:translateX(-50%);color:#bdc0c5;top:14px}
+.levelBand{position:absolute;background:#ffc276a6;min-width:3px;top:-3px;height:14px;border:solid #f8c278;border-width:0 2px;border-radius:2px;box-shadow:0 0 10px #ffc27640}
+#levelRuler.empty .levelBand{display:none}
+#levelWarning{color:var(--red);font-size:13px;margin:7px 0}
+#levelWarning:empty,#linkHint:empty,#linkStatus:empty,#songNote:empty{display:none}
+.levelCard{background:var(--card);border:1px solid var(--line);border-radius:15px;margin:var(--space) 0 0;padding:var(--inset) 14px}
+.levelRow{gap:13px;justify-content:space-between}
+.levelField{flex:1;margin:0;min-width:0;display:flex;flex-direction:column;gap:5px;color:#c2c6ca;font-size:12px}
+.levelInput{min-width:0;border:1px solid #393f46;padding:0 10px;background:#101418;border-radius:10px;gap:3px;font-size:18px;color:#f1eee8}
+.levelInput:focus-within{border-color:var(--gold)}
+.levelInput i{font-style:normal;font-weight:400;color:#bcc0c4;font-size:12px;white-space:nowrap}
+.levelInput input{margin:0;min-height:44px;height:44px;letter-spacing:0;flex:1;font:17px var(--mono);caret-color:var(--gold)}
+.levelInput input:disabled{color:var(--mint);opacity:1}
+.levelInput input::placeholder{color:#656970}
+#levelVolume{position:relative}
+#levelVolume .levelInput{flex:1}
+#levelVolume.hasLink .levelRow:nth-child(2){padding-right:52px}
+#levelVolume .levelLabel{margin-bottom:4px;line-height:1.25}
+#levelVolume .levelLabel label{font-size:12px;margin:0;white-space:nowrap}
+#levelVolume #linkHint{text-align:right}
+#levelRoute button{min-height:46px}
+#levelTool summary{font-size:13px;font-weight:500;cursor:pointer;padding:12px 0;min-height:44px;color:var(--gold)}
+.levelCard p{margin-top:8px}
+.levelCard details[open]{padding-bottom:6px}
+#linkBox{position:relative}
+#levelTool #linkBox summary{position:absolute;top:-46px;right:0;display:flex;align-items:center;justify-content:center;min-width:44px;padding:0;height:46px;border:1px solid #3f4345;background:#282d32;border-radius:11px}
+#levelTool #linkBox[open] summary{background:#352d22;border-color:#765e41}
+#linkBox summary span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#linkBox[open]{padding-top:8px}
+#levelTool #linkBox p{margin:0 0 8px}
+#levelTool #linkStatus{margin-top:6px;color:var(--gold)}
+#linkBox button,#trackPick{background:#2c3236;border-radius:10px;padding:0 12px;color:var(--mint);font-size:13px}
+#linkBox #linkReset{color:#ccc;background:transparent}
+.levelRow b{font-size:14px;font-weight:550}
+#levelSong{display:grid;grid-template-columns:1fr auto;column-gap:8px}
+#levelSong .levelRow:first-child,#songRms,#songNote{grid-column:1/-1}
+#levelSong .levelRow:first-child{gap:5px;flex-wrap:wrap}
+#songSource{margin-right:auto}
+#songSource:before{content:"· ";color:var(--gold)}
+#levelSong #songNote{margin-top:4px}
+#trackPick{grid-column:2;grid-row:3}
+#levelSong details{grid-column:1/-1;grid-row:3}
+#levelSong summary{width:max-content;max-width:calc(100% - 132px)}
+#levelSong details[open] .levelRow{margin-top:8px}
+#songReadout{color:var(--gold);font:14px var(--mono)}
+#songRms{margin:0;height:44px;accent-color:var(--gold);cursor:pointer}
+#trackPick{position:relative;z-index:1;align-self:start}
+#trackPick .i{width:16px}
+#gainUnknown{color:#aeb4bb;font-size:13px;padding:0 5px}
+#gainUnknown[aria-pressed=true]{color:var(--gold);text-decoration:underline;text-underline-offset:4px}
+#levelRoom{padding-top:0}
+.gainGroup button{color:#c1c5c7;padding:4px 0;font-size:12px;font-weight:450}
+.gainGroup strong{display:block;font-size:14px;margin-top:2px}
+.gainGroup button[aria-pressed=true] strong{color:var(--gold)}
+.distanceRow{margin-top:var(--inset);color:var(--mint);gap:7px}
+.distanceRow .levelField{flex:0 1 58%;flex-direction:row;align-items:center;gap:9px}
+.distanceRow>.i,.seatPath{align-self:flex-end;margin-bottom:12px}
+.seatPath{flex:1;border-bottom:1px dashed #69ad99;margin-bottom:22px}
+#levelPhones .levelGroup{margin-bottom:12px}
+.levelFooter{display:grid;align-items:center;grid-template-columns:1fr auto;margin:0 4px}
+.levelCaveat{max-width:calc(100% - 116px);grid-column:1/-1;grid-row:1}
+.levelDetails{grid-column:1/-1;grid-row:1}
+.levelDetails summary{width:max-content;margin-left:auto}
+.levelDetails[open]{grid-row:2}
+.levelDetails p{padding:4px 0 8px}
+@media(max-width:365px){
+  .levelHero{padding-inline:12px}
+  .levelHero img{width:35%;top:11%}
+  .levelData{max-width:67%}
+  .levelCard{padding-inline:10px}
+  #trackPick{padding:0 9px}
+  .levelRow{gap:8px}
+  .levelNumber strong{font-size:32px}
+  .levelNumber span,.levelGroup button{font-size:12px}
+  #levelBadge{font-size:11px}
+  #levelSong summary{max-width:calc(100% - 120px)}
+  .levelRow b,#songReadout{font-size:12px}
+}
+@media(max-height:810px){
+  .levelHero{padding-bottom:28px}
+  .levelHero img{max-height:70%;top:2%}
+  .levelNumber{margin:0}
+  .levelNumber strong{font-size:32px}
+  .levelData{line-height:1.2}
+  #levelRuler span{top:11px}
+  #levelWarning{margin:3px 0;font-size:12px}
+}
+/* Merge the model switch into the Done bar on very short phones. Keep the
+   heading in the accessibility tree and reserve space for the audio warning. */
+@media(max-height:712px) and (orientation:portrait){
+  .levelWrap{--space:5px;--inset:5px}
+  .levelTitle{min-height:48px;justify-content:space-between}
+  .levelTitle h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .levelGear{position:sticky;z-index:4;top:2px;margin:-46px 46px 0 30px}
+  .levelGear button{font-size:12px;gap:3px}
+}
+@media(max-height:799px){
+  .levelWrap:has(#levelWarning:not(:empty)):has(#songNote:not(:empty)){--space:5px;--inset:5px}
+}
+@media(min-width:736px) and (orientation:landscape){
+  .levelWrap{display:grid;max-width:1050px;padding-inline:12px;padding-top:5px;grid-template-columns:minmax(228px,32%) minmax(0,1fr);grid-template-rows:repeat(5,auto);column-gap:12px;align-items:start}
+  .levelTitle,.levelGear,.levelHero,#levelWarning,.levelFooter{grid-column:1;min-width:0}
+  .levelTitle h2{font-size:17px}
+  .levelHero{padding-inline:10px;margin-bottom:0}
+  .levelGear{align-self:end}
+  #levelSub{min-height:34px}
+  .levelNumber strong{font-size:30px}
+  .levelData{max-width:68%}
+  .levelNumber span,.levelGroup button{font-size:12px}
+  .levelFooter{margin:5px 1px}
+  #levelSpeakers,#levelPhones{grid-row:1/-1;grid-column:2}
+  #levelSpeakers{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:7px;align-items:start}
+  .levelMethods{grid-column:1/-1}
+  #levelVolume,#levelSong,#voltsBox{grid-column:1}
+  #levelRoom,#seatBox{grid-column:2;grid-row:2/span 2}
+  .levelCard{padding-inline:8px}
+  #levelSong summary{font-size:12px;max-width:calc(100% - 111px)}
+  #trackPick{padding-inline:7px;font-size:12px}
+  .levelRow{gap:6px}
+  .levelRow b,#songReadout,.gainGroup strong{font-size:12px}
+  .levelInput{padding-inline:6px}
+  .distanceRow .levelField{flex-basis:65%}
+  .levelCaveat{max-width:none}
+  .levelDetails{grid-row:2}
+  .levelDetails summary{margin-left:0}
+}
+@media(min-width:800px) and (min-height:380px) and (orientation:landscape){
+  .levelWrap{--space:11px;--inset:10px;padding-top:9px;column-gap:15px}
+  .levelGear{margin-top:6px}
+  .levelHero{padding-inline:14px}
+  .levelHero img{top:8%}
+  .levelNumber strong{font-size:35px}
+  #levelRoom .gainGroup button{padding-block:12px}
+  #levelRoom .distanceRow{margin-top:20px}
+  .distanceRow .levelField{flex-basis:50%;flex-direction:column;align-items:stretch;gap:5px}
+}

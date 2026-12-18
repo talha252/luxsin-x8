@@ -31,6 +31,9 @@ window.X8Updates=function({$,icon,show}){
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Updates only X8 Monitor. Android asks before installing. Your X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.14.0 · Volume knob</strong><p>Unlock the knob to adjust X8 volume one step at a time. Try it in the demo first.</p>'+
+    '<strong>0.13.0 · Listening level</strong><p>Estimate LYD 5 or T5 sound levels. Analyze a local music file or use a reading at your seat.</p>'+
+    '<strong>0.12.0 · PEQ and LYD 5</strong><p>Enable the selected X8 preset with one tap and check the result. Explore the LYD 5 rear panel.</p>'+
     '<strong>0.11.0 · EQ library</strong><p>Save named versions and notes, compare two curves, import room measurements and resume A/B listening.</p>'+
     '<strong>0.10.0 · Soundware</strong><p>Open LYD 5 and T5 specifications offline, compare profiles and get verified app updates.</p>'+
     '<strong>0.9.0 · Overview</strong><p>Signal routing, on-demand EQ preview and clearer connection status.</p>'+
@@ -45,7 +48,7 @@ window.X8Updates=function({$,icon,show}){
   function paint(s){
     const available=!!s.version, linked=!!s.configured, ready=!!s.ready;
     const error=errors[s.result]||'';
-    put('installed','v'+(s.version||'0.11.0'));
+    put('installed','v'+(s.version||'0.14.0'));
     put('feedTag',!available?'Preview':s.busy?'Checking…':error?'Review':ready?'Verified':s.auto?'Automatic':linked?'Paused':'Set up');
     $('feedTag').classList.toggle('ok',!error&&!s.busy&&(ready||s.auto));
     $('feedStatus').classList.toggle('warning',!!error&&!s.busy);

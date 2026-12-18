@@ -1,18 +1,40 @@
-# Luxsin X8 · Monitor 0.11.0 and firmware lab 0.8.0
+# Luxsin X8 · Monitor 0.14.0 and firmware lab 0.8.0
 
 18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
 
-Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. The app only reads from the X8. Its updater handles Android app releases. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
+Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. Only the unlocked volume controls and **Enable PEQ** can change the X8. Its updater handles Android app releases. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
+
+## Volume control in 0.14
+
+Open **App updates → Check now** to download the signed release from the [private feed](distribution/android/stable.json). For direct installation use [X8-Monitor-v0.14.0.apk](distribution/android/X8-Monitor-v0.14.0.apk). Both paths use the same package and signing identity. [Update setup and release checks](android/docs/updates.md).
+
+Choose **Explore demo** to try the knob offline. For a real X8, connect, check the output on **Overview**, then tap **Unlock X8 volume**. Turn the ring, drag the center up or down, or tap **−** or **+**. Each gesture requests one index step and waits for readback. The control relocks after 20 seconds of inactivity or when you leave the dashboard. [How the volume control works](android/docs/transport.md#changing-volume).
+
+The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. In **EQ presets** and **Compare EQ**, tap **Filter bank** for details and **Response model** to restore the plot. Long details, generated results and enlarged text may still scroll.
+
+## Listening level in 0.13
+
+Open **Soundware → LYD 5 → Listening level**. Select XLR or RCA, enter the X8’s displayed attenuation and check the listening distance. Compare the three sensitivity positions. **Analyze file** averages up to the first 30 seconds of a chosen track locally. **At seat** uses a measured reference for the same passage. The calculation never changes the X8 or plays audio. The [level model](android/docs/levels.md) explains assumptions, optional volume following and the T5 per-ear calculation.
+
+## One-tap PEQ and LYD 5 rear panel in 0.12
+
+**EQ presets → Compare EQ** shows the output and the preset selected on the X8. If the switch is off, check the name and tap **Enable PEQ** once. The app verifies the setting on the device. Changing the local curve, choosing a different reference or browsing presets only changes the preview. Neither the app nor the updater automatically enables PEQ. [How readback works and what bypass means](android/docs/transport.md#enabling-peq).
+
+**Soundware → LYD 5 → Rear panel** shows the five physical switches. Tap one, then choose a position to see its effect. The illustration works offline. The values are examples and the speakers cannot report switch positions over their analog connection.
+
+| Compare EQ with simulated data | Interactive switch guide |
+| --- | --- |
+| ![Enable the selected preset](reports/peq-enable.png) | ![Dynaudio rear panel](reports/lyd5-rear.png) |
 
 ## Display lab 0.8
 
 Open [X8-Display-Lab-v0.8.0.html](X8-Display-Lab-v0.8.0.html) locally in a WebAssembly-capable browser. Select **90° → Start**, wait for **Frame ready**, then choose **Upright**. Select **Step → Inhibit loss** to see a partial frame withheld. The lab uses synthetic signals. It cannot access the X8.
 
-The [display implementation](docs/display-port.md) checks the same 960 × 480 artwork across 48 possible panel layouts. A separate [exterior evidence check](docs/hardware.md#identifying-the-unit-without-moving-it) compares the model and version with any available revision markings. There is no need to open, move, update or reset the unit. The Android APK remains at 0.11.0 with its original 0.7 recovery simulator.
+The [display implementation](docs/display-port.md) checks the same 960 × 480 artwork across 48 possible panel layouts. A separate [exterior evidence check](docs/hardware.md#identifying-the-unit-without-moving-it) compares the model and version with any available revision markings. There is no need to open, move, update or reset the unit. The Android APK retains its 0.7 recovery simulator.
 
 ## EQ library in 0.11
 
-Using 0.10 with private updates connected? Open **App updates → Check now**. Otherwise install [X8-Monitor-v0.11.0.apk](distribution/android/X8-Monitor-v0.11.0.apk) over the existing app. Keep your data in place. The first launch imports the saved recipe for each model.
+On upgrade from 0.10, the first launch imports the saved recipe for each model.
 
 - **AI EQ → Save version** adds a named version and optional listening notes. Compare two curves or undo the last library edit.
 - **EQ library → A/B** records listening preferences. Switch presets manually on the X8 and mark both as heard before voting. You can resume an unfinished session.
@@ -86,15 +108,15 @@ These are software test results. Android installation, the stock 1.0.31.0 respon
 
 ## First session on the phone
 
-1. Install the separately supplied test-signed **X8-Monitor-v0.11.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
+1. Install the separately supplied test-signed **X8-Monitor-v0.14.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
-3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect read-only**. No connection starts on launch.
+3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect**. No connection starts on launch.
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
 5. Compare the input, output group and format with the front panel. Open **EQ presets**. Check the selected name against Luxsin’s interface. Preview a different preset, then check that the selection on the X8 is unchanged. There is no need to change sources, play sound or adjust the volume.
 6. Select **EQ presets → Compare EQ**. Choose **T5 Vocal** or **LYD5 Vocal**, then choose a reference. To check the calculations without hardware, compare T5 Vocal against Flat reference in the demo. At 2400 Hz expect +3.36 dB with Filters only and −1.64 dB with the preamp.
 7. Tap **Lab** to suspend monitoring. Android Back returns to the dashboard. **Firmware lab** is also accessible before connecting.
 
-The owner’s browser showed **199** at the counter endpoint. This is one sample of a state-change counter. It can change or reset. It says nothing about the level, number of presets, device identity or firmware version. The app still requires a valid model and numeric version from a separate status response. We have not tested on a physical phone or X8.
+The owner’s browser showed **199** at the counter endpoint. This is one sample of a state-change counter. It can change or reset. It says nothing about the level, number of presets, device identity or firmware version. The app still requires a valid model and numeric version from a separate status response. The 0.12 change has passed [offline tests](reports/monitor-test.txt). The new action still needs confirmation on the physical X8.
 
 ## Interpreting the EQ view
 
@@ -110,13 +132,13 @@ The readout estimates a digital response. Automatic gain compensation, channel-s
 
 | Observation | Meaning and next check |
 | --- | --- |
-| Live · Read only | A filtered status snapshot passed validation. The volume field is a raw index. Physical mute and jack identity remain unknown. |
+| Live | A filtered status snapshot passed validation. The volume field is a raw index. Physical mute and jack identity remain unknown. |
 | Stale | The previous data is retained for reference. Check the device IP, Wi-Fi, VPN routing and network isolation. Tap the status indicator to retry. |
 | Status works but no EQ | Reopen the EQ tab or use refresh. Preset schema support must be checked separately. A rejected entry keeps its original index. The viewer hides the curve if the result cannot be modeled. |
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) restricts the X8 client to three fixed reads and one explicit PEQ enable action. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Offline firmware lab
 
