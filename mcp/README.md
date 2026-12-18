@@ -1,12 +1,14 @@
 # X8 EQ tools for an AI assistant
 
-The assistant interprets a listening preference. These tools build an EQ draft with the same filter designer used by X8 Monitor. The user transfers one line to the app to inspect the curve. The tools have no X8 network client and cannot read live presets, apply filters, change gain or update firmware.
+For a first edit, follow the [X8 Monitor EQ tutorial](../docs/EQ-Tutorial.md). On the phone, **AI EQ → Local model → Design EQ** works offline. You can edit and apply the result in the app without copying anything.
+
+Use these optional Model Context Protocol (MCP) tools when you want an assistant to suggest a curve. They run the same filter designer as X8 Monitor. They cannot read live presets, send changes to the X8 or update firmware. The one-line recipe transfers a draft from the assistant to your phone.
 
 ## Try a draft on the phone
 
-1. In X8 Monitor, open **AI EQ → ChatGPT / MCP**. Select your T5 or LYD 5, choose intensity and describe the change. For example, try “Clearer vocals and less bass masking.”
-2. Tap **Copy request** and paste the request into an assistant. If a tool connection is configured, the assistant can call `x8_design_eq`. Without a connection, it can use the goal IDs included in the request. The manual exchange alone does not establish an MCP session.
-3. Copy just the recipe line into **Paste reply** and tap **Preview curve**. Check the device and intensity before using the curve. A T5 example at normal intensity is `X8EQ1 t5 2 vocal_up bass_down`.
+1. Open **AI EQ → Assistant (optional)**. Choose **T5 · 3rd gen** and **Standard**. For a quick rehearsal, tap **Try example** and go to step 3. This fills in the example locally.
+2. To use an assistant, enter “Clearer vocals and less bass masking.” Check **Review request**, then tap **Copy request** and paste it into your assistant. The assistant can call `x8_design_eq` if connected, or use the goal IDs in the request. Paste only the returned `X8EQ1` line into **Paste reply**.
+3. Check that the recipe matches the selected model. Tap **Preview curve**. The example line is `X8EQ1 t5 2 vocal_up bass_down`. Previewing the graph leaves the X8 unchanged.
 
 With this example the preview should show a −5 dB manual preamp and three peak filters.
 
@@ -16,7 +18,9 @@ With this example the preview should show a −5 dB manual preamp and three peak
 | 850 Hz | −1 dB | 1.1 |
 | 2,400 Hz | +3.5 dB | 1 |
 
-This is a listening preference. It says nothing about measured room acoustics. The recipe describes a whole draft. Adding it to a preset with overlapping filters could double the adjustment.
+The graph models a whole draft, including its preamp. It does not measure your room or listening level. Avoid stacking the same adjustments on an existing preset.
+
+With a connected X8, choose **Edit EQ** to refine the draft. Live starts off. To keep a curve on the X8, review **Apply on X8**. Confirm **Select on X8** for a matching preset or **Create & apply** for a new one. Existing presets are preserved. Wait for verification and check whether PEQ is on. **Enable PEQ** is a separate action. If the app reports a mismatch, check that the X8 uses Headphones for T5 or XLR for LYD 5.
 
 ## Connect an MCP host
 
@@ -37,7 +41,7 @@ Choose the transport your host accepts. The [Streamable HTTP and ChatGPT setup](
 }
 ```
 
-4. Reload the host, confirm it lists the three tools below, then ask “Use x8_design_eq for my T5 with vocal_up and bass_down at intensity 2. Give me only the recipe.” Inspect the host's tool trace to verify that it actually made the call. A correctly formatted line on its own does not prove this.
+4. Reload the host, confirm it lists the three tools below, then ask “Use x8_design_eq for my T5 with vocal_up and bass_down at intensity 2. Give me only the recipe.” Inspect the host's tool trace to verify that it made the call. The manual recipe exchange also works without a tool connection.
 
 The stdio process never makes an outbound request. The AI host may transmit your chat and tool results to its own model provider. Keep listening requests free of network details and private data.
 
@@ -47,9 +51,9 @@ The stdio process never makes an outbound request. The AI host may transmit your
 | --- | --- | --- |
 | `x8_list_profiles` | Empty object | The six local T5 and LYD 5 starting profiles. |
 | `x8_design_eq` | `device`, `intensity`, `intents` | A draft based on one to four distinct, compatible goals chosen by the host. |
-| `x8_request_eq` | `device`, `intensity`, `text` | A draft from the same local English and Turkish intent classifier used on Android. Give it a single line of at most 320 characters. |
+| `x8_request_eq` | `device`, `intensity`, `text` | A draft from the Android English and Turkish intent classifier. Give it one nonblank line of up to 320 UTF-16 code units. Control characters and Unicode line or paragraph breaks are rejected. |
 
-Use `t5` or `lyd5` for the device. Intensity is an integer from 1 to 3, meaning gentle, normal or strong. A structured example follows.
+Use `t5` or `lyd5` for the device. The intensity values match the phone's **Gentle** (1), **Standard** (2) and **Strong** (3). This call to `x8_design_eq` reproduces the example above.
 
 ```json
 {"device":"t5","intensity":2,"intents":["vocal_up","bass_down"]}
@@ -61,6 +65,14 @@ On success, draft tools place the recipe in `structuredContent.recipe` and in th
 
 ## Verify the integration
 
-Run `node tests/check_mcp.mjs` from the repository root. This client fixture launches the real Node process and tests initialization, discovery, tool calls, English and Turkish parity, rejection of invalid inputs, and message framing. The optional `python3 mcp/check_sdk.py` smoke test uses the official Python MCP SDK if installed. The server itself only needs Node.
+Run these checks from the repository root. They use bundled data and require no physical X8.
+
+| Command | What a pass confirms |
+| --- | --- |
+| `node tests/check_mcp.mjs` | The stdio process handles discovery, six profiles, English and Turkish parity, malformed frames, conflicting goals and multiline rejection. |
+| `node tests/check_http.mjs` | Two temporary loopback listeners enforce request, size and origin checks and return a valid draft. |
+| `python3 -B mcp/check_sdk.py` | The optional Python MCP SDK can initialize a stdio session, use all three tools and detect a conflict. |
+
+The first two run as part of `make check`. An external assistant connection needs a separate check in the host's tool trace.
 
 The implementation targets [MCP initialization](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [stdio framing](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) and [tool calls](https://modelcontextprotocol.io/specification/2025-11-25/server/tools). It supports protocol versions 2025-11-25 and 2025-06-18. Each stdio message is one UTF-8 line up to 65,536 bytes. Closing standard input exits the process.

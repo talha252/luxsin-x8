@@ -42,17 +42,17 @@
     return hits;
   };
 
-  function processing(a,wanted){
+  function processing(a,wanted,selected,enabled){
     const fmt=typeof a.audioFormat==='string'?a.audioFormat.trim():'';
     if(a.audio_enable===0||a.dsp_enable===0||/\bDSD/i.test(fmt))return 'bypass';
     // Require an explicit PCM rate. A preview's default 48 kHz is no evidence.
-    const rate=fmt.match(/\b(\d{1,6}(?:[.,]\d+)?)\s*(k?)hz\b/i);
-    if(!rate||!/^PCM\b/i.test(fmt))return 'unknown';
-    const hz=Number(rate[1].replace(',','.'))*(rate[2]?1000:1);
-    if(!integer(hz,8000,768000))return 'unknown';
+    const model=host.X8LiveModel,hz=model?.pcmRate?.(a);
+    if(!hz)return 'unknown';
     if(hz>192000)return 'bypass';
-    if(a.audio_enable!==1||a.dsp_enable!==1||wanted.filters.some(f=>f.fc>=hz/2))return 'unknown';
-    return 'match';
+    // Match ignores neutral padding, but a zero-gain peak can still violate
+    // the X8's frequency bounds. Only a BYPASS slot has no frequency check.
+    const state={...a,peqEnable:enabled};
+    return model.playable(state,wanted)&&model.playable(state,selected)?'match':'unknown';
   }
 
   host.X8Match=function(draft,v,now=Date.now()){
@@ -86,6 +86,6 @@
     const enabled=b.peqEnable===undefined?a.peqEnable:b.peqEnable;
     if(enabled===0)return {status:'off',slot};
     if(enabled!==1||p.autoPre!==0)return {status:'unknown',slot};
-    return {status:processing(a,wanted),slot};
+    return {status:processing(a,wanted,p,enabled),slot};
   };
 })(window);

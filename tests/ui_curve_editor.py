@@ -151,7 +151,7 @@ def run(browser, width, height, lang, shots):
             window.commits=[];
             window.cleanup=X8CurveEditor(document.getElementById('host'), {
               preset:original,original,rate:96000,
-              onChange:(p,dirty)=>{window.current=p; window.dirty=dirty},
+              onChange:(p,dirty,moving)=>{window.current=p; window.dirty=dirty; window.moving=moving},
               onCommit:p=>commits.push(p)
             });
         }""")
@@ -204,6 +204,14 @@ def run(browser, width, height, lang, shots):
         x, y = pt['x'] + pt['width']/2, pt['y'] + pt['height']/2
         count = page.evaluate('commits.length')
         page.mouse.click(x, y)
+        page.mouse.down()
+        page.mouse.move(x + 18, y + 6, steps=4)
+        assert page.evaluate('moving && current.filters[1].fc>310')
+        page.evaluate('cleanup.cancelGesture()')
+        page.mouse.up()
+        assert page.evaluate('!moving && current.filters[1].fc===310 && current.filters[1].gain===-2')
+        assert page.evaluate('commits.length') == count
+        page.mouse.move(x, y)
         page.mouse.down()
         page.mouse.move(x + 18, y + 6, steps=4)
         assert page.evaluate('commits.length') == count

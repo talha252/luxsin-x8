@@ -116,6 +116,11 @@ final class Updates {
         prefs(c).edit().putString("result", result).apply();
     }
 
+    private static void markReady(SharedPreferences prefs, ReleaseFeed verified) {
+        // Release notes can change while a previously staged package is still valid.
+        prefs.edit().putString("ready", verified.raw).putString("result", "ready").apply();
+    }
+
     static void mode(Context c, boolean enable) {
         if (busy.get() || InstallSession.active() || !prefs(c).contains("credential")) return;
         if (!enable) UpdateAlerts.clear(c);
@@ -222,7 +227,7 @@ final class Updates {
                 try {
                     next.verifyBytes(ready(app));
                     UpdateInstaller.verify(app, ready(app), next.versionCode, next.versionName);
-                    result(app, "ready");
+                    markReady(p, next);
                     return true;
                 } catch (IOException invalid) { clearReady(app); }
             }
@@ -241,7 +246,7 @@ final class Updates {
             if (stopped(app, cancel)) return false;
             try { Os.rename(tmp.getAbsolutePath(), ready(app).getAbsolutePath()); }
             catch (android.system.ErrnoException e) { result(app, "storage"); return false; }
-            p.edit().putString("ready", next.raw).putString("result", "ready").apply();
+            markReady(p, next);
             return true;
         } catch (ReleaseFeed.AccessException access) { result(app, "access"); }
         catch (ReleaseFeed.InvalidException invalid) { result(app, "invalid"); }

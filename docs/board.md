@@ -4,7 +4,7 @@ The public [X8 manual](https://cdn.shopify.com/s/files/1/0705/3112/1379/files/Lu
 
 ## Direct observations on 17 December 2026
 
-The two complete files came from links on the manufacturer's X8 page. The JSON report records the exact URLs and locally computed SHA-256 values. No vendor signing key or signature policy was established.
+The two complete files came from links on the manufacturer's X8 page. The [package comparison](../reports/stock.json) records the exact URLs and locally computed SHA-256 values. The [software profile](../reports/profile.json) captures additional evidence from the two files. These results identify the samples used in this analysis. No vendor signing key or signature policy was established.
 
 | Observation | 1.0.31.0 | 1.0.34.0 |
 | --- | ---: | ---: |
@@ -38,10 +38,10 @@ The app.bin, sdfs_k.bin and param.bin entries changed by SHA-256. The other four
 
 ## Next on-device milestone
 
-1. Start with the unsent inquiry in luxsin-request.md for [Luxsin support](https://luxsinaudio.com/pages/contact-us). Request the board revision, controller, matching ITE 2.4.8.0 SDK or compatible release, board support package, display sample and supported loading procedure. [ITE's developer team](https://soc.ite.com.tw/en/Contact) can advise on the evaluation board once the controller is confirmed.
-2. Confirm the board revision and running DSP. The owner reports 1.0.31.0. See [stock recovery](stock-recovery.md) for the version-dependent DSP update decision. Keep serial and network identifiers private. No version assumption is needed for offline tests.
+1. Review the [unsent Luxsin inquiry](luxsin-request.md) for [Luxsin support](https://luxsinaudio.com/pages/contact-us). Request the board revision, controller, matching ITE 2.4.8.0 SDK or compatible release, board support package, display sample and supported loading procedure. The separate [ITE draft](ite-request.md) asks about evaluation hardware once the controller is confirmed.
+2. [Record available labels](hardware.md#identifying-the-unit-without-moving-it) and seek confirmation of the board revision and running DSP. The owner reported controller version 1.0.31.0. See [stock recovery](stock-recovery.md) for the version-dependent DSP update decision. Keep serial and network identifiers private. No version assumption is needed for offline tests.
 3. Verify the vendor's development and recovery procedure for this revision. The manual describes a reset-assisted USB update. It gives no assurance that a non-booting unit can be recovered or that downgrades work. The [normal update guide](https://luxsinaudio.com/blogs/luxsin/update-firmware-on-your-luxsin-device/) only covers vendor updates. A settings backup cannot restore boot firmware.
 4. Prefer a documented volatile run on a matching development board with outputs inhibited. Confirm the vendor example first. Use the SDK clock and frame presentation calls to adapt the portable module. Check stride, rotation, pixel order, cache handling, memory and refresh rate. Use a smaller tiled buffer if full-frame storage is unavailable.
 5. For an eventual supported hardware test, disconnect headphones, active monitors and downstream amplifiers. Verify the mute state independently before running original code. Success means the physical X8 shows the unique build ID, advances through a minute boundary and returns to the original working firmware using the verified procedure. Leave DSP and gain changes for a separate milestone.
 
-No retail unit was accessed during this work. No new package was created or installed.
+This comparison used local files only. No retail unit was accessed and no X8 firmware package was created or installed.

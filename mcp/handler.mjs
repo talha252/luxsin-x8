@@ -13,7 +13,7 @@ export const versions = ['2025-11-25','2025-06-18'];
 const intents = Object.keys(X8Designer.labels);
 const common = {
   device:{type:'string',enum:Object.keys(X8Designer.names),description:'Beyerdynamic T5 3rd Gen or Dynaudio LYD 5.'},
-  intensity:{type:'integer',enum:[1,2,3],description:'1 gentle, 2 normal, 3 strong.'}
+  intensity:{type:'integer',enum:[1,2,3],description:'1 Gentle, 2 Standard, 3 Strong.'}
 };
 function tool(name,description,properties) {
   return {name,description,
@@ -55,7 +55,7 @@ function call(params) {
     return rejected('Choose t5 or lyd5 and an integer intensity from 1 to 3.');
   let goals=args.intents;
   if (spec.name==='x8_request_eq') {
-    if (typeof text!=='string'||!text.trim()||text.length>320||/[\x00-\x1f\x7f]/u.test(text))
+    if (typeof text!=='string'||!text.trim()||text.length>320||/[\x00-\x1f\x7f-\x9f\u2028\u2029]/u.test(text))
       return rejected('Use one short line of listening preferences, up to 320 characters.');
     const prediction=X8Intent.predict(text);
     if (prediction.error) return rejected('No clear EQ request. Ask which tonal change is wanted, then try x8_design_eq.');

@@ -34,6 +34,13 @@ test('An intentional flat edit reuses only an exact trim, including in a full ba
   const editor=preset=>({editor:true,preset});
   const neutral={...copy,preamp:0,filters:[{...band,gain:0}]};
   assert.equal(target(bank,editor(neutral)).slot,2);
+  for(const type of ['LOW_SHELF','HIGH_SHELF',5,6]){
+    const shelf={...neutral,filters:[{...band,type,gain:0,q:.7}]};
+    assert.equal(target(bank,editor(shelf)).slot,-1);
+    const withShelf={...bank,peq:[...bank.peq,shelf]};
+    assert.equal(target(withShelf,editor(shelf)).slot,3);
+    assert.equal(target(withShelf,editor(neutral)).slot,2);
+  }
   const quiet={...flat,preamp:-1};
   const create=target(bank,editor(quiet));
   assert.equal(create.slot,-1);
@@ -64,6 +71,10 @@ test('Collision suffixes fit the X8 name limit and skip normalized duplicates',(
 });
 
 test('Only one supported PCM sample rate is usable',()=>{
+  const high={audioFormat:'PCM 384 kHz'};
+  assert.equal(window.X8LiveModel.pcmRate(high),384000);
+  assert.equal(rate(high),0);
+  assert.equal(window.X8LiveModel.pcmRate({audioFormat:'PCM 384 kHz / 96 kHz'}),0);
   for(const [audioFormat,hz] of [['PCM 44,1 kHz',44100],['PCM 176.4kHz 24 bit',176400],
     [' pcm 8000 Hz ',8000],['PCM 192 kHz',192000],['PCM 24 bit · 48000 hz',48000]])
     assert.equal(rate({audioFormat}),hz,audioFormat);

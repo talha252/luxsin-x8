@@ -19,7 +19,7 @@
     return /^(?:[0-9]|10)$/.test(s)?Number(s):kinds.indexOf(s);
   }
 
-  function rate(state){
+  function pcmRate(state){
     const raw=state?.audioFormat;
     if(typeof raw!=='string'||raw.length>128)return 0;
     const format=raw.trim();
@@ -28,7 +28,13 @@
     const match=rates.exec(format);
     if(!match||rates.test(format))return 0;
     const hz=Number(match[1].replace(',','.'))*(match[2]?1000:1);
-    return Number.isInteger(hz)&&inRange(hz,8000,192000)?hz:0;
+    return Number.isInteger(hz)&&inRange(hz,8000,768000)?hz:0;
+  }
+
+  // Higher rates can be displayed but must never authorize an audition.
+  function rate(state){
+    const hz=pcmRate(state);
+    return hz<=192000?hz:0;
   }
 
   function playable(state,preset){
@@ -183,5 +189,5 @@
     return validPreset(preset)?{slot:-1,preset}:null;
   }
 
-  window.X8LiveModel=Object.freeze({matches,simulate,rate,playable,target,same,sameBand});
+  window.X8LiveModel=Object.freeze({matches,simulate,pcmRate,rate,playable,target,same,sameBand});
 })();

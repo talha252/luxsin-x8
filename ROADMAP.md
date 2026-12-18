@@ -1,50 +1,52 @@
 # X8 roadmap
 
-[Project home](README.md) · [Release history](CHANGELOG.md) · [Live Android feed](distribution/android/stable.json) · [Engineering design](docs/Luxsin-X8-Development-Plan.md)
+[Project home](README.md) · [Release history](CHANGELOG.md) · [Engineering design](docs/Luxsin-X8-Development-Plan.md) · [Handover](HANDOVER.md) · [Quality checks](QA.md)
 
-Updated 18 December 2026. Android and firmware have separate version numbers and release decisions.
+Plan reviewed 18 December 2026. Android and the offline firmware lab have independent version numbers and release decisions.
 
 ## Android · X8 Monitor
 
-The private feed now includes the [unified EQ editor](GUIDE.md#edit-and-apply-eq). The immediate priority is to verify the listening and recovery flow on the Honor and X8. Use those results to refine editing before starting room calibration.
+**v0.24.1 is under review.** [v0.24.0](https://github.com/talha252/luxsin-x8/actions/runs/50317504975) is the last verified release. Compare the [private feed on main](distribution/android/stable.json) with **App updates** on the phone to distinguish delivery from installation.
 
-| Release | What it covers | How to check it |
+| Milestone | Goal | Evidence to collect |
 | --- | --- | --- |
-| **v0.19.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)** | [Dial and audio timing](GUIDE.md#dial-timing), processing status, [Speech, Stadium and Music](GUIDE.md#listening-modes), guided setup and Undo. | The v0.18.1 updater recognized the signed [feed](distribution/android/stable.json) in a simulated launch. Check installation and response on the Honor and X8 below. |
-| **v0.20.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)** | [Reviewed input, DSP and lighting changes](GUIDE.md#x8-controls), Bluetooth status, [local EQ suggestions](android/docs/ai-recommendations.md) and [measured LYD 5 reference](android/docs/levels.md#link-a-measured-lyd-5-level). | The v0.19.0 updater staged the published bytes in a simulated launch. On-device checks are below. |
-| **v0.21.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)** | [Temporary EQ previews, curve editing and A/B preferences](GUIDE.md#live-eq), plus [preset management and recovery](GUIDE.md#manage-x8-presets). | The previous updater staged the verified package in simulation. Physical listening and preset persistence are pending. |
-| **v0.22.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)** | [Saved X8, automatic reconnection and local discovery](GUIDE.md#remember-your-x8). | The v0.21.0 updater staged the published package in simulation. Verify the saved unit and local discovery on the Honor. |
-| **v0.23.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)** | [Overview Processing, expanded Controls](GUIDE.md#x8-controls) and [Device tools](GUIDE.md#device-tools). | [API coverage](android/docs/api-coverage.md) checks all 50 setting names and 57 common fields. The v0.22.0 updater staged the verified bytes in simulation. |
-| **v0.23.1 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)** | [Single-screen Overview](reports/overview-0231.png), [direct EQ and missing modes](GUIDE.md#listening-presets). | English and Turkish layout and preset tests passed. The v0.23.0 updater staged the published package in simulation. |
-| **v0.23.2 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)** | [Home screen widget](GUIDE.md#home-screen-widget), [centered dial](reports/overview-0232.png) and six verified processing switches. | The v0.23.1 updater staged the published package in simulation. Verify launcher sizing and live readback on the Honor. |
-| **v0.23.3 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)** | [X8 dB display](reports/overview-0233.png), [automatic output profiles and saved speaker settings](android/docs/levels.md). | The v0.23.2 updater staged the verified release in simulation. Compare both displays with the front panel. |
-| **v0.24.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)** | [Edit a copy](reports/editor-0240.png), opt-in Live preview, Original and Edited, [review and apply](reports/apply-0240.png), Return to original. | The previous updater staged the downloaded bytes in simulation. Verify the audible transitions and saved selection on the X8. |
+| v0.24.1 · Maintenance | Teach the existing EQ workflow and check the full app before expanding it. | [Quality checks](QA.md), reproducible examples, signed artifact checks for release. |
+| v0.25 · Proposed | Make precise edits, recover a draft and compare two versions comfortably. | Touch accuracy, measured request timing, cancellation and headroom cases. |
+| v0.26 · Proposed | Suggest explainable edits and learn from blind comparisons. | Reversible drafts, comparison integrity and independent listening histories. |
+| v0.27 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
 
-### Check v0.24.0 on the Honor and X8
+### v0.24.1 · Maintenance and EQ tutorial
 
-1. Confirm the installed version in **App updates**. At a low listening level, tap **Edit EQ** on [Overview](reports/overview-0240.png). The starting preset should match the X8 even if another row was last browsed.
-2. With Live off, lower one band slightly. The draft should change on screen without changing playback. Use **Edited** and **Original** on the same passage. With Live on, drag a point and listen for a change at release. Try Undo and restore the saved selection before leaving.
-3. Review **Apply on X8**. Check the output, current and target preset, changed bands and preamp. After confirmation, check the saved selection and original row. Reapply the same settings and check that no duplicate appears. Try **Return to original**.
-4. With playback paused, check the editor handles an output switch from LYD 5 to T5. The previous draft must never be sent to the new route. Confirm that a reconnect does not repeat a command.
-5. Check the keyboard, band controls, A/B buttons and return flow on the phone. Report any clipping or hard-to-reach controls in either orientation. Record the firmware ID, signal format, output and action for any failed verification.
+- Start with the [EQ tutorial](docs/EQ-Tutorial.md). Walk through one small cut with Live off, then listen, compare and decide whether to keep it. A reader should be able to stop after local practice with no X8 change.
+- Distinguish a phone draft, a temporary audition, a selected preset and a preset verified after a restart. Explain how to return to the original, handle a full bank and recover after an interrupted preview.
+- Keep Overview on one screen with a large centered dB dial, the existing widget and six switches. Keep input selection and its **Apply** step separate. Preserve existing presets and the opt-in Live default.
+- Align the user and engineering guides with the current controls and API. Keep test results, missing equipment and unresolved failures explicit in [QA](QA.md). Use the [release procedure](HANDOVER.md#private-android-releases) for build and delivery evidence.
 
-### Check v0.23.3 on the Honor
+### v0.25 · Proposed precision editing
 
-1. Confirm the version in **App updates** and connect. Load the EQ curve. Check that the dial, icons and shortcuts fit without scrolling in both orientations. Tap **…** for the full Processing card.
-2. Add **X8 · Volume dial** at 4 × 4. Refresh, compare the input and output with the X8, then tap the dial to open Overview. Verify that opening Overview leaves the level unchanged. Tap **Lock volume** in Overview and check for **Locked** on the widget.
-3. With playback paused, check one processing switch against the X8, then restore the original state. Check a change from the X8 front panel. The first tap on an outdated widget should refresh the reading.
-4. Compare the dB values at the current volume. With variable XLR, check the distance and rear switches in **Listening level**. When using headphones, confirm the refreshed display shows **T5** and the reported gain. The profile should follow the X8 without making changes.
-5. Optionally [save a seat reading](android/docs/levels.md#link-a-measured-lyd-5-level) and reopen Overview using the same passage and settings. Check the source in **Units**. The widget continues to use the speaker model.
+| Work | Behavior to design | Acceptance test |
+| --- | --- | --- |
+| Graph navigation | Offer a full-screen view, pinch to zoom and pan. Separate navigation from moving a point. | Zoom around a band and pan past another. Both filters stay unchanged. |
+| Fine control | Lock horizontal motion to frequency or vertical motion to gain. Try a two-finger Q gesture, 0.1 dB adjustments and double-tap to add a point. Retain numeric fields and Undo. | A cancelled gesture leaves the previous value. A second finger cannot insert a band. Refuse an eleventh band. Verify the same edit by keyboard. |
+| Live timing | Start with Live off. Keep finger release as the trigger. Measure release to request, reply and final readback separately on a real X8. Use a separate audio measurement for audible latency. | Record sample count, median, tail latency, lost replies and mismatches. Simulate rapid releases, app pause, network loss and route change. Reject stale work. No writes on reconnect. |
+| Draft recovery | Save a local working copy with its device, output and original preset fingerprint. Offer resume or discard after an interruption. | Process death restores no sound settings. A mismatched context opens a local copy only. Live starts off. |
+| A/B | Make Original and Edited easier to reach. Trial a hold-to-hear-original action only after testing touch cancellation and interruption. | Release can return to the edited sound only in a valid, active audition. An unknown result offers explicit recovery and stops sending commands. |
+| Headroom | Explain overlapping boosts and preamp. Offer an attenuation-only adjustment as a reviewed draft change. | Test overlapping peaks, shelves, limits and unsupported filters. Preserve the hardware volume. Label modeled headroom separately from clipping measurements. |
 
-### Check direct EQ
+Start with the [device checks](#honor-and-x8-regression-checks). Resolve unstable preview or restore behavior before optimizing response time. Continuous sends during dragging require a separate design decision and hardware evidence.
 
-1. Note the current preset and output on the X8.
-2. At a low listening level, open **AI EQ** and choose a listening preset for the connected output. Tap **Apply on X8**, check the two names and confirm. Compare the reported selection with the X8.
-3. Reopen the same curve. A matching preset should be reused. After a strength change, confirm the original preset remains available. If PEQ is off, decide separately whether to enable it.
+### v0.26 · Proposed AI EQ and blind comparisons
 
-### Later · LYD 5 calibration
+Build on the existing [local strength suggestions](android/docs/ai-recommendations.md) and named votes in **Live A/B** and **EQ library**. The unified editor’s **Original** and **Edited** buttons currently record no votes.
 
-After the EQ workflow is reliable, guide the user through measuring the speakers at the listening position, identifying repeatable bass peaks, comparing a proposed correction with the current sound and measuring the result.
+1. Let the listener start from the active curve or a chosen local draft. Explain each suggested change, retain untouched filters and offer strength, Undo and a complete diff. Apply the same validation and review as manual edits. Keep any external request opt-in with its contents visible.
+2. Randomize listening order, conceal names until the vote and allow **No preference**. Match estimated levels with attenuation only. Keep hardware volume fixed. Discard interrupted trials and disclose any residual level mismatch.
+3. Keep votes and suggestions local and separate for LYD 5 and T5. Offer review, correction and reset. A preference can suggest a curve. Applying it always requires a deliberate choice.
+4. Test the label mapping with a known sequence and identical curves. Exercise malformed suggestions, over-budget filters, stale device state, a changed output and lost connectivity. Verify that none produces an unreviewed save or a vote for the wrong setup.
+
+### v0.27 · Proposed LYD 5 room correction
+
+Use repeated measurements at the listening position to identify bass peaks, compare a proposed correction and measure the result. The existing Room importer is the starting point. Multi-position fitting and guided remeasurement remain future work.
 
 #### What we can reuse
 
@@ -97,54 +99,47 @@ After the EQ workflow is reliable, guide the user through measuring the speakers
 | T5 headphones | No speaker correction is selected automatically |
 | Private update | Replay the last stable updater against the calibration release and verify the downloaded bytes |
 
-Prioritize the measurement-to-verification workflow. If the release needs to be smaller, defer blind matching, broader configuration restore and preference-based suggestions until the core loop is verified.
+### Honor and X8 regression checks
 
-### Controls and processing checks
+Run the relevant cases after the automated checks. Keep listening levels low. Pause playback before switching routes. Record the app and firmware versions, input, output, signal format, expected result and observed result. Mark missing hardware evidence as pending.
 
-1. Verify the installed version under **App updates** and connect. Compare **Overview → Details** with **Activity → Audio**. The same readings should appear in both views. Unpin the VU meter if it occupies the space.
-2. With Bluetooth active, check **Controls → Input** and request the current track. Leave the view and confirm the track is hidden on return. Try the brightness change below before editing audio.
-3. Check **Activity → Device → Tools → Check identity**. The standard connection check remains read-only.
-4. Try **Advanced** first in demo. On a real connection, cancel at the confirmation screen and verify that the output is unchanged. Do not use fixed output or power off as a connectivity test.
-5. If using a usual volume marker, check that it persists after reopening the app in Turkish. The offline suite passed on rerun after one mismatch during a simulated reload.
+| Area | What to do | Expected result |
+| --- | --- | --- |
+| Upgrade | Compare **App updates** after reopening with the promoted feed. Check saved EQ recipes and device settings. | The installed version advances and local data survives an in-place upgrade. A feed check alone leaves installation unverified. |
+| Connection | Use a manual address once, reopen, test discovery and reconnect after a Wi-Fi interruption. Present a different unit in a fixture. | The saved unit is recognized. A changed identity never inherits write permission. Reconnection sends no queued change. |
+| Overview and widget | Check English and Turkish, both orientations, loaded EQ and a 4 × 4 widget. Open Overview from the dial, lock volume and try a stale widget. | No page scroll or volume jump. The widget reflects the lock. Stale actions refresh before acting. |
+| Display and input | Change brightness one step on the panel and restore it. Stage an input and cancel. Only if safe, review both names, apply explicitly and restore. | Status follows the device. Selecting or cancelling an input alone leaves it unchanged. |
+| Controls and privacy | Compare a processing switch with the front panel, then put it back. Review Device tools without requesting Bluetooth details. | The icon follows verified state. Optional Bluetooth text stays hidden until requested. |
+| Profiles | Compare the X8, app and widget at the same volume. Check LYD 5 distance, rear switches and any saved seat reference. Switch to T5 with playback paused. | At the owner's 68% example, the dial reads −32 dB. The widget uses the speaker model. T5 shows reported gain without a claim of measured SPL. |
+| Listening modes | Compare Speech, Stadium and Music on a familiar passage, then Undo. Check dial timing against a front-panel change. | The selected mode and original can be identified. No unintended level change occurs. |
+| Editor | Browse another preset, then start from **Edit EQ** on [Overview](reports/overview-0240.png). Follow the [tutorial](docs/EQ-Tutorial.md). Try keyboard entry, Undo and navigation. | The editor starts from the X8 selection. Local edits stay local with Live off. A Live drag previews at release. The user can compare and restore. |
+| Apply and recovery | Check the output, preamp and changed bands. Apply a small edit, repeat the exact curve and try **Return to original**. Check a missing listening mode, too. | One new row at most. All originals survive. An exact match is reused. PEQ enable stays separate. Verify persistence independently after a later restart. |
+| Interruption | In fixtures, change output, fill the bank, interrupt preview, lose a reply or change the bank during review. Test the recovery path before real listening. | No blind retry, existing-row replacement or write to a new output. Re-read state and explicitly choose a recovery action. |
 
-### Check v0.22.0 on the Honor
+### Recent Android delivery history
 
-1. On the same LAN as the X8, confirm the prefilled address against **About → Mobile Control** and tap **Connect**. If empty, try **Find X8** and choose the correct address. Paste it manually if necessary.
-2. Tap the connection status and disconnect. Verify the saved address and look for **Reconnect on launch**. If the option is missing, the X8 may have omitted its device ID. The address is still saved.
-3. Close X8 Monitor and launch it again. Confirm it shows the same unit and output. No volume, input or EQ command is necessary.
-4. Check **Find X8** after disconnecting. If the device is absent, record the firmware version, Wi-Fi or Ethernet and whether a VPN was active. Avoid sharing MACs or raw responses. Compare the saved address after the router next assigns a new one.
+Each run links to repository evidence. Phone, launcher, audio and persistence checks need separate observations. For earlier releases and exact artifacts see [CHANGELOG](CHANGELOG.md).
 
-### Check v0.21.0 on the Honor
-
-1. Reopen X8 Monitor. Confirm installed version **0.21.0** in **… → App updates**. Keep the existing app installed.
-2. At a low listening level, play a familiar PCM passage. Confirm headphones or variable XLR, DSP and PEQ. Open **EQ presets → Live A/B → Presets → Back up**. Check that **View backup** contains the selected preset.
-3. Choose **New · Flat** for B, then try a small cut under **Edit B**. Tap **Hear edit**, **Use as B**, then **Hear A**. Listen for the return to the original and check that the saved list and volume remain unchanged. Repeat with a matching AI draft.
-4. Use **Save B as new** with a distinct name. Verify the extra row and the untouched original in Luxsin. Check again after the X8 saves its settings. Confirm which preset the X8 selected. If verification fails, check the list before sending another command.
-5. Repeat on the other output. Check each output’s phone backup and try **Recover as new** with a test copy. After an interruption, check the selected name and restore A explicitly.
-
-### Controls regression check
-
-1. Confirm the app is current and connected to the expected X8.
-2. With the X8 connected, try **Overview → Controls → Display → Screen brightness**. Choose a different brightness and tap **Apply**. Compare the display with the verified reading. Try **Undo → Apply** before changing anything else.
-3. Tap the input name. Choose a different source and confirm that both names are shown. **Cancel** should leave the source unchanged. If you want to switch, first check the target playback level, then review it again and tap **Apply**.
-4. Check the tone, loudness and width readings against Luxsin. Crossfeed edits require headphones. Compare an AI EQ draft with the current selection and verify that previewing does not change it.
-5. For the LYD 5, link the X8 scale and use a meter reading at your seat with a repeatable passage. Check sensitivity and distance first. Confirm a setup change clears the reference.
-
-### Dial and modes regression check
-
-1. With XLR selected and passthrough off, choose **Load curve**. Make two movements toward quieter volume without lifting between them. Compare the X8 display with the dial. Lift and check that new steps stop. **Activity → Audio** shows what took time.
-2. At a comfortable low level, try **Overview → Modes**. Use **Apply on X8** for missing presets. For an existing match, try **Switch** and check the selected slot on the X8. Try **Undo** before changing anything else. Selection leaves the PEQ switch as it was.
-
-**Release rule** · Publish each signed Android release automatically to private GitHub after validation. The owner has authorized future releases without a separate approval request. Verify the live feed with the previous reader and record publication in the [release history](CHANGELOG.md). Track on-phone installation separately. [Update procedure](android/docs/updates.md#approved-builds)
+| Release | What it covers | How to check it |
+| --- | --- | --- |
+| **v0.19.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)** | [Dial and audio timing](GUIDE.md#dial-timing), processing status, [Speech, Stadium and Music](GUIDE.md#listening-modes), guided setup and Undo. | The v0.18.1 updater recognized the release in a simulated launch. Check installation and response on the Honor and X8. |
+| **v0.20.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)** | [Reviewed input, DSP and lighting changes](GUIDE.md#x8-controls), Bluetooth status, [local EQ suggestions](android/docs/ai-recommendations.md) and [measured LYD 5 reference](android/docs/levels.md#link-a-measured-lyd-5-level). | The v0.19.0 updater staged the published bytes in a simulated launch. Check each change against the front panel. |
+| **v0.21.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)** | [Temporary EQ previews, curve editing and A/B preferences](GUIDE.md#live-eq), plus [preset management and recovery](GUIDE.md#manage-x8-presets). | The previous updater staged the verified package in simulation. Physical listening and preset persistence are pending. |
+| **v0.22.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)** | [Saved X8, automatic reconnection and local discovery](GUIDE.md#remember-your-x8). | The v0.21.0 updater staged the published package in simulation. Verify the saved unit and local discovery on the Honor. |
+| **v0.23.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)** | [Overview Processing, expanded Controls](GUIDE.md#x8-controls) and [Device tools](GUIDE.md#device-tools). | [API coverage](android/docs/api-coverage.md) checks all 50 setting names and 57 common fields. The v0.22.0 updater staged the verified bytes in simulation. |
+| **v0.23.1 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)** | [Single-screen Overview](reports/overview-0231.png), [direct EQ and missing modes](GUIDE.md#listening-presets). | English and Turkish layout and preset tests passed. The v0.23.0 updater staged the published package in simulation. |
+| **v0.23.2 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)** | [Home screen widget](GUIDE.md#home-screen-widget), [centered dial](reports/overview-0232.png) and six verified processing switches. | The v0.23.1 updater staged the published package in simulation. Verify launcher sizing and live readback on the Honor. |
+| **v0.23.3 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)** | [X8 dB display](reports/overview-0233.png), [automatic output profiles and saved speaker settings](android/docs/levels.md). | The v0.23.2 updater staged the verified release in simulation. Compare both displays with the front panel. |
+| **v0.24.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)** | [Edit a copy](reports/editor-0240.png), opt-in Live preview, Original and Edited, [review and apply](reports/apply-0240.png), Return to original. | The previous updater staged the downloaded bytes in simulation. Verify the audible transitions and saved selection on the X8. |
 
 ## Firmware · Offline only
 
 | Stage | Evidence needed to move on |
 | --- | --- |
 | Current baseline | Android embeds the [0.7 recovery simulator](GUIDE.md#offline-firmware-lab). Main has the [0.8 display lab](docs/display-port.md) with 48 simulated layouts. Neither runs on the retail controller. |
-| Next · Review 0.9 | Replay the [power-loss branch tests](https://github.com/talha252/luxsin-x8/blob/47af4b2439dc1fbd979b275d7778254c848841e7/docs/power-loss.md). One failed confirmed start of B must return to eligible A muted. If both fail, request rescue. If both journal copies are corrupt, keep audio locked. |
+| Next · Review 0.9 | Reproduce the separate [power-loss branch tests](https://github.com/talha252/luxsin-x8/blob/47af4b2439dc1fbd979b275d7778254c848841e7/docs/power-loss.md). One failed confirmed start of B must return to eligible A muted. If both fail, request rescue. If both journal copies are corrupt, keep audio locked. |
 | Identify hardware | Match [board and controller evidence](docs/hardware.md) to the unit. Verify the DSP revision, memory map, storage geometry and supported volatile loader. Mark unresolved details unknown. |
 | Prove recovery | Demonstrate independent output inhibition through reset and controller failure on matching bench hardware. Verify a recovery path independent of the running app. [Recovery requirements](docs/stock-recovery.md) |
 | First hardware run | On matching development hardware only, show a build ID from RAM with audio inhibited. Cold restart must restore stock operation and settings. Record the result before considering any persistent change. |
 
-Keep stock **1.0.31.0** on the owner's X8. Android release approval never covers a firmware image. A simulated fallback cannot establish physical mute or recovery.
+Keep the retail X8 on its reported stock firmware, **1.0.31.0**. Android release approval never covers a firmware image. A simulated fallback cannot establish physical mute or recovery.

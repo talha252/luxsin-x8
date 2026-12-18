@@ -97,7 +97,7 @@ def exercise(browser, assets, size, lang, shots):
         assert not clipped, (label, w, h, lang, clipped)
         assert js("""() => {
           const ids = document.querySelector('#eqSetup[open]') ?
-            ['setupOpen','setupClose'] : ['wbOriginal','wbEdited','wbApply','wbReturn'];
+            ['setupOpen','setupClose'] : ['wbLearn','wbOriginal','wbEdited','wbApply','wbReturn'];
           return ids.every(id => {
             const button=document.getElementById(id);
             if (button.hidden) return true;
@@ -122,6 +122,8 @@ def exercise(browser, assets, size, lang, shots):
         start(entry='#quickEdit' if lang == 'en' else '#openCurve')
         expect(freq).to_have_value('500')
         expect(gain).to_have_value('-2')
+        expect(q('#wbLearn')).to_have_accessible_name('EQ tutorial' if lang == 'en' else 'EQ rehberi')
+        expect(q('#wbLearn')).to_be_visible()
         expect(q('.ceRate')).to_contain_text('96')
         baseline = q('.ceOriginal').get_attribute('d')
         assert baseline and baseline == q('.ceLine').get_attribute('d')
@@ -134,10 +136,12 @@ def exercise(browser, assets, size, lang, shots):
         tap('#wbEdited')
         settled(1)
         calls('audition')
+        expect(q('#wbLearn')).to_be_disabled()
         assert js('fixture.calls[0].preset.filters[0].gain===-4 && Monitor.view().previewActive')
         tap('#wbOriginal')
         settled(2)
         calls('audition', 'restore')
+        expect(q('#wbLearn')).to_be_enabled()
         assert js('!Monitor.view().previewActive')
         tap('#wbEdited')
         settled(3)
@@ -161,6 +165,7 @@ def exercise(browser, assets, size, lang, shots):
           fixture.presets[0].filters[0].gain===-4 && fixture.calls[5].bank.peqSelect===1 &&
           fixture.calls[5].slot===0""")
         tap('#setupClose')
+        assert q('#wbSource option').all_text_contents().count('X8 · ' + name) == 1
         expect(q('#wbReturn')).to_be_enabled()
         check_fit('applied')
         tap('#wbReturn')
@@ -269,6 +274,92 @@ def exercise(browser, assets, size, lang, shots):
             expect(gain).to_have_value('-2')
             calls('audition', 'restore')
 
+            # A second touch must not commit an unfinished drag. Lifecycle
+            # interruption rolls the point back without adding an undo step.
+            for interruption in ('pause', 'rate', 'route'):
+                start()
+                tap('#wbLive')
+                x, y = point()
+                p.mouse.move(x, y)
+                p.mouse.down()
+                p.mouse.move(x + 8, y + 12, steps=4)
+                expect(gain).not_to_have_value('-2')
+                expect(q('#wbStatus')).not_to_contain_text('Refresh')
+                for control in ('wbLearn', 'wbApply', 'wbEdited', 'wbOriginal', 'wbLive', 'wbClose', 'wbSource'):
+                    expect(q('#' + control)).to_be_disabled()
+                if interruption == 'pause':
+                    js('x8Lifecycle(false);x8Lifecycle(true)')
+                    settled(0)
+                elif interruption == 'route':
+                    refresh('fixture.state.output=2')
+                else:
+                    refresh("fixture.state.audioFormat='PCM 48 kHz'")
+                p.mouse.up()
+                expect(gain).to_have_value('-2')
+                expect(freq).to_have_value('500')
+                expect(q('.ceUnified [data-ce=undo]')).to_be_disabled()
+                expect(q('#wbLive')).to_have_attribute('aria-pressed', 'false')
+                expect(q('#wbLearn')).to_be_enabled()
+                if interruption == 'route':
+                    # The route warning stays, but another poll of that
+                    # same route must not discard a new local-only drag.
+                    x, y = point()
+                    p.mouse.move(x, y)
+                    p.mouse.down()
+                    p.mouse.move(x + 8, y + 12, steps=4)
+                    refresh('fixture.state.output=2')
+                    p.mouse.up()
+                    expect(gain).not_to_have_value('-2')
+                    expect(q('#wbEdited')).to_be_disabled()
+                calls()
+
+            # A local lesson cannot inherit live audition from the editor.
+            start()
+            gain.fill('-4')
+            tap('#wbLive')
+            js("document.getElementById('wbLearn').click()")
+            expect(q('#eqTutorial')).to_be_hidden()
+            expect(q('#wbLive')).to_have_attribute('aria-pressed', 'true')
+            tap('#wbLearn')
+            expect(q('#eqTutorial')).to_be_visible()
+            expect(q('#wbLive')).to_have_attribute('aria-pressed', 'false')
+            assert js('x8Back()')
+            expect(q('#eqTutorial')).to_be_hidden()
+            expect(gain).to_have_value('-4')
+            calls()
+
+            # A live preview may end at the X8. Do not keep highlighting
+            # Edited or resume sending when the last preview disappeared.
+            start()
+            gain.fill('-4')
+            tap('#wbLive')
+            tap('#wbEdited')
+            settled(1)
+            expect(q('#wbEdited')).to_have_attribute('aria-pressed', 'true')
+            refresh('delete fixture.previewOutput')
+            expect(q('#wbEdited')).to_have_attribute('aria-pressed', 'false')
+            expect(q('#wbLive')).to_have_attribute('aria-pressed', 'false')
+            expect(q('#wbLearn')).to_be_enabled()
+            calls('audition')
+
+            # If PEQ turns off while previewing, do not direct the user
+            # to a disabled Restore control. Reactivation still needs a tap.
+            start()
+            gain.fill('-4')
+            tap('#wbEdited')
+            settled(1)
+            refresh('fixture.state.peqEnable=0')
+            expect(q('#wbEdited')).to_have_attribute('aria-pressed', 'false')
+            expect(q('#wbOriginal')).to_be_disabled()
+            expect(q('#wbStatus')).to_contain_text('Check PEQ')
+            refresh('fixture.state.peqEnable=1')
+            expect(q('#wbOriginal')).to_be_enabled()
+            expect(q('#wbEdited')).to_be_disabled()
+            calls('audition')
+            tap('#wbOriginal')
+            settled(2)
+            calls('audition', 'restore')
+
             # A touch must not send on pointer-down or every move. A full
             # gesture only auditions once, and only on a trusted release.
             start()
@@ -294,6 +385,7 @@ def exercise(browser, assets, size, lang, shots):
             assert js('fixture.calls[0].preset.filters[0].gain < -3')
             assert js('fixture.calls[1].preset.filters[0].gain < fixture.calls[0].preset.filters[0].gain')
             tap('#wbClose')
+            expect(q('#wbLearn')).to_be_disabled()
             tap('#wbStay')
             calls('audition', 'audition')
             tap('#wbClose')

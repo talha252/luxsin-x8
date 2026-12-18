@@ -87,12 +87,15 @@ build/test-ram: $(STORAGE) src/ram_probe.c src/ram_probe.h $(PERSIST_HDR) tests/
 check: test
 	$(PYTHON) -B tools/pack_profiles.py --check
 	node tests/check_eq.mjs
+	node tests/check_eq_match.mjs
 	node tests/check_profiles.mjs
 	node tests/check_monitor.mjs
 	node tests/check_live_model.mjs
 	node tests/check_level.mjs
+	node tests/check_seat_memory.mjs
 	node tests/check_volume.mjs
 	node tests/check_collection.mjs
+	node tests/check_recommend.mjs
 	node tests/check_room.mjs
 	node tools/train_intent.mjs --check
 	node tests/check_intent.mjs

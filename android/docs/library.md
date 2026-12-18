@@ -1,14 +1,22 @@
-# EQ library · Android 0.11
+# EQ library
 
-Use **EQ library** from the start screen, Overview or AI EQ. Everything in this library works without an X8 connection. It cannot apply a filter, play a track, change an output or switch an X8 preset.
+Open **EQ library** from the start screen, Overview or AI EQ. Choose **LYD 5** or **T5**. Each has its own saved versions and listening history. You can compare curves, log preferences and export a backup offline.
 
-For connected listening, open [Live A/B](../../GUIDE.md#live-eq) from **EQ presets** or **AI EQ**. Its votes join the same model’s history. Live EQ has separate app-private copies of the X8 preset list. Library exports exclude these device copies.
+## Which copy am I editing?
+
+| Action | What changes | How to keep it |
+| --- | --- | --- |
+| **Open in AI EQ** | Loads the recipe into AI EQ. | Tap **Save on phone** to add a named version and notes. |
+| **Edit EQ** beside a version | With a demo or X8 session open, loads a working copy into the editor. A is the starting X8 selection and B is the editable copy. | To keep a manual edit on a connected X8, review **Apply on X8**. The original phone version stays intact. |
+| **Backup → Export JSON** | Writes a copy of the local library to a chosen file. | Keep the file separately. It excludes unsaved manual edits and the [device bank snapshots](transport.md#live-eq). |
+
+A version for a different output can be edited locally. Listening and applying that draft require the matching output. For practice, open the [EQ tutorial](../../docs/EQ-Tutorial.md) on the start screen. It uses a simulated bank, makes no edits to the library and records no votes. **Original** and **Edited** in that editor do not record a vote. **Live A/B** from AI EQ offers connected listening and can save a vote to the same history as the manual log below.
 
 ## First comparison
 
-1. Open **AI EQ → Clearer vocals → Design EQ**. Name the version “Vocal focus” and add a listening note. Tap **Save on phone**. Change the strength to Gentle and save again as “Vocal focus, gentle”.
+1. Open **AI EQ → Clearer vocals → Design EQ**. Choose Standard. Name the version “Vocal focus” and add a listening note. Tap **Save on phone**. Change the strength to Gentle and save again as “Vocal focus, gentle”.
 2. In **EQ library → Versions**, choose the two curves for the same model. A is solid amber and B is dashed mint. The 48 kHz graph excludes both preamps to compare tonal shape. The saved names and notes can be edited without changing the filters. **Open in AI EQ** loads a saved recipe and **Save on phone** makes a new entry. **Undo** reverses the most recent library change, including a removal or a restore. The selected curve pair persists.
-3. For actual listening, use two presets that are already on the X8. Tap **Listen to this pair** or open **A/B**. You can enter the exact X8 labels manually. Local names are a reference. The app has no way to verify that the device slots contain the same settings.
+3. For actual listening, use two presets that are already on the X8. Tap **Listen to this pair** or open **A/B**. You can enter the exact X8 labels manually. Local names are a reference. The manual A/B log does not verify the contents of the device slots. For a check against the X8, use the connected preset review.
 4. Switch between those slots **on the X8 yourself**. Replay the same passage at a comparable level. Tap **Heard A** and **Heard B** after listening to each. Choose A, B or Tie, add a note and save. This is a sighted preference log. The phone does no loudness matching. Skip ends the session without a vote.
 5. **Resume library** restores the most recent unfinished comparison. The two heard marks survive a restart. Vote and note text are committed when you save the result. The app keeps 32 recent votes and up to 48 versions per model. Votes retain the labels used at the time of listening.
 
@@ -32,6 +40,8 @@ Use **TR** or **EN** to switch languages. Names, notes, device values, assistant
 
 ## Device acceptance checks
 
+- Open a saved version with **Edit EQ**, change a band locally, then discard. Reopen it and confirm the recipe is intact. Check that a LYD 5 version on a headphone session cannot send an audition or Apply.
+- Compare the same passage with the editor’s **Original** and **Edited**. Confirm the [recommendation history](ai-recommendations.md) stays unchanged.
 - Upgrade v0.10 with two saved recipes. Confirm two independent histories after restart.
 - Save two new versions on one model, switch to the other, then reopen a saved version. Check the notes and the selected A/B pair.
 - Export to local storage. Cancel the document picker, then import the same file. Verify the preview, replace and Undo.

@@ -1,5 +1,7 @@
 # Lab 0.5 · Restart and settings persistence
 
+This journal first appeared in Lab 0.5 and is part of the [0.7 startup rehearsal](startup-rehearsal.md). It stores synthetic startup and output settings only. It cannot back up Android preferences or X8 equalizer presets.
+
 The simulator keeps one 290-byte journal containing two 145-byte pages. A page includes a complete startup snapshot and all six output profiles. A confirmation and the settings that go with it therefore share one commit point. The lab has no physical flash driver, installed bootloader or electrical mute feedback.
 
 ## What survives a restart
@@ -19,7 +21,7 @@ All fields except the gate use little-endian encoding. The journal consists only
 
 An application generation describes which image was confirmed. A journal serial identifies the latest complete state, including settings-only changes. An epoch identifies one simulated boot. These counters serve different purposes.
 
-Only the two confirmation records are restored within the model. The caller supplies current platform checks, image identities, capacities, trust flags and DSP identity independently. A stored snapshot cannot certify current hardware. Activation tickets, permission to play, previous proof timestamps and volatile trial edits never enter a page.
+A load recovers the retained supervisor state, output profiles and two confirmation records. Of the application model itself, only the confirmation records come from the journal. The caller supplies current platform checks, image identities, capacities, trust flags and DSP identity independently. A stored snapshot cannot certify current hardware. Activation tickets, permission to play, previous proof timestamps and volatile trial edits never enter a page.
 
 ## Ordered save and power cuts
 
@@ -36,7 +38,7 @@ The inactive page is the only page erased during a save. The previous page stays
 | 293 | Retire the older page by changing its gate to 0x00 | New, acknowledgment lost |
 | 294 | Read back and acknowledge the new serial | New, success |
 
-An erased gate is 0xff. During steps 291 and 292 two pages can be live. Require valid adjacent serials, a valid state transition and matching integrity checks on both. An unknown gate, invalid live page, unsupported schema, duplicate generation serial or absent live page requires rescue. Never automatically reformat after a failed load. A new write at the maximum serial is refused.
+An erased gate is 0xff. During steps 291 and 292 two pages can be live. Require valid adjacent serials, a valid state transition and matching integrity checks on both. An unknown gate, invalid live page, unsupported schema, duplicate page serial or absent live page requires rescue. Never automatically reformat after a failed load. A new write at the maximum serial is refused.
 
 A false return can mean the write actually committed and lost its acknowledgment. Discard volatile work and reload before making another selection. A stale writer cannot overwrite a newer acknowledged or unacknowledged serial.
 
@@ -57,6 +59,8 @@ A valid level cannot exceed its route cap. Tightening an individual line cap als
 Use a disposable settings copy for trial previews. The journal rejects edits while either snapshot has a pending start or the epoch changes. A trial cannot smuggle profile edits into a promotion. This design retains one compatible settings schema across both logical applications. It declines unknown schemas. Migration across incompatible releases and a hardware-specific storage adapter remain future work.
 
 ## Verification
+
+From the repository root, run `make test` for the [native persistence tests](../tests/test_persist.c) against the [journal implementation](../src/persist.c). Run `node tests/check_bench.mjs android/assets/simulator.html` for the [embedded module checks](../tests/check_bench.mjs).
 
 The native persistence suite runs all 295 cut positions across six transaction types, including the complete acknowledged write. It covers arming a confirmed image, clearing its successful start, arming a trial, promoting a trial, excluding a failed image while arming a fallback and saving multiple profile changes.
 

@@ -1,4 +1,4 @@
-# X8 Monitor 0.23.0 · Luxsin API coverage
+# X8 Monitor · Luxsin API coverage
 
 [User guide](../../GUIDE.md#x8-controls) · [Transport](transport.md) · [Luxsin API reference](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md) · [Stock controller](https://am.luxsinaudio.com/x8/v2/modern/assets/i-Bfb23Zp7.js)
 
@@ -6,12 +6,12 @@ The reference lists **50 writable setting names** and **57 common status fields*
 
 ## Where to find each setting
 
-Each row gives the actual wire identifiers. The app sends one reviewed setting at a time. Volume and preset selection retain their own interaction and verification paths.
+Each row gives the actual wire identifiers. The **Controls** screen reviews one setting at a time. [Overview](transport.md#single-setting-controls) and the [widget](transport.md#home-screen-widget) check six processing switches before acting on a tap. Input switching requires a separate Apply. For the sequence of temporary and persistent EQ operations see the [EQ tutorial](../../docs/EQ-Tutorial.md).
 
 | Screen | Setting names | Behavior |
 | --- | --- | --- |
 | Overview | `volume` | A gesture sends verified steps. Fixed output blocks dial changes. |
-| EQ presets and Modes | `peqSelect`, `peqEnable` | Select a saved slot or enable the selected preset. Turn PEQ off in Audio. |
+| EQ presets, Modes, Edit EQ and processing controls | `peqSelect`, `peqEnable` | Verify a slot selection separately from enabling PEQ. Check the selected name before switching PEQ on. |
 | Controls → Audio | `dsp_enable`, `audio_enable`, `balance` | DSP path, processing switch and left/right balance. |
 | Audio → Tone | `color_enable`, `color_bass_gain`, `color_mid_gain`, `color_treble_gain` | Three gains in 0.1 dB units. |
 | Audio → Loudness | `loudness_enable`, `loudness_bass_gain`, `loudness_treble_gain`, `loudness_threshold_gain` | The threshold uses the X8’s raw −40 to 0 scale. |
@@ -28,7 +28,7 @@ Each row gives the actual wire identifiers. The app sends one reviewed setting a
 
 ## What the phone reads
 
-- The normal state projection covers **53 fields**. These include the 45 settings with a corresponding common status field, model, firmware ID, audio format, counter, VU count, scene flag and value, and Bluetooth playback state. The Processing card shares its readings with Activity → Audio.
+- The normal state projection covers **53 fields**. These include the 45 settings with a corresponding common status field, model, firmware ID, audio format, counter, VU count, scene flag and value, and Bluetooth playback state. Overview → Processing details shares its readings with Activity → Audio.
 - The three strings `bt_srcname`, `bt_title` and `bt_artist` are requested for display only after a tap in Input. Only a matching Bluetooth session can show them. Leaving that view, a pause or a changed counter clears them. They stay outside reports and saved preferences.
 - The remaining field, `mac`, is handled by Android for matching the saved unit. The app keeps the digest private. A matching ID is a continuity check. The HTTP API has no cryptographic authentication.
 - Optional firmware data appears only when supplied. This includes startup and short-press settings, custom crossfeed and hearing indicators from version ID 30, and headphone level protection indicators from ID 31. A numeric profile index is sufficient. The app discards hearing profile arrays.
@@ -42,7 +42,7 @@ Each row gives the actual wire identifiers. The app sends one reviewed setting a
 | `GET /dev/info.cgi?action=sync` | Combined state and bank for live EQ transactions. |
 | `GET /dev/info.cgi?action=getId` | Activity → Device → Tools compares the identifier with a fresh status response. |
 | `GET /dev/info.cgi?action=setting` | The 50 parameters above. Fixed names and checked numeric ranges. |
-| `POST /dev/info.cgi` | Filter preview, restore and bank management through the tested request shapes. Edits and recoveries always use new names. |
+| `POST /dev/info.cgi` | `peqApply` for temporary listening or restore, `peqChange` for a new preset, and dedicated rename, reorder and removal commands. See [transaction checks](transport.md#live-eq). |
 | `GET /msgCount` | Lightweight monitoring and diagnostic readback. |
 | `GET /msgAdd` | A separate reviewed test sends one notification. It can refresh other controllers. No automatic invocation. |
 | `GET /` | Opens the existing X8 web entry in the browser. The vendor also documents `/luxsin.com` as an alias. |
@@ -50,10 +50,14 @@ Each row gives the actual wire identifiers. The app sends one reviewed setting a
 
 **Verification limits.** A completed request for Bluetooth playback, power off or a write-only startup setting can receive an acknowledgment without a value to compare. The app reports it as sent. A lost acknowledgment stays unconfirmed. Check the device before trying again. For controls with readable state, the app requires a matching readback. HTTP commands are separate requests, so another controller can still change state between checks.
 
-The firmware reference cautions against unsupported values. The app offers inputs 0–5, keeps button function codes and gain code 3 numeric, and preserves the device-specific boot volume range. DAC filters, DSP, gain and routing options have separate guards. The app keeps its existing variable XLR or headphone requirements for most audio edits. In the live EQ editor, manual curve creation is limited to ten peaking filters. Other readable filter shapes can still appear in existing presets.
+The firmware reference cautions against unsupported values. The app offers inputs 0–5, keeps button function codes and gain code 3 numeric, and preserves the device-specific boot volume range. DAC filters, DSP, gain and routing options have separate guards. The app keeps its existing variable XLR or headphone requirements for most audio edits.
+
+Both fixed XLR settings, 0 dB and −12 dB, block the live editor’s device changes.
+
+**Edit EQ** accepts up to ten peak, low-shelf or high-shelf bands in a manual draft. Shelf Q is limited to 0.10–0.71. The [editor limits](transport.md#live-eq) also constrain precision, preamp and headroom. A readable preset can have filters outside those limits. **Edit a manual copy** is offered for compatible automatic-preamp curves. A successful temporary preview checks the saved bank but cannot verify the sound. [Apply](transport.md#applying-a-draft-on-the-x8) can check the saved filters, preamp and selection independently.
 
 ## How to check coverage
 
-The [registry test](../tests/test_api_coverage.py) compares native and interface ranges, groups, extra confirmation flags and status names. With a downloaded copy of Luxsin’s Markdown as the `--api` argument, it also compares both source tables. The reference checked for this release has SHA-256 `a2af21fa63077cb050b159b03660d76550ce0814342123b06533c73dc920a7af`.
+Run `python3 android/tests/test_api_coverage.py` from the repository root. The [registry test](../tests/test_api_coverage.py) compares native and interface ranges, groups, extra confirmation flags and status names. With a downloaded copy of Luxsin’s Markdown as the `--api` argument, it also compares both source tables. The reference checked for this release has SHA-256 `a2af21fa63077cb050b159b03660d76550ce0814342123b06533c73dc920a7af`.
 
 [Native controls](../tests/com/lab/x8/ControlTest.java) · [Status and privacy](../tests/com/lab/x8/StatusFieldsTest.java) · [Device tools](../tests/com/lab/x8/DeviceToolTest.java) · [Overview](../../tests/ui_processing.py) · [Advanced interactions](../../tests/ui_advanced.py) · [Tool interactions](../../tests/ui_device_tools.py)

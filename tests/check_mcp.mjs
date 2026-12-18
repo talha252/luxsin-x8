@@ -46,6 +46,7 @@ const frames=[
   invoke(9,'x8_set_volume',{}), request(10,'resources/read'),
   byText(11,'a'.repeat(321)),byText(12,'\n'),byText(13,''),
   invoke(14,'x8_list_profiles',{apply:true}),
+  ...['\u0085','\u2028','\u2029'].map((sep,i)=>byText(15+i,'Clearer vocals'+sep+'less bass masking')),
   ...badArgs.map((x,i)=>invoke(20+i,'x8_design_eq',x)),
   {jsonrpc:'2.0',method:'notifications/cancelled',params:{requestId:4}}
 ];

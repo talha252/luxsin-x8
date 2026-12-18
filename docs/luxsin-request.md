@@ -1,12 +1,16 @@
 # X8 developer inquiry
 
-Draft · [support@luxsinaudio.com](mailto:support@luxsinaudio.com) · [Official contact](https://luxsinaudio.com/pages/contact-us)
+Unsent draft · [support@luxsinaudio.com](mailto:support@luxsinaudio.com) · [Official contact](https://luxsinaudio.com/pages/contact-us)
+
+Before sending, recheck the [controller version](hardware.md#identifying-the-unit-without-moving-it) and the [open recovery questions](stock-recovery.md). Update the version if needed and replace the signature. Leave out serial numbers, network details and unredacted photos.
+
+---
 
 **Subject** — Luxsin X8 developer access and recovery before a display-only test
 
 Hello Luxsin team,
 
-I own a retail X8 running 1.0.31.0 and am developing a small C display diagnostic for personal use. I want to keep the original firmware recoverable and leave the audio stages disabled during development. Both public releases 1.0.31.0 and 1.0.34.0 reference ITE SDK 2.4.8.0, an it9860 graphics driver and an OpenRTOS adapter.
+I own a retail X8 and am developing a small C display diagnostic for personal use. The last controller version I recorded was 1.0.31.0. I want to keep the original firmware recoverable and leave the audio stages disabled during development. Both public releases 1.0.31.0 and 1.0.34.0 reference ITE SDK 2.4.8.0, an it9860 graphics driver and an OpenRTOS adapter.
 
 Could your engineering team help clarify the following?
 

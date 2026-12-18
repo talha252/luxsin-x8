@@ -2,7 +2,7 @@
 
 18 December 2026 · The owner reports firmware 1.0.31.0. Board revision and installed DSP version remain unknown.
 
-The public specifications and two verified download packages give us a software target. The items below distinguish evidence from the electrical details still required. The [hardware map](../reports/Luxsin-X8-Hardware-Map.json) records other static observations. The 64 MiB RAM limit favors IT9867. The NOR package declares 26.5 MiB before a zero-sized field. No actual pin, electrical state or flash address has been assigned.
+The public specifications and [two downloaded packages](board.md) establish a software reference. The local hashes identify the files used for comparison. The items below distinguish evidence from the electrical details still required. The [hardware map](../reports/Luxsin-X8-Hardware-Map.json) records other static observations. A 64 MiB limit in the software makes IT9867 a candidate. The actual RAM capacity and fitted controller still need confirmation. The NOR package declares 26.5 MiB before a zero-sized field. No actual pin, electrical state or flash address has been assigned.
 
 | Area | Evidence | Missing information before hardware integration |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Keep original photos out of the repository. Hand-transcribe the cropped fields i
 {"about":{"model":"X8","controller_version":"1.0.31.0"}}
 ```
 
-Run `python3 -B tools/board_record.py build/record.json`. The tool reads a local text file of at most 2,048 bytes. It prints JSON to standard output. Exit 2 means unsupported structure, values or file. It accepts short revision codes, stock versions of the form 1.0.N.0 and optional DSP codes. A syntactically valid record can still contain disagreements.
+Run `python3 -B tools/board_record.py build/record.json`. The [record checker](../tools/board_record.py) reads a local text file of at most 2,048 bytes and rejects symbolic links. It prints JSON to standard output. Exit 2 means unsupported structure, values or file. It accepts short revision codes, stock versions of the form 1.0.N.0 and optional DSP codes. A syntactically valid record can still contain disagreements.
 
 | Field | About | Rear | Interpretation |
 | --- | --- | --- | --- |
@@ -40,15 +40,25 @@ Run `python3 -B tools/board_record.py build/record.json`. The tool reads a local
 | `hardware_revision`, `pcb_revision` | Optional | Optional | Compare only matching headings. |
 | `revision` | Omit | Optional | A generic REV label may refer to the enclosure. |
 
-Use the top-level key `rear` for the optional second object. Preserve leading zeros as strings. Omit any absent or unclear marking. Treat `conflict` or a different controller version as a reason to review the transcription and version-specific notes before selecting board documentation. Even matching headings leave the board, controller, boot method, physical mute and recovery unverified. The checker never modifies the hardware map, sets a firmware profile or grants execution.
+Use the top-level key `rear` for the optional second object. Preserve leading zeros as strings. Omit any absent or unclear marking. Read the `checks` section even if the command succeeded.
+
+| Result | What to do |
+| --- | --- |
+| `not_reported` or `single_source` | Leave the comparison open. A field was absent from both sources or present in only one. |
+| `match` or `conflict` for revision fields | Record agreement or recheck the two labels. Avoid inferring a PCB revision from a generic enclosure marking. |
+| `different` for `controller_vs_owner_report` | Review the transcription and version-specific notes. This compares the entry with the historical 1.0.31.0 report only. |
+
+Even matching headings leave the board, controller, boot method, physical mute and recovery unverified. The checker never modifies the hardware map, sets a firmware profile or grants execution.
 
 ## Read-only baseline
 
-For offline use the project needs no network access. The version reported from **About → My Device** is 1.0.31.0. The associated screen may show a MAC address. Only the version matters for this step.
+For offline use the project needs no network access. The owner recorded 1.0.31.0 from **About → My Device**. The associated screen may show a MAC address. Only the version matters for this step.
 
 Alternatively, on a trusted local network, the owner can save the response body of the documented **syncData** status request from their own X8. Use only the common status operation in the [vendor reference](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md). Keep the original file private. Other API actions can change live settings.
 
-The local command `python3 -B tools/status.py /path/to/status.bin` parses that saved file without contacting the device. It emits only the expected model, raw integer firmware version and up to four numeric indicators for input, output, USB audio class and DSP. Exit code 2 indicates an unsupported file. The parser was tested with synthetic fixtures only. It cannot confirm the hardware revision, calibrations, actual gain or a recovery capability.
+The local command `python3 -B tools/status.py /path/to/status.bin` parses that saved file without contacting the device. The [parser](../tools/status.py) limits both input and expanded data to 256 KiB. It returns `device` and the raw integer `version`, plus any supported `input`, `output`, `uac_ver` and `dsp_enable` indicators present. Keep `version` as reported. `dsp_enable` describes a switch and cannot establish the installed DSP version. Exit code 2 indicates an unsupported file. The parser was tested with synthetic fixtures only. It cannot confirm the hardware revision, calibrations, actual gain or a recovery capability.
+
+Run `python3 -B -m unittest discover -s tests -p 'test_board_record.py'` and `python3 -B -m unittest discover -s tests -p 'test_status.py'` from the repository root to check the offline readers with synthetic data.
 
 ## Equipment protection
 

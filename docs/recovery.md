@@ -4,7 +4,7 @@
 
 The proposed user experience is simple. A failed first start should return to the last working version on reset. If that version is also unavailable, a separate rescue environment should restore an approved original image from USB without a working touchscreen or network. No one has demonstrated those properties on this unit. Keep the installed firmware intact.
 
-## What the stock Reset button actually does
+## What the stock manual says about Reset
 
 The [X8 manual](https://cdn.shopify.com/s/files/1/0705/3112/1379/files/Luxsin_X8_Manual_Slim_20261023.pdf?v=1792741086), printed pages 6 and 29, describes a rear Reset action at power-on with a USB drive. It uses the logo as a timing cue and starts an **upgrade**. This can write immediately. Do not use it as a diagnostic test. [Luxsin's standard update guide](https://luxsinaudio.com/blogs/luxsin/update-firmware-on-your-luxsin-device/) covers local and network upgrades. Neither document confirms an independent boot ROM recovery path, restore after bootloader damage, same-version reinstall, downgrade eligibility or recovery without a working display.
 
@@ -12,7 +12,7 @@ The [X8 manual](https://cdn.shopify.com/s/files/1/0705/3112/1379/files/Luxsin_X8
 
 ## Our independent design
 
-No part of the retail boot path is replaced by the prototype. The following is a contract for a future vendor-supported loader. The symbols A and B are logical application copies. Actual X8 storage capacity, partitions and independent rescue support are unknown.
+No part of the retail boot path is replaced by the prototype. The following is a contract for a future vendor-supported loader. The symbols A and B are logical application copies. Equalizer A/B listening in X8 Monitor is a separate feature. Actual X8 storage capacity, partitions and independent rescue support are unknown.
 
 | Event | Decision in the model | What still has to exist on real hardware |
 | --- | --- | --- |
@@ -28,19 +28,21 @@ The trial checks a clock, display, watchdog, settings, mute and DSP response at 
 
 ## Lab 0.4 supervisor
 
-See [stock recovery](stock-recovery.md) for the vendor behavior. The following is our own design.
+See [stock recovery](stock-recovery.md) for the vendor evidence. The [supervisor](../src/supervisor.c) below models the 0.4 policy. Later lab versions add a [persistence journal](persistence.md), [RAM diagnostic](ram-rescue.md) and [cold start rehearsal](startup-rehearsal.md).
 
-- **Before handoff** store the pending mode, immutable image ID, generation and increasing epoch. Only the retained supervisor object and model need to survive between simulated attempts. An interrupted trial cannot be resumed even with a repeated trial intent.
+- **Before handoff** store the pending mode, immutable image ID, generation and increasing epoch. The original 0.4 fixture retained the supervisor object and model in memory across simulated attempts. An interrupted trial cannot be resumed even with a repeated trial intent.
 - **Startup** requires matching epoch, image ID, six health checks and at most one second between good samples. Stale events never extend the deadline. The supervisor calls lab_watch during silence. A confirmed start requires three seconds. A thirty-second trial requires a separate confirmed start after the new metadata is checked.
-- **One failure** during confirmed startup leaves the attempt armed. At the next reset the supervisor excludes the exact image even if its trust flags were refreshed. Any interruption during this window counts, including a power loss or deliberate restart. The two-entry exclusion list never silently drops an ID. List or epoch exhaustion requests rescue. Updating the retained object is assumed atomic. A durable journal for that state is next.
-- **Compatibility** requires the observed DSP identity to match the image expectation. The fixture uses fictional DSP ID 1. The mismatch scenario changes it to 2. There is no mapping to Luxsin versions. Hardware-class detection is tested independently and cannot certify a board.
-- **Audio** is blocked during startup. Only one guard initialization is allowed after confirmed startup. A latched guard failure requires a fresh boot. Startup heartbeat checks stop at successful handoff. Runtime safety needs independent monitoring. The browser clock advances only on actions.
+- **One failure** during confirmed startup leaves the attempt armed. At the next reset the supervisor excludes the exact image even if its trust flags were refreshed. Any interruption during this window counts, including a power loss or deliberate restart. The two-entry exclusion list never silently drops an ID. List or epoch exhaustion requests rescue. Lab 0.4 assumed an atomic update to the retained object. Since 0.5 the simulator models interrupted saves with a two-page journal. The journal still assumes an atomic commit byte. Physical storage behavior remains untested.
+- **Compatibility** requires the observed DSP identity to match the image expectation. The fixture uses fictional DSP ID 1. The mismatch scenario changes it to 2. There is no mapping to Luxsin versions. [Hardware-class detection](detection.md) is tested independently and cannot certify a board.
+- **Audio** is blocked during startup by the [audio guard](audio-guard.md). Only one guard initialization is allowed after confirmed startup. A latched guard failure requires a fresh boot. Startup heartbeat checks stop at successful handoff. Runtime safety needs independent monitoring. The browser clock advances only on actions.
 
 ## What was tested
 
-The same C cases run on the host and a generic emulated ARM926. Both use simulated memory and synthetic image identities. They exercise 98 checks across journal erase/program boundaries for two update directions, 384 individual bit corruptions in the newest record, 30 trial resets, 128 incomplete image lengths and all 63 incomplete health bitmasks. Additional cases cover insufficient space including reserve, stale image IDs, late health sampling, incompatible images, failed build quarantine and rescue selection.
+Run `make test` from the repository root for the [recovery cases](../tests/recovery_cases.c) and [supervisor tests](../tests/test_supervisor.c). The same C cases run on the host and a generic emulated ARM926. Both use simulated memory and synthetic image identities. They exercise 98 checks across journal erase/program boundaries for two update directions, 384 individual bit corruptions in the newest record, 30 trial resets, 128 incomplete image lengths and all 63 incomplete health bitmasks. Additional cases cover insufficient space including reserve, stale image IDs, late health sampling, incompatible images, failed build quarantine and rescue selection.
 
 The checksums detect accidental corruption only. Image trust and board compatibility are supplied as test inputs. The incomplete image tests mark each partial size unverified. There is no production signature verifier, physical flash code, bootloader, USB recovery implementation or autonomous watchdog here. The power-cut simulation models ordered byte prefixes in separate records. It cannot establish real flash behavior, retention or protection against common-mode damage.
+
+See the [regression matrix](regressions.md) for open integration tests.
 
 ## Acceptance before a first write
 

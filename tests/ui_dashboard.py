@@ -180,6 +180,10 @@ def check_dashboard(browser, width, height, shots):
         sweep(200, '0', 80, 135)
         expect(ui('#peqLink')).to_contain_text('Check bypass')
         expect(ui('.meta')).to_contain_text('48 kHz ref.')
+        page.evaluate("fixture.state.audioFormat='PCM 8 kHz'; Monitor.refresh()")
+        expect(ui('.meta')).to_contain_text('8 kHz')
+        page.evaluate("fixture.state.audioFormat='PCM 44.1 kHz 96 kHz'; Monitor.refresh()")
+        expect(ui('.meta')).to_contain_text('48 kHz ref.')
         assert not errors, errors
         assert page.evaluate("fixture.reads.every(r=>['state','counter','peq'].includes(r.kind))")
         print(f'PASS  {width}×{height} dashboard, opt-in curve, label spacing, selection change, '

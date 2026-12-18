@@ -4,7 +4,7 @@ import test from 'node:test';
 import vm from 'node:vm';
 
 const context={window:{}};
-for(const file of ['profiles','eq','designer','eq-match']){
+for(const file of ['profiles','eq','designer','eq-match','live-model']){
   vm.runInNewContext(readFileSync(new URL('../android/assets/'+file+'.js',import.meta.url),'utf8'),context);
 }
 const {X8Designer:D,X8Match:match}=context.window;
@@ -32,12 +32,33 @@ test('Flat editor readback keeps PEQ and preamp checks without matching a blank 
   assert.equal(match({...draft,editor:false},v,now).status,'unknown');
   v.peq.peq[1].filters=[{type:4,gain:0,fc:500,q:1},{type:10}];
   assert.equal(match(draft,v,now).status,'match');
+  for(const type of [5,6,'LOW_SHELF','HIGH_SHELF']){
+    v.peq.peq[1].filters[0].type=type;
+    assert.equal(match(draft,v,now).status,'filters');
+  }
+  v.peq.peq[1].filters[0].type=4;
   v.state.peqEnable=v.peq.peqEnable=0;
   assert.equal(match(draft,v,now).status,'off');
   v.peq.peq[1].preamp=0;
   assert.equal(match(draft,v,now).status,'preamp');
   v.peq.peq[1].filters[0].type='HIGH_PASS';
   assert.equal(match(draft,v,now).status,'filters');
+});
+
+test('A matching slot can still have a neutral band outside the current PCM range',()=>{
+  const draft={...music,editor:true,preset:{...music.preset,preamp:-2,filters:[]}};
+  const v=view(draft);
+  v.state.audioFormat='PCM 32 kHz';
+  const row=v.peq.peq[1];
+  row.filters=[{type:4,gain:0,fc:16000,q:1}];
+  assert.equal(match(draft,v,now).status,'unknown');
+  row.filters[0].fc=15999;
+  assert.equal(match(draft,v,now).status,'match');
+  row.filters=[{type:'BYPASS',fc:18000}];
+  assert.equal(match(draft,v,now).status,'match');
+  const standalone={window:{}};
+  vm.runInNewContext(readFileSync(new URL('../android/assets/eq-match.js',import.meta.url),'utf8'),standalone);
+  assert.equal(standalone.window.X8Match(draft,v,now).status,'unknown');
 });
 
 test('Six actual recipes, three strengths, both outputs and 10-slot Batch Edit text',()=>{
@@ -121,7 +142,9 @@ test('Separate preamp, PEQ, DSP and signal checks from the filter match',()=>{
   }
   for(const fmt of ['PCM 44,1kHz','PCM 48000 Hz','PCM 192 kHz'])check('match',(_,a)=>a.audioFormat=fmt);
   for(const fmt of ['DSD128','Native DSD 64','PCM 352.8 kHz','PCM 384000 Hz'])check('bypass',(_,a)=>a.audioFormat=fmt);
-  for(const fmt of ['','48 kHz','PCM','PCM unknown',undefined,'AAC 48kHz'])check('unknown',(_,a)=>a.audioFormat=fmt);
+  for(const fmt of ['','48 kHz','PCM','PCM unknown',undefined,'AAC 48kHz',
+    'PCM 44.1 kHz / 96 kHz','PCM 96 kHz → 384 kHz','PCM 44.1 kHz'+' '.repeat(128)])
+    check('unknown',(_,a)=>a.audioFormat=fmt);
 });
 
 test('Real Monitor lifecycle invalidates a previous success on pause and changed output',()=>{

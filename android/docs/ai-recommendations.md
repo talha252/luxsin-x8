@@ -1,20 +1,26 @@
 # AI EQ recommendations
 
-In **AI EQ**, preview a local design or an imported X8EQ1 recipe. The suggestion appears below the strength buttons. For Speech, Stadium or Music, open **Details** first. **Preview** tries the suggested strength in the editor. The existing **Save on phone** button creates a new local copy. Suggestions never apply EQ, select an X8 slot or overwrite a saved version.
+In **AI EQ**, design a curve from a [listening request](../../docs/intent-model.md) or import an X8EQ1 recipe. For **Speech**, **Stadium** or **Music**, open **Details**. The suggestion below the strength buttons reflects preferences saved on this phone for the chosen model.
+
+- **Preview** changes the strength of the local AI EQ recipe. **Save on phone** stores a new version of that recipe.
+- **Edit EQ** opens a separate copy for manual changes. Follow the [EQ tutorial](../../docs/EQ-Tutorial.md) to hear **Original** and **Edited** on a connected X8. These buttons send temporary curves and record no preferences. Manual changes in this editor do not update the AI EQ recipe.
+- **Apply on X8** opens a review. A confirmed change can reuse a matching slot or create and select a new one. The recommendation alone sends no commands.
 
 ## Teach the app a preference
 
 1. Save a Gentle version and a Standard version of the same request on the same model.
-2. Open **A/B listening**. Choose the two saved names and compare the corresponding presets manually on the X8. Use the same passage at a similar level.
+2. Use **A/B listening** on the suggestion card or open **EQ library → A/B**. Choose the two saved names and compare the corresponding presets manually on the X8. Use the same passage at a similar level.
 3. Record your choice and return to the preview. The suggestion reports the number of matching comparisons and how often the suggested strength won.
 
-The app uses the last 32 results for this model. Each decisive comparison of different strengths with the same goals adds one point to the winner and subtracts one from the other strength. A unique positive leader wins. Otherwise a custom design starts with Gentle and a listening preset keeps its original recommendation. The preview keeps your current choice until you tap a strength or **Preview**.
+The separate **Live A/B** tool can also record votes. The app uses the last 32 results for this model. Each decisive comparison of different strengths with the same goals adds one point to the winner and subtracts one from the other strength. A unique positive leader wins. Otherwise a custom design starts with Gentle and a listening preset keeps its original recommendation. The preview keeps your current choice until you tap a strength or **Preview**.
 
 The [local library](library.md) stores A/B labels. Matching requires the full saved version number and title. Manual labels are indistinguishable from matching saved labels. Renaming or deleting a version can remove its matches. Tied votes, unrelated goals and unrecognized labels are ignored. The built-in Vocal and Bass trim profiles match Standard for their respective goals. Balanced counts as an approximation of Gentle for less bass and clearer vocals. The app identifies that approximation in the suggestion.
 
 ## Read the comparison
 
 For a fresh X8 selection on the matching output, three values show draft gain minus selected filter gain at 120 Hz, 2.2 kHz for LYD 5 or 2.4 kHz for T5, and 8 kHz. Positive values mean the draft applies more gain at that frequency. Both filter curves use a 48 kHz model with preamps excluded. The numbers describe selected settings even if PEQ is off. They cannot establish audible output, room response or SPL.
+
+The editor may use the reported PCM rate for its plots, so high-frequency values can differ slightly from this fixed 48 kHz comparison.
 
 The comparison requires matching selection, PEQ switch and counter readings. The last connection check expires after 4.5 seconds. Status and the preset bank expire after 30 seconds. A pause, lost connection, inconsistent readings, unsupported filter or changed output removes the figures. Use **Compare with X8** to inspect the full curves and preamps.
 

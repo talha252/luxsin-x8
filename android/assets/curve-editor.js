@@ -272,7 +272,7 @@
         get('[data-ce=redo]').disabled = moving || !!bad || !redo.length;
         get('[data-ce=reset]').disabled = moving || !dirty;
         for (const field of fields) field.disabled = moving || (off && field.name !== 'preamp');
-        onChange(blocked ? null : clean, dirty);
+        onChange(blocked ? null : clean, dirty, moving);
       }
     }
 
@@ -390,15 +390,21 @@
       get('[name=gain]').value = format(b.gain);
       paint();
     };
+    // A pause or changed device can interrupt a gesture without dispatching
+    // pointercancel. Never keep or audition an unfinished edit on resume.
+    cleanup.cancelGesture = () => {
+      if (!drag) return;
+      const {id, before} = drag;
+      drag = null;
+      if (svg.hasPointerCapture(id)) svg.releasePointerCapture(id);
+      restore(before);
+      sync();
+    };
     svg.onlostpointercapture = svg.onpointerup = svg.onpointercancel = event => {
       if (!drag || event.pointerId !== drag.id) return;
+      if (event.type !== 'pointerup') { cleanup.cancelGesture(); return; }
       const before = drag.before;
       drag = null;
-      if (event.type !== 'pointerup') {
-        restore(before);
-        sync();
-        return;
-      }
       if (unified && signature(before) !== signature(draft)) remember(before);
       paint();
       commit(event, before);

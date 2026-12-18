@@ -1,7 +1,7 @@
 'use strict';
 // One editing session owns an immutable A, an editable B and a verified X8
 // selection. Temporary audio and the saved selection are independent states.
-window.X8Workbench=function({$,ui,icon,collection,setup}){
+window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   const dialog=document.createElement('dialog'), model=window.X8LiveModel;
   dialog.id='eqWorkbench';
   dialog.setAttribute('translate','no');
@@ -16,13 +16,14 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
   const same=(a,b)=>valid(a)&&valid(b)&&model.same(a,b);
   const signature=p=>p?JSON.stringify([p.preamp,p.filters.map(f=>[f.type,f.fc,f.gain,f.q])]):'';
   const stamp=v=>JSON.stringify([v.state,v.peq,signature(edit),source,v.previewActive]);
-  const reviewing=()=>$('eqSetup')?.open;
+  const reviewing=()=>$('eqSetup')?.open||$('eqTutorial')?.open;
   const view=()=>ui.view();
-  const session=()=>dialog.open&&owner===view()&&!document.hidden&&!reviewing();
+  const session=()=>dialog.open&&owner===view()&&!document.hidden&&!reviewing()&&!gesturing;
   const say=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
   const press=(id,on)=>$(id).setAttribute('aria-pressed',String(on));
   let owner,focus,timer,binding,initial,origin,selected,expected,dispose,source,sources,previousRate;
   let pending,confirm,edit,dirty,baseline,live,heard,notice,interrupted,loading,draftDevice;
+  let gesturing=false,heardPreview=false,stale=false;
   const wrongProfile=v=>source==='draft'&&draftDevice!==group(v.state);
   function trackSelection(v){
     selected=copy(active(v));
@@ -40,6 +41,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     dialog.lang=window.X8Locale.get();
     dialog.innerHTML=
       '<div class="wbTop"><div><h2 id="wbTitle">'+t('EQ editor','EQ düzenleyici')+'</h2><span id="wbRoute"></span></div>'+
+      '<button id="wbLearn" aria-haspopup="dialog" aria-label="'+t('EQ tutorial','EQ rehberi')+'">'+icon('learn')+'</button>'+
       '<button id="wbRefresh" aria-label="'+t('Refresh X8','X8’i yenile')+'">'+icon('refresh')+'</button>'+
       '<button id="wbClose">'+t('Done','Bitti')+'</button></div>'+
       '<section class="wbContent"><div class="wbInfo"><span id="wbState"></span><bdi id="wbName" translate="no"></bdi></div>'+
@@ -69,6 +71,10 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
       };
     }
     action('wbClose',back);
+    action('wbLearn',v=>{
+      if(v.previewActive||typeof tutorial!=='function')return;
+      live=false;notice='';guard();tutorial();
+    });
     action('wbRefresh',v=>{
       live=false;notice='';if(!v.demo){ui.refresh();ui.eq(true);}guard();
     });
@@ -97,19 +103,18 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
       if(changed()||owner.previewActive)ask(next);else choose(next);
     };
   }
+  function addSource(key,p,label){
+    if(!valid(p))return;
+    const row=document.createElement('option');
+    row.value=key;row.textContent=label+' · '+p.name;
+    sources.set(key,copy(p));$('wbSource').append(row);
+  }
   function initialize(v){
     if(!valid(active(v))||route(v.state)!==binding)return;
     origin=copy(active(v));trackSelection(v);
-    const select=$('wbSource');
     sources=new Map();
-    function add(key,p,label){
-      if(!valid(p))return;
-      const row=document.createElement('option');
-      row.value=key;row.textContent=label+' · '+p.name;
-      sources.set(key,copy(p));select.append(row);
-    }
-    add('original',origin,t('Edit','Düzenle'));
-    expected.forEach((p,i)=>{if(i!==v.peq.peqSelect)add('x'+i,p,'X8');});
+    addSource('original',origin,t('Edit','Düzenle'));
+    expected.forEach((p,i)=>{if(i!==v.peq.peqSelect)addSource('x'+i,p,'X8');});
     let first='original';
     if(initial?.preset){
       if(initial.saved){
@@ -120,15 +125,15 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
         }
       }else if(valid(initial.preset)){
         first='draft';draftDevice=initial.device;
-        add(first,initial.preset,initial.phoneId?t('Phone','Telefon'):t('Draft','Taslak'));
+        addSource(first,initial.preset,initial.phoneId?t('Phone','Telefon'):t('Draft','Taslak'));
       }
     }
     const device=group(v.state);
     if(device)for(const row of collection.choices(device)){
       if(initial?.device===device&&initial.phoneId===row.id)continue;
-      add('p'+row.id,row.preset,t('Phone','Telefon'));
+      addSource('p'+row.id,row.preset,t('Phone','Telefon'));
     }
-    add('flat',{name:t('Flat','Düz'),autoPre:0,preamp:0,canDel:1,filters:[]},t('New','Yeni'));
+    addSource('flat',{name:t('Flat','Düz'),autoPre:0,preamp:0,canDel:1,filters:[]},t('New','Yeni'));
     initial=null;
     choose(first);
   }
@@ -136,7 +141,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     dispose?.();dispose=null;
     const preset=manual||sources.get(key),canvas=$('wbCanvas');
     if(source)notice='';
-    source=key;live=false;dirty=false;baseline=edit=null;heard='';
+    source=key;live=gesturing=dirty=false;baseline=edit=null;heard='';
     $('wbSource').value=source;
     canvas.replaceChildren();
     if(!window.X8CurveEditor.canEditUnified(preset)){
@@ -165,8 +170,9 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
       previousRate=model.rate(owner.state)||null;
       dispose=window.X8CurveEditor(canvas,{
         preset:copy(preset),original:copy(origin),rate:previousRate,
-        onChange(p,modified){
+        onChange(p,modified,moving){
           if(!dialog.open)return;
+          gesturing=!!moving;
           if(signature(p)!==signature(edit))notice='';
           edit=p;dirty=modified||!!manual;guard();
         },
@@ -225,6 +231,8 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
         const now=view();
         if(row&&route(now.state)===binding&&same(active(now),row)){
           trackSelection(now);baseline=applied;heard='';
+          if(![...sources].some(([key,p])=>(key==='original'||key.startsWith('x'))&&same(p,row)))
+            addSource('xNew'+sources.size,row,'X8');
           notice=t('Selection verified on X8.','Seçim X8’de doğrulandı.');
         }else notice='';
         guard();
@@ -241,6 +249,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     }else if(v.liveEqAction==='sent'&&unchanged(v)){
       interrupted=false;
       heard=job.side==='b'?job.tone:job.side==='a'?'original':'';
+      heardPreview=v.previewActive;
       notice=v.demo?t('Silent demo. No audio sent.','Sessiz demo. Ses gönderilmedi.'):
         job.next?t('Saved selection sent.','Kayıtlı seçim gönderildi.'):
         job.side==='b'?t('Edited curve sent. Listen to confirm.','Düzenlenen eğri gönderildi. Dinleyerek kontrol et.'):
@@ -259,6 +268,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
   function back(){
     if(!dialog.open)return false;
     if(pending||reviewing())return true;
+    if(gesturing){dispose?.cancelGesture?.();return true;}
     if(confirm){confirm=null;guard();return true;}
     if(owner.previewActive||changed())ask('close');
     else end();
@@ -266,6 +276,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
   }
   function end(){
     clearInterval(timer);dispose?.();dispose=null;
+    gesturing=false;
     dialog.close();dialog.replaceChildren();
     if(focus?.isConnected)focus.focus({preventScroll:true});
     owner=origin=expected=edit=selected=sources=initial=source=focus=pending=confirm=baseline=null;
@@ -276,6 +287,9 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     if(v!==owner||!s)return;
     const ok=ready(v),demo=v.demo,match=unchanged(v);
     const temporary=v.previewActive;
+    if(!pending&&heard&&(temporary!==heardPreview||!play(v,selected))){
+      heard=notice='';live=false;
+    }
     const unsafePreview=temporary&&(!heard||interrupted);
     const canListen=ok&&play(v,selected)&&play(v,origin);
     const canEdit=canListen&&play(v,edit)&&!unsafePreview;
@@ -290,10 +304,12 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     say('wbState',t('ON X8','X8’DE'));
     say('wbName',valid(active(v))?active(v).name:'—');
     $('wbRefresh').hidden=demo;
-    $('wbRefresh').disabled=!!(pending||confirm||v.eqLoading);
-    $('wbClose').disabled=!!pending;
+    $('wbLearn').hidden=typeof tutorial!=='function';
+    $('wbLearn').disabled=!!(gesturing||pending||confirm||temporary);
+    $('wbRefresh').disabled=!!(gesturing||pending||confirm||v.eqLoading);
+    $('wbClose').disabled=!!(gesturing||pending);
     const asking=!!confirm;
-    $('wbSource').disabled=!!(asking||pending||!origin);
+    $('wbSource').disabled=!!(gesturing||asking||pending||!origin);
     $('wbCanvas').inert=!!pending||asking;
     $('wbLive').disabled=!!(pending||asking||!origin||!canListen||unsafePreview||!dispose&&!edit);
     press('wbLive',live);
@@ -335,7 +351,10 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
         t('T5 draft. Local editing only on this output.','T5 taslağı. Bu çıkışta yalnızca yerel düzenleme.'):
         t('LYD 5 draft. Local editing only on this output.','LYD 5 taslağı. Bu çıkışta yalnızca yerel düzenleme.');
     }else if(unsafePreview){
-      warning=true;message=returned()?
+      warning=true;message=!play(v,selected)?
+        t('Preview unconfirmed. Check PEQ, DSP and the signal on the X8 before restoring.',
+          'Önizleme doğrulanamadı. Geri almadan önce X8’de PEQ, DSP ve sinyali kontrol et.'):
+        returned()?
         t('Preview unconfirmed. Choose Done to restore the saved selection.',
           'Önizleme doğrulanamadı. Kayıtlı seçime dönmek için Bitti’ye dokun.'):
         t('Preview unconfirmed. Tap Original to restore the saved curve.',
@@ -345,7 +364,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     }else if(s.peqEnable!==1||!play(v,selected)||edit&&!play(v,edit)){
       warning=true;message=s.peqEnable===0?t('Enable PEQ to preview.','Dinlemek için PEQ’yu aç.'):
         t('Check DSP, PCM rate and band frequencies to listen.','Dinlemek için DSP, PCM hızı ve bant frekanslarını kontrol et.');
-    }else if(!ok&&!v.eqLoading&&!v.busy&&!loading)message=t('Refresh to check the preset list.','Profil listesini kontrol etmek için yenile.');
+    }else if(!ok&&!gesturing&&!v.eqLoading&&!v.busy&&!loading)message=t('Refresh to check the preset list.','Profil listesini kontrol etmek için yenile.');
     else if(!message)message=demo?t('Silent demo · Changes stay on this phone.','Sessiz demo · Değişiklikler telefonda kalır.'):
       temporary?t('Temporary preview. Saved presets unchanged.','Geçici önizleme. Profiller değişmedi.'):
       live?t('Live on · Release a point to preview.','Canlı açık · Dinlemek için noktayı bırak.'):
@@ -358,14 +377,26 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     if(!v.connected||!v.state||v!==owner){end();return;}
     if(kind==='pause'||kind==='error'||document.hidden){
       live=false;pending=null;heard='';interrupted=true;
+      dispose?.cancelGesture?.();
       notice=t('Paused. Check the X8 before listening.','Duraklatıldı. Dinlemeden önce X8’i kontrol et.');
     }
-    if(reviewing())return;
+    // The tutorial blocks actions, but a pending read may still populate
+    // the editor underneath it. Apply owns its own snapshot until it closes.
+    if($('eqSetup')?.open)return;
     if(pending&&kind==='liveEq'){finish(v);return;}
     if(kind==='peq'||v.demo||v.eqError)loading=false;
     if(!origin&&!loading&&(v.demo||v.live&&v.eqAt&&!v.eqLoading&&!v.eqError))initialize(v);
     const rate=model.rate(v.state)||null;
-    if(dispose&&rate!==previousRate){
+    const changedDevice=route(v.state)!==binding||origin&&active(v)&&!unchanged(v);
+    const changedRate=dispose&&rate!==previousRate;
+    // Interrupt only on the transition. Later polls of the same route
+    // must leave local-only edits alone while device actions stay locked.
+    if(!pending&&(changedDevice&&!stale||changedRate)){
+      live=false;heard='';notice='';
+      dispose?.cancelGesture?.();
+    }
+    if(!pending&&(changedDevice||active(v)))stale=!!changedDevice;
+    if(changedRate){
       previousRate=rate;live=false;dispose.setRate(rate);
     }
     guard();
@@ -375,7 +406,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup}){
     if(dialog.open||!v.connected||!v.state||document.hidden)return;
     owner=v;focus=document.activeElement;binding=route(v.state);
     initial=value?copy(value):null;
-    live=interrupted=dirty=false;notice=heard='';loading=!v.demo;draftDevice=null;
+    live=interrupted=dirty=stale=false;notice=heard='';loading=!v.demo;draftDevice=null;
     shell();dialog.showModal();
     timer=setInterval(guard,600);
     // Always resolve the X8's actual selection, even when the browser has

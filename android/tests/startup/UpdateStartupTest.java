@@ -54,7 +54,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
     private final Context app = new Context();
     private final ExecutorService worker;
     private int status = 200, version = 1700, checks, downloads, callbacks;
-    private String body = "abc";
+    private String body = "abc", notes = "Test";
 
     private UpdateStartupTest() throws ReflectiveOperationException {
         // A queue barrier observes completion even when a check must NOT run its success callback.
@@ -79,7 +79,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
         boolean feed = url.getPath().endsWith("/stable.json");
         if (feed) checks++;
         else downloads++;
-        String response = feed ? "{\"schema\":1,\"package\":\"com.lab.x8\",\"size\":3,\"notes\":\"Test\","
+        String response = feed ? "{\"schema\":1,\"package\":\"com.lab.x8\",\"size\":3,\"notes\":" + Json.encode(notes) + ","
                 + "\"versionCode\":" + version + ",\"versionName\":\"0." + version / 100
                 + "." + version % 100 + "\",\"sha256\":\"" + SHA + "\"}" : body;
         return new HttpURLConnection(url) {
@@ -135,7 +135,9 @@ public final class UpdateStartupTest extends URLStreamHandler {
         require(app.prefs.getLong("success", 0) == read, "Failure changed success timestamp");
         require(Files.exists(READY), "Staged update missing after access error");
         status = 200;
+        notes = "Revised instructions";
         launch("ready", 1, 0, 1); // Reuse only after rechecking the feed.
+        require(Updates.state(app).contains(notes), "Reused APK retained stale release notes");
         Updates.notifyVerified(app, true);
         require(UpdateAlerts.delivered == 1 && "0.17.1".equals(UpdateAlerts.last), "First notice missing");
         Updates.installCancelled(app);

@@ -2,6 +2,8 @@
 
 Reopen X8 Monitor with **Automatic updates** enabled. Startup checks run from v0.15 onward. To inspect a version or retry a failure, use **App updates** or **… → App updates** while monitoring. The app reads the [private GitHub feed](../../distribution/android/stable.json) on main. Only a promoted version with a higher version code can appear as an upgrade. Source commits, tags and the candidate manifest do not change the phone's result.
 
+Before a manual install, finish any [EQ audition](../../docs/EQ-Tutorial.md) and check the saved selection on the X8. Android may restart the app. An open editor draft lives in the current session. To keep a separate copy of saved AI EQ recipes and listening notes, [export the phone library](library.md#restore-and-privacy).
+
 **Coming from v0.14.0** · Choose **Install update** once to get the current stable build directly. If the button says **Open Android settings**, tap it, allow X8 Monitor to install updates and come back to tap **Install update**. Reopen **App updates** to confirm the installed version. Keep your saved data in place. No X8 connection, reset or firmware update is required.
 
 ## One-time connection on the phone
@@ -13,6 +15,8 @@ Reopen X8 Monitor with **Automatic updates** enabled. Startup checks run from v0
 5. With startup updates enabled, opening the app checks the feed, including on mobile data. A newer version downloads automatically. Android 12 and later can install a verified update without a tap when the OS allows. Approve the Android prompt if shown. Android may close X8 Monitor as it replaces it. Reopen it and check the version under **App updates**.
 
 ## Quiet updates in v0.17.1
+
+Since v0.17.1, a quiet notification means the new package has passed verification. Confirm installation separately in **App updates**.
 
 - While X8 Monitor is open, it checks every 15 minutes on the current connection, including mobile data. Leaving the app stops that timer. Opening it again after it has stopped triggers a launch check.
 - A timed check can download and verify an update while you listen. It leaves installation for the next launch or an explicit **Install update**. Routine checks never put a banner or update dot on the dashboard.
@@ -49,11 +53,15 @@ Reopen X8 Monitor with **Automatic updates** enabled. Startup checks run from v0
 
 Run `python3 android/tests/test_update_startup.py` with a JDK to exercise the current worker, feed reader and file handling. The test supplies a temporary Android environment, a fake signed-package verdict and local network fixtures. [UpdateLaunchTest](../tests/com/lab/x8/UpdateLaunchTest.java) exercises launch, cancellation, settings and resume with the real lifecycle policy.
 
+After staging the actual signed candidate, run `python3 android/tests/run_native.py --approved` with the configured SDK. The [promotion tests](../tests/test_publish_approved.py) use a temporary copy of the stable pointer and check replay, a mismatched digest, a downgrade, a reused filename and a missing package. Running these tests leaves the remote feed alone.
+
 For a device check, use the private feed to upgrade in place. Allow installs and verify that **Last successful check** advances after reopening the app. On the next release, check the new version and saved EQ library after Android replaces the package. Repeat with automatic updates disabled to verify that installation then needs a tap.
 
 For a quiet-update test, leave the app open for one check interval after a new version is promoted. Expect a single notice, no dashboard banner and no automatic installation during the timed check. A second check for the same release should stay silent. Test again with notifications blocked on the next new version. An offline or rejected download should appear only as an error inside **App updates**.
 
 ## Approved builds
+
+This section is for release maintainers. Record the version name, integer code, package, signer, APK byte count and SHA-256 separately for the signed build and the remote download. Check that the destination is still private and that any existing versioned files are preserved. If rebuilding changes the APK bytes, rerun the checks against the new artifact before promotion.
 
 The owner has authorized automatic publication of signed X8 Monitor releases to this private Android feed. After the release checks pass, publish in the same task without a separate approval request. The [release instructions](../../AGENTS.md) keep firmware and development builds outside this process. Android controls installation on the phone.
 
@@ -62,5 +70,7 @@ Keep the signing key outside Git and CI. Record the tested APK’s version and S
 [publish_approved.py](../publish_approved.py) independently validates the candidate against the committed app, its digest and the current stable version. It replays the proposed manifest and APK through Android's actual ReleaseFeed reader before changing stable.json. Repeating an identical release is harmless. Failed validation leaves the old update pointer intact.
 
 After publication, retrieve the manifest and referenced APK from main into one temporary directory. Compile Json.java, ReleaseFeed.java and [VerifyPublishedFeed.java](../tests/com/lab/x8/VerifyPublishedFeed.java) together in a fresh JVM, and run `com.lab.x8.VerifyPublishedFeed` with the directory, expected version and integer version code. Verify the same APK with the original distribution certificate and compare its bytes with the approved artifact. Android checks for a higher integer version code. Phones already running the release should report that they are current.
+
+Record the remote revision and the feed verification result in the release handover. Keep phone installation and retained settings as separate observations. For a failed or skipped workflow, use the recovery procedure in the [release instructions](../../AGENTS.md). A rejected artifact must pass validation before any promotion.
 
 The [offline feed tests](../tests/com/lab/x8/ReleaseFeedTest.java) intercept every request. The [browser tests](../../tests/ui_soundware.py) supply synthetic native status, including failed checks and a simulated newer build. The [APK report](../../reports/apk.txt) records the signer and package. Real token access, Android Keystore, scheduling after reboot, installer approval and settings retention across an actual update require a phone test. The private stable.json file identifies the active release.

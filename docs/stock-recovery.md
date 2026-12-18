@@ -2,6 +2,8 @@
 
 **Baseline 1.0.31.0** as reported by the owner on 18 December 2026. The comparison uses public 1.0.34.0. Evidence comes from offline static analysis of the two [Luxsin packages](https://luxsinaudio.com/pages/download-for-x8/) and the [X8 manual](https://cdn.shopify.com/s/files/1/0705/3112/1379/files/Luxsin_X8_Manual_Slim_20261023.pdf?v=1792741086). No board was connected, no update was performed and no rescue combination was tried.
 
+This is a historical assessment of the [two package samples](board.md). The [offline supervisor](recovery.md) models a proposed recovery design. [Android app updates](../android/docs/updates.md) have a separate installation path.
+
 ## Main finding
 
 The normal controller update path may leave a newer DSP installed. An older controller package cannot be treated as a guaranteed full-system rollback. Keep the stock DSP unchanged for the first controller trials. Record and validate the actual controller, DSP, configuration schema and calibration as a compatible set before enabling audio.
@@ -47,4 +49,4 @@ Hex values below are file offsets into the **decompressed controller application
 3. A recorded, repeatable recovery on a matching spare with no working main application. Record time to restore, required steps, feedback when the screen is unavailable and successful cold boot with the network disconnected.
 4. Evidence of physical silence and trigger inhibition across failure and reset before testing any original application. A scope or analyzer on suitable loads must establish the result. Software states alone cannot.
 
-The retail unit should remain on 1.0.31.0 during this work. No new image is included.
+The original study kept the retail unit on its reported baseline. Leave installed firmware untouched during offline work, even if the current version differs. Record any changes in a private [hardware record](hardware.md#identifying-the-unit-without-moving-it). The [unsent Luxsin inquiry](luxsin-request.md) collects the outstanding questions. No firmware image is included.

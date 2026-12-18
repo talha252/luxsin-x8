@@ -196,6 +196,11 @@ def exercise(b, assets, lang, w, h, shots):
             result('match')
             calls('select',enables=1)
             assert js('fixture.enables[0].peqSelect===1')
+            js("fixture.state.audioFormat='PCM 44.1 kHz / 96 kHz';fixture.state.msgCount++")
+            tap('#setupCheck')
+            result('unknown')
+            expect(el('#setupOpen')).to_be_hidden()
+            calls('select',enables=1)
             js('fixture.state.dsp_enable=0;fixture.state.msgCount++')
             tap('#setupCheck')
             result('bypass')
@@ -233,11 +238,17 @@ def exercise(b, assets, lang, w, h, shots):
 
             for state,expected in [
                 ('delete fixture.presets[1].canDel','invalid'),
-                ('fixture.state.dacVolumeDirect=1','invalid'),
                 ('fixture.previewOutput=0','preview'),
                 ("fixture.presets=Array.from({length:50},(_,i)=>({...fixture.presets[0],name:'Slot '+i}))",'full')]:
                 start(state)
                 result(expected)
+                expect(el('#setupOpen')).to_be_hidden()
+                calls()
+
+            for mode in (1,2):
+                start(f'fixture.state.dacVolumeDirect={mode}')
+                result('invalid')
+                expect(el('#setupResult')).to_contain_text('Fixed XLR output')
                 expect(el('#setupOpen')).to_be_hidden()
                 calls()
 

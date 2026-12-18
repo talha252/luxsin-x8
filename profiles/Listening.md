@@ -4,7 +4,7 @@
 
 Open [Overview → Modes](../GUIDE.md#listening-modes) with headphones or variable XLR selected. **Switch** selects a saved match. For a missing mode, tap **Apply on X8**, review the current and proposed presets, then tap **Create & apply**. The app saves a new preset and verifies the selection through the X8 API. If PEQ is off, enable it separately.
 
-For a different strength, open **AI EQ → LYD 5** or **T5**, then choose a preset. **Start here** marks the suggested strength. For everyday listening on the LYD 5, start with **Music · Gentle**. If bass still covers the words, audition Standard in **Live A/B**.
+For a different strength, open **AI EQ → LYD 5** or **T5**, then choose a preset. **Start here** marks the suggested strength. For everyday listening on the LYD 5, start with **Music · Gentle**. Open **Details** to try a different strength. For a manual adjustment, use **Edit EQ** and follow the [EQ tutorial](../docs/EQ-Tutorial.md).
 
 | Listen to | Preset | LYD 5 over XLR | T5 3rd generation |
 | --- | --- | --- | --- |
@@ -13,6 +13,13 @@ For a different strength, open **AI EQ → LYD 5** or **T5**, then choose a pres
 | Football with more crowd energy | Stadium | Standard · −4 dB | Gentle · −3 dB |
 
 **Details** shows the listening tip, manual preamp and filters. Changing strength can also change the preamp. [Apply on X8](../GUIDE.md#listening-presets) includes that preamp and reuses a matching saved curve when available. **Save on phone** stores a local version. **Custom EQ** returns to the previous request.
+
+### Try one adjustment
+
+1. With the LYD 5 pair on variable XLR, open **AI EQ → LYD 5 → Music**. Confirm **Gentle** and choose **Edit EQ**. This copies the recipe into B. A remains the preset selected on the X8 when the editor opened.
+2. Leave **Live** off. On the 160 Hz band, change gain from −0.8 to −1.0 dB. Keep Q at 0.90 and preamp at −2 dB. Typing changes only the draft.
+3. On an eligible connection with PEQ on, press **Edited** to hear the change. Compare the same passage with **Original**. To isolate that 0.2 dB difference, first check that the starting X8 preset actually matches Music · Gentle. Otherwise A and B can differ in several bands.
+4. To keep the edited curve on the X8, review **Apply on X8**. The version in **AI EQ** still holds the starting recipe. Saving it on the phone will not capture the manual adjustment.
 
 The recipes and collapsed Batch Edit blocks below are optional references. Batch Edit replaces the selected slot in Luxsin’s editor. Use a new blank slot for any manual transfer and leave automatic preamp off.
 
@@ -206,4 +213,4 @@ Compare the same short passage at similar perceived loudness. Different preamp t
 - **Stadium** adds body to chanting and brightness to clapping. The LYD 5 also gets a small lift for drums. Compare a chant before a corner and the whistle after a foul. If whistles get sharp, try Gentle. EQ changes the whole broadcast and cannot separate a crowd from a commentator.
 - **Music** keeps more warmth than Speech and gives the lead vocal a small lift. Compare a chorus with bass and vocals playing together.
 
-The graph shows the filter shape. The margin includes the manual preamp. Neither measures your room or listening volume. These six recipes were checked against the app model at 44.1, 48, 88.2, 96, 176.4 and 192 kHz. Saving them on stock firmware 1.0.31.0 still needs a device test.
+The AI EQ graph shows the filter shape. Its margin includes the manual preamp. Neither measures your room or listening volume. These six recipes were checked against the app model at 44.1, 48, 88.2, 96, 176.4 and 192 kHz. Run `node tests/check_designer.mjs` from the repository root to verify the modeled responses and copy blocks. Saving them on stock firmware 1.0.31.0 still needs a device test.

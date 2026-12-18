@@ -87,6 +87,7 @@ def run(browser, width, height, shots):
         el('#updatesTab').click()
         expect(el('#feedSetup')).to_contain_text('anahtar')
         history = [
+            ('0.24.1 · EQ rehberi', 'çevrimdışı dene'),
             ('0.24.0 · EQ düzenleyici', 'Canlı önizlemeyle'),
             ('0.23.3 · X8 dB ve profiller', 'T5 kazancını'),
             ('0.23.2 · Ana ekran düğmesi', 'widget'),

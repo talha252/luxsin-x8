@@ -1,10 +1,15 @@
-# Luxsin X8 · Firmware and API design
+# Luxsin X8 · Android, API and firmware development plan
 
-[Current priorities](../ROADMAP.md) · [Monitor guide](../GUIDE.md#overview) · [AI EQ](../GUIDE.md#ai-eq) · [Release history](../CHANGELOG.md)
+[Roadmap](../ROADMAP.md) · [Engineering handover](../HANDOVER.md) · [Quality checks](../QA.md) · [Monitor guide](../GUIDE.md) · [EQ tutorial](EQ-Tutorial.md)
 
-The [Android feed](../distribution/android/stable.json) distributes X8 Monitor for the stock controller. The [embedded recovery simulator](../GUIDE.md#offline-firmware-lab) and [standalone display lab](display-port.md) exercise controller logic offline. The retail unit remains on owner-reported 1.0.31.0. No custom build has run on it.
+Reviewed 18 December 2026 against the v0.24 editor and the v0.24.1 maintenance scope. See the [release history](../CHANGELOG.md) for delivered work and the [private Android feed](../distribution/android/stable.json) for the promoted build. Version numbers in the firmware lab are independent.
 
-Use sections 1–5 for stock API behavior. Sections 6–8 give the prerequisites for any future hardware tests. The [roadmap](../ROADMAP.md) tracks acceptance tests separately from shipped features.
+| Track | What exists | Next decision |
+| --- | --- | --- |
+| Android on stock X8 | A local HTTP client, widget, controls, editor, temporary EQ and verified bank operations. | Close the maintenance and tutorial checks, then use measured editing and recovery results to scope v0.25. |
+| Offline controller research | An [embedded recovery simulator](../GUIDE.md#offline-firmware-lab) and a [standalone display lab](display-port.md). | Reproduce the separate power-loss work and resolve [hardware identity](hardware.md) and [recovery](stock-recovery.md) before any bench trial. |
+
+Keep the retail unit on owner-reported **1.0.31.0**. No custom firmware has run on it. The stock API offers no documented way to load our code, draw arbitrary pixels on the device or prove electrical mute.
 
 ## 1. Try the stock interface today
 
@@ -21,39 +26,65 @@ Luxsin documents the developer API over Wi-Fi. USB can continue to carry music. 
 | --- | --- | --- |
 | Owner’s About screen | The unit reports 1.0.31.0. | Board revision, installed DSP marker and exact running bytes. |
 | Luxsin’s manual and API notes | Local web control, status, settings and parametric EQ (PEQ) are documented. | The notes do not specify a minimum firmware version or guarantee every field on every build. |
-| Offline comparison | In both public 1.0.31.0 and 1.0.34.0 controller applications, I found the documented `/dev/info.cgi`, `/msgCount`, `syncData`, `syncPeq` and the custom Base64 alphabet. Both decompressed applications matched their recorded SHA-256 hashes. | A matched string cannot confirm runtime behavior. No phone or X8 was contacted. |
+| Offline comparison | In both public 1.0.31.0 and 1.0.34.0 controller applications, the earlier lab identified the documented `/dev/info.cgi`, `/msgCount`, `syncData`, `syncPeq` and the custom Base64 alphabet. Both decompressed applications matched their recorded SHA-256 hashes. | A matched string cannot confirm runtime behavior. No phone or X8 was contacted. |
 | Existing lab | The C simulator exercises startup policy and output permission. Its offline reader can parse a saved status body and report six selected fields. | The reader only processes files. Real responses, knob behavior, control latency and electrical states remain untested. |
 
-### Stock operations to build on
+## 3. Current Android design
 
-| Operation on the X8 | Meaning | First use |
+[API coverage](../android/docs/api-coverage.md) maps 50 setting names and 57 common fields. That count describes the documented surface. A particular device may omit fields, reject a write or implement a different range. Emit only validated state and make a missing capability visible. Never send a speculative write to discover support.
+
+### Read, compare and refresh
+
+| Operation | Current use | Limit of the evidence |
 | --- | --- | --- |
-| `GET /msgCount` | Plain integer that indicates some change notifications. | Lightweight refresh hint. A reset or wrap invalidates the previous view. |
-| `GET /dev/info.cgi?action=syncData` | Common state including input, output, volume, audio format and effect flags. | Confirm model, keep the raw version, display reported settings. |
-| `GET /dev/info.cgi?action=syncPeq` | Preset list, selection, enable flag and counter. | Read and compare presets. Parse the embedded filter string separately. |
-| `GET /dev/info.cgi?action=sync` | Common state and PEQ in one response. | Possible future reconciliation. The app currently uses separate state and bank reads. |
-| Settings operation | The vendor exposes input, output, absolute volume, display controls, EQ selection, crossfeed and other controls. | Explicit PEQ enable, [selection and Undo](../android/docs/transport.md#choosing-an-existing-preset) of verified slots and deliberate one-step volume changes require fresh state and readback. |
-| PEQ editing by POST | The vendor describes a possible message shape but explicitly leaves the handler firmware-dependent. | Keep the first EQ editor local. Require a verified round trip before ever writing a preset. |
+| `GET /msgCount` | Foreground refresh hint about once per second. Refresh state on change, reconnect, foreground return and a periodic cross-check of about 30 seconds. | A quiet counter can miss changes. It cannot validate identity or a complete preset bank. |
+| `GET /dev/info.cgi?action=syncData` | Validate the model and numeric version. Keep supported status fields and observation time. Isolate optional Bluetooth details behind an explicit request. | A familiar IP can belong to another unit. Use the saved identity where available. |
+| `GET /dev/info.cgi?action=syncPeq` | Load the bank, selected index, PEQ enable state and counter on demand. Validate embedded filters separately. | Never renumber valid slots around an unreadable row. An ambiguous bank blocks edits. |
+| `GET /dev/info.cgi?action=sync` | Read combined state and bank before and after a native EQ transaction. Compare the relevant fields and bank against the reviewed snapshot and expected result. | Another controller can intervene between calls. Stock HTTP supplies no atomic compare-and-set. |
 
-The sync responses use gzip and a custom Base64 alphabet. A browser may already have removed gzip. Decode at most once, translate the alphabet, decode UTF-8 JSON and validate each field. An encoded string in the browser is expected for these sync operations. Keep raw responses private because they can contain a MAC address, Bluetooth device name and track details.
+[Transport](../android/docs/transport.md) defines response limits and discovery. The native decoder accepts bounded plain or compressed sync data, UTF-8 JSON or the vendor's Base64 encoding. It rejects duplicate JSON keys and invalid framing. Never expose raw replies to the WebView or store them in test reports. Reject late callbacks after loss of foreground or a device switch. Back off on read failures and do not replay commands.
 
-## 3. Architecture that serves both goals
+### Change one thing at a time
 
-Use one definition of device state and one set of recorded test cases across three implementations. Keep real device traffic explicitly separated from simulation.
+The foreground app stages an intent in [monitor.js](../android/assets/monitor.js). [X8Client](../android/src/com/lab/x8/X8Client.java) limits requests to supported operations and checks live state. [Controls](../GUIDE.md#x8-controls) covers input, output, processing, gain, display and other settings with operation-specific review and eligibility checks. Input selection must show current and target names and require a separate **Apply**. The six Overview switches have their own direct path. A command without readable state cannot be labeled verified.
 
-| Mode | Source of truth | What the user sees |
+| EQ intent | Stock operation | Required result |
 | --- | --- | --- |
-| **Simulator** | The existing C lab with a test clock, virtual settings and two logical applications. | A clearly marked simulation. Power cuts, failed starts and fake clock loss affect this mode only. |
-| **Stock X8** | A local adapter reads the documented HTTP API from the selected X8. | A live or stale indicator, exact age of last good data and the fields the device actually reports. Read-only by default. |
-| **Future firmware** | The controller owns commands, the audio guard and feedback from verified board drivers. | Separate requested, device-reported, physically verified and saved states. Unsupported checks remain unknown. |
+| Listen or restore | `peqApply` with the selected name | The bank and selection remain unchanged. A response cannot identify the audible curve. |
+| Keep an existing match | Select via `setting&peqSelect=N` if needed | Confirm the target slot, full curve and unchanged bank. Reusing an already selected match needs no selection write. |
+| Keep a new edit | `peqChange` using a fresh name, then select if necessary | Preserve every prior row in order. Find exactly one new matching row, even if inserted away from the end. Verify selection. |
+| Manage a user row | `peqRename`, `peqSoft` for move, or `peqRemove` | Only an explicit manager operation may target the existing row. Check all expected rows, order and selection. |
 
-X8 Monitor uses its own [Android HTTP client](../android/docs/transport.md) on the local network. The simulator also works in a browser. A desktop client could reuse the state contract later.
+The EQ POST operations use a fixed endpoint and a single encoded `json` form field. [PeqLive](../android/src/com/lab/x8/PeqLive.java) checks the transaction. [PeqVault](../android/src/com/lab/x8/PeqVault.java) stores the pending-preview marker or the pre-edit snapshot. A failed backup stops a mutation. A failed readback after a write has an unknown outcome. Re-read before deciding what to do next. At 50 rows, reuse a match or stop. Never overwrite a preset to make room.
 
-**What we can reuse** — The field definitions, limit rules, PEQ calculations, state transitions, interface layout and regression cases. The stock HTTP decoder, Android transport and touchscreen board drivers stay separate. The published API provides no operation for running custom firmware, drawing arbitrary pixels on the X8 or demonstrating independent hardware mute and recovery.
+### Keep the draft, selection and listening state separate
 
-## 4. Proposed API improvements
+1. **Draft.** Capture the opening selection as A. Edit B locally. The current selection can later change without redefining A. Manual curves use one to ten bands, 20–20,000 Hz, ±15 dB gain, peak Q 0.10–10.00 or shelf Q 0.10–0.71. Manual preamp runs from −15 to 0 dB. Cover the sum of positive gains plus 0.1 dB for each nonzero shelf at Q 0.71. Model limits cannot establish measured headroom.
+2. **Audition.** Live starts off. A completed drag with Live enabled can preview on release. Deliberate band actions may also preview. Numeric edits wait for **Edited**. Require a recent check under 4.5 seconds and state and bank under 30 seconds, a valid output, active processing and PEQ, supported PCM at 8–192 kHz and active bands below Nyquist. A 48 kHz reference plot cannot authorize playback.
+3. **Apply.** Restore the saved selection after a preview before reviewing the target. Verify the device, output, selection and bank again. Match all relevant curve parameters, including preamp. Use a new name if needed. Handle PEQ enable separately. **Return to original** reselects A after verification. It leaves the new row intact.
+4. **Recover.** Losing focus, unlock, identity or valid state invalidates outstanding work. A marker records that a temporary audition may remain. Confirm the device, route and saved selection, then explicitly restore. See the [tutorial](EQ-Tutorial.md) and [transaction rules](../android/docs/transport.md#live-eq).
 
-The following names belong to our proposed interface. The device continues to use Luxsin’s URLs. Implement these as in-process operations on the phone first. An authenticated local service can expose them later if multiple clients need access.
+### Display and control limits
+
+- The reported output is 0 XLR, 1 RCA, 2 headphones or 3 XLR + RCA. Apply the LYD 5 profile to variable XLR and the T5 profile to headphones. A profile label cannot identify the physical speaker, plug or headphone model.
+- Preserve the raw volume index 0–200. For 1–200 display `index / 2 − 100` dB. Treat zero as the minimum. The owner's reference at 68% is index 136, or −32 dB. The dial's travel is intentionally nonlinear. Confirm other points against the panel. Send at most one checked index step per command and never raise volume to match an EQ.
+- Treat the −6 dB LYD 5 sensitivity switch as a speaker model input. It does not change the X8 dial. Show T5 gain, with headphone SPL estimation confined to the manual calculator. A speaker estimate, a linked seat reading and a measured frequency response answer different questions. See [listening levels](../android/docs/levels.md).
+- Preserve the signal format separately from PEQ enable. Native DSD and PCM above 192 kHz can bypass processing. A changed selection proves neither an audible change nor persistence after restart. Earlier vendor notes describe delayed per-output persistence. A saved bank snapshot covers only the known preset data.
+
+## 4. Development sequence and evidence
+
+| Scope | Engineering decision | Evidence before claiming the result |
+| --- | --- | --- |
+| v0.24.1 maintenance | Keep the workbench, local practice, tutorial, localization, examples and native checks consistent. | [QA](../QA.md) records what ran, what failed and what still needs hardware. Verify read-only startup, cancel, exact match, new preset, backup and reconnect fixtures. |
+| Proposed v0.25 | Refine precision gestures, draft recovery, headroom and A/B. Keep opt-in Live at release while measuring it. | Distinguish client timings from measured audio latency. Include state changes during rapid gestures, lock, pause, process death and lost readback. |
+| Proposed v0.26 | Review contextual AI edits, blind comparison and preference history per setup. | Demonstrate reversible drafts, label mapping, attenuation-only matching, privacy and rejection of unsupported responses. |
+| Proposed v0.27 | Extend Room import into a measured LYD 5 correction workflow. | Validate paired traces across positions, confirm repeatable peaks, bound proposed cuts and compare fresh measurements after applying. |
+
+The [roadmap](../ROADMAP.md) carries the full acceptance cases. For a low-impact live check, use the front panel to move brightness one step and restore it. Observe the dashboard, disconnect the phone from Wi-Fi, confirm stale state, then reconnect. Verify that no setting was sent during recovery. Keep simulation, live readback, listening and electrical measurements separate in the results.
+
+## 5. Deferred API proposal
+
+These endpoint names are proposals for a future authenticated service. They are absent from the stock X8 API and from today's Android client. First validate the state and command contracts inside the app. Consider a service only when more than one client needs it.
 
 | Proposed operation | Contract | Failure behavior |
 | --- | --- | --- |
@@ -64,24 +95,7 @@ The following names belong to our proposed interface. The device continues to us
 | `POST /v1/commands` | Accept an allowlisted operation with a unique request ID, expected revision, expected route and expiry. Serialize changes per device. | Reject stale or unsupported intents. On a timeout, read back state. Never blindly replay a change. |
 | `GET /v1/commands/{id}` | Distinguish queued, sent, observed, conflicted, unknown and rejected. | HTTP success alone never marks a command applied, saved or electrically safe. |
 
-**Security boundary** — The phone adapter can validate its own requests. It cannot add authentication to Luxsin’s listener or prevent another client on the LAN from sending requests directly. If a network service becomes useful, require local pairing, encrypted connections and separate read/control permissions. The future on-device API should enforce those checks itself and reserve GET for reads.
-
-### Four product decisions that prevent misleading behavior
-
-1. **Headphones vs monitors.** The stock output enum is 0 XLR, 1 RCA, 2 headphones, 3 XLR + RCA. Headphone detection can cause 2 to be reported. It cannot identify which of the three headphone sockets is active or whether a T5 is attached. Show “Headphones · jack unknown” until separately verified. Treat a T5 or LYD 5 label as a user profile.
-2. **Volume.** Preserve the documented raw range of 0–200. Establish a mapping against the physical display before showing dB. A requested relative change would require a fresh read and an absolute write on stock. Another controller can change the level in between. Disable automated increases and avoid claiming atomic relative volume. The eventual controller can implement true relative steps locally.
-3. **Saved settings.** Luxsin’s 1.0.30.0 notes describe roughly one minute before per-output settings persist. A matching readback means “reported by device.” Elapsed time alone cannot prove “saved.” A local snapshot is an export of known settings, never a full firmware backup.
-4. **EQ and volume protection.** Preserve the active sample format separately from the EQ enable flag. Show a bypass warning for native DSD or PCM above 192 kHz. Calculate the complete EQ chain before applying a preset. The 1.0.31.0 headphone volume protection feature does not establish a calibrated line-output limit.
-
-## 5. Stock adapter behavior and test cases
-
-- Start with one status request. Verify the model and available fields before enabling monitoring. Read PEQ only on demand. Cache the most recent valid state with an observation time.
-- Initial tuning proposal — Poll the counter once per second while visible. Refresh status on a change, reconnect, return to foreground or every 30 seconds as a cross-check. Pause polling in the background. Allow one request in flight and back off after errors. Adjust these values using observed latency and load.
-- Reject malformed or oversized responses. Reject duplicate keys and invalid ranges. If a new firmware adds fields, keep known fields usable and hide unverified controls. Treat an unrecognized model as disconnected.
-- A knob change between reading a state and sending a command must cancel any pending operation if detected. The stock interface cannot eliminate that race. Show the observed value and let the user decide again.
-- Allow only explicit PEQ enable, selection of an existing verified preset (including Undo) and unlocked one-step volume changes. Check state before the request and verify the result by reading it back. Keep route changes, gain, passthrough, unmute, power, preset editing and firmware installation outside the adapter.
-
-**First live demonstration** — Change screen brightness by one step on the front panel. The dashboard follows it. Restore the original brightness on the panel. Disconnect the phone from Wi-Fi, observe the stale indicator, reconnect and verify that the phone sends no settings changes. This checks the integration without adjusting the audio path.
+The phone adapter can validate its own requests. It cannot add authentication to Luxsin’s listener or prevent another client on the LAN from sending requests directly. If a network service becomes useful, require local pairing, encrypted connections and separate read/control permissions. The future on-device API should enforce those checks itself and reserve GET for reads.
 
 ## 6. The path from the API to native firmware
 
@@ -104,7 +118,7 @@ The following names belong to our proposed interface. The device continues to us
 
 ## 8. Baseline and sources
 
-The original 0.4.0 baseline included an offline browser simulation, a local status parser and draft vendor questions. Its trial and confirmed checks use 30 and 3 simulated seconds. Each audio acknowledgment has a 250 ms limit. Real timing still requires measurements. No vendor inquiry, firmware installation or live API request was made for this plan.
+The original 0.4.0 firmware lab baseline included an offline browser simulation, a local status parser and draft vendor questions. Its trial and confirmed checks use 30 and 3 simulated seconds. Each audio acknowledgment has a 250 ms limit. Real timing still requires measurements. No vendor inquiry, firmware installation or live API request was made for this plan.
 
 - [Luxsin X8 API reference](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md) — operations, field types, encoding and PEQ caveats.
 - [Luxsin’s developer announcement](https://forum.zidoo.tv/index.php?threads/luxsin-x8-api-now-available.103689/) — supported uses and Wi-Fi transport.

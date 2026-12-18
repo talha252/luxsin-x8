@@ -11,9 +11,7 @@
   const age=t=>t?Math.max(0,Math.floor((Date.now()-t)/1000))+' s ago':'—';
   const format=raw=>{
     const s=String(raw||'');
-    const a=s.match(/(\d{2,6}(?:[.,]\d+)?)\s*(k?)hz/i);
-    let hz=a?Number(a[1].replace(',','.'))*(a[2]?1000:1):0;
-    if(!Number.isInteger(hz)||hz<8000||hz>768000)hz=0;
+    const hz=window.X8LiveModel.pcmRate({audioFormat:s});
     return {hz, direct:/\bDSD/i.test(s)||hz>192000};
   };
   const collection=window.X8Collection(window.X8Files,window.X8);
@@ -533,7 +531,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(setupEQ.close()||workbench.back())return true;
+    if(tutorial.back()||setupEQ.close()||workbench.back())return true;
     if(quick.close())return true;
     if(links.back()||deviceTools.close())return true;
     if(liveEq.back()||controls.close()||modes.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
@@ -566,7 +564,8 @@
     controls(){dial.lock();controls.open('audio');}});
   const liveEq=window.X8LiveEq({$,ui,icon,esc,collection});
   const setupEQ=window.X8EqSetup({$,ui,icon});
-  const workbench=window.X8Workbench({$,ui,icon,esc,collection,setup:setupEQ.open});
+  const tutorial=window.X8Tutorial({icon});
+  const workbench=window.X8Workbench({$,ui,icon,esc,collection,setup:setupEQ.open,tutorial:tutorial.open});
   const modes=window.X8Modes({$,ui,icon,format,
     guide(draft){
       setupEQ.open(draft,()=>modes.open());

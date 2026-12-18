@@ -1,0 +1,71 @@
+#welcome .entryActions{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#welcome .entryActions :is(#welcomeTutorial,#openStudio,#openLibrary){display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:3px;min-width:0;padding:3px 1px;line-height:1.2;font-size:13px;border-radius:13px}
+#welcomeTutorial{color:var(--mint);background:#142925;border:1px solid #295047}
+#welcome .entryActions button .i{width:18px;height:18px;flex:none}
+@media(max-width:360px){#welcome .entryActions :is(#welcomeTutorial,#openStudio,#openLibrary){font-size:12px}}
+#toolsTutorial{display:flex;width:100%;min-width:0;align-items:center;gap:9px;flex-wrap:wrap;
+  margin:12px 0;padding:12px;color:var(--mint);background:#142925;border:1px solid #295047;border-radius:14px;text-align:left}
+#toolsTutorial span{margin-right:auto;color:var(--text)}
+#toolsTutorial small{font-size:12px;color:var(--mint);letter-spacing:0;font-weight:500}
+#toolsTutorial .i:last-child{width:15px}
+#eqTutorial{padding:0;width:min(100vw,520px);max-width:100vw;height:min(100vh,850px);height:min(100dvh,850px);
+  max-height:100%;overflow:hidden;overscroll-behavior:contain;color:var(--text);background:linear-gradient(160deg,#1b2527,#101517 45%);
+  border:1px solid #344146;border-radius:22px;box-shadow:0 24px 100px #000b;font-variant-numeric:tabular-nums}
+#eqTutorial[open]{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#eqTutorial::backdrop{background:#04080bea}
+#eqTutorial :is(header,footer,header span,#tutNext,.tutStep,.tutPair,.tutGraph div){display:flex;gap:10px;align-items:center;justify-content:space-between}
+#eqTutorial header,#eqTutorial footer{position:static;background:#161e21;border:0;margin:0;width:auto;max-width:none;height:auto;
+  padding:5px 16px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600}
+#eqTutorial header svg,.tutRow .i{color:var(--mint);flex:none;width:22px;height:22px}
+#eqTutorial footer{padding:10px 16px;border-bottom:0;border-top:1px solid var(--line)}
+#eqTutorial button{border-radius:12px;overflow-wrap:anywhere;min-width:0}
+#eqTutorial :focus-visible:not(h2){outline:2px solid var(--gold);outline-offset:-2px}
+#tutTitle{outline:none;font-size:clamp(22px,6vw,27px);line-height:1.22;margin:12px 0 6px}
+#tutDone,#tutExample,#tutPrev{font-size:14px;color:var(--gold)}
+#tutPrev{padding-inline:16px}
+#tutNext{flex:1;background:var(--mint);color:#11241e;padding:10px 16px}
+#tutNext:disabled{background:#3b4847;color:#d5dad9}
+#tutNext .i{width:16px}
+.tutBody{overscroll-behavior:contain;overflow:auto;min-height:0;padding:15px 16px 10px}
+.tutBody .tutStep{font-size:12px;font-weight:600;color:var(--mint)}
+.tutStep progress{width:0;min-width:20px;flex:1;height:5px;border:0;accent-color:var(--mint);background:#33413e}
+.tutStep progress::-webkit-progress-bar{background:#33413e;border-radius:5px}
+.tutStep progress::-webkit-progress-value{background:var(--mint);border-radius:5px}
+.tutBody .tutGoal{color:#c2cacc;line-height:1.45;margin:0 0 13px}
+.tutGraph{background:linear-gradient(170deg,#172125,#101415);border:1px solid #2d4043;border-radius:17px;padding:12px 12px 4px;margin:12px 0}
+.tutGraph svg{width:100%;display:block;max-height:200px}
+.tutGraph div{color:var(--mint);font-size:14px;font-weight:600;flex-wrap:wrap}
+.tutGraph b{color:var(--gold);font-size:13px}
+.tutRow{display:flex;gap:13px;align-items:flex-start;border-bottom:1px solid var(--line);padding:13px 0}
+.tutRow:last-child{border:0}
+.tutRow p{line-height:1.4;margin-top:3px}
+#tutHint,#tutResult{margin-top:12px;font-size:13px;line-height:1.45;color:var(--gold)}
+#tutHint.ready,#tutResult{color:var(--mint)}
+#tutResult{text-align:center}
+.tutPair button,#tutApply{padding:10px 6px;flex:1;background:#20292c;border:1px solid #33403f;font-size:14px}
+#tutApply{width:100%;color:var(--mint);margin-top:10px}
+#tutA[aria-pressed=true]{background:#1c3931;color:var(--mint);border-color:#407a6c}
+#tutB[aria-pressed=true]{background:#382e21;color:var(--gold);border-color:#977544}
+@media(max-width:540px),(max-height:650px){
+  #eqTutorial{border-radius:0;border:0}
+}
+@media(max-width:370px),(max-height:730px){
+  .tutBody{padding:9px}
+  #eqTutorial header,#eqTutorial footer{padding:4px 10px}
+  #tutTitle{margin-top:6px}
+  .tutBody .tutGoal{font-size:13px;margin-bottom:8px}
+  .tutRow p{font-size:13px}
+  #toolsTutorial{gap:6px;padding:10px 7px;font-size:14px}
+  #toolsTutorial small{font-size:11px}
+}
+@media(min-width:610px) and (max-height:550px){
+  #eqTutorial{width:min(100vw,850px)}
+  .tutGraph{max-width:46%;float:left;margin:8px 16px 10px 0;width:100%}
+  .tutRow,.tutPair,#tutResult,#tutApply{overflow:hidden;width:auto}
+  #tutApply{max-width:48%}
+}
+@media (min-width:540px) and (max-width:690px) and (max-height:550px){
+  #eqTutorial .curveEditor.ceUnified{display:block}
+  #eqTutorial .ceTools{margin-top:8px}
+}

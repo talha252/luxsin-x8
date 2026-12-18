@@ -1,6 +1,8 @@
 # Cold start rehearsal · 0.7.0
 
-Open **Lab → Startup → Run rehearsal**. Leave **Extra fault** set to **None** for the first run. The expected result is **6 of 6 passed · Simulation only**. The event clock advances immediately, so there is no need to wait a minute.
+This is the 0.7 offline lab bundled with X8 Monitor. A and B stand for synthetic application images. For comparing equalizer settings, use the [Android EQ guide](../GUIDE.md) instead.
+
+Open **Lab → Startup → Run rehearsal** in X8 Monitor, or open a local copy of the [standalone simulator](../X8-Firmware-Lab-v0.7.0.html) in a browser and start at **Startup**. Leave **Extra fault** set to **None** for the first run. The expected result is **6 of 6 passed · Simulation only**. The event clock advances immediately, so there is no need to wait a minute.
 
 The lab creates a separate WebAssembly instance for each run. It has its own memory, 290-byte journal, synthetic build identities, output profiles and simulated clock. The interactive bench keeps its current state, including unsaved edits. The module has zero imports. No X8 connection is needed.
 
@@ -30,8 +32,11 @@ An expected stop is reported only when the fault occurs at the intended checkpoi
 
 The entry point is [rehearse](../tools/bench.c). It calls the same supervisor, journal, audio guard, RAM diagnostic and display renderer used by the interactive bench. The display assertion samples each segment centre against fixed masks for 00:00:59, 00:01:00 and 00:01:01. It can catch a frozen display even when elapsed time is correct.
 
+Run from the repository root.
+
 - `make test` runs the native integration test in [test_bench.c](../tests/test_bench.c). `make arm` runs the same C checks under generic ARM926 emulation.
-- `make simulator` rebuilds the standalone HTML and Android asset. `node tests/check_bench.mjs` tests the embedded module, including isolation and both fault paths.
-- [ui_bench.py](../tests/ui_bench.py) checks the shipped browser controls and verifies that each run preserves the current draft and stored journal.
+- `node tests/check_bench.mjs android/assets/simulator.html` tests the embedded module, including isolation and both fault paths. Repeat with `X8-Firmware-Lab-v0.7.0.html` as the argument to check the archived standalone page.
+- With Playwright and Chromium, run `python3 -B tests/ui_bench.py` for the [browser tests](../tests/ui_bench.py). They verify the visible controls and preservation of the current draft and stored journal. Use `--chromium /path/to/chromium` for a system browser.
+- Rebuild only when required. `make simulator` uses Zig and the [packer](../tools/pack_bench.py) to write `build/X8-Firmware-Lab-v0.7.0.html` and replace the tracked [Android asset](../android/assets/simulator.html). The top-level standalone page remains unchanged. Review the asset diff and test both versions before distributing a rebuilt page.
 
 These checks cover software behavior under synthetic inputs. Actual board identification, a supported way to load code into RAM, independent measurement of physical mute through resets and faults, and recoverability with a failed main application remain open. This exercise provides no X8 installation image.

@@ -73,7 +73,7 @@ window.X8EqSetup=function({$,ui,icon}){
       route:output()===0?t('Select XLR on the X8 for LYD 5.','LYD 5 için X8’de XLR çıkışını seç.'):
         t('Select Headphones on the X8 for T5.','T5 için X8’de kulaklık çıkışını seç.'),
       preview:t('End the preview in Live A/B with Hear A first.','Önce Canlı A/B’de A’yı dinle ile önizlemeyi bitir.'),
-      invalid:v.state.dacVolumeDirect===1&&output()===0?
+      invalid:[1,2].includes(v.state.dacVolumeDirect)&&output()===0?
         t('Fixed XLR output. Use variable volume on the X8.','XLR çıkışı sabit. X8’de değişken ses düzeyini seç.'):
         t('Couldn’t verify the output and preset list. Refresh to check again.','Çıkış ve profil listesi doğrulanamadı. Yeniden kontrol et.'),
       full:t('All 50 slots are in use. Manage your presets in Live A/B.','50 yuva da dolu. Profilleri Canlı A/B’de yönet.'),

@@ -23,6 +23,20 @@ ASSET_EXTENSIONS = {
     ".woff", ".woff2", ".ttf", ".otf", ".wasm", ".txt",
 }
 RESOURCE_EXTENSIONS = {".xml", ".png", ".webp", ".jpg", ".ttf", ".otf"}
+REQUIRED_ASSETS = (
+    "index.html", "lock.html", "lock.css", "lock.js", "quick-processing.js",
+    "quick-processing.css", "eq-setup.js", "eq-match.js", "controls.js", "controls.css",
+    "live-eq.css", "live-eq.js", "connection.css", "connection.js", "device-tools.css",
+    "device-tools.js", "live-model.js", "curve-editor.js", "curve-editor.css", "eq-workbench.js",
+    "eq-workbench.css", "tutorial.js", "tutorial.css", "preset-manager.js", "preset-manager.css",
+    "recommend.js", "modes.js", "modes.css", "simulator.html", "screen.js", "level.js", "db.js",
+    "seat-memory.js", "volume-display.js", "level-model.js", "level.css", "visualizer.css",
+    "visualizer.js", "meters.js", "dock.css", "dial.js", "eq-fit.css", "monitor.js", "app.css",
+    "profiles.js", "overview.js", "eq.js", "intent.js", "designer.js", "studio.js", "studio.css",
+    "soundware.js", "soundware.css", "rear.js", "rear.css", "lyd5-rear.svg", "updates.js",
+    "lyd5.svg", "t5.svg", "room.css", "room.js", "locale.js", "lab-tr.js", "listen.css",
+    "listen.js", "collection.js", "library.js", "library.css",
+)
 
 
 def inputs(root, allowed):
@@ -43,6 +57,12 @@ def stage(root, target, allowed):
         dest = target / path.relative_to(root)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
+
+
+def require_assets(assets):
+    for entry in REQUIRED_ASSETS:
+        if not (assets / entry).is_file() or not (assets / entry).stat().st_size:
+            raise SystemExit("Missing or empty runtime asset: " + entry)
 
 
 def run(*argv, **kwargs):
@@ -73,9 +93,27 @@ def sign(aligned, signed, tools, directory):
     run(tools / "apksigner", "verify", "--verbose", "--print-certs", signed)
 
 
+def compile_app(project, tools, android, gen, classes):
+    """Use the Android API surface for production code, including host-side tests."""
+    sources = list(inputs(project / "src", {".java"})) + sorted(gen.rglob("*.java"))
+    compiler = (["javac"] if shutil.which("javac") else
+                ["java", "-m", "jdk.compiler/com.sun.tools.javac.Main"])
+    run(*compiler, "-encoding", "UTF-8", "-proc:none", "-g:none", "-source", 8,
+        "-target", 8, "-Xlint:-options", "-bootclasspath",
+        os.pathsep.join(map(str, (android, tools / "core-lambda-stubs.jar"))),
+        "-d", classes, *sources)
+
+
+def default_output(project, manifest):
+    version = manifest.get(ANDROID + "versionName", "")
+    parts = version.split(".")
+    if len(parts) != 3 or not all(p.isascii() and p.isdecimal() for p in parts):
+        raise SystemExit("Expected a numeric major.minor.patch versionName.")
+    return project.parent / "build" / f"X8-Monitor-v{version}.apk"
+
+
 def build(args):
     project = args.project.resolve()
-    output = args.output.resolve()
     sdk = args.sdk.expanduser().resolve()
     keys = args.signing_dir.expanduser().resolve()
     if keys == project.parent or project.parent in keys.parents:
@@ -87,6 +125,7 @@ def build(args):
     manifest = project / "AndroidManifest.xml"
     doc = ET.parse(manifest).getroot()
     package = doc.attrib["package"]
+    output = (args.output or default_output(project, doc)).expanduser().resolve()
     api = doc.find("uses-sdk")
     if (api is None or int(api.get(ANDROID + "minSdkVersion", "0")) != MIN_SDK
             or int(api.get(ANDROID + "targetSdkVersion", "0")) != TARGET_SDK):
@@ -103,9 +142,7 @@ def build(args):
         stage(project / "res", res, RESOURCE_EXTENSIONS)
         stage(project / "assets", assets, ASSET_EXTENSIONS)
         if package == "com.lab.x8":
-            for entry in ("index.html", "lock.html", "lock.css", "lock.js", "quick-processing.js", "quick-processing.css", "eq-setup.js", "eq-match.js", "controls.js", "controls.css", "live-eq.css", "live-eq.js", "connection.css", "connection.js", "device-tools.css", "device-tools.js", "live-model.js", "curve-editor.js", "curve-editor.css", "eq-workbench.js", "eq-workbench.css", "preset-manager.js", "preset-manager.css", "recommend.js", "modes.js", "modes.css", "simulator.html", "screen.js", "level.js", "db.js", "seat-memory.js", "volume-display.js", "level-model.js", "level.css", "visualizer.css", "visualizer.js", "meters.js", "dock.css", "dial.js", "eq-fit.css", "monitor.js", "app.css", "profiles.js", "overview.js", "eq.js", "intent.js", "designer.js", "studio.js", "studio.css", "soundware.js", "soundware.css", "rear.js", "rear.css", "lyd5-rear.svg", "updates.js", "lyd5.svg", "t5.svg", "room.css", "room.js", "locale.js", "lab-tr.js", "listen.css", "listen.js", "collection.js", "library.js", "library.css"):
-                if not (assets / entry).is_file() or not (assets / entry).stat().st_size:
-                    raise SystemExit("Missing dashboard or simulator entry point: " + entry)
+            require_assets(assets)
         link = [tools / "aapt2", "link", "-I", android, "--manifest", manifest,
                 "--java", gen, "-o", unsigned]
         if assets.is_dir():
@@ -114,13 +151,7 @@ def build(args):
             run(tools / "aapt2", "compile", "--dir", res, "-o", resources)
             link += [resources]
         run(*link)
-        sources = list(inputs(project / "src", {".java"})) + sorted(gen.rglob("*.java"))
-        compiler = (["javac"] if shutil.which("javac") else
-                    ["java", "-m", "jdk.compiler/com.sun.tools.javac.Main"])
-        run(*compiler, "-encoding", "UTF-8", "-proc:none", "-g:none", "-source", 8,
-            "-target", 8, "-Xlint:-options", "-bootclasspath",
-            os.pathsep.join(map(str, (android, tools / "core-lambda-stubs.jar"))),
-            "-d", classes, *sources)
+        compile_app(project, tools, android, gen, classes)
         with zipfile.ZipFile(tmp / "app.jar", "w") as jar:
             for path in sorted(classes.rglob("*.class")):
                 jar.write(path, path.relative_to(classes).as_posix())
@@ -145,8 +176,10 @@ def build(args):
                     raise SystemExit("Packaged asset does not match " + str(asset))
         info = run(tools / "aapt", "dump", "badging", signed,
                    stdout=subprocess.PIPE, text=True).stdout
-        if "package: name='" + package + "'" not in info or "launchable-activity:" not in info:
-            raise SystemExit("Manifest has no launcher or has the wrong package.")
+        identity = (f"package: name='{package}' versionCode='{doc.get(ANDROID + 'versionCode')}' "
+                    f"versionName='{doc.get(ANDROID + 'versionName')}'")
+        if identity not in info or "launchable-activity:" not in info:
+            raise SystemExit("Manifest has no launcher or the APK package or version differs.")
         for line in info.splitlines():
             if line.startswith(("package:", "sdkVersion:", "targetSdkVersion:",
                                 "uses-permission:", "launchable-activity:")):
@@ -161,7 +194,6 @@ if __name__ == "__main__":
     parser.add_argument("--sdk", type=Path, default=DEFAULT_SDK)
     parser.add_argument("--signing-dir", type=Path, default=DEFAULT_KEYS)
     parser.add_argument("--project", type=Path, default=HERE)
-    parser.add_argument("--output", type=Path,
-                        default=HERE.parent / "build" / "X8-Monitor-v0.24.0.apk")
+    parser.add_argument("--output", type=Path, help="Defaults to build/X8-Monitor-v<versionName>.apk")
     os.umask(0o077)
     build(parser.parse_args())

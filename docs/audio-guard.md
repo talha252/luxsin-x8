@@ -1,5 +1,7 @@
 # Two-stage audio interlock
 
+This interlock runs in the [offline startup simulator](startup-rehearsal.md). Its tickets and timers belong to a proposed controller. The Android app cannot use these simulated proofs to check physical silence on a retail X8.
+
 An input change must first establish silence. Only then may the controller change routing. A second check verifies what the route actually became. The final unmute always requires a new action by the user.
 
 The [X8 manual](https://cdn.shopify.com/s/files/1/0705/3112/1379/files/Luxsin_X8_Manual_Slim_20261023.pdf?v=1792741086) describes HP-EQ bypass for native DSD and PCM above 192 kHz. Format changes can remove attenuation provided by the EQ. The prototype separately tracks the observed path and the output level limit. A fixed delay cannot establish that a mute request completed.
@@ -30,4 +32,4 @@ Only a trusted supervisor may call x8_audio_boot after a fault and a new success
 
 ## Test scope
 
-The same C self-test runs natively and under generic Arm emulation. It exercises six output routes and two paths, all seven incomplete proof combinations at three decision points, stale and out-of-order events, mismatched readback, expiry across clock wrap and ticket exhaustion. The synthetic levels have no safe listening interpretation. Board wiring, physical mute, DSP behavior, gain, transients and clock stability remain unmeasured.
+From the repository root, run `make test` for the native [audio guard tests](../tests/test_audio_guard.c). Compare the [public contract](../src/audio_guard.h) with the [implementation](../src/audio_guard.c). The optional [ARM suite](../tests/arm_smoke.py) runs the same self-test with `make arm`. The test exercises six output routes and two paths, all seven incomplete proof combinations at three decision points, stale and out-of-order events, mismatched readback, expiry across clock wrap and ticket exhaustion. The synthetic levels have no safe listening interpretation. Board wiring, physical mute, DSP behavior, gain, transients and clock stability remain unmeasured.

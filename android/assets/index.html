@@ -13,10 +13,11 @@
 <script defer src="intent.js"></script><script defer src="designer.js"></script><script defer src="recommend.js"></script><script defer src="studio.js"></script><script defer src="eq-match.js"></script><script defer src="eq-setup.js"></script><script defer src="modes.js"></script>
 <script defer src="eq.js"></script><script defer src="profiles.js"></script><script defer src="live-model.js"></script><script defer src="monitor.js"></script><script defer src="db.js"></script><script defer src="dial.js"></script><script defer src="overview.js"></script><script defer src="rear.js"></script><script defer src="soundware.js"></script><script defer src="updates.js"></script><script defer src="room.js"></script><script defer src="listen.js"></script>
 <script defer src="collection.js"></script><script defer src="locale.js"></script>
-<script defer src="library.js"></script><script defer src="level-model.js"></script><script defer src="volume-display.js"></script><script defer src="seat-memory.js"></script><script defer src="level.js"></script><script defer src="meters.js"></script><script defer src="visualizer.js"></script><script defer src="controls.js"></script><script defer src="curve-editor.js"></script><script defer src="preset-manager.js"></script><script defer src="live-eq.js"></script><link rel="stylesheet" href="connection.css"><script defer src="connection.js"></script><link rel="stylesheet" href="device-tools.css"><script defer src="device-tools.js"></script><script defer src="eq-workbench.js"></script><script defer src="screen.js"></script></head>
+<script defer src="library.js"></script><script defer src="level-model.js"></script><script defer src="volume-display.js"></script><script defer src="seat-memory.js"></script><script defer src="level.js"></script><script defer src="meters.js"></script><script defer src="visualizer.js"></script><script defer src="controls.js"></script><script defer src="curve-editor.js"></script><script defer src="preset-manager.js"></script><script defer src="live-eq.js"></script><link rel="stylesheet" href="connection.css"><script defer src="connection.js"></script><link rel="stylesheet" href="device-tools.css"><script defer src="device-tools.js"></script><script defer src="eq-workbench.js"></script><link rel="stylesheet" href="tutorial.css"><script defer src="tutorial.js"></script><script defer src="screen.js"></script></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <defs>
+<symbol id="learn" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14M5 9h3m-3 4h3m8-4h3m-3 4h3"/></symbol>
 <symbol id="editCurve" viewBox="0 0 24 24"><path d="M16 4 4 16l-1 5 5-1L20 8a2.8 2.8 0 0 0-4-4ZM14 6l4 4M13 21h8"/></symbol>
 <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
@@ -88,7 +89,8 @@
 <div id="error" role="status"></div>
 <div id="failedCheck"></div>
 <p class="fine"><svg class="i"><use href="#lock"/></svg>Turn to adjust volume. PEQ requires a tap.</p>
-<div class="entryActions"><button id="openStudio"><svg class="i"><use href="#spark"/></svg><span>AI EQ <small>Design a curve offline or with ChatGPT</small></span><svg class="i"><use href="#next"/></svg></button>
+<div class="entryActions"><button id="welcomeTutorial" data-tutorial aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#learn"/></svg><span>EQ tutorial</span></button>
+<button id="openStudio"><svg class="i"><use href="#spark"/></svg><span>AI EQ <small>Design a curve offline or with ChatGPT</small></span><svg class="i"><use href="#next"/></svg></button>
 <button id="openLibrary" data-library="resume"><svg class="i"><use href="#layers"/></svg><span>EQ library</span></button></div>
 <div class="toolstrip"><button data-tools="gear"><svg class="i"><use href="#hp"/></svg>Soundware</button><button data-tools="updates"><svg class="i"><use href="#download"/></svg>App updates</button></div>
 <div class="choices"><button id="demo">Explore demo</button><button id="openLab"><svg class="i"><use href="#chip"/></svg> Firmware lab</button></div>
@@ -194,6 +196,7 @@
 <button id="updatesTab" aria-pressed="false">App updates</button>
 </div><button id="toolsDone">Done</button></div>
 <div id="specs">
+<button id="toolsTutorial" data-tutorial aria-haspopup="dialog"><svg class="i" aria-hidden="true"><use href="#learn"/></svg><span>EQ tutorial</span><small>Practice offline</small><svg class="i" aria-hidden="true"><use href="#next"/></svg></button>
 <div id="gearPick" class="pair" aria-label="Reference model">
 <button id="gearLyd" aria-pressed="true"><svg class="i"><use href="#spk"/></svg>LYD 5</button>
 <button id="gearT5" aria-pressed="false"><svg class="i"><use href="#hp"/></svg>T5 · 3rd gen</button>

@@ -8,7 +8,7 @@ The first target is a visible build ID on matching development hardware with the
 
 ![Display Lab on a simulated landscape panel with a complete 59-second frame](../reports/display-preview.png)
 
-1. Open the [standalone file](../X8-Display-Lab-v0.8.0.html) in a browser with WebAssembly enabled. No installation or network connection is required. The older Android simulator continues to cover boot, audio policy and rollback.
+1. Open a local copy of the [standalone file](../X8-Display-Lab-v0.8.0.html) in a browser with WebAssembly enabled. No installation or network connection is required. The Android app bundles the separate [0.7 startup simulator](startup-rehearsal.md) for boot, audio policy and rollback.
 2. Choose **90°**, **BGR BE** and **64** bytes of row padding. Tap **Start**. The physical view is 480 × 960, with 1,024 bytes per row. **Upright** reverses the rotation for viewing. The clock should read 00:00:59 at the default setting.
 3. Choose **Step**, then **Inhibit loss**. The partial frame remains hidden. **Retry** starts a fresh synthetic session. A fault selected after a complete frame starts a fresh test first.
 4. For a late failure, advance with **Step** until **Awaiting commit**. Tap **Short buffer**. Even a fully staged image must stay hidden. Repeat and choose **Commit** for the successful case.
@@ -54,8 +54,11 @@ An error latches until a new job begins. The public frame accessor returns a poi
 
 ## Verification and next milestone
 
-- `make check` runs host checks and decodes the checked-in WebAssembly page. The independent [pixel test](../tests/check_display.mjs) reverses every layout and compares six full-frame SHA-256 hashes per layout against the previous [ARM reference](../reports/arm-test.txt). Test positions include 59/60 and 3,599/3,600 seconds.
-- `make arm` runs the freestanding build on a generic emulated ARM926EJ-S. The new C self-test checks a full 59-second frame and fault exits. This emulator cannot identify the fitted processor.
-- `make display` rebuilds the standalone file. With Playwright and Chromium installed, `python3 -B tests/ui_display.py` verifies the artifact matches the template and compiled WebAssembly, then checks it offline at three viewport sizes. See [results](../reports/display-test.txt).
+Run these commands from the repository root. The linked reports record earlier runs. Preserve any local changes to generated files before rebuilding.
+
+- `node tests/check_display.mjs X8-Display-Lab-v0.8.0.html` tests the embedded module without compiling anything. `make check` runs host checks and decodes the checked-in WebAssembly page. The independent [pixel test](../tests/check_display.mjs) reverses every layout and compares six full-frame SHA-256 hashes per layout against the previous [ARM reference](../reports/arm-test.txt). Test positions include 59/60 and 3,599/3,600 seconds.
+- `make arm` runs the [freestanding build](../tests/arm_smoke.py) on a generic emulated ARM926EJ-S. The reference toolchain uses Zig 0.14.1, Python, Unicorn 2.1.4 and pyelftools 0.32. The C self-test checks a full 59-second frame and fault exits. This emulator cannot identify the fitted processor.
+- `make build/display.wasm` compiles the WebAssembly with Zig. With Playwright and Chromium installed, `python3 -B tests/ui_display.py` verifies the artifact matches the template and compiled WebAssembly, then checks it offline at three viewport sizes. See [results](../reports/display-test.txt).
+- To regenerate the standalone page intentionally, `make display` runs the [packer](../tools/pack_display.py) and replaces the tracked `X8-Display-Lab-v0.8.0.html`. Review its diff and rerun the page checks.
 
 The next input is the [redacted exterior record](hardware.md#identifying-the-unit-without-moving-it). A match can narrow the documentation search. Hardware work still needs a confirmed controller and board revision, native panel details, a supported volatile loading path, verified independent mute and a demonstrated route back to stock. Permanent installation also needs confirmed flash and calibration boundaries. Keep [the one-failed-start fallback](recovery.md) in simulation until those requirements are met. The [supplier questions](luxsin-request.md) remain a draft.

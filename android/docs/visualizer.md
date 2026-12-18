@@ -2,6 +2,12 @@
 
 Open the gold waves in the top bar. This works even before you connect an X8. **Demo** generates silent sample data so you can explore the controls. Nothing you do on this screen changes playback, volume, PEQ or firmware.
 
+## Which view answers my question?
+
+- **3D spectrum** and **Stereo VU** show simulated data or permitted phone playback. If your source is a TV connected directly to the X8, the phone cannot meter it.
+- **EQ curves** shows a calculated response for a local profile or an X8 snapshot. It does not follow temporary edits or confirm an audition.
+- For **Original** and **Edited**, use [Edit EQ](../../docs/EQ-Tutorial.md). Compare the same passage at similar perceived loudness and check the selected preset separately.
+
 ## Phone audio
 
 1. Start music playing on this phone, then open X8 Monitor.
@@ -13,7 +19,7 @@ The app uses [Android playback capture](https://developer.android.com/media/plat
 
 ## Meters on Overview
 
-From Overview, open **Visuals** and choose the audio source. Tap **Overview** in the meter panel. The same two meters take the place of the EQ preview below the route and dial. Expand to return to the full display. Stop restores the preset preview. The source badge distinguishes demo data from phone audio. This feature uses the existing capture session and never starts a new one on its own.
+From Overview, tap the waves labeled **Visualizer** and choose the audio source. Tap **Overview** in the meter panel. The same two meters take the place of the EQ preview. Expand to return to the full display. Stop restores the preset preview. The source badge distinguishes demo data from phone audio. This feature uses the existing capture session and never starts a new one on its own.
 
 Switching tabs, opening the connection sheet or leaving the app ends the pinned session. The lock screen dial does not capture or display playback. The [dashboard tests](../../tests/ui_overview_meters.py) check controls, layout and capture lifetime with a simulated phone source.
 
@@ -31,4 +37,4 @@ Expand either panel for a larger view. Android Back first restores both panels. 
 
 The native worker requests 48 kHz stereo signed 16-bit PCM with media usage. The analyzer runs every 1,920 stereo frames. The FFT uses 4,096 Hann-windowed frames, zero-padded to 8,192 points. It combines left and right spectral powers so opposing signals stay visible. The level calculation uses full-wave rectification and two first-order filters with a combined 99% rise time of approximately 300 ms. The drawing code interpolates needle positions while preserving the measured numerical values.
 
-[Analyzer checks](../tests/com/lab/x8/SpectrumTest.java) cover tone level and location, channel separation, silence and timing. [Browser checks](../../tests/ui_visualizer.py) use a simulated Android source for consent, fresh audio, loss of signal, stop and return. A phone test is still required for the Honor's permission flow, actual player support, frame rate and Bluetooth routing. The downloadable HTML demo contains only simulated data.
+[Analyzer checks](../tests/com/lab/x8/SpectrumTest.java) cover tone level and location, channel separation, silence and timing. [Browser checks](../../tests/ui_visualizer.py) use a simulated Android source for consent, fresh audio, loss of signal, stop and return. A phone test is still required for the Honor's permission flow, actual player support, frame rate and Bluetooth routing. For a repeatable offline check, start **Demo**, pin the meters, then stop and confirm the preset preview returns without a permission request.

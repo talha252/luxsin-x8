@@ -7,8 +7,17 @@ The large number on the dial is the X8 volume setting. Look for **≈** and **dB
 | Variable XLR | LYD 5. Overview and the widget apply the speaker model to the reported X8 setting. A matching linked estimate takes priority in Overview. |
 | Headphones | T5 and the gain setting when reported. For a per-ear estimate, open **Listening level → T5** and enter known average power or RMS voltage for one channel. |
 | RCA | No automatic speaker or headphone estimate. Select RCA in the LYD 5 calculator for manual use. |
+| XLR + RCA | The dial shows X8. The app does not assume which transducers are connected. |
+
+A locked widget can display **Locked** instead of an estimate or gain. A stale reading shows **Last known**. Check freshness before comparing.
 
 Open **Listening level** on the dashboard or **Soundware → LYD 5 → Listening level** to check the assumptions. The phone chooses a profile from the reported output. It cannot identify the connected equipment or read the switches on your speakers. This feature never changes the X8 output, volume, gain or EQ. Neither silence, mute nor the level reaching your ears can be inferred from the dial. These estimates cannot establish hearing safety or noise dose.
+
+## Reading the dial while editing EQ
+
+A **−32 dB** dial setting, **−2 dB** preset preamp and **−6 dB** rear switch describe three different controls. Keep the physical switches and X8 volume stable while comparing. The [EQ editor](../../docs/EQ-Tutorial.md) plots filter gain before preamp. Its peak readout includes preamp. A frequency-specific boost or cut will affect each recording differently.
+
+With a temporary preview flagged, the live XLR dial in X8 dB mode shows **Preview** in place of the seat estimate. The widget has its own last reading and model. Neither the widget nor a [phone playback meter](visualizer.md) can confirm the sound currently coming from the X8. With T5, the automatic caption describes amplifier gain. Use the manual calculator only with known electrical input.
 
 ## Changes to processing
 
@@ -71,7 +80,7 @@ A stale reading, pause, different route or other mismatch in tracked settings, o
 
 ## Dial display and reuse
 
-[Overview → Units](../../GUIDE.md#dial-units) defaults to **X8 dB**. On upgrade the dial starts in dB even if you previously used percentages. You can still choose **Percentage** or **X8 index** in Overview. The widget and lock screen use X8 dB. The lock screen omits acoustic estimates.
+[Overview → Units](../../GUIDE.md#dial-units) defaults to **X8 dB**. The switch to the dB default in v0.23.3 introduced a separate preference. Choose **Percentage** or **X8 index** to save another display mode for Overview. The widget and lock screen use X8 dB. The lock screen omits acoustic estimates.
 
 **Mark usual** saves a reference on the phone for the paired X8, firmware, input, output, gain and direct mode. A mint tick marks it. The comparison in Units shows **Softer**, **Usual** or **Louder** relative to the mark. Without a mark, **Start** is the first confirmed setting on that route. The volume commands still use the full 0–200 scale.
 
@@ -81,7 +90,7 @@ For a two-reading match, **Save speaker setup** is optional in Settings mode. It
 
 **Same setup · Reuse** appears on a new matching connection. Confirm the physical switches and playback conditions before reusing the profile. The X8 cannot identify the attached speakers or validate their settings. Never infer listening safety from these estimates.
 
-[Gesture tests](../../tests/ui_dial.py) and [display tests](../../tests/ui_units.py) exercise simulated readback, interruption, limits, preference storage and the estimator. Actual device latency, speaker response and room effects require measurements.
+[Route and dB tests](../../tests/ui_db.py), [seat memory checks](../../tests/check_seat_memory.mjs), [gesture tests](../../tests/ui_dial.py) and [display tests](../../tests/ui_units.py) exercise simulated readback, interruption, limits, preference storage and the estimator. Actual device latency, speaker response and room effects require measurements.
 
 ## File handling and verification
 
