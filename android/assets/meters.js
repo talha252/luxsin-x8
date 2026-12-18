@@ -23,6 +23,9 @@ window.X8Meters=(()=>{
     winamp:{ramp:[[24,132,8],[41,206,16],[189,222,41],[214,181,33],[214,102,0],[239,49,16]],fill:['#5be23a60','#1a840810'],glow:'#7cf04a80',grid:[60,90,60],
       face:['#2c3136','#1f2327','#101214'],ink:'#cfd8c8',hot:'#ef3110',needle:'#e8ece4',tip:'#ef3110',bg:['#0b0d0c','#050605'],accent:'#5be23a'}
   };
+  // Blue backlit meter face in the style of the X8's analog VU screens.
+  palettes.blueglow={ramp:[[20,40,120],[40,120,255],[160,220,255]],fill:['#6fb6ff70','#2a6cff10'],glow:'#5aaeff90',grid:[90,150,230],
+    face:['#3aa0ff','#0b55b8','#02153a'],ink:'#eaf5ff',hot:'#ff5a3c',needle:'#06101e',tip:'#ff5a3c',bg:['#08121f','#03070d'],accent:'#5aaeff'};
   // Winamp 2 base-skin analyzer colors, bottom to top.
   const WINAMP=[[24,132,8],[41,148,0],[49,156,8],[57,181,16],[50,190,16],[41,206,16],[148,222,33],[189,222,41],
     [214,181,33],[222,165,24],[198,123,8],[214,115,0],[214,102,0],[214,90,0],[206,41,16],[239,49,16]];
@@ -38,11 +41,13 @@ window.X8Meters=(()=>{
     damp:{min:0,max:1,step:.05,def:0},
     bars:{min:8,max:40,step:1,def:19},
     barFall:{min:.5,max:6,step:.1,def:2.5},
-    peakFall:{min:.1,max:3,step:.1,def:.6}
+    peakFall:{min:.1,max:3,step:.1,def:.6},
+    offset:{min:-20,max:20,step:.5,def:0},
+    segments:{min:16,max:48,step:1,def:32}
   };
-  const choices={render:['mesh','ridges'],color:['depth','frequency','height'],meter:['needle','winamp'],
+  const choices={render:['mesh','ridges'],color:['depth','frequency','height'],meter:['needle','led','hybrid','winamp'],
     analyzer:['normal','fire','line'],barColor:['winamp','palette']};
-  const toggles={grid:true,peak:false,lamp:false,caps:true,pixel:true};
+  const toggles={grid:true,peak:false,lamp:false,caps:true,pixel:true,x8offset:false};
   const themes={
     classic:{palette:'gold'},
     ocean:{palette:'ocean',color:'height',glow:1.2},
@@ -51,7 +56,10 @@ window.X8Meters=(()=>{
     ember:{palette:'ember',color:'height',fill:1.6,smooth:.3,lamp:true},
     aurora:{palette:'aurora',color:'frequency',rows:48,smooth:.4},
     prism:{palette:'prism',color:'frequency',render:'ridges',rows:28,line:1.2},
-    winamp:{palette:'winamp',meter:'winamp',color:'height'}
+    winamp:{palette:'winamp',meter:'winamp',color:'height'},
+    x8analog:{palette:'blueglow',meter:'needle',damp:.3,color:'height'},
+    x8led:{palette:'blueglow',meter:'led',color:'height'},
+    x8hybrid:{palette:'blueglow',meter:'hybrid',damp:.3,lamp:true,color:'height'}
   };
   // Fill gaps, clamp ranges and drop unknown keys from a stored or chosen style.
   function normalize(raw){
@@ -126,12 +134,12 @@ window.X8Meters=(()=>{
       g.strokeStyle=pal.face[0];g.lineWidth=1.7;g.beginPath();g.moveTo(x-4,227);g.lineTo(x+4,221);g.stroke();
     }
   }
-  function meter(canvas,side){
+  // Draws one needle meter at the origin of g. The face is cached per size and palette.
+  function needle(side){
     const bg=document.createElement('canvas');
     let face='',over=0;
-    return db=>{
-      const g=context(canvas);if(!g)return;
-      const w=canvas.width,h=canvas.height,pal=palettes[style.palette];
+    return (g,w,h,db)=>{
+      const pal=palettes[style.palette];
       if(bg.width!==w||bg.height!==h||face!==style.palette){
         bg.width=w;bg.height=h;face=style.palette;scaleFace(bg,side,pal);
       }
@@ -158,6 +166,76 @@ window.X8Meters=(()=>{
       hub.addColorStop(0,'#4c4236');hub.addColorStop(.3,'#211f1d');hub.addColorStop(1,'#080808');
       g.beginPath();g.arc(200,302,73,0,Math.PI*2);g.fillStyle=hub;g.fill();
       g.strokeStyle='#342718';g.lineWidth=4;g.stroke();g.restore();
+    };
+  }
+  function meter(canvas,side){
+    const draw=needle(side);
+    return db=>{const g=context(canvas);if(g)draw(g,canvas.width,canvas.height,db);};
+  }
+
+  // Segmented stereo LED bars from -48 to 0 dBFS with a held peak segment.
+  function led(canvas){
+    const peak=[-96,-96],held=[0,0];let last=0;
+    return (levels,live)=>{
+      const g=context(canvas);if(!g)return;
+      const p=style,pal=palettes[p.palette],w=canvas.width,h=canvas.height,n=p.segments;
+      const now=performance.now(),dt=last&&live?Math.min(.1,(now-last)/1000):0;last=now;
+      const classic=p.barColor==='winamp',lo=-48;
+      const color=i=>{
+        if(!classic)return 'rgb('+ramp(pal.ramp,i/(n-1))+')';
+        const db=lo+(i+1)*(-lo)/n;
+        return db>-3?'#ff4b3a':db>-12?'#f2c43a':'#36d26a';
+      };
+      g.save();g.clearRect(0,0,w,h);
+      g.fillStyle=classic?'#050607':pal.bg[1];g.fillRect(0,0,w,h);
+      const pad=w*.03,label=w*.055,x0=pad+label,span=w-x0-pad,gap=Math.max(1,w*.004),seg=(span-gap*(n-1))/n;
+      const rowH=h*.27,rows=[h*.1,h*.63];
+      g.textAlign='center';g.textBaseline='middle';
+      levels.forEach((db,c)=>{
+        if(db>=peak[c]){peak[c]=db;held[c]=1;}
+        else if(held[c]>0)held[c]-=dt;
+        else peak[c]=Math.max(db,peak[c]+p.peakFall*lo*dt);
+        const lit=Math.round(clamp((db-lo)/-lo,0,1)*n),top=Math.round(clamp((peak[c]-lo)/-lo,0,1)*n)-1;
+        g.fillStyle='#c9d2d6';g.font='700 '+Math.round(rowH*.55)+'px Arial';
+        g.fillText(c?'R':'L',pad+label/2,rows[c]+rowH/2);
+        for(let i=0;i<n;i++){
+          const on=i<lit||(p.caps&&i===top&&top>=0);
+          g.globalAlpha=on?1:.13;g.fillStyle=color(i);
+          g.fillRect(x0+i*(seg+gap),rows[c],seg,rowH);
+        }
+        g.globalAlpha=1;
+      });
+      g.fillStyle='#aab4b8';g.font='500 '+Math.round(h*.13)+'px monospace';
+      for(const db of [-40,-30,-20,-12,-6,0]){
+        const x=x0+(db-lo)/-lo*span;
+        g.fillText(db?String(db).replace('-','−'):'0',Math.min(w-pad*1.2,x),h*.5);
+      }
+      g.restore();
+    };
+  }
+
+  // X8-style hybrid: one combined VU needle beside a signal panel.
+  function hybrid(canvas){
+    const draw=needle('L+R');
+    return (db,info)=>{
+      const g=context(canvas);if(!g)return;
+      const pal=palettes[style.palette],w=canvas.width,h=canvas.height,mw=Math.min(Math.round(h*400/248),Math.round(w*.62));
+      const mh=Math.round(mw*248/400);
+      g.save();g.clearRect(0,0,w,h);
+      const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,pal.bg[0]);bg.addColorStop(1,pal.bg[1]);
+      g.fillStyle=bg;g.fillRect(0,0,w,h);
+      g.save();g.translate(0,(h-mh)/2);draw(g,mw,mh,db);g.restore();
+      const x=mw+w*.04,room=w-x-w*.03;
+      const fit=(text,size,weight,family)=>{
+        let px=size;g.font=weight+' '+px+'px '+family;
+        while(px>8&&g.measureText(text).width>room){px--;g.font=weight+' '+px+'px '+family;}
+      };
+      g.textAlign='left';g.textBaseline='alphabetic';
+      g.fillStyle=pal.accent;fit(info.title,Math.round(h*.12),'600','Arial');g.fillText(info.title,x,h*.24);
+      g.fillStyle='#f3f1eb';fit(info.big,Math.round(h*.3),'600','Arial');g.fillText(info.big,x,h*.56);
+      g.fillStyle='#b8c1c4';
+      info.lines.forEach((line,i)=>{fit(line,Math.round(h*.105),'500','Arial');g.fillText(line,x,h*(.74+i*.15));});
+      g.restore();
     };
   }
 
@@ -306,5 +384,5 @@ window.X8Meters=(()=>{
     });
     g.restore();
   }
-  return {meter,analyzer,surface,palettes,params,choices,toggles,themes,normalize,preset,use,get style(){return style;}};
+  return {meter,led,hybrid,analyzer,surface,palettes,params,choices,toggles,themes,normalize,preset,use,get style(){return style;}};
 })();

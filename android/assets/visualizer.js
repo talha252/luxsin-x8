@@ -10,7 +10,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   const floor=()=>Array(bands).fill(-96);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let source='demo',status='',paused=false,eq=false,focus='',dock=null,sheet=false;
-  let lMeter,rMeter,wMeter,pair,history,curves,range,library,drag,raf=0,last=0,clock=0;
+  let lMeter,rMeter,wMeter,ledMeter,hMeter,pair,history,curves,range,library,drag,raf=0,last=0,clock=0;
   let lastNeedle=0,levelL=0,levelR=0;
   let left=-96,right=-96,rate=0,seq=null,since=0,quiet=0,lastRead=0;
   const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
@@ -32,7 +32,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     '<button id="visPin" aria-label="'+t('Show meters in Overview','Göstergeleri Genel Bakış’ta göster')+'">'+icon('dial')+
       t('Overview','Genel Bakış')+'</button>'+
     '<button id="visWide" aria-label="'+t('Expand meters','Göstergeleri büyüt')+'">'+icon('expand')+'</button></div>'+
-    '<div class="visPair"><div class="visBezel visWin"><canvas id="visW" aria-hidden="true"></canvas></div>'+['L','R'].map(id=>'<div class="visChannel"><div class="visBezel"><canvas id="vis'+id+'" aria-hidden="true"></canvas></div>'+
+    '<div class="visPair"><div class="visBezel visWin"><canvas id="visW" role="img"></canvas></div>'+['L','R'].map(id=>'<div class="visChannel"><div class="visBezel"><canvas id="vis'+id+'" aria-hidden="true"></canvas></div>'+
       '<div class="visValue"><b>'+id+'</b><output id="visDb'+id+'" aria-live="off"></output><span>dBFS</span></div></div>').join('')+
     '</div></section></div>'+
     '<div class="visBottom"><div id="visMessage" role="status"></div><div class="visActions">'+
@@ -173,6 +173,24 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     $('visModelNote').hidden=!eq;
     update();paint();
   }
+  // Meter sensitivity. Optionally follow the X8's own VU offset (0.5 dB steps).
+  function offset(){
+    if(style.x8offset){
+      const v=ui.view(),n=v?.state?.vuSensor;
+      if(Number.isInteger(n)&&(v.demo||window.X8Db.fresh(v)))return n/2;
+    }
+    return style.offset;
+  }
+  // The meter shows this phone's signal. The X8 lines come from its last verified status.
+  function hybridInfo(){
+    const meter=(source==='phone'?(status==='running'?t('Phone audio','Telefon sesi'):t('No signal','Sinyal yok')):
+      source==='demo'?'Demo':t('Audio off','Ses kapalı'))+(rate?' · '+rate/1000+' kHz':'');
+    const v=ui.view(),a=v?.state;
+    if(!a)return {title:t('No X8 connected','X8 bağlı değil'),big:'—',lines:[t('Meter','Gösterge')+' · '+meter]};
+    const r=window.X8Db.read(v);
+    return {title:r.heading+' · '+r.caption,big:r.number+(r.showDb?' dB':''),
+      lines:[a.audioFormat||t('Format unknown','Biçim bilinmiyor'),t('Meter','Gösterge')+' · '+meter]};
+  }
   // Interpolate in needle deflection (amplitude) between 25 Hz audio updates.
   // The numeric readout always uses the native analyzer's most recent value.
   function paint(skipMesh=false){
@@ -183,8 +201,12 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       const a=!lastNeedle||paused||reduced.matches?1:1-Math.exp(-Math.max(0,now-lastNeedle)/(38*Math.pow(10,style.damp)));
       lastNeedle=now;
       levelL+=a*(Math.pow(10,left/20)-levelL);levelR+=a*(Math.pow(10,right/20)-levelR);
-      if(style.meter==='winamp')wMeter(history[0],source==='phone'||source==='demo'&&!paused);
-      else{lMeter(20*Math.log10(levelL));rMeter(20*Math.log10(levelR));}
+      const live=source==='phone'||source==='demo'&&!paused,off=offset();
+      const dl=20*Math.log10(levelL)+off,dr=20*Math.log10(levelR)+off;
+      if(style.meter==='winamp')wMeter(history[0],live);
+      else if(style.meter==='led')ledMeter([dl,dr],live);
+      else if(style.meter==='hybrid')hMeter(Math.max(dl,dr),hybridInfo());
+      else{lMeter(dl);rMeter(dr);}
       if(!lastRead||now-lastRead>110||paused){
         const format=v=>v<=-95?'−∞':v.toFixed(1).replace('-','−');
         set('visDbL',format(left));set('visDbR',format(right));lastRead=now;
@@ -265,19 +287,21 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   // Themes, palettes and display parameters. Stored on the phone only.
   const names={
     themes:{classic:['Classic','Klasik'],ocean:['Ocean','Okyanus'],neon:['Neon','Neon'],ridgeline:['Ridgeline','Sırt çizgisi'],
-      ember:['Ember','Kor'],aurora:['Aurora','Kutup ışığı'],prism:['Prism','Prizma'],winamp:['Winamp','Winamp']},
+      ember:['Ember','Kor'],aurora:['Aurora','Kutup ışığı'],prism:['Prism','Prizma'],winamp:['Winamp','Winamp'],
+      x8analog:['X8 analog','X8 analog'],x8led:['X8 LED','X8 LED'],x8hybrid:['X8 hybrid','X8 hibrit']},
     palettes:{gold:['Gold','Altın'],ocean:['Ocean','Okyanus'],synthwave:['Synthwave','Synthwave'],ember:['Ember','Kor'],
-      aurora:['Aurora','Kutup ışığı'],ice:['Ice','Buz'],forest:['Forest','Orman'],prism:['Prism','Prizma'],winamp:['Winamp','Winamp']},
+      aurora:['Aurora','Kutup ışığı'],ice:['Ice','Buz'],forest:['Forest','Orman'],prism:['Prism','Prizma'],winamp:['Winamp','Winamp'],blueglow:['Blue glow','Mavi ışık']},
     render:{mesh:['Mesh','Ağ'],ridges:['Ridges','Sırtlar']},
     color:{depth:['Depth','Derinlik'],frequency:['Frequency','Frekans'],height:['Level','Seviye']},
     params:{height:['Height','Yükseklik'],floor:['Floor','Alt sınır'],rows:['History','Geçmiş'],smooth:['Smoothing','Yumuşatma'],
       line:['Line width','Çizgi kalınlığı'],glow:['Glow','Parlama'],fill:['Fill','Dolgu'],damp:['Needle damping','İbre sönümü'],
-      bars:['Bars','Çubuklar'],barFall:['Bar fall','Çubuk düşüşü'],peakFall:['Peak fall','Tepe düşüşü']},
+      bars:['Bars','Çubuklar'],barFall:['Bar fall','Çubuk düşüşü'],peakFall:['Peak fall','Tepe düşüşü'],
+      offset:['Sensitivity offset','Hassasiyet kaydırma'],segments:['Segments','Bölümler']},
     toggles:{grid:['Grid','Izgara'],peak:['Peak hold','Tepe tutma'],lamp:['Overload lamp','Aşırı yük lambası'],
-      caps:['Peak caps','Tepe noktaları'],pixel:['Pixel look','Piksel görünüm']},
-    meter:{needle:['Needle','İbreli'],winamp:['Winamp','Winamp']},
+      caps:['Peak hold','Tepe tutma'],pixel:['Pixel look','Piksel görünüm'],x8offset:['Use X8 VU offset','X8 VU kaydırmasını kullan']},
+    meter:{needle:['Needle','İbreli'],led:['LED','LED'],hybrid:['Hybrid','Hibrit'],winamp:['Winamp','Winamp']},
     analyzer:{normal:['Normal','Normal'],fire:['Fire','Ateş'],line:['Line','Çizgi']},
-    barColor:{winamp:['Winamp','Winamp'],palette:['Palette','Palet']},
+    barColor:{winamp:['Classic','Klasik'],palette:['Palette','Palet']},
     groups:{render:['Render','Görünüm'],color:['Color by','Renklendirme'],meter:['Meter style','Gösterge türü'],
       analyzer:['Analyzer mode','Analiz modu'],barColor:['Bar colors','Çubuk renkleri']}
   };
@@ -285,7 +309,8 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   const shown={height:v=>'×'+v.toFixed(2),floor:v=>String(v).replace('-','−')+' dB',rows:v=>String(v),
     smooth:v=>Math.round(v*100)+'%',line:v=>'×'+v.toFixed(1),glow:v=>'×'+v.toFixed(1),fill:v=>'×'+v.toFixed(1),
     damp:v=>Math.round(38*Math.pow(10,v))+' ms',bars:v=>String(v),
-    barFall:v=>Math.round(v*100)+'%/s',peakFall:v=>Math.round(v*100)+'%/s'};
+    barFall:v=>Math.round(v*100)+'%/s',peakFall:v=>Math.round(v*100)+'%/s',
+    offset:v=>(v>0?'+':'')+v.toFixed(1).replace('-','−')+' dB',segments:v=>String(v)};
   let memo=null;
   function loadStyle(){
     let raw=memo;
@@ -316,9 +341,11 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       '<h4>'+t('Spectrum','Spektrum')+'</h4>'+seg('render')+seg('color')+
       ['height','floor','rows','smooth','line','glow','fill'].map(range).join('')+toggle('grid')+toggle('peak')+
       '<h4>'+t('VU meters','VU göstergeleri')+'</h4>'+seg('meter')+
-      '<div id="visNeedleOpts" class="visGroup">'+range('damp')+toggle('lamp')+'</div>'+
-      '<div id="visWinOpts" class="visGroup">'+seg('analyzer')+seg('barColor')+
-      ['bars','barFall','peakFall'].map(range).join('')+toggle('caps')+toggle('pixel')+'</div></div>';
+      // Each control shows only for the meter styles it affects.
+      [['needle led hybrid',range('offset')+toggle('x8offset')+range('damp')],['needle hybrid',toggle('lamp')],
+       ['led',range('segments')],['winamp',seg('analyzer')],['led winamp',seg('barColor')],
+       ['winamp',range('bars')+range('barFall')],['led winamp',range('peakFall')+toggle('caps')],['winamp',toggle('pixel')]]
+        .map(([on,html])=>'<div class="visGroup" data-for="'+on+'">'+html+'</div>').join('')+'</div>';
   }
   function syncSheet(){
     const box=$('visSheet');if(!box||box.hidden)return;
@@ -331,7 +358,15 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       set('visO_'+k,shown[k](style[k]));
     }
     for(const k of Object.keys(meters.toggles))$('visT_'+k).checked=style[k];
-    $('visWinOpts').hidden=style.meter!=='winamp';$('visNeedleOpts').hidden=style.meter==='winamp';
+    box.querySelectorAll('[data-for]').forEach(d=>{d.hidden=!d.dataset.for.split(' ').includes(style.meter);});
+  }
+  function meterLayout(){
+    if(!pair)return;
+    pair.classList.toggle('wide',style.meter!=='needle');
+    pair.dataset.meter=style.meter;
+    if($('visMeterTitle'))$('visMeterTitle').innerHTML={winamp:t('Analyzer','Analizör'),led:t('LED','LED'),
+      hybrid:t('X8 hybrid','X8 hibrit')}[style.meter]||'<span>Stereo </span>VU';
+    $('visW').setAttribute('aria-label',$('visMeterTitle').textContent);
   }
   function tint(){
     const pal=meters.palettes[style.palette];
@@ -341,8 +376,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   // Apply a style to the canvases. Resizing history keeps the newest rows.
   function applyStyle(next){
     style=meters.use(next);tint();
-    pair?.classList.toggle('winamp',style.meter==='winamp');
-    if($('visMeterTitle'))$('visMeterTitle').innerHTML=style.meter==='winamp'?t('Analyzer','Analizör'):'<span>Stereo </span>VU';
+    meterLayout();
     if(style.rows!==rows){
       rows=style.rows;
       if(history)history=history.slice(0,rows).concat(Array.from({length:Math.max(0,rows-history.length)},floor));
@@ -394,8 +428,8 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       return;
     }
     style=loadStyle();rows=style.rows;sheet=false;
-    root.hidden=false;template();tint();pair=root.querySelector('.visPair');pair.classList.toggle('winamp',style.meter==='winamp');profiles();focus='';root.dataset.focus='';root.dataset.sheet='';eq=false;
-    lMeter=meters.meter($('visL'),'L');rMeter=meters.meter($('visR'),'R');wMeter=meters.analyzer($('visW'));
+    root.hidden=false;template();tint();pair=root.querySelector('.visPair');meterLayout();profiles();focus='';root.dataset.focus='';root.dataset.sheet='';eq=false;
+    lMeter=meters.meter($('visL'),'L');rMeter=meters.meter($('visR'),'R');wMeter=meters.analyzer($('visW'));ledMeter=meters.led($('visW'));hMeter=meters.hybrid($('visW'));
     $('visClose').onclick=()=>close();
     $('visLook').onclick=()=>sheet?closeSheet():openSheet();
     $('visPin').onclick=pin;
@@ -439,7 +473,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     else{main.inert=false;$('tabs').inert=false;document.body.classList.remove('modalOpen');}
     cancelAnimationFrame(raf);if(source==='phone')stopAudio();
     if(saveTimer){clearTimeout(saveTimer);saveTimer=0;memo=style;try{window.X8?.setVisualStyle?.(JSON.stringify(style));}catch(e){}}
-    sheet=false;source='off';drag=null;clear();library=null;curves=null;lMeter=rMeter=wMeter=pair=null;root.hidden=true;
+    sheet=false;source='off';drag=null;clear();library=null;curves=null;lMeter=rMeter=wMeter=ledMeter=hMeter=pair=null;root.hidden=true;
     root.textContent='';
     if(returnFocus)$('openVis').focus({preventScroll:true});
     return true;

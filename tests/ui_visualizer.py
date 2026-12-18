@@ -87,8 +87,8 @@ def run(browser,w,h,tr=False):
         # Winamp analyzer replaces both needle faces and keeps the dBFS readouts.
         p.click('#visLook')
         p.click('[data-theme=winamp]')
-        expect(q('#visWinOpts')).to_be_visible()
-        expect(q('#visNeedleOpts')).to_be_hidden()
+        expect(q('#visP_bars')).to_be_visible()
+        expect(q('#visP_damp')).to_be_hidden()
         p.click('#visStyleDone')
         expect(q('#visW')).to_be_visible()
         expect(q('#visL')).to_be_hidden()
@@ -102,6 +102,26 @@ def run(browser,w,h,tr=False):
         p.click('#visWide')
         check()
         p.click('#visWide')
+        # X8-style meters: LED bars, hybrid needle with the X8 panel, sensitivity offset.
+        for theme,title in [('x8led','LED'),('x8hybrid','X8 hibrit' if tr else 'X8 hybrid')]:
+            p.click('#visLook')
+            p.click(f'[data-theme={theme}]')
+            p.click('#visStyleDone')
+            expect(q('#visMeterTitle')).to_have_text(title)
+            expect(q('#visW')).to_be_visible()
+            check()
+        p.click('#visLook')
+        p.click('[data-theme=x8analog]')
+        expect(q('#visP_offset')).to_be_visible()
+        expect(q('#visP_bars')).to_be_hidden()
+        p.click('#visStyleDone')
+        expect(q('#visL')).to_be_visible()
+        needle=p.evaluate("visL.toDataURL()")
+        p.click('#visLook')
+        p.evaluate("const r=visP_offset;r.value='12';r.dispatchEvent(new Event('input',{bubbles:true}))")
+        expect(q('#visO_offset')).to_have_text('+12.0 dB')
+        p.click('#visStyleDone')
+        assert needle!=p.evaluate("visL.toDataURL()")
         p.click('#visLook')
         p.click('#visStyleReset')
         p.click('#visStyleDone')
@@ -168,7 +188,7 @@ def run(browser,w,h,tr=False):
         p.click('#visClose')
         expect(q('#volumeDial')).to_have_attribute('aria-disabled','true')
         assert not errors,errors
-        print('PASS',w,h,'tr' if tr else 'en','demo, drag, look sheet, winamp, zoom, EQ, permission, audio levels, Stop, Back, re-lock',flush=True)
+        print('PASS',w,h,'tr' if tr else 'en','demo, drag, look sheet, winamp, X8 meters, zoom, EQ, permission, audio levels, Stop, Back, re-lock',flush=True)
     finally:
         p.close()
 
