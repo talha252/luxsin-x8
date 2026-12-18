@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>X8 Display Lab 0.8</title>
+<style>
+:root{color-scheme:dark;--ink:#f4f2ec;--muted:#aab4bb;--line:#30373d;--card:#171c20;--soft:#22292f;--amber:#f5c17e;--mint:#8bdcca;--warn:#ffa38b;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{background:#0d1114;color:var(--ink);margin:0;font:15px/1.45 Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+main{max-width:1100px;padding:0 20px 28px;margin:auto}
+[hidden]{display:none!important}
+header,.row,.brand,.line,.pill,button{display:flex;align-items:center}
+header,.row{justify-content:space-between;gap:10px}
+header{padding:22px 2px}
+.brand{gap:8px}
+h1,h2,p{margin:0}
+h1{font-size:21px;letter-spacing:-.7px;font-weight:620}
+h2{font-size:16px;letter-spacing:-.3px;font-weight:620}
+small,.dim,p,label{color:var(--muted)}
+small,.dim,#rows,.spec{font:12px/1.45 var(--mono);font-variant-numeric:tabular-nums}
+p{font-size:13px;line-height:1.55}
+svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.brand svg{width:24px;height:24px;stroke-width:3.3;color:var(--amber)}
+.pill{color:var(--mint);background:#162a27;border:1px solid #27413d;font-size:12px;padding:5px 10px;border-radius:22px;gap:7px;font-weight:550}
+.dot{width:6px;height:6px;display:inline-block;background:currentColor;border-radius:50%;flex:none}
+.layout{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(324px,1fr);gap:15px;align-items:stretch}
+section{border:1px solid var(--line);background:var(--card);border-radius:19px;padding:18px;min-width:0}
+.scope{grid-row:span 2;background:linear-gradient(155deg,#20262b,#161b1f 58%);align-self:stretch;display:flex;flex-direction:column}
+.controls{display:grid;gap:13px}
+.line{gap:8px}
+.line svg{color:var(--amber)}
+.spec{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);padding:10px 1px}
+#pitch{color:var(--mint)}
+button,input{font:inherit;background:var(--soft);border:1px solid #353e46;border-radius:11px;color:var(--ink);min-height:44px}
+button{justify-content:center;gap:7px;cursor:pointer;font-size:14px;font-weight:560;padding:9px 12px;touch-action:manipulation;line-height:1.25}
+button:disabled{opacity:.45;cursor:default}
+button:active:not(:disabled){filter:brightness(.81)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+@media(hover:hover){button:hover:not(:disabled){filter:brightness(1.15)}}
+.segments{display:flex;padding:3px;gap:2px;border-radius:12px;background:#101519;border:1px solid #30383e}
+.segments button{flex:1;background:none;border:none;color:var(--muted);font-size:13px;padding:6px 3px;border-radius:8px;min-height:38px;white-space:nowrap}
+.segments button[aria-pressed=true]{background:#3a3026;color:var(--amber)}
+.views button{padding:6px 11px;min-height:34px}
+.views button[aria-pressed=true]{color:var(--mint);background:#203633}
+.window{position:relative;display:grid;place-items:center;isolation:isolate;overflow:hidden;margin-top:14px;border-radius:12px;border:1px solid #394047;background:#0a0f12;aspect-ratio:2}
+.window:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse,#10232199,transparent 72%),radial-gradient(#344047 1px,transparent 1px) 50% 50%/19px 19px;opacity:.72}
+.window.portrait{aspect-ratio:1;max-height:440px}
+canvas{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+canvas[hidden]{display:none}
+#blank{display:grid;place-items:center;text-align:center;gap:11px;color:var(--muted);font-size:13px}
+#blank:before,#blank:after{content:"";inset:11px;position:absolute;background:linear-gradient(currentColor,currentColor) left top/12px 1px,linear-gradient(currentColor,currentColor) left top/1px 12px,linear-gradient(currentColor,currentColor) right bottom/12px 1px,linear-gradient(currentColor,currentColor) right bottom/1px 12px;background-repeat:no-repeat;color:#62777a}
+#blank:after{transform:scaleX(-1)}
+#blank svg{color:var(--tone);width:74px;height:45px;stroke-width:1.8}
+.scope{--tone:var(--amber)}
+.scope[data-tone=good]{--tone:var(--mint)}
+.scope[data-tone=bad]{--tone:var(--warn)}
+.readout{margin:6px 0 9px}
+#status{font-weight:600;font-size:14px;color:var(--tone)}
+#rows{color:var(--ink);white-space:nowrap}
+progress{appearance:none;-webkit-appearance:none;width:100%;height:5px;border:none;border-radius:9px;background:#354047;color:var(--tone);overflow:hidden;display:block}
+progress::-webkit-progress-bar{background:#354047}
+progress::-webkit-progress-value{background:var(--tone)}
+progress::-moz-progress-bar{background:var(--tone)}
+.transport{display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;margin:17px 0 10px}
+#start{background:var(--amber);border-color:transparent;color:#301c0c}
+#start,#step,#reset{min-height:48px}
+#reset{width:48px}
+#guide{min-height:3.1em}
+.field{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+.field b{font-weight:500}
+.twocol{display:grid;grid-template-columns:1.45fr 1fr;gap:10px}
+input{padding:8px 11px;width:100%;min-width:0;color:var(--ink);font-size:16px;min-height:46px}
+input:invalid{border-color:var(--warn)}
+.faults{display:grid;gap:10px}
+.faults .keys{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.keys button{padding:9px 5px;font-size:13px}
+.keys svg{color:#dbad92;width:16px;height:16px}
+.foot{display:flex;align-items:flex-start;gap:11px;padding:20px 4px 0}
+.foot svg{margin-top:2px;color:var(--mint)}
+.foot strong{color:#dbe4e6;font-weight:580}
+@media(max-width:820px){
+  main{max-width:660px;padding:0 13px 24px}
+  header{padding:16px 1px}
+  .layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  section{padding:14px;border-radius:16px}
+  .scope{grid-row:auto}
+  h1{font-size:18px}
+  .brand{gap:6px}
+  .brand svg{width:21px}
+  .scope h2{font-size:15px}
+  .pill{font-size:11px;padding:5px 8px;gap:5px}
+  .views button{font-size:12px;padding:6px 9px}
+  .window{margin-top:11px}
+  #blank{gap:7px;font-size:12px}
+  #blank svg{width:58px;height:36px}
+  .readout{margin-top:2px}
+  .spec,#rows{font-size:11px}
+  .transport{margin:14px 0 9px}
+  .controls{gap:11px}
+}
+@media(max-width:365px){
+  main{padding:0 9px 18px}section{padding:11px}
+  .brand small{font-size:10px}.brand svg{width:18px}h1{font-size:16px}
+  .views button{padding:5px 6px}
+  .segments button,.keys button{font-size:12px}
+  #status{font-size:13px}
+  .transport button{padding:8px 5px;font-size:13px}
+  .keys svg{display:none}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20v-6m7 6V9m7 11V4"/></svg>
+      <h1>X8 Display Lab</h1><small>0.8</small>
+    </div>
+    <span class="pill"><i class="dot"></i>Simulation only</span>
+  </header>
+  <div class="layout">
+    <section class="scope" id="scope" aria-labelledby="screenTitle">
+      <div class="row">
+        <h2 id="screenTitle">Panel preview</h2>
+        <div class="segments views" role="group" aria-label="Preview orientation">
+          <button data-view="raw" aria-pressed="true">Physical</button>
+          <button data-view="upright" aria-pressed="false">Upright</button>
+        </div>
+      </div>
+      <div class="window" id="window">
+        <canvas hidden id="panel" width="960" height="480" aria-label="Simulated panel memory"></canvas>
+        <div id="blank">
+          <svg viewBox="0 0 74 45" aria-hidden="true"><rect x="2" y="2" width="70" height="41" rx="6" fill="#10181b"/><path d="M10 11h12M10 35h54" opacity=".5"/><path d="M29 28v-5m8 5V18m8 10V13" stroke-width="4"/></svg>
+          <span id="caption">Loading simulator…</span>
+        </div>
+      </div>
+      <div class="spec"><span id="geometry">960 × 480 px</span><span id="pitch">1,920 B / row</span></div>
+      <div class="readout row">
+        <div class="line" id="status" role="status"><i class="dot"></i><span id="state">Loading</span></div>
+        <span id="rows">0 / 480 rows</span>
+      </div>
+      <progress id="progress" max="480" value="0" aria-label="Physical rows staged"></progress>
+      <div class="transport">
+        <button id="start" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path id="play" d="M6 4l13 8-13 8z" fill="currentColor"/></svg>
+          <span id="action">Start</span>
+        </button>
+        <button id="step" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg>
+          <span id="single">Step</span>
+        </button>
+        <button id="reset" disabled aria-label="Reset frame" title="Reset frame">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>
+        </button>
+      </div>
+      <p id="guide">Offline simulation. No connection to the X8, audio output or firmware installation.</p>
+    </section>
+    <section class="controls" aria-labelledby="layoutTitle">
+      <div class="row"><h2 id="layoutTitle">Panel layout</h2><small>15,360 B tile</small></div>
+      <div class="field">
+        <b id="rotLabel">Clockwise rotation</b>
+        <div class="segments" role="group" aria-labelledby="rotLabel">
+          <button data-rotation="0" aria-pressed="true">0°</button>
+          <button data-rotation="90" aria-pressed="false">90°</button>
+          <button data-rotation="180" aria-pressed="false">180°</button>
+          <button data-rotation="270" aria-pressed="false">270°</button>
+        </div>
+      </div>
+      <div class="field">
+        <b id="fmtLabel">565 pixel packing</b>
+        <div class="segments" role="group" aria-labelledby="fmtLabel">
+          <button data-format="0" aria-pressed="true">RGB LE</button>
+          <button data-format="1" aria-pressed="false">RGB BE</button>
+          <button data-format="2" aria-pressed="false">BGR LE</button>
+          <button data-format="3" aria-pressed="false">BGR BE</button>
+        </div>
+      </div>
+      <div class="twocol">
+        <div class="field">
+          <b id="padLabel">Row padding (B)</b>
+          <div class="segments" role="group" aria-labelledby="padLabel">
+            <button data-padding="0" aria-pressed="true">0</button>
+            <button data-padding="16" aria-pressed="false">16</button>
+            <button data-padding="64" aria-pressed="false">64</button>
+          </div>
+        </div>
+        <label class="field" for="seconds">Clock (s)
+          <input type="number" id="seconds" inputmode="numeric" min="0" max="3600" step="1" value="59" required>
+        </label>
+      </div>
+    </section>
+    <section class="faults" aria-labelledby="faultTitle">
+      <h2 id="faultTitle">Inject a fault</h2>
+      <p>Fail the next step of this test. If the frame is complete, a fresh test starts first.</p>
+      <div class="keys">
+        <button data-fault="1" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8V5l7-3 7 3v7l-1 3m-3 4-3 3-7-6v-4M3 3l18 18"/></svg>Inhibit loss</button>
+        <button data-fault="2" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 13h4l3-10 5 18 3-8h5"/></svg>Missed heartbeat</button>
+        <button data-fault="3" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6M12 7v6l4 2"/></svg>Stale boot</button>
+        <button data-fault="4" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v6H3zM3 14h11v6H3zM18 17h3"/></svg>Short buffer</button>
+      </div>
+    </section>
+  </div>
+  <div class="foot">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>
+    <p><strong>Identify your X8.</strong> Crop About → My Device to the model and firmware version. Include a rear HW or REV marking only if already visible. Hide serial numbers, network details, barcodes and QR codes. Leave the X8 in place.</p>
+  </div>
+  <p>Offline simulation only. No connection to the X8, audio output or firmware installation.</p>
+</main>
+<script>
+'use strict';
+(()=>{
+  const $=id=>document.getElementById(id);
+  const put=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
+  const faults=document.querySelectorAll('[data-fault]');
+  const canvas=$('panel'),ctx=canvas.getContext('2d');
+  const options={rotation:0,format:0,padding:0,view:'raw'};
+  let api=null,width=960,height=480,code=0,rows=0,playing=false,request=0,last=0;
+  const errors=[
+    null,null,null,
+    ['Invalid layout','The panel layout was rejected. Reset the frame to retry.'],
+    ['Inhibit lost','Output inhibit could no longer be verified. The frame was withheld.'],
+    ['Heartbeat missed','The simulated watchdog timed out. The frame was withheld.'],
+    ['Stale boot','The boot identifier changed during this test. The frame was withheld.'],
+    ['Short buffer','The target buffer was too small. The frame was withheld.'],
+    ['Render failed','The renderer could not produce a complete frame. Reset to try again.']
+  ];
+  function pause(){
+    cancelAnimationFrame(request);
+    playing=false;
+  }
+  function hide(){
+    canvas.hidden=true;
+    $('blank').hidden=false;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+  }
+  function orientation(){
+    const upright=options.view==='upright';
+    canvas.width=upright?960:width;
+    canvas.height=upright?480:height;
+    $('window').classList.toggle('portrait',canvas.height>canvas.width);
+    canvas.setAttribute('aria-label',upright?'Upright simulated panel':'Physical simulated panel memory');
+  }
+  function publish(){
+    // Only a successful final commit makes memory eligible for display.
+    // Even after the last eight rows, staging memory is never sampled.
+    hide();
+    if(code!==2||api.status()!==2||rows!==height)throw Error();
+    const base=api.frame(),stride=api.pitch(),memory=api.memory.buffer;
+    const length=(height-1)*stride+width*2;
+    if(base<=0||stride!==width*2+options.padding||base+length>memory.byteLength)throw Error();
+    const src=new DataView(memory,base,length),image=ctx.createImageData(canvas.width,canvas.height);
+    const dst=image.data,le=(options.format&1)===0,bgr=(options.format&2)!==0;
+    const turn=options.view==='upright'?options.rotation:0;
+    for(let y=0;y<height;y++){
+      for(let x=0;x<width;x++){
+        const value=src.getUint16(y*stride+x*2,le);
+        const hi=value>>>11,green=(value>>>5)&63,lo=value&31;
+        const offset=4*(turn===90?(479-x)*960+y:turn===180?(479-y)*960+959-x:
+          turn===270?x*960+959-y:y*width+x);
+        dst[offset]=Math.round((bgr?lo:hi)*255/31);
+        dst[offset+1]=Math.round(green*255/63);
+        dst[offset+2]=Math.round((bgr?hi:lo)*255/31);
+        dst[offset+3]=255;
+      }
+    }
+    ctx.putImageData(image,0,0);
+    $('blank').hidden=true;
+    canvas.hidden=false;
+  }
+  function update(){
+    const ready=code===2,failed=code>=3,commit=code===1&&rows===height;
+    const invalid=!$('seconds').validity.valid;
+    $('scope').dataset.tone=failed||invalid?'bad':ready?'good':'active';
+    put('state',invalid?'Check clock':failed?errors[code][0]:ready?'Frame ready':commit?'Awaiting commit':
+      playing?'Staging':rows?'Paused':'Ready to start');
+    put('caption',invalid?'Clock out of range':failed?'Frame withheld':commit?'Waiting for commit':
+      rows||playing?'Partial frame hidden':'No frame yet');
+    put('rows',rows+' / '+height+' rows');
+    $('progress').max=height;
+    $('progress').value=rows;
+    put('action',playing?'Pause':ready?'Run again':failed?'Retry':rows?'Resume':'Start');
+    put('single',commit?'Commit':'Step');
+    $('play').setAttribute('d',playing?'M6 5h3v14H6zM15 5h3v14h-3z':'M6 4l13 8-13 8z');
+    $('step').disabled=playing||invalid;
+    $('reset').disabled=false;
+    $('start').disabled=invalid;
+    for(const b of faults)b.disabled=invalid;
+    put('guide',invalid?'Enter a whole number of seconds from 0 to 3,600.':
+      failed?errors[code][1]:ready?'All rows committed. Switch between physical memory and the upright view.':
+      commit?'All rows staged. The final step publishes the complete frame.':
+      rows||playing?'Eight physical rows per step. The preview stays hidden until the final commit.':
+      'Select Start to render a complete frame, or Step to stage eight rows at a time.');
+  }
+  function failed(){
+    pause();hide();code=8;update();
+  }
+  function reset(){
+    if(!api)return;
+    pause();hide();
+    width=options.rotation%180?480:960;
+    height=width===480?960:480;
+    orientation();
+    rows=0;code=0;
+    put('geometry',width+' × '+height+' px');
+    put('pitch',(width*2+options.padding).toLocaleString('en-US')+' B / row');
+    if($('seconds').validity.valid){
+      try{code=api.reset(options.rotation,options.format,options.padding,$('seconds').valueAsNumber);}
+      catch(e){failed();return;}
+    }
+    update();
+  }
+  function advance(fault){
+    try{
+      code=api.step(fault);
+      rows=api.rows();
+      if(code!==1)pause();
+      if(code===2)publish();
+      else if(code!==1)hide();
+      update();
+    }catch(e){failed();}
+  }
+  function tick(now){
+    if(!playing)return;
+    if(now-last>=30){
+      last=now;
+      advance(0);
+    }
+    if(playing)request=requestAnimationFrame(tick);
+  }
+  function prepare(){
+    pause();
+    if(code!==1)reset();
+    return code===1;
+  }
+  $('start').onclick=()=>{
+    if(playing){pause();update();return;}
+    if(!prepare())return;
+    playing=true;last=0;update();
+    request=requestAnimationFrame(tick);
+  };
+  $('reset').onclick=()=>{
+    if(!$('seconds').validity.valid)$('seconds').value='59';
+    reset();
+  };
+  $('step').onclick=()=>{if(prepare())advance(0);};
+  $('seconds').oninput=reset;
+  for(const b of faults)b.onclick=()=>{
+    if(prepare())advance(Number(b.dataset.fault));
+    $('scope').scrollIntoView({block:'nearest'});
+  };
+  for(const key of Object.keys(options)){
+    const group=document.querySelectorAll('[data-'+key+']');
+    for(const b of group)b.onclick=()=>{
+      const next=key==='view'?b.dataset[key]:Number(b.dataset[key]);
+      if(options[key]===next)return;
+      options[key]=next;
+      for(const item of group)item.setAttribute('aria-pressed',String(item===b));
+      if(key!=='view'){reset();return;}
+      orientation();
+      if(code===2){try{publish();}catch(e){failed();}}
+    };
+  }
+  (async()=>{
+    const bytes=Uint8Array.from(atob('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'),c=>c.charCodeAt(0));
+    const {instance}=await WebAssembly.instantiate(bytes,{});
+    api=instance.exports;
+    reset();
+  })().catch(()=>{
+    put('state','Unavailable');put('caption','Simulator unavailable');
+    put('guide','Open the complete lab file in a browser with WebAssembly support.');
+    $('scope').dataset.tone='bad';
+  });
+})();
+</script>
+</body>
+</html>

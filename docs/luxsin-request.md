@@ -10,7 +10,7 @@ I own a retail X8 running 1.0.31.0 and am developing a small C display diagnosti
 
 Could your engineering team help clarify the following?
 
-1. Can I identify the board revision and display controller without opening the unit? Is an SDK, board support package, display sample or matching evaluation kit available?
+1. Can I identify the board revision and display controller without opening the unit? Is an SDK, board support package, display sample or matching evaluation kit available? For the panel, could you specify the native orientation, pixel format, byte order, row stride and supported frame swap method?
 2. Do you support RAM-only execution or a vendor-approved development image? Can the UI be tested independently of the USB and audio DSP firmware?
 3. Does rear Reset with USB start from an independent recovery stage if the main application or display fails? Is there a documented recovery indication without the screen?
 4. Can I reinstall the same version or roll back? How can I read the running DSP version? If it is newer than the restore package, which controller and DSP combinations are supported and what happens to factory calibration? Are separate application slots and automatic fallback supported?

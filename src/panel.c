@@ -5,16 +5,25 @@
 typedef struct {
     uint16_t *pixels;
     uint32_t pitch;
+    uint32_t left, top, right, bottom;
 } Canvas;
 
 enum { INK=0x0883, RULE=0x21a7, DIM=0x94d5, TEXT=0xf7bd, AMBER=0xfcc6 };
 
-static void rect(Canvas c, unsigned x, unsigned y, unsigned w, unsigned h, uint16_t color)
+static void rect(const Canvas *c, unsigned x, unsigned y, unsigned w, unsigned h, uint16_t color)
 {
-    for (unsigned j = 0; j < h; ++j) {
-        uint16_t *line = c.pixels + (y + j) * c.pitch + x;
-        for (unsigned i = 0; i < w; ++i)
-            line[i] = color;
+    /* Intersect the fixed artwork with the half-open crop before forming a
+     * pointer. The tile never needs storage for pixels before its origin. */
+    unsigned end_x = x + w, end_y = y + h;
+    if (x < c->left) x = c->left;
+    if (y < c->top) y = c->top;
+    if (end_x > c->right) end_x = c->right;
+    if (end_y > c->bottom) end_y = c->bottom;
+    if (x >= end_x || y >= end_y) return;
+    for (unsigned row = y; row < end_y; ++row) {
+        uint32_t offset = (row - c->top) * c->pitch + (x - c->left);
+        uint16_t *line = c->pixels + offset;
+        for (unsigned i = 0; i < end_x - x; ++i) line[i] = color;
     }
 }
 
@@ -31,7 +40,7 @@ static const struct { char letter; uint8_t bits[7]; } font[] = {
     {'X',{17,17,10,4,10,17,17}}, {'Y',{17,17,10,4,4,4,4}}
 };
 
-static void label(Canvas c, unsigned x, unsigned y, const char *s,
+static void label(const Canvas *c, unsigned x, unsigned y, const char *s,
                   unsigned scale, unsigned spacing, uint16_t color)
 {
     for (; *s; ++s, x += 5 * scale + spacing)
@@ -47,7 +56,7 @@ static void label(Canvas c, unsigned x, unsigned y, const char *s,
 }
 
 /* Seven beveled segments in an 88 x 158 cell. */
-static void digit(Canvas c, unsigned x, unsigned d)
+static void digit(const Canvas *c, unsigned x, unsigned d)
 {
     static const uint8_t masks[] = {63,6,91,79,102,109,125,7,127,111};
     static const uint8_t segments[][3] = {
@@ -66,7 +75,7 @@ static void digit(Canvas c, unsigned x, unsigned d)
     }
 }
 
-static void pair(Canvas c, unsigned x, unsigned value)
+static void pair(const Canvas *c, unsigned x, unsigned value)
 {
     digit(c, x, value / 10u);
     digit(c, x+106, value % 10u);
@@ -74,9 +83,26 @@ static void pair(Canvas c, unsigned x, unsigned value)
 
 int x8_render(uint16_t *frame, uint32_t stride, uint32_t rows, uint32_t seconds)
 {
-    if (!frame || stride < X8_WIDTH || stride > 65535u || rows < X8_HEIGHT)
-        return -1;
-    Canvas c = {frame, stride};
+    if (rows < X8_HEIGHT || stride > 65535u) return -1;
+    return x8_render_tile(frame, stride * X8_HEIGHT, stride, 0, 0, X8_WIDTH, X8_HEIGHT, seconds);
+}
+
+int x8_render_tile(uint16_t *tile, uint32_t capacity_pixels, uint32_t stride_pixels,
+                   uint32_t x, uint32_t y, uint32_t width, uint32_t height,
+                   uint32_t seconds)
+{
+    if (!tile || !width || !height || x >= X8_WIDTH || y >= X8_HEIGHT ||
+        width > X8_WIDTH - x || height > X8_HEIGHT - y ||
+        stride_pixels < width || stride_pixels > 65535u) return -1;
+    /* With these limits the last pixel count is at most 479 * 65535 + 960.
+     * This check uses only uint32_t arithmetic even on a 32-bit target. */
+    const uint32_t required = (height - 1u) * stride_pixels + width;
+    if (required > capacity_pixels) return -1;
+#if SIZE_MAX < UINT32_MAX
+    if (required > SIZE_MAX / sizeof *tile) return -1;
+#endif
+    const Canvas crop = {tile, stride_pixels, x, y, x + width, y + height};
+    const Canvas *c = &crop;
     rect(c,0,0,X8_WIDTH,X8_HEIGHT,INK);
     for (unsigned i=0; i<3; ++i)
         rect(c,54+12*i,44-6*i,7,16+6*i,AMBER);

@@ -1,0 +1,49 @@
+X8 Display Lab 0.8.0  |  18 December 2026
+Offline lab only. No stock device, APK, boot image or physical audio test.
+Host C11 GCC 14, Zig 0.14.1, Python 3.12, Node 24, Unicorn 2.1.4
+
+Packaged files (SHA-256)
+0c201f9bbd868d473b3f44ea5d8e504f76c1fb09d84980e911d9ec67785d5e66  X8-Display-Lab-v0.8.0.html
+f064b57f711f3d4e27c3b7f8f8ff46b4d59fd0f4f28f637adaa5af82d681e528  build/display.wasm
+
+Native C and Python
+PASS  Display staging, proof, clock rollover, deadline, odd pitch, canaries and final commit
+PASS  Build 002 golden frames, padded tiles, scanlines, exact capacity and rejection guards
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 0.002s
+
+OK
+
+ASan and UBSan, leak detector disabled in this traced environment
+PASS  Display staging, proof, clock rollover, deadline, odd pitch, canaries and final commit
+PASS  Build 002 golden frames, padded tiles, scanlines, exact capacity and rejection guards
+
+Freestanding Arm under Unicorn
+PASS  Arm926 recovery_cases (simulated)
+PASS  Arm926 test_detect (simulated)
+PASS  Arm926 test_audio_guard (simulated)
+PASS  Arm926 test_supervisor (simulated)
+PASS  Arm926 test_persist (simulated)
+PASS  Arm926 test_ram_probe (simulated)
+PASS  Arm926 test_bench (simulated)
+PASS  Arm926 test_display (simulated)
+PASS  Arm926 test_console (simulated)
+PASS  12 Arm926 ticks match native frames, 960x480 RGB565 LE.
+
+WebAssembly from the standalone page
+PASS  Zero imports, idle, 26 invalid resets, latched errors and explicit restart
+PASS  48 layouts, 288 whole frames match ARM hashes, zero padding, separate commit
+PASS  48 latched failures at first band, halfway and final commit, reset recovery
+
+Playwright offline Chromium
+PASS  320×640 animation, commit, orientation, 565 packing, stride, clock and four faults
+PASS  390×844 animation, commit, orientation, 565 packing, stride, clock and four faults
+PASS  1140×790 animation, commit, orientation, 565 packing, stride, clock and four faults
+PASS  Local file URL opened offline. 90 degree BGR BE + 64 B padding, upright preview, inhibit loss on next frame. No external requests.
+
+Existing one-failed-start and recovery fixture
+PASS  Embedded Wasm, zero imports, 6 routes × 295 save boundaries, restart muted
+PASS  2,320 single-bit corruptions after fallback. Failed B never selected. Audio never permitted.
+PASS  RAM rescue matches native + ARM926 frame hashes at 0 s and 1 s. Journal untouched across proof loss, timeout and RAM power loss.
+PASS  Isolated cold starts, one-failure fallback, six restored profiles, minute rollover, late inhibit loss and journal damage.

@@ -85,7 +85,7 @@ def lab_vm(directory, zig, name, sources):
 
 def policy_check(directory, zig, name, modules, testcase):
     sources = [SOURCE.with_name(m + ".c") for m in modules]
-    if name in ("console","bench"):
+    if name in ("console","bench","display"):
         sources.append(SOURCE.parents[1] / "tools" / (name+".c"))
     sources.append(Path(__file__).with_name(testcase + ".c"))
     vm, entry = lab_vm(directory, zig, name + "_selftest", sources)
@@ -137,6 +137,7 @@ def main():
                 ("persist", ["supervisor","recovery","audio_guard","persist"], "test_persist"),
                 ("ram", ["supervisor","recovery","audio_guard","persist","ram_probe"], "test_ram_probe"),
                 ("bench", ["supervisor","recovery","audio_guard","persist","ram_probe","panel"], "test_bench"),
+                ("display", ["supervisor","recovery","audio_guard","persist","ram_probe","panel","display_port"], "test_display"),
                 ("console", ["supervisor","recovery","audio_guard"], "test_console")]:
             policy_check(Path(tmp), args.zig, name, modules, test)
         render = host_reference(Path(tmp))
