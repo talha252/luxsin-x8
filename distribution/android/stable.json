@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1900,
-  "versionName": "0.19.0",
-  "size": 367979,
-  "sha256": "f829caf6191619278cd5ef293b797943469c4b68cab4ce3a31a47d3337b5a93f",
-  "notes": "Switch verified Speech, Stadium and Music presets from Overview > Modes. The dial defers EQ refreshes until release. See processing and volume step timing under Activity > Audio."
+  "versionCode": 2000,
+  "versionName": "0.20.0",
+  "size": 384557,
+  "sha256": "2cb108d2fd05e8552d33483a6e9c4a95482e7445d04f420744066718bcba57fa",
+  "notes": "Open Controls above the dial for audio, input and lights. Check the current and target inputs before tapping Apply. AI EQ uses local A/B preferences. Link an LYD 5 seat measurement for this session."
 }
