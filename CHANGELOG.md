@@ -4,6 +4,16 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.22.0 · 18 December 2026
+
+**Published** · version code 2200 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/15375c5aa0f7ffd08bf2440d63f08f721965925e) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)
+
+- [Remember your X8](GUIDE.md#remember-your-x8) saves the last working address on this phone. A prefilled address from an earlier version needs one successful connection. Enable or disable automatic reconnection from the connection screen.
+- **Find X8** checks local discovery replies. When a launch connection fails, one matching unit can be followed to a different IP after verification. A different X8 needs explicit confirmation. The old address survives a failed attempt.
+- Paired devices retain EQ backups, speaker calibration and usual level markers across address changes. If the firmware omits the device identifier, tap **Connect** on the saved address.
+
+All three GitHub jobs passed. The downloaded 454,793-byte release matched the [signed build report](https://github.com/talha252/luxsin-x8/blob/285089bce02dbfc3e2db80632509861981ba42d4/reports/apk.txt), certificate, manifest, assets and SHA-256 `010343032f941779fef259f9eba17f7a9079f861816ff2d14a26f340c3cf05ae`. A simulated v0.21.0 launch staged the same bytes. The packaged interface passed 25 offline suites including six reconnect cases across English and Turkish. Installation, identity and local advertisements on the physical X8 and Honor remain unverified.
+
 ## v0.21.0 · 18 December 2026
 
 **Published** · version code 2100 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/a58d836237dad112e488d66454ab1125a56d3548) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)

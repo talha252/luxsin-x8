@@ -6,13 +6,21 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-Live EQ is on the private update feed. The next check is an audition and a save as a new preset on the Honor and X8. Test each output independently.
+Saved connection and local discovery are on the private update feed. Check reconnection on the Honor first. The live EQ listening checks still apply to each output.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
 | **v0.19.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)** | [Dial and audio timing](GUIDE.md#dial-timing), processing status, [Speech, Stadium and Music](GUIDE.md#listening-modes), guided setup and Undo. | The v0.18.1 updater recognized the signed [feed](distribution/android/stable.json) in a simulated launch. Check installation and response on the Honor and X8 below. |
 | **v0.20.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)** | [Reviewed input, DSP and lighting changes](GUIDE.md#x8-controls), Bluetooth status, [local EQ suggestions](android/docs/ai-recommendations.md) and [measured LYD 5 reference](android/docs/levels.md#link-a-measured-lyd-5-level). | The v0.19.0 updater staged the published bytes in a simulated launch. On-device checks are below. |
 | **v0.21.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)** | [Temporary EQ previews, curve editing and A/B preferences](GUIDE.md#live-eq), plus [preset management and recovery](GUIDE.md#manage-x8-presets). | The previous updater staged the verified package in simulation. Physical listening and preset persistence are pending. |
+| **v0.22.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)** | [Saved X8, automatic reconnection and local discovery](GUIDE.md#remember-your-x8). | The v0.21.0 updater staged the published package in simulation. Verify the saved unit and local discovery on the Honor. |
+
+### Check v0.22.0 on the Honor
+
+1. On the same LAN as the X8, confirm the prefilled address against **About → Mobile Control** and tap **Connect**. If empty, try **Find X8** and choose the correct address. Paste it manually if necessary.
+2. Tap the connection status and disconnect. Verify the saved address and look for **Reconnect on launch**. If the option is missing, the X8 may have omitted its device ID. The address is still saved.
+3. Close X8 Monitor and launch it again. Confirm it shows the same unit and output. No volume, input or EQ command is necessary.
+4. Check **Find X8** after disconnecting. If the device is absent, record the firmware version, Wi-Fi or Ethernet and whether a VPN was active. Avoid sharing MACs or raw responses. Compare the saved address after the router next assigns a new one.
 
 ### Check v0.21.0 on the Honor
 
