@@ -10,7 +10,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   const floor=()=>Array(bands).fill(-96);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   let source='demo',status='',paused=false,eq=false,focus='',dock=null,sheet=false;
-  let lMeter,rMeter,history,curves,range,library,drag,raf=0,last=0,clock=0;
+  let lMeter,rMeter,wMeter,pair,history,curves,range,library,drag,raf=0,last=0,clock=0;
   let lastNeedle=0,levelL=0,levelR=0;
   let left=-96,right=-96,rate=0,seq=null,since=0,quiet=0,lastRead=0;
   const set=(id,text)=>{if($(id).textContent!==text)$(id).textContent=text;};
@@ -28,11 +28,11 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       t('Frequency spectrum. Drag or use arrow keys to change the view.','Frekans spektrumu. Görünümü değiştirmek için sürükle veya yön tuşlarını kullan.')+'"></canvas></div>'+
     '<div class="visMeta"><span id="visBandInfo"></span><select id="visPreset" aria-label="'+t('Preview profile','Önizleme profili')+'" hidden></select>'+
     '<button id="visReset" aria-label="'+t('Reset viewing angle','Bakış açısını sıfırla')+'">'+icon('refresh')+'</button></div></section>'+
-    '<section class="visMeters"><div class="visTop"><h3><span>Stereo </span>VU</h3><small>0 VU = −18 dBFS</small>'+
+    '<section class="visMeters"><div class="visTop"><h3 id="visMeterTitle"><span>Stereo </span>VU</h3><small>0 VU = −18 dBFS</small>'+
     '<button id="visPin" aria-label="'+t('Show meters in Overview','Göstergeleri Genel Bakış’ta göster')+'">'+icon('dial')+
       t('Overview','Genel Bakış')+'</button>'+
     '<button id="visWide" aria-label="'+t('Expand meters','Göstergeleri büyüt')+'">'+icon('expand')+'</button></div>'+
-    '<div class="visPair">'+['L','R'].map(id=>'<div class="visChannel"><div class="visBezel"><canvas id="vis'+id+'" aria-hidden="true"></canvas></div>'+
+    '<div class="visPair"><div class="visBezel visWin"><canvas id="visW" aria-hidden="true"></canvas></div>'+['L','R'].map(id=>'<div class="visChannel"><div class="visBezel"><canvas id="vis'+id+'" aria-hidden="true"></canvas></div>'+
       '<div class="visValue"><b>'+id+'</b><output id="visDb'+id+'" aria-live="off"></output><span>dBFS</span></div></div>').join('')+
     '</div></section></div>'+
     '<div class="visBottom"><div id="visMessage" role="status"></div><div class="visActions">'+
@@ -183,7 +183,8 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       const a=!lastNeedle||paused||reduced.matches?1:1-Math.exp(-Math.max(0,now-lastNeedle)/(38*Math.pow(10,style.damp)));
       lastNeedle=now;
       levelL+=a*(Math.pow(10,left/20)-levelL);levelR+=a*(Math.pow(10,right/20)-levelR);
-      lMeter(20*Math.log10(levelL));rMeter(20*Math.log10(levelR));
+      if(style.meter==='winamp')wMeter(history[0],source==='phone'||source==='demo'&&!paused);
+      else{lMeter(20*Math.log10(levelL));rMeter(20*Math.log10(levelR));}
       if(!lastRead||now-lastRead>110||paused){
         const format=v=>v<=-95?'−∞':v.toFixed(1).replace('-','−');
         set('visDbL',format(left));set('visDbR',format(right));lastRead=now;
@@ -264,19 +265,27 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   // Themes, palettes and display parameters. Stored on the phone only.
   const names={
     themes:{classic:['Classic','Klasik'],ocean:['Ocean','Okyanus'],neon:['Neon','Neon'],ridgeline:['Ridgeline','Sırt çizgisi'],
-      ember:['Ember','Kor'],aurora:['Aurora','Kutup ışığı'],prism:['Prism','Prizma']},
+      ember:['Ember','Kor'],aurora:['Aurora','Kutup ışığı'],prism:['Prism','Prizma'],winamp:['Winamp','Winamp']},
     palettes:{gold:['Gold','Altın'],ocean:['Ocean','Okyanus'],synthwave:['Synthwave','Synthwave'],ember:['Ember','Kor'],
-      aurora:['Aurora','Kutup ışığı'],ice:['Ice','Buz'],forest:['Forest','Orman'],prism:['Prism','Prizma']},
+      aurora:['Aurora','Kutup ışığı'],ice:['Ice','Buz'],forest:['Forest','Orman'],prism:['Prism','Prizma'],winamp:['Winamp','Winamp']},
     render:{mesh:['Mesh','Ağ'],ridges:['Ridges','Sırtlar']},
     color:{depth:['Depth','Derinlik'],frequency:['Frequency','Frekans'],height:['Level','Seviye']},
     params:{height:['Height','Yükseklik'],floor:['Floor','Alt sınır'],rows:['History','Geçmiş'],smooth:['Smoothing','Yumuşatma'],
-      line:['Line width','Çizgi kalınlığı'],glow:['Glow','Parlama'],fill:['Fill','Dolgu'],damp:['Needle damping','İbre sönümü']},
-    toggles:{grid:['Grid','Izgara'],peak:['Peak hold','Tepe tutma'],lamp:['Overload lamp','Aşırı yük lambası']}
+      line:['Line width','Çizgi kalınlığı'],glow:['Glow','Parlama'],fill:['Fill','Dolgu'],damp:['Needle damping','İbre sönümü'],
+      bars:['Bars','Çubuklar'],barFall:['Bar fall','Çubuk düşüşü'],peakFall:['Peak fall','Tepe düşüşü']},
+    toggles:{grid:['Grid','Izgara'],peak:['Peak hold','Tepe tutma'],lamp:['Overload lamp','Aşırı yük lambası'],
+      caps:['Peak caps','Tepe noktaları'],pixel:['Pixel look','Piksel görünüm']},
+    meter:{needle:['Needle','İbreli'],winamp:['Winamp','Winamp']},
+    analyzer:{normal:['Normal','Normal'],fire:['Fire','Ateş'],line:['Line','Çizgi']},
+    barColor:{winamp:['Winamp','Winamp'],palette:['Palette','Palet']},
+    groups:{render:['Render','Görünüm'],color:['Color by','Renklendirme'],meter:['Meter style','Gösterge türü'],
+      analyzer:['Analyzer mode','Analiz modu'],barColor:['Bar colors','Çubuk renkleri']}
   };
   const say=pair=>t(pair[0],pair[1]);
   const shown={height:v=>'×'+v.toFixed(2),floor:v=>String(v).replace('-','−')+' dB',rows:v=>String(v),
     smooth:v=>Math.round(v*100)+'%',line:v=>'×'+v.toFixed(1),glow:v=>'×'+v.toFixed(1),fill:v=>'×'+v.toFixed(1),
-    damp:v=>Math.round(38*Math.pow(10,v))+' ms'};
+    damp:v=>Math.round(38*Math.pow(10,v))+' ms',bars:v=>String(v),
+    barFall:v=>Math.round(v*100)+'%/s',peakFall:v=>Math.round(v*100)+'%/s'};
   let memo=null;
   function loadStyle(){
     let raw=memo;
@@ -295,7 +304,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     const range=k=>'<label class="visRange"><span>'+say(names.params[k])+'</span><output id="visO_'+k+'"></output>'+
       '<input type="range" id="visP_'+k+'" data-param="'+k+'" min="'+P[k].min+'" max="'+P[k].max+'" step="'+P[k].step+'"></label>';
     const toggle=k=>'<label class="visSwitch"><input type="checkbox" id="visT_'+k+'" data-toggle="'+k+'"><span>'+say(names.toggles[k])+'</span></label>';
-    const seg=k=>'<div class="visSeg" role="group" aria-label="'+(k==='render'?t('Render','Görünüm'):t('Color by','Renklendirme'))+'">'+
+    const seg=k=>'<div class="visSeg" role="group" aria-label="'+say(names.groups[k])+'">'+
       meters.choices[k].map(v=>'<button data-choice="'+k+'" data-value="'+v+'">'+say(names[k][v])+'</button>').join('')+'</div>';
     return '<div class="visSheetHead"><h3 id="visSheetTitle">'+t('Look','Görünüm')+'</h3>'+
       '<button id="visStyleReset">'+t('Reset','Sıfırla')+'</button><button id="visStyleDone">'+t('Done','Tamam')+'</button></div>'+
@@ -306,7 +315,10 @@ window.X8Visualizer=function({$,ui,icon,dial}){
         p.ramp.map(c=>'rgb('+c.join(',')+')').join(',')+');--face:'+p.face[1]+'"><i></i><span>'+say(names.palettes[k])+'</span></button>').join('')+'</div>'+
       '<h4>'+t('Spectrum','Spektrum')+'</h4>'+seg('render')+seg('color')+
       ['height','floor','rows','smooth','line','glow','fill'].map(range).join('')+toggle('grid')+toggle('peak')+
-      '<h4>'+t('VU meters','VU göstergeleri')+'</h4>'+range('damp')+toggle('lamp')+'</div>';
+      '<h4>'+t('VU meters','VU göstergeleri')+'</h4>'+seg('meter')+
+      '<div id="visNeedleOpts" class="visGroup">'+range('damp')+toggle('lamp')+'</div>'+
+      '<div id="visWinOpts" class="visGroup">'+seg('analyzer')+seg('barColor')+
+      ['bars','barFall','peakFall'].map(range).join('')+toggle('caps')+toggle('pixel')+'</div></div>';
   }
   function syncSheet(){
     const box=$('visSheet');if(!box||box.hidden)return;
@@ -319,6 +331,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       set('visO_'+k,shown[k](style[k]));
     }
     for(const k of Object.keys(meters.toggles))$('visT_'+k).checked=style[k];
+    $('visWinOpts').hidden=style.meter!=='winamp';$('visNeedleOpts').hidden=style.meter==='winamp';
   }
   function tint(){
     const pal=meters.palettes[style.palette];
@@ -328,6 +341,8 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   // Apply a style to the canvases. Resizing history keeps the newest rows.
   function applyStyle(next){
     style=meters.use(next);tint();
+    pair?.classList.toggle('winamp',style.meter==='winamp');
+    if($('visMeterTitle'))$('visMeterTitle').innerHTML=style.meter==='winamp'?t('Analyzer','Analizör'):'<span>Stereo </span>VU';
     if(style.rows!==rows){
       rows=style.rows;
       if(history)history=history.slice(0,rows).concat(Array.from({length:Math.max(0,rows-history.length)},floor));
@@ -379,8 +394,8 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       return;
     }
     style=loadStyle();rows=style.rows;sheet=false;
-    root.hidden=false;template();tint();profiles();focus='';root.dataset.focus='';root.dataset.sheet='';eq=false;
-    lMeter=meters.meter($('visL'),'L');rMeter=meters.meter($('visR'),'R');
+    root.hidden=false;template();tint();pair=root.querySelector('.visPair');pair.classList.toggle('winamp',style.meter==='winamp');profiles();focus='';root.dataset.focus='';root.dataset.sheet='';eq=false;
+    lMeter=meters.meter($('visL'),'L');rMeter=meters.meter($('visR'),'R');wMeter=meters.analyzer($('visW'));
     $('visClose').onclick=()=>close();
     $('visLook').onclick=()=>sheet?closeSheet():openSheet();
     $('visPin').onclick=pin;
@@ -424,7 +439,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     else{main.inert=false;$('tabs').inert=false;document.body.classList.remove('modalOpen');}
     cancelAnimationFrame(raf);if(source==='phone')stopAudio();
     if(saveTimer){clearTimeout(saveTimer);saveTimer=0;memo=style;try{window.X8?.setVisualStyle?.(JSON.stringify(style));}catch(e){}}
-    sheet=false;source='off';drag=null;clear();library=null;curves=null;lMeter=rMeter=null;root.hidden=true;
+    sheet=false;source='off';drag=null;clear();library=null;curves=null;lMeter=rMeter=wMeter=pair=null;root.hidden=true;
     root.textContent='';
     if(returnFocus)$('openVis').focus({preventScroll:true});
     return true;

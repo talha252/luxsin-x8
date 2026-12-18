@@ -19,8 +19,13 @@ window.X8Meters=(()=>{
     forest:{ramp:[[20,70,50],[60,150,80],[170,220,110],[240,240,170]],fill:['#c8f08a70','#5aa05010'],glow:'#b8f07a80',grid:[130,190,130],
       face:['#f3f1d6','#dcdcae','#8c8c58'],ink:'#22260f',hot:'#b03a1c',needle:'#1c1f0c',tip:'#b8401f',bg:['#121a14','#0c120d'],accent:'#c2e88a'},
     prism:{ramp:[[120,80,255],[60,160,255],[60,230,170],[240,230,80],[255,140,60],[255,70,100]],fill:['#ffffff50','#ffffff08'],glow:'#ffffff80',grid:[170,170,200],
-      face:['#16181d','#101216','#07080a'],ink:'#d6dbe4',hot:'#ff5a6e',needle:'#f2f4f8',tip:'#ff5a6e',bg:['#121318','#0b0c10'],accent:'#c9b8ff'}
+      face:['#16181d','#101216','#07080a'],ink:'#d6dbe4',hot:'#ff5a6e',needle:'#f2f4f8',tip:'#ff5a6e',bg:['#121318','#0b0c10'],accent:'#c9b8ff'},
+    winamp:{ramp:[[24,132,8],[41,206,16],[189,222,41],[214,181,33],[214,102,0],[239,49,16]],fill:['#5be23a60','#1a840810'],glow:'#7cf04a80',grid:[60,90,60],
+      face:['#2c3136','#1f2327','#101214'],ink:'#cfd8c8',hot:'#ef3110',needle:'#e8ece4',tip:'#ef3110',bg:['#0b0d0c','#050605'],accent:'#5be23a'}
   };
+  // Winamp 2 base-skin analyzer colors, bottom to top.
+  const WINAMP=[[24,132,8],[41,148,0],[49,156,8],[57,181,16],[50,190,16],[41,206,16],[148,222,33],[189,222,41],
+    [214,181,33],[222,165,24],[198,123,8],[214,115,0],[214,102,0],[214,90,0],[206,41,16],[239,49,16]];
   // Display-only parameters. Nothing here reaches the analyzer or the X8.
   const params={
     height:{min:.4,max:1.6,step:.05,def:1},
@@ -30,10 +35,14 @@ window.X8Meters=(()=>{
     line:{min:.5,max:2.5,step:.1,def:1},
     glow:{min:0,max:2,step:.1,def:1},
     fill:{min:0,max:2,step:.1,def:1},
-    damp:{min:0,max:1,step:.05,def:0}
+    damp:{min:0,max:1,step:.05,def:0},
+    bars:{min:8,max:40,step:1,def:19},
+    barFall:{min:.5,max:6,step:.1,def:2.5},
+    peakFall:{min:.1,max:3,step:.1,def:.6}
   };
-  const choices={render:['mesh','ridges'],color:['depth','frequency','height']};
-  const toggles={grid:true,peak:false,lamp:false};
+  const choices={render:['mesh','ridges'],color:['depth','frequency','height'],meter:['needle','winamp'],
+    analyzer:['normal','fire','line'],barColor:['winamp','palette']};
+  const toggles={grid:true,peak:false,lamp:false,caps:true,pixel:true};
   const themes={
     classic:{palette:'gold'},
     ocean:{palette:'ocean',color:'height',glow:1.2},
@@ -41,7 +50,8 @@ window.X8Meters=(()=>{
     ridgeline:{palette:'ice',render:'ridges',rows:40,grid:false,line:1.3,glow:.4,height:1.2},
     ember:{palette:'ember',color:'height',fill:1.6,smooth:.3,lamp:true},
     aurora:{palette:'aurora',color:'frequency',rows:48,smooth:.4},
-    prism:{palette:'prism',color:'frequency',render:'ridges',rows:28,line:1.2}
+    prism:{palette:'prism',color:'frequency',render:'ridges',rows:28,line:1.2},
+    winamp:{palette:'winamp',meter:'winamp',color:'height'}
   };
   // Fill gaps, clamp ranges and drop unknown keys from a stored or chosen style.
   function normalize(raw){
@@ -151,6 +161,46 @@ window.X8Meters=(()=>{
     };
   }
 
+  // Winamp-style analyzer. Groups the 72 log-spaced bands into bars that rise
+  // instantly and fall at a set rate, with peak caps that hold, then drop.
+  function analyzer(canvas){
+    const px=document.createElement('canvas');
+    let bars=null,caps,hold,last=0;
+    return (row,live)=>{
+      const g=context(canvas);if(!g||!row)return;
+      const p=style,pal=palettes[p.palette],n=p.bars,R=p.pixel?16:48,bw=p.pixel?3:6,W=n*(bw+1)-1;
+      if(!bars||bars.length!==n){bars=new Array(n).fill(0);caps=new Array(n).fill(0);hold=new Array(n).fill(0);}
+      const now=performance.now(),dt=last&&live?Math.min(.1,(now-last)/1000):0;last=now;
+      for(let b=0;b<n;b++){
+        const i0=Math.floor(b*row.length/n),i1=Math.max(i0+1,Math.floor((b+1)*row.length/n));
+        let v=-120;for(let i=i0;i<i1;i++)v=Math.max(v,row[i]);
+        bars[b]=Math.max(clamp((v-p.floor)/(-7-p.floor),0,1),bars[b]-p.barFall*dt);
+        if(bars[b]>=caps[b]){caps[b]=bars[b];hold[b]=.35;}
+        else if(hold[b]>0)hold[b]-=dt;
+        else caps[b]=Math.max(bars[b],caps[b]-p.peakFall*dt);
+      }
+      const classic=p.barColor==='winamp';
+      const colors=Array.from({length:R},(_,y)=>classic?'rgb('+WINAMP[Math.round(y/(R-1)*(WINAMP.length-1))].join(',')+')':'rgb('+ramp(pal.ramp,y/(R-1))+')');
+      if(px.width!==W||px.height!==R){px.width=W;px.height=R;}
+      const q=px.getContext('2d');
+      q.fillStyle=classic?'#000':pal.bg[1];q.fillRect(0,0,W,R);
+      q.fillStyle=classic?'rgb(24,33,41)':'rgba('+pal.grid.join(',')+',.22)';
+      for(let x=1;x<W;x+=2)for(let y=1;y<R;y+=2)q.fillRect(x,y,1,1);
+      for(let b=0;b<n;b++){
+        const h=Math.round(bars[b]*R),x=b*(bw+1);
+        for(let y=0;y<h;y++){
+          // Normal colors by absolute height, Fire by distance from the bar top, Line by bar height.
+          q.fillStyle=colors[p.analyzer==='fire'?R-h+y:p.analyzer==='line'?h-1:y];
+          q.fillRect(x,R-1-y,bw,1);
+        }
+        const c=Math.min(R-1,Math.round(caps[b]*R));
+        if(p.caps&&c>0){q.fillStyle=classic?'rgb(150,150,150)':'#ffffffcc';q.fillRect(x,R-1-c,bw,1);}
+      }
+      g.save();g.imageSmoothingEnabled=false;g.clearRect(0,0,canvas.width,canvas.height);
+      g.drawImage(px,0,0,canvas.width,canvas.height);g.restore();
+    };
+  }
+
   // Perspective projection of a frequency × age mesh. Draw from back to front
   // so a new ridge occludes the part of the older surface behind it.
   function surface(canvas,rows,view,model,peaks){
@@ -256,5 +306,5 @@ window.X8Meters=(()=>{
     });
     g.restore();
   }
-  return {meter,surface,palettes,params,choices,toggles,themes,normalize,preset,use,get style(){return style;}};
+  return {meter,analyzer,surface,palettes,params,choices,toggles,themes,normalize,preset,use,get style(){return style;}};
 })();

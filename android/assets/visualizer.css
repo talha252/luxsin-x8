@@ -183,3 +183,22 @@
   #visSheet{left:auto;top:0;width:min(380px,44vw);max-height:none;border-radius:22px 0 0 22px;border-top:0;border-left:1px solid #3a4044}
   #visualizer[data-sheet="1"] .visBottom{visibility:visible}
 }
+
+/* Winamp analyzer: one wide screen above the L/R readouts, in the visualizer and on Overview. */
+.visGroup{display:flex;flex-direction:column;gap:6px}
+.visGroup[hidden],.visPair .visWin{display:none}
+#visualizer .visPair.winamp,#overviewMeters .visPair.winamp{flex-direction:row;flex-wrap:wrap;align-content:center;row-gap:0}
+.visPair.winamp .visWin{display:block;flex:1 1 100%;order:-1;width:100%;max-width:560px;margin:0 auto;padding:4px;background:#000}
+.visWin canvas{display:block;width:100%;aspect-ratio:400/132;border-radius:5px;image-rendering:pixelated}
+.visPair.winamp .visChannel .visBezel{display:none}
+#visualizer .visPair.winamp .visChannel,#overviewMeters .visPair.winamp .visChannel{width:auto;max-width:none;flex:1 1 0;flex-direction:row;max-height:none}
+@media(orientation:landscape) and (min-width:560px){
+  #visualizer .visPair.winamp .visWin{max-width:100%}
+  #visualizer .visPair.winamp .visValue{flex-direction:row}
+}
+/* Expanded: the analyzer takes the free height, readouts stay underneath side by side. */
+#visualizer[data-focus=meters] .visPair.winamp{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;align-items:stretch}
+#visualizer[data-focus=meters] .visPair.winamp .visWin{grid-column:1/3;max-width:none;min-height:0}
+#visualizer[data-focus=meters] .visWin canvas{aspect-ratio:auto;height:100%}
+#visualizer[data-focus=meters] .visPair.winamp .visChannel{width:auto;justify-content:center}
+.visMeters:has(.visPair.winamp) .visTop small,#overviewMeters:has(.visPair.winamp) .visTop small{visibility:hidden}

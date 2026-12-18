@@ -37,10 +37,11 @@ Expand either panel for a larger view. Android Back first restores both panels. 
 
 Tap the sliders icon beside the source badge to open **Look**. The graph stays visible while you adjust it. Every option only changes the drawing on this phone. None of them reach the analyzer, playback or the X8.
 
-- **Themes** set a palette and all parameters at once: Classic (the original gold), Ocean, Neon, Ridgeline, Ember, Aurora and Prism. Changing anything afterwards makes the look custom.
-- **Palette** recolors the spectrum, the page background and both VU faces. Gold, Ocean, Synthwave, Ember, Aurora, Ice, Forest and Prism are available.
+- **Themes** set a palette and all parameters at once: Classic (the original gold), Ocean, Neon, Ridgeline, Ember, Aurora, Prism and Winamp. Changing anything afterwards makes the look custom.
+- **Palette** recolors the spectrum, the page background and both VU faces. Gold, Ocean, Synthwave, Ember, Aurora, Ice, Forest, Prism and Winamp are available.
 - **Spectrum** · **Mesh** draws the translucent surface. **Ridges** draws opaque ridgelines that hide older rows. **Color by** chooses depth (newest row brightest), frequency (low to high across the row) or level. **Height**, **Floor** (lowest dBFS shown), **History** (12–64 rows), **Smoothing**, **Line width**, **Glow** and **Fill** adjust the shape. **Grid** and **Peak hold** (a dashed line falling at 12 dB per second) are switches.
-- **VU meters** · **Needle damping** slows the drawn needle from 38 ms to 380 ms. The dBFS readouts always show the analyzer's latest value. **Overload lamp** lights above 0 VU and holds for 0.6 s.
+- **VU meters** · **Meter style** chooses the two analog needles or a **Winamp** analyzer. **Needle damping** slows the drawn needle from 38 ms to 380 ms. The dBFS readouts always show the analyzer's latest value. **Overload lamp** lights above 0 VU and holds for 0.6 s.
+- **Winamp analyzer** · One wide screen replaces both needle faces. The L and R dBFS readouts stay underneath, and it also works pinned to Overview. Bars group the same 72 bands as the 3D spectrum (left and right combined), rise instantly and fall at **Bar fall**. **Peak caps** hold for 0.35 s, then drop at **Peak fall**. **Analyzer mode** follows Winamp: Normal colors by height, Fire puts the hottest color at each bar top, Line colors a whole bar by its height. **Bar colors** uses the original Winamp gradient or the current palette. **Bars** sets 8–40 bars and **Pixel look** draws on a 16-pixel-high grid like the original. **Floor** also applies here.
 
 **Reset** returns to Classic. Android Back closes **Look** first. The choice is stored with the app's other display preferences and survives restarts.
 

@@ -8,13 +8,15 @@ from ui_monitor import FAKE, START
 from ui_visualizer import AUDIO
 
 
-def run(browser, width, height, lang, shots):
+def run(browser, width, height, lang, shots, winamp=False):
     page = browser.new_page(viewport=dict(width=width, height=height), is_mobile=True,
                             has_touch=True, offline=True)
     page.set_default_timeout(3800)
     errors = []
     page.on('pageerror', lambda err: errors.append(str(err)))
-    page.add_init_script(FAKE + AUDIO + BRIDGE)
+    # A stored Winamp look swaps both needle faces for one analyzer screen.
+    stored = "window.savedStyle='{\"theme\":\"winamp\",\"palette\":\"winamp\",\"meter\":\"winamp\"}';" if winamp else ''
+    page.add_init_script(FAKE + AUDIO + BRIDGE + stored)
     page.goto(START)
     page.evaluate('lang=>X8Locale.set(lang)', lang)
     el = page.locator
@@ -34,7 +36,7 @@ def run(browser, width, height, lang, shots):
           return [root.scrollWidth-innerWidth,root.scrollHeight-innerHeight,scrollY,bad];
         }""", modal)
         if shots:
-            page.screenshot(path=shots/f'meters-{width}-{height}-{lang}-{label}.png')
+            page.screenshot(path=shots/f'meters-{width}-{height}-{lang}{"-winamp" if winamp else ""}-{label}.png')
         assert result[0] <= 1 and result[1] <= 1 and result[2:] == [0, []], (width, height, lang, label, result)
 
     def start(locked=False):
@@ -68,6 +70,9 @@ def run(browser, width, height, lang, shots):
         expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'true')
         expect(el('#openCurve')).to_be_hidden()
         assert page.evaluate('!player.starts && !fixture.steps.length')
+        if winamp:
+            expect(el('#overviewMeters #visW')).to_be_visible()
+            expect(el('#overviewMeters #visL')).to_be_hidden()
         check('demo')
         page.keyboard.press('Escape')
         expect(el('#openCurve')).to_be_visible()
@@ -81,7 +86,7 @@ def run(browser, width, height, lang, shots):
         assert page.evaluate('knob===volumeDial && face===visL && fixture.steps.length===1')
         check('unlocked')
         page.tap('#overviewExpand')
-        expect(el('#visualizer #visL')).to_be_visible()
+        expect(el('#visualizer #visW' if winamp else '#visualizer #visL')).to_be_visible()
         page.tap('#visPin')
         assert page.evaluate('face===visL && player.starts===1 && !player.stops')
         page.evaluate("fixture.fail='offline';Monitor.refresh()")
@@ -134,7 +139,7 @@ def run(browser, width, height, lang, shots):
                     expect(el('#peqLink')).to_be_visible()
         assert page.evaluate('fixture.steps.length===1')
         assert not errors, errors
-        print('PASS', width, height, lang, 'stereo, route, dial, fit, expand, stop', flush=True)
+        print('PASS', width, height, lang, 'winamp analyzer,' if winamp else 'stereo,', 'route, dial, fit, expand, stop', flush=True)
     finally:
         page.close()
 
@@ -152,5 +157,6 @@ if __name__ == '__main__':
             for size in [(390, 844), (320, 680), (430, 932), (412, 732), (360, 740), (844, 390), (640, 360)]:
                 for locale in ('en', 'tr'):
                     run(browser, *size, locale, args.shots)
+                run(browser, *size, 'en', args.shots, winamp=True)
         finally:
             browser.close()
