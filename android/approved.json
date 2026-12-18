@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1700,
-  "versionName": "0.17.0",
-  "size": 306105,
-  "sha256": "ac0eedae26eb38c514ab1be83f6baae724592caacccdb3014fffa658c5b403e8",
-  "notes": "Continuous dial with verified steps and up to eight increases per touch. Tap Units for Auto, percentage or X8 index. Match two X8 readings to see estimated LYD 5 sound levels. This is an estimate, not a measurement."
+  "versionCode": 1701,
+  "versionName": "0.17.1",
+  "size": 310201,
+  "sha256": "dd07eac346246fa802bec1a56d80c91eaa1526dcbc03d9506cd1b7b1a20387a2",
+  "notes": "Automatic checks at launch and every 15 minutes while open. One quiet notice per new verified version, no dashboard banner. App updates shows the installed and published versions and last successful check. Timed checks leave installation for the next launch."
 }
