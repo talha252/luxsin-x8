@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1703,
-  "versionName": "0.17.3",
-  "size": 314297,
-  "sha256": "55b550333d0958e51702af37ee69eed90e475425dbe8cc9e399e7954ac5efad8",
-  "notes": "The volume dial filters small movements and responds faster to sustained turns and center slides. Each step still needs confirmation. AI EQ marks the suggested strength and shows the manual preamp in Setup & details."
+  "versionCode": 1800,
+  "versionName": "0.18.0",
+  "size": 343280,
+  "sha256": "37465c9ad752e05d6820e29fe9999134e9e8d0f8c4d29596721ceaf1a53ad853",
+  "notes": "Open Live for a 30-minute lock screen volume dial. AI EQ can copy a draft, open Luxsin and check the selected preset on return. Pin stereo meters to Overview from Visuals."
 }
