@@ -1,18 +1,31 @@
 # X8 Monitor · private app updates
 
-The first version with the updater is **0.10.0**. Open **App updates → Check now** if connected. Otherwise install the APK named by [the current manifest](../../distribution/android/stable.json) over the previous version. Both use the same package and signing certificate. Keep your app data in place. The Android updater has no X8 address, audio commands, firmware images or flash access.
+Open **App updates → Check now**. While monitoring, use **… → App updates**. The app reads the [private GitHub feed](../../distribution/android/stable.json) on main. Only a promoted version with a higher version code can appear as an upgrade. Source commits, tags and the candidate manifest do not change the phone's result.
+
+**Coming from v0.14.0** · Choose **Install update** once to go straight to v0.16.0. If the button says **Open Android settings**, tap it, allow X8 Monitor to install updates and come back to tap **Install update**. Reopen **App updates** to confirm the installed version. Keep your saved data in place. No X8 connection, reset or firmware update is required.
 
 ## One-time connection on the phone
 
 1. Open **App updates** on the start screen or **… → App updates** while monitoring. Tap **Create token on GitHub**. This launches the external browser.
 2. Use the **talha252** account and choose **Only select repositories → luxsin-x8**. Set repository **Contents** to **Read-only**. Leave other optional permissions off and choose an expiry date. Check these settings in GitHub. X8 Monitor can verify access to the feed but cannot check every permission attached to the token.
 3. Return to X8 Monitor. Tap **Connect on this phone**, paste the fine-grained token into the native Android dialog and tap **Connect**. Keep the token private. Never put it into the AI EQ box, an issue or a chat. This first check uses the current network.
-4. A successful read enables **Automatic updates**. In 0.15 or later, tap **Allow installs in Android** if shown and allow X8 Monitor as an installation source. You can grant this before the next release. For an older installation, use **Check now → Install update** to get 0.15 once that version is published.
-5. When you open the app, it checks the current private feed, including on mobile data. A newer version downloads automatically. Android 12 and later can install a verified update without a tap when the OS allows. Approve the Android prompt if shown. Android may close X8 Monitor as it replaces it. Reopen it and check the version under **App updates**.
+4. A successful read enables **Automatic updates**. Use **Check now → Install update** for the first upgrade from v0.14. On builds with the startup updater, tap **Allow installs in Android** if shown and allow X8 Monitor as an installation source.
+5. With startup updates enabled, opening the app checks the feed, including on mobile data. A newer version downloads automatically. Android 12 and later can install a verified update without a tap when the OS allows. Approve the Android prompt if shown. Android may close X8 Monitor as it replaces it. Reopen it and check the version under **App updates**.
 
 **Off** pauses launch checks and cancels the daily job. **Check now** uses the current network. With automatic updates off you can review and install manually. If a prompt is dismissed, **Install update** retries the verified file. The next launch can offer the update again. If a check fails, the previous download cannot trigger an automatic install until the private feed confirms it again.
 
 **Replace token** is for expiry or revocation. **Disconnect** removes the encrypted token, key and pending update from the phone and cancels scheduled checks. To invalidate a token at GitHub, delete it in [fine-grained token settings](https://github.com/settings/personal-access-tokens). This process leaves your X8 connection and saved EQ recipes alone.
+
+## If Check now cannot find a version
+
+| What you see | What to check |
+| --- | --- |
+| Same or newer version installed | Compare the installed version with the [live feed](../../distribution/android/stable.json). The updater skips identical or older releases. |
+| The feed still lists an older release | Check [publication](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml). A signed build can exist before the workflow promotes it. Replacing credentials will not advance the feed. |
+| Connect GitHub or access denied | Follow [setup](#one-time-connection-on-the-phone). If access has expired or been revoked, use **Replace token** with read-only Contents access for this repository. |
+| Network error or an old last check | Restore connectivity and use **Check now**. Manual checks do not wait for the daily background window. A failed check leaves availability unknown. |
+| Verification failed | Stop and compare the approved digest, package and signer with the [delivery run](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml). Keep the existing installation. |
+| Update found but awaiting installation | Allow X8 Monitor as an installation source if prompted. Return to the app and tap **Install update**. Verify the version after reopening. |
 
 ## Delivery and trust
 
@@ -29,7 +42,7 @@ The first version with the updater is **0.10.0**. Open **App updates → Check n
 
 Run `python3 android/tests/test_update_startup.py` with a JDK to exercise the current worker, feed reader and file handling. The test supplies a temporary Android environment, a fake signed-package verdict and local network fixtures. [UpdateLaunchTest](../tests/com/lab/x8/UpdateLaunchTest.java) exercises launch, cancellation, settings and resume with the real lifecycle policy.
 
-For a device check, install this signed build over the previous one without clearing data. Connect the private feed, allow installs and verify that **Last check** advances after reopening the app. On the next higher approved version, check the new version and saved EQ library after Android replaces the package. Repeat with automatic updates disabled to verify that installation then needs a tap.
+For a device check, use the private feed to upgrade in place. Allow installs and verify that **Last check** advances after reopening the app. On the next higher approved version, check the new version and saved EQ library after Android replaces the package. Repeat with automatic updates disabled to verify that installation then needs a tap.
 
 ## Approved builds
 

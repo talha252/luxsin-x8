@@ -25,7 +25,7 @@ These checks establish package integrity. Real-device installation, connectivity
 
 The first build creates a private RSA test identity with a random passphrase in a user-only directory. The default is `~/.local/share/x8-monitor/signing/` on a standalone checkout. A local toolchain under a sibling `tmp/android-tools/sdk/` directory instead uses the matching `tmp/android-tools/signing/` directory. Override with `--signing-dir` pointing to a private directory outside the source tree. Back up both signing files securely if future in-place updates matter.
 
-The provided test APK and your own first build use different keys. Android requires a matching signer to replace an installed app with the same package name. For an independently signed build, first remove the previous test app if you accept losing its app-local settings, or use a distinct package identity. No build step communicates with the X8.
+Android requires a matching signer to update an installed package in place. Keep the distribution identity private. For independent development, use a separate test device, emulator or distinct package identity. Use the private GitHub updater for the installed distribution app to retain its data. No build step communicates with the X8.
 
 ## Private distribution
 
