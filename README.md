@@ -14,6 +14,7 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 
 | I want to | Start here |
 | --- | --- |
+| Remember my X8 or follow a new IP | [Find X8 and reconnect](GUIDE.md#remember-your-x8) |
 | Audition an AI draft or switch between A and B | [EQ presets → Live A/B](GUIDE.md#live-eq) |
 | Save a new copy, organize presets or recover a backup | [Live A/B → Presets](GUIDE.md#manage-x8-presets) |
 | Review an input switch or check Bluetooth | [Overview → Controls → Input](GUIDE.md#x8-controls) |

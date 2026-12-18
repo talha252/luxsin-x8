@@ -105,7 +105,7 @@ final class PeqVault {
     }
 
     private static String route(String host, int output, boolean manual) {
-        if (!X8Client.privateIp(host) || (output != 0 && output != 2))
+        if ((!X8Client.privateIp(host) && !X8Identity.valid(host)) || (output != 0 && output != 2))
             throw new IllegalArgumentException();
         return digest(host + "/" + output + "/" + manual);
     }

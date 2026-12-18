@@ -173,7 +173,8 @@ public final class LockDialActivity extends AssetActivity {
     }
 
     private void begin(String kind, int id, boolean step, String expected, int token, long expires) {
-        X8Client job = new X8Client(grant.host, kind);
+        X8Client job = new X8Client(grant.host, kind)
+                .pin(getSharedPreferences("local", MODE_PRIVATE).getString("x8Identity", ""));
         current = job;
         deadline = () -> {
             if (job != current) return;

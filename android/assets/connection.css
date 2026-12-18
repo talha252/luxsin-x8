@@ -1,0 +1,41 @@
+#welcome .hostTitle,#welcome .connectionActions,#autoRow{grid-column:1;display:flex;align-items:center;gap:9px;min-width:0}
+#autoRow{min-height:44px;margin:0;color:var(--mint);font-size:14px;cursor:pointer}
+#autoConnect{width:21px;height:21px;min-height:21px;margin:0;accent-color:var(--mint);cursor:pointer}
+#autoRow:not([hidden])~.fine{display:none}
+#remembered{font-size:13px;color:var(--mint);margin-left:auto}
+#findX8{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:51px;min-width:0;border-radius:14px;font-size:15px;line-height:1.15;background:#1c302d;color:var(--mint);border:1px solid #355d52}
+#findX8 .i{width:19px}
+#connect{flex:1.25;min-width:0}
+#linkDialog{max-width:94vw;width:385px;max-height:92vh;max-height:92dvh;border:1px solid #374249;border-radius:20px;box-shadow:0 16px 60px #000a;overscroll-behavior:contain;background:linear-gradient(145deg,#242c31,#141a1e 80%);padding:19px;color:var(--text)}
+#linkDialog::backdrop{background:#06090bd9}
+#linkDialog button{font-size:14px;line-height:1.25;border-radius:12px;min-height:46px;min-width:0}
+.linkTop,.linkChoice,.linkButtons{display:flex;align-items:center;gap:10px}
+.linkTop{margin-bottom:12px}
+.linkTop .i,#cancelFind,.linkChoice .i{color:var(--mint)}
+.linkTop h2{font-size:20px}
+#cancelFind{width:100%;margin-top:14px;background:#22312f}
+.linkButtons button{flex:1;background:#2a333a}
+#switchX8{background:var(--gold)!important;color:#231a0e}
+.linkChoice{padding:8px 10px;margin:8px auto;min-height:56px;background:#182c2a;border:1px solid #31544b;width:100%}
+.linkChoice span{color:var(--mint);text-align:left}
+.linkChoice b,.linkPair b{font:14px var(--mono);color:var(--text);margin-left:auto}
+.linkPair{background:#12171b;padding:12px;border-radius:12px;margin:12px 0}
+.linkPair div{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.linkPair div+div{margin-top:8px}
+.findProgress{height:3px;background:linear-gradient(100deg,#344a46,#8be3c6,#344a46);background-size:200% 100%;margin:16px 0;animation:findPulse 1.6s ease-in-out infinite alternate}
+@keyframes findPulse{to{background-position:100% 0}}
+@media (prefers-reduced-motion:reduce){.findProgress{animation:none}}
+@media(max-width:360px),(max-height:500px){
+ #findX8{font-size:14px}
+ #welcome .hostTitle label{margin:7px 0}
+ #welcome .hostTitle{min-height:31px}
+ #linkDialog{padding:15px}
+ .linkChoice b,.linkPair b{font-size:13px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #welcome #connect,#welcome #findX8{min-height:44px;margin:6px 0}
+ #welcome .connectionActions{grid-column:1}
+ #welcome .choices{grid-row:7/11}
+ #welcome:has(#autoRow:not([hidden])) .hostTitle{min-height:24px}
+ #welcome:has(#autoRow:not([hidden])) .hostTitle label{margin:2px 0}
+}

@@ -8,6 +8,7 @@ import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.net.Network;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,6 +18,9 @@ import android.webkit.JavascriptInterface;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.Proxy;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -32,7 +36,10 @@ public final class MainActivity extends AssetActivity {
     private SharedPreferences prefs;
     private volatile boolean foreground;
     private final AtomicInteger session = new AtomicInteger();
-    private enum Operation { READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME, CHANGE_CONTROL, LIVE_EQ }
+    private enum Operation { LINK, READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME, CHANGE_CONTROL, LIVE_EQ }
+    private X8Finder finder;
+    private X8Link.Review review;
+    private String linkedHost = "";
     private PeqVault vault;
     private volatile String lastBank;
     private volatile int bankOutput = -1;
@@ -46,6 +53,7 @@ public final class MainActivity extends AssetActivity {
     @Override void loaded() {
         loadedDashboard = true;
         openUpdateScreen();
+        if (foreground) page.evaluateJavascript("if(window.x8StartLink)window.x8StartLink()", null);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -77,6 +85,7 @@ public final class MainActivity extends AssetActivity {
         showUpdates = UpdateAlerts.OPEN.equals(getIntent().getAction());
         prefs = getSharedPreferences("local", MODE_PRIVATE);
         vault = new PeqVault(getFilesDir());
+        finder = new X8Finder(this);
         page.addJavascriptInterface(new Dashboard(), "X8");
         updatePanel = new UpdatePanel(this);
         page.addJavascriptInterface(updatePanel, "AppUpdates");
@@ -168,6 +177,46 @@ public final class MainActivity extends AssetActivity {
         if (!consumed && canGoBack()) super.onBackPressed();
     }
 
+    private X8Link saved() {
+        return new X8Link(prefs.getString("ip", INITIAL_IP), prefs.getString("x8Identity", ""),
+                prefs.getBoolean("x8Verified", false), prefs.getBoolean("x8Auto", true));
+    }
+
+    // The first upgrade can retain the old app's IP-keyed EQ archive. Only
+    // its bound identity gets the alias, even if DHCP reuses that address.
+    private String archiveKey() {
+        X8Link link = saved();
+        if (!link.paired()) return link.ip;
+        return prefs.getString("eqAlias." + link.identity, link.identity);
+    }
+
+    private boolean localTransport() {
+        return X8Discovery.active(this) != null;
+    }
+
+    // Only called for a valid, current syncData reply on the foreground UI thread.
+    private String acceptLink(String host, String pin, String mode, long now) {
+        X8Link old = saved();
+        String error = old.check(host, pin, mode, review, now);
+        review = "different".equals(error) ? new X8Link.Review(host, pin, now) : null;
+        if (!error.isEmpty()) return error;
+        SharedPreferences.Editor edit = prefs.edit();
+        if (!old.verified && old.ip.equals(host) && !pin.isEmpty())
+            edit.putString("eqAlias." + pin, host);
+        if (!old.ip.isEmpty() && !old.same(host, pin)) {
+            volumeTiming = new VolumeTiming();
+            edit.remove("speakerSetup");
+            for (String key : prefs.getAll().keySet())
+                if (key.startsWith("usual.")) edit.remove(key);
+        }
+        // One atomic preference update. Failed probes never touch this record.
+        edit.putString("ip", host).putBoolean("x8Verified", true).putString("x8Identity", pin).apply();
+        linkedHost = host;
+        lastBank = null;
+        bankOutput = -1;
+        return "";
+    }
+
     public final class Dashboard {
         @JavascriptInterface public String getAddress() {
             String address = prefs.getString("ip", INITIAL_IP);
@@ -190,7 +239,7 @@ public final class MainActivity extends AssetActivity {
         }
 
         // Display markers only. Keys contain version/input/output/gain/direct mode.
-        // A change of host discards this namespace along with the speaker setup.
+        // Switching to another unit discards these markers and the speaker setup.
         private boolean knownRoute(String key) {
             return key != null && key.length() <= 26
                     && key.matches("[0-9]{1,10}/[0-5]/[0-3]/[0-3-]/[0-2-]");
@@ -231,26 +280,40 @@ public final class MainActivity extends AssetActivity {
             return true;
         }
 
-        @JavascriptInterface public boolean saveAddress(String host) {
-            if (!X8Client.privateIp(host)) return false;
-            stop();
-            SharedPreferences.Editor edit = prefs.edit();
-            if (!host.equals(prefs.getString("ip", INITIAL_IP))) {
-                lastBank = null;
-                bankOutput = -1;
-                volumeTiming = new VolumeTiming();
-                edit.remove("speakerSetup");
-                for (String key : prefs.getAll().keySet()) {
-                    if (key.startsWith("usual.")) edit.remove(key);
-                }
-            }
-            edit.putString("ip", host).apply();
+        @JavascriptInterface public String savedLink() { return saved().summary(); }
+
+        @JavascriptInterface public boolean setAutoConnect(boolean enabled) {
+            if (!foreground || !saved().paired()) return false;
+            prefs.edit().putBoolean("x8Auto", enabled).apply();
             return true;
+        }
+
+        @JavascriptInterface public void connectAddress(String host, int id, String mode) {
+            dispatch(host, "state", id, Operation.LINK, mode);
+        }
+
+        @JavascriptInterface public void findX8(int id) {
+            final int token = session.get();
+            ui.post(() -> {
+                if (page == null || token != session.get() || !foreground || openingChild) return;
+                if (active != null || !loadedDashboard || !localTransport()) {
+                    page.evaluateJavascript("if(window.x8Found)window.x8Found(" + id + ",[], 'network')", null);
+                    return;
+                }
+                review = null;
+                finder.start(saved().identity, (items, code) -> {
+                    if (token != session.get() || !foreground || page == null || openingChild) return;
+                    page.evaluateJavascript("if(window.x8Found)window.x8Found(" + id + "," + items + ","
+                            + Json.encode(code) + ")", null);
+                });
+            });
         }
 
         @JavascriptInterface public void stop() {
             session.incrementAndGet();
             ui.post(() -> {
+                finder.stop();
+                review = null;
                 observed.clear();
                 cancelJob();
             });
@@ -304,17 +367,17 @@ public final class MainActivity extends AssetActivity {
         }
 
         @JavascriptInterface public boolean previewPending(int output) {
-            return prefs.getBoolean(previewKey(getAddress(), output), false);
+            return prefs.getBoolean(previewKey(archiveKey(), output), false);
         }
 
         @JavascriptInterface public String eqBackup(int output, boolean manual) {
-            return foreground ? vault.load(getAddress(), output, manual) : "";
+            return foreground ? vault.load(archiveKey(), output, manual) : "";
         }
 
         @JavascriptInterface public boolean saveEqBackup(int output, String bankJson) {
             // Only native readbacks may enter the archive. A page cannot insert
             // arbitrary filter shapes and later submit them as a recovered preset.
-            String host = getAddress(), bank = lastBank;
+            String host = archiveKey(), bank = lastBank;
             if (!foreground || writing || output != bankOutput || bank == null
                     || bankJson == null || bankJson.length() > 750000) return false;
             try {
@@ -419,12 +482,24 @@ public final class MainActivity extends AssetActivity {
                         && (!loadedDashboard || !hasWindowFocus()
                         || focusToken != focusLosses || dialConsent != null || !unlocked()))
                     reply(id, false, "\"paused\"");
-                else if (!getAddress().equals(host)) reply(id, false, "\"invalid_host\"");
+                else if (operation == Operation.LINK && (!X8Client.privateIp(host)
+                        || !("saved".equals(expected) || "manual".equals(expected) || "replace".equals(expected))))
+                    reply(id, false, "\"invalid_host\"");
+                else if (operation == Operation.LINK && "saved".equals(expected)
+                        && (!saved().paired() || !saved().auto || !localTransport()))
+                    reply(id, false, "\"offline\"");
+                else if (operation != Operation.LINK && (!getAddress().equals(host) || !linkedHost.equals(host)))
+                    reply(id, false, "\"invalid_host\"");
                 else if (active != null || (operation != Operation.READ && InstallSession.active()))
                     reply(id, false, "\"busy\"");
                 else if (operation != Operation.READ && id <= lastWriteId) reply(id, false, "\"changed\"");
                 else {
-                    if (operation != Operation.READ) lastWriteId = id;
+                    if (operation == Operation.LINK) {
+                        finder.stop();
+                        linkedHost = "";
+                        observed.clear();
+                        if (!"replace".equals(expected)) review = null;
+                    } else if (operation != Operation.READ) lastWriteId = id;
                     begin(host, kind, id, operation, expected, token, expires);
                 }
             });
@@ -435,6 +510,7 @@ public final class MainActivity extends AssetActivity {
             ui.post(() -> {
                 if (!foreground || openingChild || page == null) return;
                 openingChild = true;
+                finder.stop();
                 cancelJob();
                 startActivity(new Intent(MainActivity.this, SimulatorActivity.class));
             });
@@ -472,12 +548,25 @@ public final class MainActivity extends AssetActivity {
 
     private void begin(String host, String kind, int id, Operation operation,
                        String expected, int token, long expires) {
-        final X8Client job = new X8Client(host, kind);
+        final boolean linking = operation == Operation.LINK;
+        final boolean automatic = linking && "saved".equals(expected);
+        final Network network = automatic ? X8Discovery.active(this) : null;
+        if (automatic && network == null) {
+            reply(id, false, "\"offline\"");
+            return;
+        }
+        // A Wi-Fi handover must not redirect an automatic connection or
+        // allow a response from the previous network to replace the saved IP.
+        final X8Client job = automatic ? new X8Client(host, kind, url -> {
+            if (!network.equals(X8Discovery.active(this))) throw new IOException();
+            return (HttpURLConnection) network.openConnection(url, Proxy.NO_PROXY);
+        }) : new X8Client(host, kind);
+        job.pin(linking && !automatic ? "" : saved().identity);
         // A host change replaces the window, so no prior job can contribute
         // a late sample to the newly selected X8.
         final VolumeTiming timings = volumeTiming;
         active = job;
-        writing = operation != Operation.READ;
+        writing = operation != Operation.READ && !linking;
         if (writing) { observed.clear(); lastBank = null; }
         deadline = () -> {
             if (job == active) {
@@ -493,6 +582,7 @@ public final class MainActivity extends AssetActivity {
                     && SystemClock.elapsedRealtime() < expires;
             final X8Client.Result result;
             switch (operation) {
+                case LINK:
                 case READ: result = job.read(); break;
                 case ENABLE_PEQ: result = job.enablePeq(expected, current); break;
                 case SELECT_PEQ:
@@ -504,7 +594,7 @@ public final class MainActivity extends AssetActivity {
                             && focusToken == focusLosses && unlocked());
                     break;
                 case LIVE_EQ:
-                    result = applyEq(job, host, expected, () -> current.getAsBoolean()
+                    result = applyEq(job, archiveKey(), expected, () -> current.getAsBoolean()
                             && focusToken == focusLosses && unlocked());
                     break;
                 case STEP_VOLUME: result = job.stepVolume(expected, current, System::nanoTime); break;
@@ -527,6 +617,17 @@ public final class MainActivity extends AssetActivity {
                     observed.clear();
                     reply(id, false, "\"paused\"");
                     return;
+                }
+                if (linking && result.ok) {
+                    if (automatic && !network.equals(X8Discovery.active(this))) {
+                        reply(id, false, "\"offline\"");
+                        return;
+                    }
+                    String error = acceptLink(host, job.identity(), expected, now);
+                    if (!error.isEmpty()) {
+                        reply(id, false, Json.encode(error));
+                        return;
+                    }
                 }
                 if (operation == Operation.STEP_VOLUME && result.ok) timings.add(job.stepTimes());
                 if (result.ok && operation == Operation.LIVE_EQ) {
@@ -578,6 +679,7 @@ public final class MainActivity extends AssetActivity {
         updatePanel.resume();
         openUpdateScreen();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
+        if (loadedDashboard) page.evaluateJavascript("if(window.x8StartLink)window.x8StartLink()", null);
         files.resume();
         trackLevel.resume();
         meter.resume();
@@ -585,6 +687,8 @@ public final class MainActivity extends AssetActivity {
 
     @Override protected void onPause() {
         foreground = false;
+        finder.stop();
+        review = null;
         session.incrementAndGet();
         observed.clear();
         if (dialConsent != null) dialConsent.dismiss();
@@ -605,6 +709,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override void closing() {
         foreground = false;
+        finder.close();
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();
         cancelJob();

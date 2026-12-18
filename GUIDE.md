@@ -26,7 +26,7 @@ Open **EQ presets → Live A/B**, or start from a draft in **AI EQ → Live A/B*
 ### Manage X8 presets
 
 - **Save B as new → Review → Create preset** checks for a unique name. Both the phone and Android client reject collisions, including case and common Unicode variants. There is no overwrite action. A full list of 50 needs a free slot first. The firmware may select the new preset, so check the selection after saving.
-- **Presets → Back up** keeps a phone copy for this X8 address and output. **View backup → [preset] → Recover as new** restores an individual copy. **Before last change** holds a separate automatic snapshot from before the most recent attempted create, rename, reorder or deletion. Save a manual backup before making several edits. These copies are in app-private storage, separate from the exported EQ library. Removing the app clears them.
+- **Presets → Back up** keeps a phone copy for this X8 and output. **View backup → [preset] → Recover as new** restores an individual copy. **Before last change** holds a separate automatic snapshot from before the most recent attempted create, rename, reorder or deletion. Save a manual backup before making several edits. These copies are in app-private storage, separate from the exported EQ library. Removing the app clears them.
 - Tap a row to use it as B, duplicate it or select it on the X8. **Edit a copy** requires manual preamp and supported peaking bands. A locked preset cannot be renamed, moved directly or deleted. Deletion requires an unselected user preset and a separate confirmation. Rename and reorder require a firmware ID of 29 or later.
 - If the app cannot verify a change, refresh and check the X8 before trying again. Avoid simultaneous edits in another controller. The X8 offers no atomic check-and-save operation. The [transport notes](android/docs/transport.md#live-eq) describe the exact checks.
 
@@ -89,13 +89,23 @@ These previews use simulated readings. Screenshots farther down show earlier ver
 
 1. Open X8 Monitor. If **App updates** shows **Connect GitHub**, follow the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone). Leave **Automatic updates** on for startup checks.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
-3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect**. The X8 connection starts when you tap Connect. GitHub update checks run separately.
+3. Put the phone on the same trusted network as the X8. If you upgraded, check the prefilled address against **About → Mobile Control** and tap **Connect** once. Otherwise tap **Find X8** and choose your device, or paste its address and tap **Connect**. [How reconnection works](#remember-your-x8)
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
 5. Compare the input, output group and format with the front panel. Open **EQ presets**. Check the selected name against Luxsin’s interface. Preview a different preset, then check that the selection on the X8 is unchanged. There is no need to change sources, play sound or adjust the volume.
 6. Select **EQ presets → Compare EQ**. Choose **T5 Vocal** or **LYD5 Vocal**, then choose a reference. To check the calculations without hardware, compare T5 Vocal against Flat reference in the demo. At 2400 Hz expect +3.36 dB with Filters only and −1.64 dB with the preamp.
 7. Tap **Lab** to suspend monitoring. Android Back returns to the dashboard. **Firmware lab** is also accessible before connecting.
 
 The owner’s browser showed **199** at the counter endpoint. This is one sample of a state-change counter. It can change or reset. It says nothing about the level, number of presets, device identity or firmware version. The app still requires a valid model and numeric version from a separate status response. Earlier [offline checks](reports/monitor-test.txt) used simulated responses. Live device results must be verified separately.
+
+## Remember your X8
+
+After a successful connection, X8 Monitor saves the address on this phone. A failed attempt leaves the last working address intact. When the X8 reports a usable device ID, **Reconnect on launch** starts enabled. To turn it off, tap the connection status, disconnect and clear the checkbox. The address stays saved. A device without a usable ID requires a **Connect** tap each time.
+
+If the router changes the IP, the app tries the saved address first on launch. If that fails, it looks for X8 announcements and follows a single matching device after another status check. To find it yourself, disconnect and tap **Find X8**. If no device appears, check Wi-Fi and VPN routing, then copy the new address from **About → Mobile Control**. You can paste the local HTTP address or enter just the IP. An optional DHCP reservation on your router can keep the IP stable. No port forwarding or router UPnP setting is required.
+
+An address change for the same recognized X8 keeps your EQ backups, speaker setup and usual volume markers. Confirm **Use this X8** only to replace the saved unit. Switching units clears the speaker setup and volume markers, and keeps paired devices’ EQ backups separate. Connecting and finding devices make no changes to the X8.
+
+[Saved connection](reports/reconnect-saved-022.png) · [Choosing a device](reports/reconnect-found-022.png) · [Offline reconnect tests](tests/ui_reconnect.py). These examples use simulated addresses.
 
 ## App updates
 
@@ -145,7 +155,7 @@ Tap **Units** beside the DSP indicator or use **… → Dial units**. Your choic
 
 **If the display differs or you want a reusable setup**, enter the digits shown on the X8 at a familiar listening setting and tap **Match this level**. The minus sign is supplied. Set a second, quieter level on the X8, wait for the index to change, then enter its digits and match again. Check the distance and both rear sensitivity switches. If unsure, the dial shows the range across switch positions.
 
-Tap **Done → Save speaker setup** to keep the two readings and speaker settings for later. On a new connection, choose **Units → Same setup · Reuse** only if the playback chain still matches. A change of X8 address clears the saved profile. The estimate uses the selected music level or file average. It cannot detect silence or measure room SPL. [Model and limits](android/docs/levels.md)
+Tap **Done → Save speaker setup** to keep the two readings and speaker settings for later. On a new connection, choose **Units → Same setup · Reuse** only if the playback chain still matches. Replacing the saved X8 clears the profile. The estimate uses the selected music level or file average. It cannot detect silence or measure room SPL. [Model and limits](android/docs/levels.md)
 
 The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. In **EQ presets** and **Compare EQ**, tap **Filter bank** for details and **Response model** to restore the plot. Long details, generated results and enlarged text may still scroll.
 
@@ -255,12 +265,13 @@ A reply selects up to four tonal goals. The app rejects unknown goals, opposing 
 | Observation | Meaning and next check |
 | --- | --- |
 | Live | A filtered status snapshot passed validation. The volume field is a raw index. Physical mute and jack identity remain unknown. |
+| No X8 found | Some X8 firmware or networks may offer no compatible announcements. Enter the address from **About → Mobile Control** once. |
 | Stale | The previous data is retained for reference. Check the device IP, Wi-Fi, VPN routing and network isolation. Tap the status indicator to retry. |
 | Status works but no EQ | Reopen the EQ tab or use refresh. Preset schema support must be checked separately. A rejected entry keeps its original index. The viewer hides the curve if the result cannot be modeled. |
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) restricts the X8 client to three fixed reads, an explicit PEQ enable action, verified preset selection in Modes and verified volume steps. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, in Modes, during guided EQ setup or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) uses fixed endpoints for reads and separately checks every requested setting change. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, in Modes, during guided EQ setup or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Checking a connection
 

@@ -43,7 +43,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.21.0 | Read-only check'];
+    const lines=['X8 Monitor 0.22.0 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
@@ -492,6 +492,21 @@
     const job=active,k=job.kind;
     active=null; clearTimeout(job.deadline); v.busy=false; v.eqLoading=false;
     let immediate=queued;queued=false;
+    if(job.link&&ok!==true){
+      if(data==='timeout')cancelNative();
+      cancel();v=resetData();wantState=wantEq=eqVisible=false;
+      const code=failureCode(data);
+      if(data!=='different'){
+        v.reason=failures[code];
+        if(job.link==='manual'){
+          v.diagnostic=diagnostic();
+          result(v.diagnostic,'state',code,now()-job.start);
+        }
+      }
+      repaint('error');
+      w.onX8LinkError?.(job.host,job.link,data);
+      return;
+    }
     if(k==='volume'){finishVolume(job,ok,data,immediate);return;}
     if(k==='control'){finishControl(job,ok,data,immediate);return;}
     if(k==='liveEq'){finishLiveEq(job,ok,data,immediate);return;}
@@ -609,7 +624,7 @@
     mismatch=wantEq=retryEq=retriedEq=false;
     pump();
   }
-  function connect(ip,demo){
+  function connect(ip,demo,mode='manual'){
     cancel();v=resetData();v.ip=ip;v.demo=!!demo;failuresInRow=0;eqVisible=wantEq=false;lastEqTry=0;
     lost=retryEq=retriedEq=mismatch=false;lastCounter=undefined;
     if(demo){
@@ -618,6 +633,17 @@
       log('Demo fixture loaded. Network disabled.');repaint('start');return;
     }
     if(!w.X8){v.reason=failures.no_bridge;repaint('error');return;}
+    if(typeof w.X8.connectAddress==='function'){
+      if(!visible())return;
+      v.connected=true;wantState=wantEq=false;
+      const id=begin('state');
+      active.link=mode;active.host=ip;
+      repaint('busy');
+      try{w.X8.connectAddress(ip,id,mode);}
+      catch(_){w.x8Reply(id,false,'no_bridge');}
+      return;
+    }
+    // The isolated lock dial uses its own opaque, already approved route.
     if(!w.X8.saveAddress(ip)){v.reason=failures.invalid_host;repaint('error');return;}
     v.connected=true;wantState=true;pump();
   }
@@ -627,6 +653,9 @@
     ready=next;
     if(!v.connected||v.demo)return;
     if(!next){
+      if(active?.link){
+        cancel();cancelNative();v=resetData();wantState=wantEq=eqVisible=false;repaint('pause');return;
+      }
       v.turning=false;
       const d=v.diagnostic;
       if(d?.running)result(d,steps[d.rows.length],'paused',active?now()-active.start:0);

@@ -2,7 +2,13 @@
 
 ## First connection
 
-Use a trusted home network shared by the phone and X8. The address field starts empty on a fresh install and remembers the last address entered on the phone. If DHCP changes it, use the IP shown on the X8. Connect manually. A plain number from `/msgCount` establishes that the counter answers, but the app waits for a valid model and numeric firmware version before showing live status.
+Use a trusted local network shared by the phone and X8. Follow [Remember your X8](../../GUIDE.md#remember-your-x8) for the first connection. An old address only prefills the field. A foreground `syncData` response with the expected model and numeric version commits the address. The counter alone is insufficient. The app stores a SHA-256 digest of a usable normalized Wi-Fi MAC privately on Android. The digest checks continuity across address changes. Plain HTTP cannot authenticate a device against impersonation.
+
+Automatic startup is enabled by default for a paired X8. It binds the initial status check to the active Wi-Fi or Ethernet network and verifies identity again before accepting a new address. A manual selection of a different unit needs an explicit confirmation and a fresh matching response within 60 seconds. A missing device ID permits manual address recall on an unpaired installation. A paired connection rejects a missing or mismatched ID on status reads and control preflights.
+
+**Find X8** runs for up to 7.5 seconds in the foreground. During a four-second window it looks for labeled HTTP services via Android DNS-SD on API 33+, asks for `Luxsin-X8.local` via mDNS, and sends an SSDP root-device discovery request. It uses up to six filtered local candidates and verifies up to three at a time via read-only X8 status requests. It never enumerates the subnet, follows a device-provided URL or requests a router port mapping. Pausing cancels discovery. The [Luxsin guide](https://luxsinaudio.com/blogs/luxsin/connect-your-phone-to-a-luxsin-device) describes same-network search without specifying the protocol. Support for these announcements still requires a physical check.
+
+For a recognized device, EQ archives and pending preview markers follow the identity and output. An upgrade retains access to the previous IP-based archive on the first successful pairing at that address.
 
 The stock [Luxsin API](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md) uses unauthenticated HTTP. Another client on the LAN could still change settings. Keep this address private and off the public internet. Never use the monitor as evidence of electrical mute, a calibrated volume limit or successful recovery.
 
@@ -35,7 +41,7 @@ The [dashboard](../assets/live-eq.js) uses a fresh, matching status and bank for
 
 The first three rows use fixed-length form POST to `/dev/info.cgi`, with a single URL-encoded `json` field in Luxsin’s custom Base64 alphabet. The bridge cannot supply a URL, arbitrary command or raw HTTP body. Temporary commands require PCM at a single explicit rate of 8–192 kHz, PEQ, active processing and all active frequencies below Nyquist. New manual curves allow one to ten peaking bands, integer 20–20000 Hz, ±15 dB gain in tenths, Q 0.10–10 and a manual preamp from −15 to 0 dB covering all boosts. Exact stored and archived curves can retain other supported types.
 
-The client saves a possible-preview marker before audition, scoped to host and output. A successful explicit restore clears it. It never replays on resume. For bank mutations, a matching preflight is followed by an atomic [pre-edit snapshot](../src/com/lab/x8/PeqVault.java). If the backup fails the mutation stops. Manual snapshots must match a native readback. The phone retains up to 32 separate snapshots across routes, with one manual and one pre-edit copy per route. At capacity a new route is refused. Restoring creates a new row. The check and POST are separate on stock firmware, so concurrent clients can still race.
+The client saves a possible-preview marker before audition, scoped to the saved X8 and output. A successful explicit restore clears it. It never replays on resume. For bank mutations, a matching preflight is followed by an atomic [pre-edit snapshot](../src/com/lab/x8/PeqVault.java). If the backup fails the mutation stops. Manual snapshots must match a native readback. The phone retains up to 32 separate snapshots across routes, with one manual and one pre-edit copy per route. At capacity a new route is refused. Restoring creates a new row. The check and POST are separate on stock firmware, so concurrent clients can still race.
 
 ## Single-setting controls
 
@@ -68,7 +74,7 @@ The [native fixtures](../tests/com/lab/x8/ControlTest.java) exercise the boundar
 
 The dashboard defers background preset reads during a turn and coalesces pending curve refreshes on release. It continues checking state. Explicit setup and diagnostic reads retain priority. A turn can interrupt a background curve read. No new volume writes are issued after lift.
 
-**Activity → Audio** summarizes up to 64 confirmed dashboard steps in memory using a monotonic clock. It shows the median and nearest-rank P95 of total request time and separate medians for preflight, setting and readback. These medians need not sum to the total median. UI scheduling, failures, lock screen steps and physical audio latency are excluded. Activity recreation or a host change clears the samples. This view sends no diagnostic network requests.
+**Activity → Audio** summarizes up to 64 confirmed dashboard steps in memory using a monotonic clock. It shows the median and nearest-rank P95 of total request time and separate medians for preflight, setting and readback. These medians need not sum to the total median. UI scheduling, failures, lock screen steps and physical audio latency are excluded. Activity recreation or a device change clears the samples. This view sends no diagnostic network requests.
 
 ## Changing volume
 
@@ -136,11 +142,13 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | Dashboard call | Behavior |
 | --- | --- |
 | `X8.getAddress()` | Returns a prefilled private address. |
-| `X8.saveAddress(host)` | Validates and stores the local address, cancels a prior read and returns a boolean. |
+| `X8.savedLink()`, `X8.setAutoConnect(enabled)` | Return the saved address and flags or set the local launch preference. |
+| `X8.connectAddress(host, id, mode)` | Verify a manual, saved or confirmed replacement connection before committing it. |
+| `X8.findX8(id)` | Resolve local announcements. The callback returns verified addresses and a match flag. |
 | `X8.read(host, kind, id)` | Sends only an approved read for the saved host. The callback is `window.x8Reply(id, ok, data)`. A failure contains only a fixed error code. |
 | `X8.getUsual(key)`, `X8.setUsual(key, volume)` | Read, save or clear a local marker for the selected route. No X8 request. |
 | `X8.liveEq(host, id, expected)` | One foreground audition, restoration, creation, selection, rename, move or deletion with native checks. |
-| `X8.previewPending(output)`, `X8.eqBackup(output, manual)`, `X8.saveEqBackup(output, bank)` | App-private state for the current address and output. No network requests. |
+| `X8.previewPending(output)`, `X8.eqBackup(output, manual)`, `X8.saveEqBackup(output, bank)` | App-private state for the current X8 and output. No network requests. |
 | `X8.selectPeq(host, id, expected)` | Checks the expected state and both saved slots and requests one selection. The dashboard verifies the result separately. |
 | `X8.getVolumeTiming()` | Returns aggregate counts and durations in milliseconds for the current dashboard session. |
 | `X8.changeControl(host, id, expected)` | Checks the selected control and the full sanitized snapshot, then returns a verified state or a fixed error. Available only on the dashboard. |
@@ -168,7 +176,7 @@ When defined, `window.x8Lifecycle(false)` and `window.x8Lifecycle(true)` inform 
 
 [VolumeStepTest](../tests/com/lab/x8/VolumeStepTest.java) covers 545 offline cases including range limits, route changes and lost acknowledgements. [Queue tests](../../tests/check_volume.mjs) check serialization. [Gesture tests](../../tests/ui_dial.py) cover direct turning, manual locking, pointer and keyboard controls, pause and interrupted changes. [Motion tests](../../tests/ui_dial_motion.py) replay jitter, sustained turns, slides and pauses against a simulated bridge. [Layout tests](../../tests/ui_compact.py) check viewport fit in English and Turkish.
 
-The host suite uses an in-memory fake HTTP connection whose `connect()` fails if called. For a repeat run, start in the source bundle root with a JDK and an empty output directory. Compile the platform-independent classes and the test using `javac -encoding UTF-8 -d build/test-transport android/src/com/lab/x8/Json.java android/src/com/lab/x8/X8Client.java android/src/com/lab/x8/PeqLive.java android/src/com/lab/x8/X8Protocol.java android/tests/com/lab/x8/TransportTest.java`. Then invoke `java -cp build/test-transport com.lab.x8.TransportTest` to run the fixtures without a device.
+The host suite uses an in-memory fake HTTP connection whose `connect()` fails if called. For a repeat run, start in the source bundle root with a JDK and an empty output directory. Compile the platform-independent classes and the test using `javac -encoding UTF-8 -d build/test-transport android/src/com/lab/x8/Json.java android/src/com/lab/x8/X8Identity.java android/src/com/lab/x8/X8Client.java android/src/com/lab/x8/PeqLive.java android/src/com/lab/x8/X8Protocol.java android/tests/com/lab/x8/TransportTest.java`. Then invoke `java -cp build/test-transport com.lab.x8.TransportTest` to run the fixtures without a device.
 
 The suite passed 363 assertions, including synthetic counters, response parsing, filtering, redirect rejection, malformed data, timeouts, cancellation, private address validation and clipboard filtering. The Android classes compiled against API 35. Installation, physical-device lifecycle, actual response schemas and LAN reachability from Android still require a device test.
 

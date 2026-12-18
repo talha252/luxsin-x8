@@ -258,7 +258,7 @@ window.X8Level=function({$,ui,icon}){
   // Only a matching live route and a confirmed scale or two anchors can drive the dial.
   // A manual test, the T5 power calculator and demo values never feed it.
   const vBusy=v=>v.volumeAction==='sending'||v.controlAction==='sending'||!!v.diagnostic?.running;
-  let saved=null;
+  let saved=null,waitingForDevice=false;
   function loadSaved(){
     try{
       const data=JSON.parse(window.X8?.getSpeakerSetup?.()||'null');
@@ -434,11 +434,18 @@ window.X8Level=function({$,ui,icon}){
   }
   function sync(v){
     if(session!==v){
-      session=v;resetLink();autoPort=true;saved=loadSaved();
+      session=v;resetLink();autoPort=true;
+      // Pairing can replace the saved device. Android commits or clears
+      // its calibration only when the first status response is accepted.
+      waitingForDevice=v.connected&&!v.demo&&!v.state;
+      saved=waitingForDevice?null:loadSaved();
       if($('splDb')){
         $('splDb').value=$('refDb').value=$('seatDb').value='';
         $('splDb').placeholder='';
       }
+    }
+    if(waitingForDevice&&v.state){
+      saved=loadSaved();waitingForDevice=false;
     }
     checkSeat(v);
     const p=readIndex(v),key=JSON.stringify([p,v.live,v.demo,vBusy(v),v.busy,

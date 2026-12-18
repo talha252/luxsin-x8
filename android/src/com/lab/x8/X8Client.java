@@ -44,6 +44,8 @@ final class X8Client {
     private final AtomicBoolean attempted = new AtomicBoolean();
     private volatile boolean cancelled;
     private volatile HttpURLConnection connection;
+    private String expectedIdentity = "";
+    private volatile String verifiedIdentity = "";
 
     X8Client(String host, String kind) {
         this(host, kind, url -> (HttpURLConnection) url.openConnection(Proxy.NO_PROXY));
@@ -55,6 +57,15 @@ final class X8Client {
         this.kind = kind;
         this.connections = connections;
     }
+
+    // Configure on the native side before scheduling the job. Only an
+    // explicitly empty pin allows a first connection without identity.
+    X8Client pin(String digest) {
+        expectedIdentity = digest;
+        return this;
+    }
+
+    String identity() { return verifiedIdentity; }
 
     static final class Result {
         final boolean ok;
@@ -584,6 +595,7 @@ final class X8Client {
     }
 
     private Result request(String path, String operation, BooleanSupplier stillCurrent, byte[] form) {
+        verifiedIdentity = "";
         if (paused(stillCurrent)) return Result.failure("paused");
         if (!privateIp(host)) return Result.failure("invalid_host");
         try {
@@ -598,6 +610,7 @@ final class X8Client {
 
     // Single-read fixture entry point.
     Result receive(HttpURLConnection c) {
+        verifiedIdentity = "";
         return receive(c, kind, null, null);
     }
 
@@ -713,6 +726,18 @@ final class X8Client {
                     .encodeToString(decoded).contentEquals(encoded)) throw new IllegalArgumentException();
             text = strictText(decoded);
         }
-        return X8Protocol.sanitize(operation, text, preflight);
+        Object parsed = Json.parse(text);
+        if (!(parsed instanceof Map)) throw new IllegalArgumentException();
+        Map<?,?> raw = (Map<?,?>) parsed;
+        String safe = X8Protocol.sanitize(operation, raw, preflight);
+        if ("state".equals(operation) || "sync".equals(operation)) {
+            // Bind each preflight and readback to the device that was paired,
+            // even if DHCP later gives its address to another Luxsin X8.
+            String id = X8Identity.digest(raw.get("mac"));
+            if (!"".equals(expectedIdentity) && !id.equals(expectedIdentity))
+                throw new X8Protocol.WrongDevice();
+            verifiedIdentity = id;
+        }
+        return safe;
     }
 }

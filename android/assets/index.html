@@ -11,7 +11,7 @@
 <script defer src="intent.js"></script><script defer src="designer.js"></script><script defer src="recommend.js"></script><script defer src="studio.js"></script><script defer src="eq-match.js"></script><script defer src="eq-setup.js"></script><script defer src="modes.js"></script>
 <script defer src="eq.js"></script><script defer src="profiles.js"></script><script defer src="live-model.js"></script><script defer src="monitor.js"></script><script defer src="dial.js"></script><script defer src="overview.js"></script><script defer src="rear.js"></script><script defer src="soundware.js"></script><script defer src="updates.js"></script><script defer src="room.js"></script><script defer src="listen.js"></script>
 <script defer src="collection.js"></script><script defer src="locale.js"></script>
-<script defer src="library.js"></script><script defer src="level-model.js"></script><script defer src="volume-display.js"></script><script defer src="level.js"></script><script defer src="meters.js"></script><script defer src="visualizer.js"></script><script defer src="controls.js"></script><script defer src="curve-editor.js"></script><script defer src="preset-manager.js"></script><script defer src="live-eq.js"></script><script defer src="screen.js"></script></head>
+<script defer src="library.js"></script><script defer src="level-model.js"></script><script defer src="volume-display.js"></script><script defer src="level.js"></script><script defer src="meters.js"></script><script defer src="visualizer.js"></script><script defer src="controls.js"></script><script defer src="curve-editor.js"></script><script defer src="preset-manager.js"></script><script defer src="live-eq.js"></script><link rel="stylesheet" href="connection.css"><script defer src="connection.js"></script><script defer src="screen.js"></script></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <defs>
@@ -78,9 +78,10 @@
 <div class="row"><small>LOCAL CONNECTION</small><button id="quickLanguage" translate="no" aria-label="Türkçe">TR</button></div>
 <h1>Connect your X8</h1>
 <p>Use the address under <strong>About → Mobile Control</strong> on your X8. Keep both devices on the same Wi-Fi network.</p>
-<label for="host">Device IP address</label>
-<div class="input"><svg class="i"><use href="#wifi"/></svg><input id="host" spellcheck="false" inputmode="url" maxlength="15" autocomplete="off" placeholder="192.168.1.100"></div>
-<button class="primary" id="connect">Connect</button>
+<div class="hostTitle"><label for="host">Device IP address</label><button id="remembered" hidden>Use saved X8</button></div>
+<div class="input"><svg class="i"><use href="#wifi"/></svg><input id="host" spellcheck="false" inputmode="url" maxlength="96" autocomplete="off" placeholder="192.168.1.100"></div>
+<div class="connectionActions"><button class="primary" id="connect">Connect</button><button id="findX8" hidden><svg class="i"><use href="#signal"/></svg><span>Find X8</span></button></div>
+<label id="autoRow" hidden><input id="autoConnect" type="checkbox"><span>Reconnect on launch</span></label>
 <div id="error" role="status"></div>
 <div id="failedCheck"></div>
 <p class="fine"><svg class="i"><use href="#lock"/></svg>Turn to adjust volume. PEQ requires a tap.</p>

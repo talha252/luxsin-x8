@@ -3,6 +3,8 @@
 'use strict';
 window.X8Locale=(()=>{
   const tr={
+    'Find X8':'X8’i bul','Reconnect on launch':'Açılışta otomatik bağlan','Use saved X8':'Kayıtlı X8',
+    'Saved X8':'Kayıtlı X8','Last address':'Son adres','Verified address':'Doğrulanan adres',
     'Set up on X8':'X8’de kur',
     'Lock screen dial':'Kilit ekranı düğmesi','End session':'Oturumu bitir',
     'Check the connection on your X8.':'X8 bağlantısını kontrol et.',
@@ -240,6 +242,8 @@ window.X8Locale=(()=>{
     'Modes':'Modlar','Listening modes':'Dinleme modları',
     'Live A/B':'Canlı A/B',
     'A preview may be active. EQ presets → Live A/B → Hear A':'Önizleme açık olabilir. EQ profilleri → Canlı A/B → A’yı dinle',
+    '0.22.0 · Remember my X8':'0.22.0 · X8’imi hatırla',
+    'Connect once to verify your X8. The app remembers its address and checks the same device on launch. Find X8 looks for local announcements when the IP changes.':'X8’i doğrulamak için bir kez bağlan. Uygulama adresi kaydeder ve açılışta aynı cihazı kontrol eder. IP değişirse X8’i bul seçeneği yerel ağ duyurularını arar.',
     '0.21.0 · Live EQ':'0.21.0 · Canlı EQ',
     'Open Live A/B in EQ or AI EQ. Compare your draft with the selected preset, edit the curve and save a new copy. Presets includes phone backups and recovery.':'EQ veya AI EQ ekranından Canlı A/B’yi aç. Taslağını seçili profille karşılaştır, eğriyi düzenle ve yeni kopya kaydet. Profiller bölümünde telefona yedekleyebilir ve yedekten kopya oluşturabilirsin.',
     '0.20.0 · X8 controls':'0.20.0 · X8 ayarları',

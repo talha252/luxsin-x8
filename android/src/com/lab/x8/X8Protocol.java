@@ -14,7 +14,7 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.21\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.22\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
@@ -52,17 +52,16 @@ final class X8Protocol {
     }
 
     static String sanitize(String kind, String body, boolean preflight) {
-        Map<?,?> src = object(Json.parse(body));
+        return sanitize(kind, object(Json.parse(body)), preflight);
+    }
+
+    static String sanitize(String kind, Map<?,?> src, boolean preflight) {
         if ("sync".equals(kind)) {
             // Combined sync is private to live EQ transactions. Project the same
             // document twice without copying any unrelated device fields.
             return "{\"state\":" + sanitize("state", src, true)
                     + ",\"bank\":" + sanitize("peq", src, true) + "}";
         }
-        return sanitize(kind, src, preflight);
-    }
-
-    static String sanitize(String kind, Map<?,?> src, boolean preflight) {
         Map<String,Object> out = new LinkedHashMap<>();
         if ("state".equals(kind)) {
             if (!"Luxsin-X8".equals(src.get("device"))) throw new WrongDevice();

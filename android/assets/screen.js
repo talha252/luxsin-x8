@@ -468,6 +468,7 @@
     $('openStudio').disabled=waiting;
     $('connect').textContent=waiting?'Checking X8…':'Connect';
     $('error').textContent=v.reason;
+    links.update(v,kind);
     $('status').className=v.demo?'demo':v.live?'live':seen?'stale':'';
     $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
@@ -498,6 +499,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
+    if(links.back())return true;
     if(liveEq.back()||controls.close()||modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
@@ -572,9 +574,7 @@
     // Android confirms this one session while the phone is unlocked.
     window.X8.openLockDial(JSON.stringify({version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}));
   };
-  $('host').value=window.X8?.getAddress()||'';
-  $('connect').onclick=()=>{const ip=$('host').value.trim();$('host').blur();ui.connect(ip,false);};
-  $('host').onkeydown=e=>{if(e.key==='Enter')$('connect').click();};
+  const links=window.X8Connection({$,ui,esc,icon});
   $('demo').onclick=()=>ui.connect('',true);
   $('openLevel').onclick=()=>levels.open();
   $('openVis').onclick=()=>visualizer.open();
