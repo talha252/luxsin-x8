@@ -13,7 +13,7 @@ Screenshots show sample data from earlier builds. Some controls have moved. The 
 
 ## First session
 
-1. Open **App updates → Check now**. If you see **Connect GitHub**, follow the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone). Keep the installed app and its saved library in place.
+1. Open X8 Monitor. If **App updates** shows **Connect GitHub**, follow the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone). Leave **Automatic updates** on for startup checks.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect**. The X8 connection starts when you tap Connect. GitHub update checks run separately.
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
@@ -28,6 +28,8 @@ The owner’s browser showed **199** at the counter endpoint. This is one sample
 Use the [private feed](distribution/android/stable.json) from the app. A phone running v0.14 can upgrade directly to the latest stable build. For that first upgrade, choose **Check now → Install update**. The [update guide](android/docs/updates.md) covers permission and access errors.
 
 Connect the private feed once, leave **Automatic updates** on and choose **Allow installs in Android** if prompted. Every launch then checks the feed on the current connection, including mobile data. The app verifies a newer release and asks Android to install it. Android may still need your approval. When the app is closed, the daily job can download an update on an unmetered connection and hold it for the next launch. [Update setup and release checks](android/docs/updates.md).
+
+With v0.17.1 installed, the app checks every 15 minutes while open. You can keep listening. A newly verified release gets one notice and installation can wait until the next launch. For a quiet Android notification, choose **App updates → Allow quiet notifications** if shown. Without permission, you get a brief message in the foreground. The dashboard stays clear. **App updates** shows your installed version, the last version seen on GitHub and when the check succeeded.
 
 ## Overview
 

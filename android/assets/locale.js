@@ -213,6 +213,11 @@ window.X8Locale=(()=>{
     'Only X8 Monitor updates. X8 firmware and audio settings stay untouched.':'Yalnızca X8 Monitor güncellenir. X8’in yazılımı ve ses ayarları değişmez.',
     'Visualizer':'Görselleştirici','Visuals':'Görsel','Turn the rim':'Çemberi çevirin',
     'Lift to raise more':'Artırmak için parmağını kaldır',
+    '0.17.1 · Quiet updates':'0.17.1 · Sessiz güncellemeler',
+    'Get one notice per new verified version. See the installed and published versions here.':'Doğrulanan her yeni sürüm için tek bildirim al. Kurulu ve yayımlanan sürümleri burada karşılaştır.',
+    'Installed':'Kurulu','On GitHub':'GitHub’da','Last known on GitHub':'GitHub’da son görülen',
+    'Last successful check':'Son başarılı kontrol','Last attempt':'Son deneme',
+    'Allow quiet notifications':'Sessiz bildirimlere izin ver',
     '0.17.0 · Volume dial':'0.17.0 · Ses düğmesi',
     'Keep turning to change volume as the X8 confirms each step. Tap Units to switch between estimated SPL, percentage and X8 index.':'Düğmeyi çevirmeye devam ettikçe X8 her adımı doğrulayarak sesi ayarlar. Tahmini SPL, yüzde ve X8 kademesi arasında geçiş için Birim’e dokun.',
     '0.16.0 · Visualizer':'0.16.0 · Görselleştirici',
@@ -231,7 +236,7 @@ window.X8Locale=(()=>{
     'Set up automatic app updates.':'Otomatik uygulama güncellemelerini ayarlayın.',
     'You have the latest release.':'En son sürümü kullanıyorsunuz.','Ready to check for updates.':'Güncellemeleri kontrol etmeye hazır.',
     'Finish setup':'Kurulumu tamamla',
-    'Checks on every launch, including on mobile data. Installs verified updates when Android allows.':'Her açılışta mobil veri dahil tüm ağlarda kontrol eder. Android izin verirse doğrulanmış güncellemeleri yükler.',
+    'Checks on every launch and every 15 minutes while open, including on mobile data. One notice per new verified version. Android may ask before installing.':'Her açılışta ve uygulama açıkken 15 dakikada bir kontrol eder. Mobil veride de çalışır. Doğrulanan her yeni sürüm için tek bildirim gelir. Android yükleme için onay isteyebilir.',
     'Daily background checks use unmetered networks.':'Günlük arka plan kontrolleri kotasız ağlarda yapılır.',
     'Automatic updates are paused. Check now uses your current connection.':'Otomatik güncellemeler duraklatıldı. Şimdi kontrol et, mevcut bağlantıyı kullanır.',
     'Allow installs in Android':'Android’de yüklemeye izin ver',
@@ -265,8 +270,6 @@ window.X8Locale=(()=>{
     if(el.id==='banner')return s.replace(/^Last known state · (\d+) s ago\. (.*)$/,(_,n,err)=>'Son durum · '+n+' sn önce. '+lookup(err));
     if(el.closest('#sessionLink,.event'))return s.replace(/^Counter changed · /,'Sayaç değişti · ').replace(/^([^·]+) · /,(_,label)=>lookup(label)+' · ');
     if(el.id==='releaseHash')return s.replace('Same package and signing certificate','Aynı paket ve imzalama sertifikası');
-    if(el.id==='feedTime')return s.replace('Last check · ','Son kontrol · ');
-    if(el.closest('#newBuild'))return s.replace(/^App update · (v[\d.]+) ready$/,'Güncelleme · $1 hazır');
     if(/^Modeled EQ filter curve at /.test(s))return s.replace(/^Modeled EQ filter curve at (\d+) Hz, preamp excluded. Horizontal axis in hertz.$/,'$1 Hz’de tahmini EQ eğrisi. Ön kazanç hariç. Yatay eksen Hz cinsinden.');
     return s.replace(/^(\d+) s ago$/,'$1 sn önce').replace(/^Preset index (\d+)$/,'Profil numarası $1')
       .replace(/^Filters only · /,'Yalnız filtre · ').replace(/^Auto preamp /,'Oto ön kazanç ').replace(/^Preamp /,'Ön kazanç ')

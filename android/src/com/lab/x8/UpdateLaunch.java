@@ -2,6 +2,7 @@ package com.lab.x8;
 
 /** Activity-scoped launch and permission state. Transitions run on the UI thread. */
 final class UpdateLaunch {
+    static final long CHECK_INTERVAL = 15 * 60 * 1000L;
     enum Next { NONE, CHECK, INSTALL }
     private boolean starting = true;
     private boolean returning;

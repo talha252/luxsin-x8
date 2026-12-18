@@ -44,7 +44,7 @@ window.X8Soundware=function({$,esc,icon,ui,levels,compareProfile}){
   };
   const tools=$('tools'),main=document.querySelector('main'),tabs=$('tabs');
   let selected='lyd5', opener=null;
-  const updates=window.X8Updates({$,icon,show:()=>open('updates')});
+  const updates=window.X8Updates({$,icon});
   function select(id){
     const g=catalog[id];selected=id;
     $('gearLyd').setAttribute('aria-pressed',String(id==='lyd5'));
@@ -108,6 +108,11 @@ window.X8Soundware=function({$,esc,icon,ui,levels,compareProfile}){
     if(opener?.isConnected)opener.focus({preventScroll:true});
     return true;
   }
+  window.x8OpenUpdates=()=>{
+    if(['visualizer','shade','levelTool','listeningHub'].some(id=>!$(id).hidden))return false;
+    open('updates');
+    return true;
+  };
   $('more').onclick=()=>open('gear');
   for(const b of document.querySelectorAll('[data-tools]'))b.onclick=()=>open(b.dataset.tools);
   $('studioInfo').onclick=()=>open('gear',$('aiT5').getAttribute('aria-pressed')==='true'?'t5':'lyd5');

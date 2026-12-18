@@ -7,7 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 from ui_monitor import FAKE, START, check_width
 
 BRIDGE = """
-window.feed = {version:'0.16.0',configured:0,auto:0,busy:0,checked:0,result:'',allowed:0,installing:0};
+window.feed = {version:'0.17.0',published:'',success:0,notifications:0,configured:0,auto:0,busy:0,checked:0,result:'',allowed:0,installing:0};
 window.calls = [];
 window.AppUpdates = {
     state(){return JSON.stringify(feed);},
@@ -79,11 +79,14 @@ def run(browser, width, height, shots):
         page.wait_for_function('document.querySelector(".gearHero img").naturalWidth > 0')
         capture('t5')
         ui('#updatesTab').click()
-        expect(ui('#installed')).to_have_text('v0.16.0')
-        expect(ui('#updates .history strong').first).to_have_text('0.17.0 · Volume dial')
+        expect(ui('#installed')).to_have_text('v0.17.0')
+        expect(ui('#updates .history strong').first).to_have_text('0.17.1 · Quiet updates')
         expect(ui('#feedSetup')).to_be_visible()
         expect(ui('#updates input')).to_have_count(0)
         expect(ui('[data-feed=permission]')).to_be_hidden()
+        expect(ui('[data-feed=notifications]')).to_be_hidden()
+        expect(ui('#published')).to_have_text('—')
+        expect(ui('#feedSuccess')).to_be_hidden()
         capture('updates')
         ui('#feedSetup [data-feed=github]').click()
         ui('#feedSetup [data-feed=connect]').click()
@@ -93,24 +96,38 @@ def run(browser, width, height, shots):
         state(dict(busy=1))
         expect(ui('#feedSetup [data-feed=connect]')).to_be_disabled()
         state(dict(checked=1797541200000,busy=0,auto=1,scheduled=1,configured=1,result='current'))
+        expect(ui('#feedStatus')).not_to_contain_text('latest release')
+        expect(ui('#feedTime')).to_be_visible()
+        state(dict(success=1797541200000,published='0.17.0'))
+        expect(ui('#published')).to_have_text('v0.17.0')
+        expect(ui('#publishedLabel')).to_have_text('On GitHub')
+        expect(ui('#feedSuccess time')).not_to_be_empty()
+        expect(ui('#feedTime')).to_be_hidden()
         expect(ui('#feedSetup')).to_be_hidden()
         expect(ui('#feedAuto')).to_have_attribute('aria-checked','true')
         expect(ui('#feedStatus')).to_contain_text('latest release')
         expect(ui('#feedTag')).to_have_text('Finish setup')
         expect(ui('#autoHint')).to_contain_text('every launch')
         expect(ui('#autoHint')).to_contain_text('mobile data')
+        expect(ui('#autoHint')).to_contain_text('every 15 minutes')
+        expect(ui('#autoHint')).to_contain_text('One notice per new verified version')
+        expect(ui('[data-feed=notifications]')).to_be_visible()
         expect(ui('#jobHint')).to_be_visible()
         expect(ui('[data-feed=permission]')).to_be_visible()
         capture('linked')
         ui('[data-feed=permission]').click()
         assert page.evaluate('calls')==['github','connect','permission']
-        state(dict(allowed=1,scheduled=0))
+        ui('[data-feed=notifications]').click()
+        assert page.evaluate('calls.at(-1)')=='notifications'
+        state(dict(allowed=1,notifications=1,scheduled=0))
+        expect(ui('[data-feed=notifications]')).to_be_hidden()
         expect(ui('#feedTag')).to_have_text('Automatic')
         expect(ui('[data-feed=permission]')).to_be_hidden()
         expect(ui('#jobHint')).to_be_hidden()
         expect(ui('#autoHint')).to_contain_text('every launch')
         ui('#feedAuto').click()
-        state(dict(auto=0,scheduled=1))
+        state(dict(auto=0,scheduled=1,notifications=0))
+        expect(ui('[data-feed=notifications]')).to_be_hidden()
         expect(ui('#feedAuto')).to_have_text('Off')
         expect(ui('#jobHint')).to_be_hidden()
         expect(ui('#autoHint')).to_contain_text('paused')
@@ -118,18 +135,32 @@ def run(browser, width, height, shots):
         ui('[data-feed=check]').click()
         assert page.evaluate('calls.slice(-3)')==['pause','resume','check']
         for problem in ['invalid','network','key','storage']:
-            state(dict(result=problem))
+            state(dict(result=problem,checked=1797541800000))
             expect(ui('#feedStatus.warning')).to_be_visible()
-            expect(ui('#newBuild')).to_be_hidden()
-        state(dict(result='ready',auto=1,ready='0.17.0',size=123456,sha='0'*64,
+            expect(ui('#publishedLabel')).to_have_text('Last known on GitHub')
+            expect(ui('#published')).to_have_text('v0.17.0')
+            expect(ui('#feedTime')).to_be_visible()
+            expect(ui('#feedSuccess')).to_be_visible()
+            expect(ui('[data-feed=check]')).to_have_text('Retry')
+            expect(ui('#readyCard')).to_be_hidden()
+        state(dict(result='ready',auto=1,ready='0.17.1',published='0.17.1',size=123456,sha='0'*64,
+                   checked=1797542400000,success=1797542400000,
                    notes='<img id="injected" src="x">Release notes',allowed=0))
-        expect(ui('#releaseName')).to_have_text('X8 Monitor 0.17.0')
+        expect(ui('#releaseName')).to_have_text('X8 Monitor 0.17.1')
         expect(ui('#releaseNotes')).to_contain_text('<img')
         expect(ui('#injected')).to_have_count(0)
         expect(ui('[data-feed=install]')).to_have_text('Open Android settings')
         expect(ui('[data-feed=permission]')).to_be_hidden()
+        state(dict(result='network',checked=1797543000000))
+        expect(ui('#readyCard')).to_be_hidden()
+        state(dict(result='ready',published='0.17.2'))
+        expect(ui('#readyCard')).to_be_hidden()
         ui('#toolsDone').click()
-        ui('#newBuild').click()
+        state(dict(result='ready',published='0.17.1',success=1797543600000,checked=1797543600000))
+        expect(ui('#tools')).to_be_hidden()
+        expect(ui('#newBuild, #more.waiting')).to_have_count(0)
+        assert page.evaluate('window.x8OpenUpdates()')
+        expect(ui('#readyCard')).to_be_visible()
         expect(ui('#updates')).to_be_visible()
         assert 'install' not in page.evaluate("calls")
         state(dict(allowed=1,notes='Test release · simulated package only'))
@@ -138,7 +169,7 @@ def run(browser, width, height, shots):
         state(dict(busy=1,installing=1))
         expect(ui('#feedTag')).to_have_text('Installing…')
         expect(ui('#readyCard')).to_be_hidden()
-        expect(ui('#newBuild')).to_be_hidden()
+        expect(ui('#newBuild, #more.waiting')).to_have_count(0)
         expect(ui('[data-feed=check]')).to_be_disabled()
         expect(ui('#feedAuto')).to_be_disabled()
         state(dict(busy=0,installing=0,result='cancelled'))
@@ -150,7 +181,7 @@ def run(browser, width, height, shots):
         ui('[data-feed=install]').click()
         ui('[data-feed=forget]').click()
         assert page.evaluate('calls.slice(-2)')==['install','forget']
-        state(dict(configured=0,auto=0,ready='',checked=0,result=''))
+        state(dict(configured=0,auto=0,ready='',checked=0,result='',published='',success=0))
         page.keyboard.press('Escape')
         expect(ui('#tools')).to_be_hidden()
         assert not page.evaluate('fixture.reads.length')
@@ -163,6 +194,24 @@ def run(browser, width, height, shots):
         expect(ui('#aiLyd')).to_have_attribute('aria-pressed','true')
         assert page.evaluate('window.x8Back()')
         ui('#demo').click()
+        for trigger,overlay in [('#status','#shade'),('#openLevel','#levelTool'),
+                                ('#dashTools [data-library]','#listeningHub'),('#openVis','#visualizer')]:
+            ui(trigger).click()
+            expect(ui(overlay)).to_be_visible()
+            assert not page.evaluate('window.x8OpenUpdates()')
+            expect(ui('#tools')).to_be_hidden()
+            expect(ui(overlay)).to_be_visible()
+            assert page.evaluate('window.x8Back()')
+            expect(ui(overlay)).to_be_hidden()
+        dial=ui('#volumeDial').bounding_box()
+        state(dict(configured=1,auto=1,published='0.17.1',success=1797543600000,checked=1797543600000,
+                   ready='0.17.1',result='ready'))
+        expect(ui('#newBuild, #more.waiting')).to_have_count(0)
+        expect(ui('#tools')).to_be_hidden()
+        assert dial==ui('#volumeDial').bounding_box()
+        assert page.evaluate('window.x8OpenUpdates()')
+        expect(ui('#updates')).to_be_visible()
+        assert page.evaluate('window.x8Back()')
         ui('#dashTools [data-tools=gear]').click()
         ui('#gearLyd').click()
         ui('[data-profile="3"]').click()
@@ -177,7 +226,7 @@ def run(browser, width, height, shots):
         assert not errors, errors
         assert all(r.startswith('file:') for r in requests),requests
         print(f'PASS  {width}×{height} LYD 5 (five switch groups, 13 positions, EN/TR) and T5, matching EQ, AI selection isolation, '
-              'startup updates, setup, permission, pause, failure, installing, retry, escaped notes, local requests only')
+              'quiet updates, notification taps, overlay protection, setup, pause, failure, retry, escaped notes, local requests only')
     finally:
         context.close()
 

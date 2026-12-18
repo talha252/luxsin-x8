@@ -78,20 +78,24 @@ def run(browser, width, height, shots):
         capture('t5')
         el('#updatesTab').click()
         expect(el('#feedSetup')).to_contain_text('anahtar')
-        expect(el('#updates .history strong').first).to_have_text('0.17.0 · Ses düğmesi')
-        expect(el('#updates .history p').first).to_contain_text('Tahmini SPL')
+        expect(el('#updates .history strong').first).to_have_text('0.17.1 · Sessiz güncellemeler')
+        expect(el('#updates .history p').first).to_contain_text('tek bildirim')
         capture('updates')
         page.evaluate("""() => {
-          Object.assign(feed,{configured:1,auto:1,scheduled:1,result:'current'});
+          Object.assign(feed,{configured:1,auto:1,scheduled:1,result:'current',published:'0.17.0',success:1797541200000,checked:1797541200000});
           dispatchEvent(new Event('focus'));
         }""")
         expect(el('#autoHint')).to_contain_text('Her açılışta')
+        expect(el('#autoHint')).to_contain_text('15 dakikada bir')
+        expect(el('#feedSuccess span')).to_have_text('Son başarılı kontrol')
+        expect(el('#publishedLabel')).to_have_text('GitHub’da')
+        expect(el('[data-feed=notifications]')).to_have_text('Sessiz bildirimlere izin ver')
         expect(el('#feedTag')).to_have_text('Kurulumu tamamla')
         expect(el('#jobHint')).to_contain_text('kotasız')
         expect(el('[data-feed=permission]')).to_have_text('Android’de yüklemeye izin ver')
         capture('permission')
         page.evaluate("""() => {
-          Object.assign(feed,{ready:'0.17.0',allowed:1,busy:1,installing:1,sha:'a'.repeat(64),size:1024,
+          Object.assign(feed,{ready:'0.17.1',published:'0.17.1',allowed:1,busy:1,installing:1,sha:'a'.repeat(64),size:1024,
             notes:'Overview',result:'ready'});
           dispatchEvent(new Event('focus'));
         }""")

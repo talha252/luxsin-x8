@@ -5,7 +5,6 @@
 main{padding-bottom:0}
 main header{height:var(--headH);border-bottom:0}
 body[data-screen] main{max-width:610px;padding-inline:clamp(12px,4vw,22px)}
-body[data-screen] #newBuild{display:none}
 #connected{padding:6px 0 calc(var(--dockH) + var(--bottom) + 4px)}
 #connected #banner.demoStrip{line-height:20px;margin:0}
 #tabs{left:0;right:0;padding:0 max(6px,env(safe-area-inset-right)) var(--bottom) max(6px,env(safe-area-inset-left));height:calc(var(--dockH) + var(--bottom));gap:3px;background:#15191d;box-shadow:0 -4px 22px #080b0c42}
@@ -69,7 +68,6 @@ body[data-screen=dashboard] #banner.demoStrip{padding:0;line-height:20px}
 #dashTools #openLevel:has(#levelBadge:not(:empty)) .i{display:none}
 #levelBadge:empty{display:none}
 #dashTools #levelBadge{font-size:clamp(10px,3vw,13px);color:var(--mint)}
-body[data-screen] #more.waiting:after{display:block}
 @media(max-width:365px){
  #tabs button{font-size:11px}
  #dashboard .ports{grid-template-columns:1fr 9% 1fr;padding-inline:10px}

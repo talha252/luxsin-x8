@@ -15,17 +15,18 @@ Signer #1 key size (bits): 3072
 Signer #1 public key SHA-256 digest: afaba3787b7fcdb34366eea4291081e07120c2aabe1dc10ae0f34e50d9ae1231
 Signer #1 public key SHA-1 digest: c873ec8d97ea7acf6bdd98d85adf477ec2a43e35
 Signer #1 public key MD5 digest: c68258b8185e1577d4a34485027eacfa
-package: name='com.lab.x8' versionCode='1700' versionName='0.17.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='com.lab.x8' versionCode='1701' versionName='0.17.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 sdkVersion:'26'
 targetSdkVersion:'35'
 uses-permission: name='android.permission.INTERNET'
 uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
 uses-permission: name='android.permission.REQUEST_INSTALL_PACKAGES'
 uses-permission: name='android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION'
 uses-permission: name='android.permission.RECORD_AUDIO'
 uses-permission: name='android.permission.FOREGROUND_SERVICE'
 uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION'
 launchable-activity: name='com.lab.x8.MainActivity'  label='' icon=''
-APK: X8-Monitor-v0.17.0.apk
-SHA-256: ac0eedae26eb38c514ab1be83f6baae724592caacccdb3014fffa658c5b403e8
+APK: X8-Monitor-v0.17.1.apk
+SHA-256: dd07eac346246fa802bec1a56d80c91eaa1526dcbc03d9506cd1b7b1a20387a2

@@ -44,7 +44,7 @@ STUBS = {
         }
     """,
     "android.content.pm.PackageInfo": """
-        public class PackageInfo { public int versionCode = 1600; public String versionName = "0.16.0"; }
+        public class PackageInfo { public int versionCode = 1700; public String versionName = "0.17.0"; }
     """,
     "android.content.pm.PackageManager": """
         public class PackageManager {

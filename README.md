@@ -6,9 +6,9 @@
 
 ## Update X8 Monitor
 
-Open **… → App updates → Check now**. On v0.14, tap **Install update** to get the current stable build. Keep the app installed to retain the saved library and connection. If you see **Connect GitHub**, follow the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone).
+Reopen X8 Monitor with **Automatic updates** on. Since v0.15 the app checks GitHub on launch. If **… → App updates** shows **Connect GitHub**, complete the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone). On v0.14 use **Check now → Install update** once. Keep the app installed to retain your library.
 
-Leave **Automatic updates** on for startup checks. Android may ask you to allow installation. The [private stable feed](distribution/android/stable.json) shows exactly what the phone can find. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
+With v0.17.1 installed, the app also checks every 15 minutes while open. You get one quiet notice per verified upgrade and the dashboard stays clear. Android may ask you to allow installation. The [private stable feed](distribution/android/stable.json) shows exactly what the phone can find. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
 
 ## Find a feature
 

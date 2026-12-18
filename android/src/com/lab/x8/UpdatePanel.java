@@ -27,16 +27,35 @@ public final class UpdatePanel {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private volatile boolean active;
     private volatile AlertDialog dialog;
-    private boolean automaticGrant;
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            if (!active || !Updates.enabled(owner) || owner.isDestroyed() || owner.isFinishing()) return;
+            int request = launch.token();
+            if (!canInstall(request) || InstallSession.active()) {
+                ui.postDelayed(this, 30000L);
+                return;
+            }
+            // Discover and stage while listening. Never launch an installer from a timer.
+            boolean started = Updates.foreground(owner, null, true, () -> ui.post(() -> {
+                if (launch.valid(request)) Updates.notifyVerified(owner, true);
+            }));
+            ui.postDelayed(this, started ? UpdateLaunch.CHECK_INTERVAL : 30000L);
+        }
+    };
+
+    private void schedulePoll() {
+        ui.removeCallbacks(poll);
+        if (active) ui.postDelayed(poll, UpdateLaunch.CHECK_INTERVAL);
+    }
 
     UpdatePanel(MainActivity activity) { this.owner = activity; }
     void resume() {
         active = true;
         Updates.resume(owner);
         UpdateLaunch.Next next = launch.resume(Updates.enabled(owner), Updates.allowed(owner));
-        if (next == UpdateLaunch.Next.INSTALL) install(automaticGrant);
+        if (next == UpdateLaunch.Next.INSTALL) install(false);
         else if (next == UpdateLaunch.Next.CHECK) check(null, true);
-        automaticGrant = false;
+        schedulePoll();
     }
 
     void returning() { launch.returning(); }
@@ -67,10 +86,11 @@ public final class UpdatePanel {
                         returning(); break;
                     case "connect": connect(); break;
                     case "check": check(null, false); break;
-                    case "pause": Updates.mode(owner, false); break;
-                    case "resume": Updates.mode(owner, true); check(null, true); break;
+                    case "pause": Updates.mode(owner, false); ui.removeCallbacks(poll); break;
+                    case "resume": Updates.mode(owner, true); check(null, true); schedulePoll(); break;
+                    case "notifications": UpdateAlerts.settings(owner); returning(); break;
                     case "forget": forget(); break;
-                    case "permission": permission(false, false); break;
+                    case "permission": permission(false); break;
                     case "install": install(false); break;
                     default: break;
                 }
@@ -99,9 +119,9 @@ public final class UpdatePanel {
         dialog = new AlertDialog.Builder(owner).setTitle(tr ? "Özel depoya bağlan" : "Connect private updates")
             .setMessage(tr ? "talha252/luxsin-x8 deposu için yalnızca Contents okuma izni olan bir "
                 + "GitHub erişim anahtarı (fine-grained) yapıştırın. Güncellemeler şimdi kontrol edilir. "
-                + "Her açılışta mobil veri dahil güncellemeleri denetler ve Android izin verirse yükler."
+                + "Açılışta ve açıkken 15 dakikada bir, mobil veri dahil kontrol eder. Android izin verirse açılışta yükler."
                 : "Paste a fine-grained token with read-only Contents access to talha252/luxsin-x8. "
-                + "Checks now and on every launch, including mobile data. Installs verified updates when Android allows.")
+                + "Checks now, on launch and every 15 minutes while open, including mobile data. Installs at launch when Android allows.")
             .setView(field)
             .setNegativeButton(tr ? "İptal" : "Cancel", null)
             .setPositiveButton(tr ? "Bağlan" : "Connect", null).create();
@@ -118,6 +138,7 @@ public final class UpdatePanel {
             }
             dialog.dismiss();
             check(token, false);
+            schedulePoll();
         });
         field.requestFocus();
     }
@@ -140,8 +161,10 @@ public final class UpdatePanel {
         int request = launch.token();
         if (startup && (!Updates.enabled(owner) || InstallSession.active())) return;
         boolean started = Updates.foreground(owner, token, startup, () -> ui.post(() -> {
-            if (canInstall(request) && launch.claim(request, Updates.enabled(owner)))
-                install(true);
+            if (!launch.valid(request)) return;
+            Updates.notifyVerified(owner, true);
+            if (canInstall(request) && Updates.allowed(owner)
+                    && launch.claim(request, Updates.autoInstallable(owner))) install(true);
         }));
         // A running background download must not swallow a new launch check.
         if (!started && startup) ui.postDelayed(() -> {
@@ -163,33 +186,18 @@ public final class UpdatePanel {
         } catch (RuntimeException unavailable) { return false; }
     }
 
-    private void permission(boolean installOnGrant, boolean automatic) {
+    private void permission(boolean installOnGrant) {
         try {
             owner.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
                     Uri.parse("package:" + owner.getPackageName())));
-            automaticGrant = automatic;
             launch.requestPermission(installOnGrant);
         } catch (RuntimeException unavailable) { Updates.installFailed(owner); }
-    }
-
-    private void offerPermission() {
-        boolean tr = LibraryBridge.turkish();
-        dialog = new AlertDialog.Builder(owner)
-            .setTitle(tr ? "Uygulama güncellemesi hazır" : "App update ready")
-            .setMessage(tr ? "Doğrulanmış sürümü yüklemek için Android ayarlarında X8 Monitor’e izin verin."
-                    : "Allow installs from X8 Monitor in Android settings to apply this verified update.")
-            .setPositiveButton(tr ? "Ayarları aç" : "Open settings",
-                    (d, which) -> { if (active) permission(true, true); })
-            .setNegativeButton(tr ? "Daha sonra" : "Later", null).create();
-        dialog.setOnDismissListener(d -> dialog = null);
-        dialog.show();
     }
 
     private void install(boolean automatic) {
         if (automatic && !Updates.enabled(owner)) return;
         if (!Updates.allowed(owner)) {
-            if (automatic) offerPermission();
-            else permission(true, false);
+            if (!automatic) permission(true);
             return;
         }
         int request = launch.token();
@@ -203,6 +211,8 @@ public final class UpdatePanel {
                 if (!canInstall(request) || (automatic && !Updates.enabled(owner))) return;
                 try {
                     UpdateInstaller.install(owner, file);
+                    // The legacy installer has no cancellation callback. Offer manual retry.
+                    if (automatic) Updates.suppressRepeatPrompt(owner);
                     returning();
                 } catch (IOException unavailable) { Updates.installFailed(owner); }
             });

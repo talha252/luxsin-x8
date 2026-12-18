@@ -1,8 +1,8 @@
 'use strict';
 // Native code owns the credential, network and package installer. This view only
 // sends fixed actions and renders redacted fields, including untrusted release notes.
-window.X8Updates=function({$,icon,show}){
-  const host=$('updates'), native=window.AppUpdates, banner=$('newBuild');
+window.X8Updates=function({$,icon}){
+  const host=$('updates'), native=window.AppUpdates;
   const errors={
     network:'Couldn’t reach GitHub. Check the internet connection and try again.',
     access:'GitHub denied access or the release was missing. Check token expiry and repository access.',
@@ -16,7 +16,11 @@ window.X8Updates=function({$,icon,show}){
   };
   host.innerHTML=
     '<div class="panel pad releaseHero"><div class="row"><small>X8 MONITOR</small><span class="chip" id="feedTag"></span></div>'+
-    '<h1 id="installed"></h1><p id="feedStatus" role="status"></p><p id="feedTime" class="small"></p></div>'+
+    '<div class="feedVersions"><div><span>Installed</span><strong id="installed"></strong></div>'+
+    '<div><span id="publishedLabel"></span><strong id="published"></strong></div></div>'+
+    '<p id="feedStatus"></p>'+
+    '<div class="feedDate" id="feedSuccess" hidden><span>Last successful check</span><time></time></div>'+
+    '<div class="feedDate" id="feedTime" hidden><span>Last attempt</span><time></time></div></div>'+
     '<div id="readyCard" class="panel pad" hidden><small>UPDATE READY</small><h2 id="releaseName"></h2>'+
     '<p id="releaseNotes"></p><details><summary>Verification details</summary><p id="releaseHash"></p></details>'+
     '<p id="installHint" class="small"></p><button class="primary" data-feed="install"></button></div>'+
@@ -29,11 +33,13 @@ window.X8Updates=function({$,icon,show}){
     '<div class="row"><h3 id="autoLabel">Automatic updates</h3><button id="feedAuto" role="switch" aria-labelledby="autoLabel" aria-checked="false">Off</button></div>'+
     '<p id="autoHint"></p><p id="jobHint" class="small" hidden>Daily background checks use unmetered networks.</p>'+
     '<button class="updateLine" data-feed="permission" hidden>'+icon('lock')+'Allow installs in Android'+icon('next')+'</button>'+
-    '<button class="primary" data-feed="check">Check now</button>'+
+    '<button class="updateLine" data-feed="notifications" hidden>'+icon('bell')+'Allow quiet notifications'+icon('next')+'</button>'+
+    '<button data-feed="check">Check now</button>'+
     '<div class="row feedLinks"><button data-feed="connect">Replace token</button><button data-feed="forget">Disconnect</button></div>'+
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.17.1 · Quiet updates</strong><p>Get one notice per new verified version. See the installed and published versions here.</p>'+
     '<strong>0.17.0 · Volume dial</strong><p>Keep turning to change volume as the X8 confirms each step. Tap Units to switch between estimated SPL, percentage and X8 index.</p>'+
     '<strong>0.16.0 · Visualizer</strong><p>Turn the textured dial with smooth visual feedback. Explore the 3D spectrum, EQ curves and twin VU meters.</p>'+
     '<strong>0.15.0 · Startup updates</strong><p>Each launch checks for approved builds. Android may ask for confirmation before installing.</p>'+
@@ -51,10 +57,27 @@ window.X8Updates=function({$,icon,show}){
     try{native.action(name);}catch(e){put('feedStatus','Android update service unavailable.');}
     setTimeout(refresh,150);
   }
+  function showDate(id,ms){
+    const row=$(id),date=new Date(ms);
+    row.hidden=!(Number.isFinite(ms)&&ms>0&&Number.isFinite(date.getTime()));
+    if(!row.hidden)row.querySelector('time').textContent=date.toLocaleString(document.documentElement.lang||'en',{
+      day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  }
   function paint(s){
-    const available=!!s.version, linked=!!s.configured, ready=!!s.ready&&!s.installing;
+    const available=!!s.version, linked=!!s.configured;
     const error=errors[s.result]||'', needsPermission=linked&&s.auto&&!s.allowed;
-    put('installed','v'+(s.version||'0.17.0'));
+    // A failed check can leave a previously downloaded file on disk. Only the
+    // current verified version or its pending installer retry is actionable.
+    const retry=s.result==='cancelled'||s.result==='installer';
+    const known=linked&&!!s.published&&s.success>0;
+    const ready=known&&!s.installing&&!!s.ready&&s.published===s.ready&&(s.result==='ready'||retry);
+    const stale=known&&(!!error&&!retry&&s.result!=='older'||!!s.busy&&!s.installing);
+    put('installed','v'+(s.version||'0.17.1'));
+    put('publishedLabel',stale?'Last known on GitHub':'On GitHub');
+    put('published',known?'v'+s.published:'—');
+    $('published').classList.toggle('historyValue',!!stale);
+    showDate('feedSuccess',known?s.success:0);
+    showDate('feedTime',!known||stale?s.checked:0);
     put('feedTag',!available?'Preview':s.installing?'Installing…':s.busy?'Checking…':error?'Review':
       ready?'Verified':needsPermission?'Finish setup':s.auto?'Automatic':linked?'Paused':'Set up');
     $('feedTag').classList.toggle('ok',!error&&!s.busy&&(ready||(s.auto&&!needsPermission)));
@@ -63,22 +86,20 @@ window.X8Updates=function({$,icon,show}){
       s.installing?'Android is installing the verified update. It may ask for confirmation.':
       s.busy?'Checking the private release and verifying files…':error||
       (ready?'A verified app update is ready.':!linked?'Set up automatic app updates.':
-      s.result==='current'?'You have the latest release.':'Ready to check for updates.'));
-    put('feedTime',s.checked?'Last check · '+new Date(s.checked).toLocaleString([],{
-      day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'');
+      known&&s.result==='current'&&s.published===s.version?'You have the latest release.':'Ready to check for updates.'));
     $('feedSetup').hidden=!available||linked;
     $('feedConfig').hidden=!linked;
     $('feedAuto').setAttribute('aria-checked',String(!!s.auto));
     put('feedAuto',s.auto?'On':'Off');
     $('feedAuto').onclick=()=>action(s.auto?'pause':'resume');
-    put('autoHint',s.auto?'Checks on every launch, including on mobile data. Installs verified updates when Android allows.':
+    put('autoHint',s.auto?'Checks on every launch and every 15 minutes while open, including on mobile data. One notice per new verified version. Android may ask before installing.':
       'Automatic updates are paused. Check now uses your current connection.');
     $('jobHint').hidden=!s.auto||!s.scheduled;
-    host.querySelector('[data-feed=permission]').hidden=!linked||!!s.allowed||!!s.ready;
-    $('readyCard').hidden=banner.hidden=!ready;
-    $('more').classList.toggle('waiting',ready);
+    host.querySelector('[data-feed=permission]').hidden=!linked||!!s.allowed||ready;
+    host.querySelector('[data-feed=notifications]').hidden=!linked||!s.auto||s.notifications===1;
+    host.querySelector('[data-feed=check]').textContent=error&&!retry?'Retry':'Check now';
+    $('readyCard').hidden=!ready;
     if(ready){
-      banner.querySelector('span').textContent='App update · v'+s.ready+' ready';
       put('releaseName','X8 Monitor '+s.ready);
       put('releaseNotes',s.notes);
       put('releaseHash','Same package and signing certificate · '+Math.ceil(s.size/1024)+' KiB · SHA-256 '+s.sha);
@@ -90,15 +111,13 @@ window.X8Updates=function({$,icon,show}){
   }
   function refresh(){
     clearTimeout(timer);
+    if(document.hidden||$('tools').hidden||host.hidden)return;
     let raw='{}', s={};
     try { if(native){raw=native.state();s=JSON.parse(raw);} } catch(e){raw='{}';}
-    if(raw!==last){paint(s);last=raw;}
-    if(native&&!document.hidden){
-      const visible=!$('tools').hidden&&!host.hidden;
-      timer=setTimeout(refresh,s.busy?650:visible?1300:30000);
-    }
+    const key=document.documentElement.lang+raw;
+    if(key!==last){paint(s);last=key;}
+    if(native)timer=setTimeout(refresh,s.busy?650:1300);
   }
-  banner.onclick=show;
   for(const button of host.querySelectorAll('[data-feed]'))button.onclick=()=>action(button.dataset.feed);
   document.addEventListener('visibilitychange',refresh);
   window.addEventListener('focus',refresh);

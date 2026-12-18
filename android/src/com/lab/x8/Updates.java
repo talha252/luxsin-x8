@@ -52,7 +52,10 @@ final class Updates {
     }
 
     private static void clearReady(Context c) {
-        prefs(c).edit().remove("ready").apply();
+        if (prefs(c).contains("ready")) {
+            UpdateAlerts.clear(c);
+            prefs(c).edit().remove("ready").apply();
+        }
         ready(c).delete();
     }
 
@@ -82,6 +85,9 @@ final class Updates {
         s.put("installing", installing ? 1 : 0);
         s.put("allowed", allowed(c) ? 1 : 0);
         s.put("checked", p.getLong("checked", 0));
+        s.put("success", p.getLong("success", 0));
+        s.put("published", p.getString("published", ""));
+        s.put("notifications", UpdateAlerts.allowed(c) ? 1 : 0);
         s.put("result", p.getString("result", ""));
         if (f != null) {
             s.put("ready", f.versionName);
@@ -112,6 +118,7 @@ final class Updates {
 
     static void mode(Context c, boolean enable) {
         if (busy.get() || InstallSession.active() || !prefs(c).contains("credential")) return;
+        if (!enable) UpdateAlerts.clear(c);
         prefs(c).edit().putBoolean("auto", enable).putBoolean("scheduled", UpdateJob.schedule(c, enable)).apply();
     }
 
@@ -119,8 +126,11 @@ final class Updates {
         Context app = c.getApplicationContext();
         submit(() -> {
             UpdateJob.schedule(app, false);
-            prefs(app).edit().clear().commit();
             clearReady(app);
+            // Reconnecting to the same private feed must not repeat an alert or a dismissed prompt.
+            SharedPreferences p = prefs(app);
+            long notified = p.getLong("notified", 0), dismissed = p.getLong("dismissed", 0);
+            p.edit().clear().putLong("notified", notified).putLong("dismissed", dismissed).commit();
             file(app, "incoming.apk").delete();
             try { UpdateSecret.remove(); }
             catch (GeneralSecurityException | RuntimeException e) { result(app, "key"); }
@@ -142,7 +152,9 @@ final class Updates {
         if (!enabled(app) || !unmetered(app)) return false;
         long elapsed = System.currentTimeMillis() - prefs(app).getLong("checked", 0);
         if (elapsed >= 0 && elapsed < UpdateJob.DAY / 2) return false;
-        return submit(() -> check(app, null, cancelled), done);
+        return submit(() -> {
+            if (check(app, null, cancelled) && !stopped(app, cancelled)) notifyVerified(app, false);
+        }, done);
     }
 
     // No metering or time gate in the foreground. Only a successful read of the
@@ -153,6 +165,26 @@ final class Updates {
         return submit(() -> {
             if (!automatic || enabled(app)) verified.set(check(app, newToken, null));
         }, () -> { if (verified.get()) ready.run(); });
+    }
+
+    // One durable acknowledgement per increasing version, shared by startup,
+    // foreground polling and JobScheduler. A blocked background post consumes
+    // nothing. Only a new successful verification can retry in the foreground.
+    static synchronized void notifyVerified(Context c, boolean foreground) {
+        if (!enabled(c)) return;
+        SharedPreferences p = prefs(c);
+        if (!"ready".equals(p.getString("result", ""))) return;
+        ReleaseFeed release = staged(c, installed(c).versionCode);
+        if (release == null || release.versionCode <= p.getLong("notified", 0)) return;
+        if (UpdateAlerts.show(c, release.versionName, foreground))
+            p.edit().putLong("notified", release.versionCode).apply();
+    }
+
+    static boolean autoInstallable(Context c) {
+        SharedPreferences p = prefs(c);
+        ReleaseFeed release = staged(c, installed(c).versionCode);
+        return enabled(c) && "ready".equals(p.getString("result", "")) && release != null
+                && release.versionCode > p.getLong("dismissed", 0);
     }
 
     private static boolean stopped(Context c, AtomicBoolean cancel) {
@@ -176,6 +208,8 @@ final class Updates {
                 }
                 p.edit().putBoolean("scheduled", UpdateJob.schedule(app, true)).apply();
             }
+            p.edit().putString("published", next.versionName)
+                    .putLong("success", System.currentTimeMillis()).apply();
             int current = installed(app).versionCode;
             if (next.versionCode <= current) {
                 clearReady(app);
@@ -187,6 +221,7 @@ final class Updates {
                     && available.sha256.equals(next.sha256)) {
                 try {
                     next.verifyBytes(ready(app));
+                    UpdateInstaller.verify(app, ready(app), next.versionCode, next.versionName);
                     result(app, "ready");
                     return true;
                 } catch (IOException invalid) { clearReady(app); }
@@ -236,6 +271,14 @@ final class Updates {
         }, () -> {});
     }
 
-    static void installCancelled(Context c) { result(c, "cancelled"); }
+    static void suppressRepeatPrompt(Context c) {
+        ReleaseFeed f = staged(c, installed(c).versionCode);
+        if (f != null) prefs(c).edit().putLong("dismissed", f.versionCode).apply();
+    }
+
+    static void installCancelled(Context c) {
+        suppressRepeatPrompt(c);
+        result(c, "cancelled");
+    }
     static void installFailed(Context c) { result(c, "installer"); }
 }

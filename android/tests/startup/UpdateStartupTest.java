@@ -26,10 +26,25 @@ final class UpdateSecret {
     static void remove() throws java.security.GeneralSecurityException {}
 }
 
+final class UpdateAlerts {
+    static int delivered;
+    static boolean permission;
+    static String last;
+    static boolean allowed(Context app) { return permission; }
+    static boolean show(Context app, String version, boolean foreground) {
+        if (!foreground && !permission) return false;
+        delivered++;
+        last = version;
+        return true;
+    }
+    static void clear(Context app) {}
+}
+
 final class UpdateInstaller {
     static boolean accepted = true;
     static void verify(Context c, File file, int code, String name) throws IOException {
-        if (!accepted || code != 1700 || !"0.17.0".equals(name)) throw new IOException();
+        if (!accepted || code < 1701 || code > 1703 || !("0.17." + code % 100).equals(name))
+            throw new IOException();
     }
 }
 
@@ -38,7 +53,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
     private static final Path READY = Path.of("updates/ready.apk");
     private final Context app = new Context();
     private final ExecutorService worker;
-    private int status = 200, version = 1600, checks, downloads, callbacks;
+    private int status = 200, version = 1700, checks, downloads, callbacks;
     private String body = "abc";
 
     private UpdateStartupTest() throws ReflectiveOperationException {
@@ -66,7 +81,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
         else downloads++;
         String response = feed ? "{\"schema\":1,\"package\":\"com.lab.x8\",\"size\":3,\"notes\":\"Test\","
                 + "\"versionCode\":" + version + ",\"versionName\":\"0." + version / 100
-                + ".0\",\"sha256\":\"" + SHA + "\"}" : body;
+                + "." + version % 100 + "\",\"sha256\":\"" + SHA + "\"}" : body;
         return new HttpURLConnection(url) {
             @Override public void connect() { throw new AssertionError("No network"); }
             @Override public boolean usingProxy() { return false; }
@@ -93,8 +108,17 @@ public final class UpdateStartupTest extends URLStreamHandler {
         app.prefs.edit().putString("credential", "fixture").apply();
         Updates.mode(app, true);
         launch("current", 1, 0, 0);
-        version = 1700;
-        launch("ready", 1, 1, 1); // Same day, still metered.
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 0, "Same version notified");
+        require("0.17.0".equals(app.prefs.getString("published", "")), "Current release label");
+        version = 1701;
+        launch("ready", 1, 1, 1);
+        require("0.17.1".equals(app.prefs.getString("published", "")), "New release label");
+        long read = app.prefs.getLong("success", 0);
+        require(read > 0, "Missing last successful feed read");
+        Updates.notifyVerified(app, false);
+        require(UpdateAlerts.delivered == 0, "Background bypassed notification permission");
+        require(Updates.autoInstallable(app), "Verified update should be eligible"); // Same day, still metered.
         require(Files.readString(READY).equals("abc"), "APK not staged");
         app.network.metered = false;
         require(!Updates.background(app, new AtomicBoolean(), () -> {}), "Recent background check ran");
@@ -106,9 +130,18 @@ public final class UpdateStartupTest extends URLStreamHandler {
         Updates.mode(app, true);
         status = 403;
         launch("access", 1, 0, 0);
+        Updates.notifyVerified(app, true);
+        require(!Updates.autoInstallable(app) && UpdateAlerts.delivered == 0, "Stale cache notified");
+        require(app.prefs.getLong("success", 0) == read, "Failure changed success timestamp");
         require(Files.exists(READY), "Staged update missing after access error");
         status = 200;
         launch("ready", 1, 0, 1); // Reuse only after rechecking the feed.
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 1 && "0.17.1".equals(UpdateAlerts.last), "First notice missing");
+        Updates.installCancelled(app);
+        launch("ready", 1, 0, 1);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 1 && !Updates.autoInstallable(app), "Repeated notice or installer");
         Files.writeString(READY, "xyz");
         body = "xyz";
         launch("invalid", 1, 1, 0); // Both cache and download are the right size with a bad digest.
@@ -131,8 +164,45 @@ public final class UpdateStartupTest extends URLStreamHandler {
         require(Updates.background(app, new AtomicBoolean(), () -> finished.set(true)), "Due job skipped");
         awaitWorker();
         require(finished.get() && Files.exists(READY), "Unmetered job failed to stage");
+        require(UpdateAlerts.delivered == 1, "An old update was announced twice");
+        version = 1702;
+        UpdateAlerts.permission = true;
+        app.prefs.edit().remove("checked").apply();
+        require(Updates.background(app, new AtomicBoolean(), () -> {}), "Second background check skipped");
+        awaitWorker();
+        require(UpdateAlerts.delivered == 2 && "0.17.2".equals(UpdateAlerts.last), "No background alert");
+        launch("ready", 1, 0, 1);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 2 && Updates.autoInstallable(app), "Suppressed new install or duplicate notice");
+        version = 1703;
+        UpdateInstaller.accepted = false;
+        launch("invalid", 1, 1, 0);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 2, "Unverified build notified");
+        UpdateInstaller.accepted = true;
+        launch("ready", 1, 1, 1);
+        Updates.mode(app, false);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 2, "Paused auto updates notified");
+        Updates.mode(app, true);
+        launch("ready", 1, 0, 1);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 3, "Missing next verified release");
+        Updates.suppressRepeatPrompt(app);
+        Updates.forget(app);
+        awaitWorker();
+        require(!Updates.enabled(app) && !app.prefs.contains("credential") && !Files.exists(READY),
+                "Disconnect did not remove the connection and verified build");
+        require(Updates.foreground(app, "github_pat_offline_fixture_value", false, () -> callbacks++),
+                "Reconnect failed");
+        awaitWorker();
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 3 && !Updates.autoInstallable(app) && Files.exists(READY),
+                "Reconnect repeated a notice or installer prompt");
         version = 1400;
         launch("older", 1, 0, 0);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 3, "Rollback notified");
         require(!Files.exists(READY), "Previously staged APK survived a withdrawn release");
     }
 
@@ -141,7 +211,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
         URL.setURLStreamHandlerFactory(protocol -> test);
         try {
             test.test();
-            System.out.println("PASS startup worker, metering, cache, access, digest and signer rejection");
+            System.out.println("PASS foreground/background release changes, deduplication, dismissals, timestamps, cache, access, digest and signer rejection");
         } finally {
             test.worker.shutdownNow();
         }

@@ -28,7 +28,25 @@ public final class MainActivity extends AssetActivity {
     private final AtomicInteger session = new AtomicInteger();
     private enum Operation { READ, ENABLE_PEQ, STEP_VOLUME }
     private int lastWriteId;
-    private boolean openingLab;
+    private boolean openingLab, loadedDashboard, showUpdates;
+
+    @Override void loaded() {
+        loadedDashboard = true;
+        openUpdateScreen();
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        showUpdates = UpdateAlerts.OPEN.equals(intent.getAction());
+        openUpdateScreen();
+    }
+
+    private void openUpdateScreen() {
+        if (!showUpdates || !foreground || !loadedDashboard) return;
+        showUpdates = false;
+        // Fixed, display-only action. Never execute intent data or interrupt a modal.
+        page.evaluateJavascript("if (window.x8OpenUpdates) window.x8OpenUpdates()", null);
+    }
     volatile boolean writing;
     private X8Client active;
     private Future<?> task;
@@ -43,6 +61,7 @@ public final class MainActivity extends AssetActivity {
     @Override boolean simulator() { return false; }
 
     @Override void initialize() {
+        showUpdates = UpdateAlerts.OPEN.equals(getIntent().getAction());
         prefs = getSharedPreferences("local", MODE_PRIVATE);
         page.addJavascriptInterface(new Dashboard(), "X8");
         updatePanel = new UpdatePanel(this);
@@ -68,7 +87,7 @@ public final class MainActivity extends AssetActivity {
                                                      int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         updatePanel.returning();
-        meter.permission(requestCode, grantResults);
+        if (requestCode != UpdateAlerts.PERMISSION) meter.permission(requestCode, grantResults);
     }
 
     // Isolate the API 33 types so Android 8–12 can load MainActivity.
@@ -287,6 +306,7 @@ public final class MainActivity extends AssetActivity {
         openingLab = false;
         foreground = true;
         updatePanel.resume();
+        openUpdateScreen();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
         files.resume();
         trackLevel.resume();
