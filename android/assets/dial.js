@@ -1,7 +1,7 @@
 'use strict';
 // Every live step needs a fresh input and verified prior readback. No queue,
 // repeat timer, velocity extrapolation or angle-to-absolute-volume mapping.
-window.X8Dial=function({$,ui,icon}){
+window.X8Dial=function({$,ui,icon,visiblePanel}){
   // Require deliberate travel to start, reverse or resume. A held contact
   // can move at most one verified index per fresh, sustained movement.
   const degree=Math.PI/180, dragInterval=150, tapInterval=350, rest=550, maxRaises=8;
@@ -9,8 +9,8 @@ window.X8Dial=function({$,ui,icon}){
       mount=null,problem='',pending=null,baseIndex=null;
   const now=()=>performance.now();
   const visible=()=>document.body.dataset.screen==='dashboard'&&!document.hidden&&
-    !$('dashboard').hidden&&!document.querySelector('main').inert&&$('shade').hidden&&
-    $('tools').hidden&&$('levelTool').hidden&&$('listeningHub').hidden;
+    !$('dashboard').hidden&&!document.querySelector('main').inert&&
+    (visiblePanel?visiblePanel():$('shade').hidden&&$('tools').hidden&&$('levelTool').hidden&&$('listeningHub').hidden);
   const route=v=>JSON.stringify([v.ip,v.state?.input,v.state?.output,v.state?.version,
     v.state?.dacGain,v.state?.dacVolumeDirect]);
   const valid=n=>Number.isInteger(n)&&n>=0&&n<=200;
@@ -160,8 +160,8 @@ window.X8Dial=function({$,ui,icon}){
         direction:0,lastMove:now(),across:0,visual:0,path:route(v)};
       // An invalidated EQ preview may shrink during readback. Keep the knob
       // under the finger until the user lets go.
-      const height=$('dashboard').querySelector('.presetCard').getBoundingClientRect().height;
-      $('dashboard').style.setProperty('--preset-height',height+'px');
+      const card=$('dashboard').querySelector('.presetCard');
+      if(card&&!card.hidden)$('dashboard').style.setProperty('--preset-height',card.getBoundingClientRect().height+'px');
       if(!drag.linear){
         drag.arc=knob.querySelector('.dialMotion');
         drag.cap=knob.querySelector('.dialCap');

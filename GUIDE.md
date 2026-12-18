@@ -49,6 +49,12 @@ Try **Explore demo** offline first. On a real X8, confirm the output on **Overvi
 
 Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. Use **−**, **+** or the keyboard arrows for one step. The knob relocks after 20 seconds of inactivity or when you leave the dashboard. [Control behavior](android/docs/transport.md#changing-volume)
 
+### Lock screen dial
+
+1. With the phone unlocked and the X8 connected, tap **Live → Lock screen dial → Open dial**. Check the input and output, leave the dial on screen, then lock the phone.
+2. On wake, wait for **Live** and tap **Unlock X8 volume**. Start with **−** and confirm a single step on the X8. The percentage shows the X8 setting. The dial relocks on sleep, loss of focus or after 20 idle seconds.
+3. Tap **End session** to close it early. The session expires after 30 minutes including time asleep. **Anyone holding the phone can adjust volume during this session.** Opening the dial gives no access to the rest of X8 Monitor. A change of audio route ends the session when detected.
+
 ## Dial units
 
 Tap **Units** beside the DSP indicator or use **… → Dial units**. Your choice stays on this phone. Changing it sends no volume commands.
@@ -67,7 +73,7 @@ The primary screens fit the tested phone windows without page scrolling. Tap the
 
 ## Visualizer
 
-Tap the gold waves at the top for a [rotatable spectrum, EQ models and dual VU meters](android/docs/visualizer.md). The silent demo works offline. To use your own music, start playback on this phone and choose **Use phone audio → Start**. The player must permit capture. The app processes the signal locally and stops when you leave. These readings describe the phone signal. The X8 and speakers can alter the sound downstream.
+Tap the gold waves at the top for a [rotatable spectrum, EQ models and dual VU meters](android/docs/visualizer.md). The silent demo works offline. To use your own music, start playback on this phone and choose **Use phone audio → Start**. The player must permit capture. From the connected dashboard, tap **Overview** inside the visualizer to put the stereo meters below the volume dial. **Stop** restores the EQ preview. The app processes the signal locally and stops when you leave. These readings describe the phone signal. The X8 and speakers can alter the sound downstream.
 
 ## Listening level
 
@@ -127,16 +133,22 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 
 Choose **AI EQ → LYD 5** or **T5**. Tap **Speech** for narration, **Stadium** for more crowd energy or **Music** for a gentle vocal lift. Start with the strength the app selects. In v0.17.3, **Start here** marks it even after you change strength. **Setup & details** shows a listening tip, the new preamp value and the steps for your output.
 
-**Copy EQ** includes the manual preamp. In Luxsin’s HP-EQ editor, choose the right output and paste the text into a new blank preset using **Batch Edit**. Leave automatic preamp off and verify the single preamp value. Save and select the preset, turn HP-EQ on and turn Bypass off. **Save version** stores the curve on your phone only. **Custom EQ** returns to your previous request. [Settings for both models](profiles/Listening.md)
+With a live X8, choose **Set up on X8**. For the LYD 5 over XLR, try **Music → Gentle** first. The −2 dB preamp is already included.
+
+1. Tap **Copy & open Luxsin**. The app copies the curve and opens your X8’s local page in the browser.
+2. Open **HP-EQ** on the matching output. Create a blank preset, paste into **Batch Edit**, leave **Auto** off and check the preamp once. Save and select the preset. Turn HP-EQ on and Bypass off.
+3. Return to X8 Monitor. It checks the selected preset and processing status. Follow the displayed correction or tap **Check again** after saving. A match confirms reported settings only.
+
+**Copy EQ** also works offline. **Save version** keeps a local copy. **Custom EQ** returns to the previous request. [Settings for both models](profiles/Listening.md)
 
 ### Custom requests
 
-Open **AI EQ** from the welcome screen or the bottom bar. No device connection is needed to design a curve. Choose **T5 · 3rd gen** or **LYD 5** yourself. The monitor cannot identify which model is plugged in.
+Open **AI EQ** from the welcome screen or the bottom bar. No device connection is needed to design a curve. An untouched editor suggests **LYD 5** for XLR and **T5** for headphones. Confirm the model yourself. The monitor knows the output group and cannot identify the connected hardware.
 
 1. **ChatGPT / MCP** is the default. Describe a change, choose the strength and tap **Copy request**. Review the prompt before sharing. Send it to your assistant, then paste just the reply line into **Paste reply → Preview curve**. The assistant can select goals directly, or use the [MCP server](mcp/README.md). This APK has no AI service account, credentials or automatic upload.
 2. **Try example** supplies the vocal clarity example without contacting an assistant. On the T5, Standard should produce three peaks and a −5 dB preamp. On LYD 5, expect two peaks and −2 dB. For automatic interpretation on the phone, choose **On device** and type “Daha net vokal, daha az bas”. The [local classifier](docs/intent-model.md) recognizes ten tonal goals in short English and Turkish requests.
 3. **Compare with X8** adds the draft to the local profile selector and opens the existing comparison against the X8. An X8 read or demo is required for comparison. The graph omits the preamp by default. Select **With preamp** in comparison to include digital trims.
-4. **Save version** adds an entry to the selected model’s library. **Load saved** restores the most recent one. **Copy EQ** copies the manual preamp and ten Batch Edit lines. The export describes a standalone preset, so use a new blank slot if transferring it with Luxsin’s own editor. Device writes remain outside the app.
+4. **Save version** adds an entry to the selected model’s library. **Load saved** restores the most recent one. **Copy EQ** copies the manual preamp and ten Batch Edit lines. The export describes a standalone preset, so use a new blank slot if transferring it with Luxsin’s own editor. Only Luxsin’s editor saves those filters on the X8.
 
 | Request on the phone | T5 example preview |
 | --- | --- |
@@ -158,7 +170,7 @@ A reply selects up to four tonal goals. The app rejects unknown goals, opposing 
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) restricts the X8 client to three fixed reads, an explicit PEQ enable action and verified volume steps. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) restricts the X8 client to three fixed reads, an explicit PEQ enable action and verified volume steps. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, during guided EQ setup or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Checking a connection
 

@@ -8,7 +8,7 @@ The stock [Luxsin API](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md)
 
 ## Transport and UI boundary
 
-The dashboard and simulator load separate packaged assets. Both WebViews disable network loads, access to general local files, content providers, secondary windows and external navigation. The dashboard has a native bridge and no DOM storage. The non-exported simulator has DOM storage for its local lab state and no native bridge. Opening the simulator cancels an active dashboard read. Android 30 and newer apply system-bar, keyboard and cutout insets to the content area. The manifest targets API 35. The X8 client uses INTERNET. The separate [Android app updater](updates.md) uses a fixed GitHub endpoint, Android scheduling and system installation approval. Its native bridge accepts only named actions and returns a status snapshot. The simulator has no access to this bridge.
+The dashboard, lock screen dial and simulator load separate packaged assets. All three WebViews disable network loads, access to general local files, content providers, secondary windows and external navigation. The dashboard has a native bridge and no DOM storage. The non-exported simulator has DOM storage for its local lab state and no native bridge. Opening the simulator cancels an active dashboard read. Android 30 and newer apply system-bar, keyboard and cutout insets to the content area. The manifest targets API 35. The X8 client uses INTERNET. The separate [Android app updater](updates.md) uses a fixed GitHub endpoint, Android scheduling and system installation approval. Its native bridge accepts only named actions and returns a status snapshot. The simulator has no access to this bridge.
 
 The dashboard passes a kind and the selected private IPv4 address. The native read client builds one of three fixed URLs using port 80. The dedicated PEQ and volume actions use the same host restrictions. Hostnames, schemes, ports, paths, suffixes, leading zeros and final octets 0 or 255 are rejected. Only literal addresses in 10/8, 172.16/12 or 192.168/16 are accepted. Delivery still depends on the active Android network route. A VPN or client isolation may prevent local connectivity.
 
@@ -33,6 +33,18 @@ The central knob starts locked in a real session. **Unlock X8 volume** sends not
 - The knob relocks after 20 idle seconds, on leaving Overview or switching apps, on detected external volume or route changes, or if a check fails. A command already received by the X8 cannot be recalled. The stock protocol has no atomic conditional update. Avoid using another controller or the physical knob during a step.
 
 The index does not establish attenuation in dB, acoustic level, hardware mute or a maximum listening level. Try the demo first. To verify a real device, use the current listening setting, confirm the output and decrease by one step if above zero. Check the front panel before continuing. This build was tested with a simulated bridge and in-memory HTTP responses. Device testing remains pending.
+
+## Lock screen dial
+
+The foreground dashboard issues a single-use in-memory ticket after confirmation on the unlocked phone. Only the non-exported LockDialActivity can claim it, within ten seconds. The controller requests display over the keyguard only after a valid claim. It never requests dismissal of the keyguard or a wake lock. The 30-minute lifetime uses elapsed realtime and includes sleep. There is no automatic restart.
+
+The isolated page has a volume-only bridge. It can read sanitized state and the counter, request a single signed step, cancel work, check time and language, and end the session. It receives no host, preset bank, credentials or clipboard access. Native code binds the saved host, firmware ID, input, output, gain and direct mode. Each step consumes the observation and needs a new one before the next step. Screen off, pause and loss of focus invalidate pending replies and require a fresh status and gesture unlock. Route changes seen on a status read end the session. A request already received by the X8 can still complete.
+
+## Guided EQ setup
+
+The setup sheet requests current status and the preset bank. A trusted button copies the Batch Edit text, then opens the saved X8 home page in a separate browser while unlocked. The browser receives the local HTTP address without EQ data or a command string. Use only a trusted network. The user saves and selects a new slot in Luxsin. The sheet reads again on return.
+
+The checker compares the selected slot with the draft for XLR or headphones. It ignores ordering, bypassed slots and valid zero-gain peaking padding. Duplicate active filters count. A match needs the requested manual preamp, Auto off, HP-EQ on, enabled audio and DSP, and supported reported PCM. A stale, partial or contradictory reading cannot confirm a match. This checks reported configuration only.
 
 ## Enabling PEQ
 
@@ -76,11 +88,15 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | `X8Files.load()`, `X8Files.save(text)` | Read or replace the private library snapshot. No caller-provided paths. |
 | `X8Files.pick(kind)`, `X8Files.exportBackup(json)` | Opens Android’s local picker for a backup or left or right measurement. File transfers run off the UI thread. |
 | `X8.stop()` | Invalidates pending work. The UI clears its outstanding request on disconnect. |
+| `X8.openLockDial(expected)` | Offers a temporary dial for the verified route after unlocked confirmation. |
+| `X8.openEqEditor(output)` | Opens the saved private host in the browser after a fresh output check. |
 | `X8.openSimulator()` | Opens the offline activity. Use Android Back to return. |
 
 When defined, `window.x8Lifecycle(false)` and `window.x8Lifecycle(true)` inform the dashboard of foreground changes. The native client also independently refuses reads while the dashboard is paused. The simulator exposes none of these methods.
 
 ## Tests
+
+[Native session checks](../tests/com/lab/x8/LockDialSessionTest.java) exercise ticket lifetime, stale data and route checks. The [dial UI](../../tests/ui_lock_dial.py), [EQ matching](../../tests/check_eq_match.mjs) and [guided transfer](../../tests/ui_eq_setup.py) checks use simulated inputs. Verify screen off and wake on the Honor, a single downward step on the X8, and actual HP-EQ readback before relying on the result.
 
 [VolumeStepTest](../tests/com/lab/x8/VolumeStepTest.java) covers 502 offline cases including range limits, route changes and lost acknowledgements. [Queue tests](../../tests/check_volume.mjs) check serialization. [Gesture tests](../../tests/ui_dial.py) cover explicit unlocking, pointer and keyboard controls, pause and relocking. [Motion tests](../../tests/ui_dial_motion.py) replay jitter, sustained turns, slides and pauses against a simulated bridge. [Layout tests](../../tests/ui_compact.py) check viewport fit in English and Turkish.
 

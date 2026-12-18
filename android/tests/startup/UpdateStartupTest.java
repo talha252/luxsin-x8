@@ -43,7 +43,7 @@ final class UpdateAlerts {
 final class UpdateInstaller {
     static boolean accepted = true;
     static void verify(Context c, File file, int code, String name) throws IOException {
-        if (!accepted || code < 1701 || code > 1703 || !("0.17." + code % 100).equals(name))
+        if (!accepted || code <= 1700 || !("0." + code / 100 + "." + code % 100).equals(name))
             throw new IOException();
     }
 }
@@ -199,10 +199,18 @@ public final class UpdateStartupTest extends URLStreamHandler {
         Updates.notifyVerified(app, true);
         require(UpdateAlerts.delivered == 3 && !Updates.autoInstallable(app) && Files.exists(READY),
                 "Reconnect repeated a notice or installer prompt");
+        version = 1800;
+        launch("ready", 1, 1, 1);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 4 && "0.18.0".equals(UpdateAlerts.last)
+                && Updates.autoInstallable(app), "Minor version change missed");
+        launch("ready", 1, 0, 1);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 4, "Duplicate notice after minor version change");
         version = 1400;
         launch("older", 1, 0, 0);
         Updates.notifyVerified(app, true);
-        require(UpdateAlerts.delivered == 3, "Rollback notified");
+        require(UpdateAlerts.delivered == 4, "Rollback notified");
         require(!Files.exists(READY), "Previously staged APK survived a withdrawn release");
     }
 

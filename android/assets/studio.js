@@ -1,11 +1,11 @@
 // Presentation only. No network, device client, clipboard reads or free-form
 // command evaluation. Fresh EQ comparisons go through the existing monitor.
 'use strict';
-window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}){
+window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,setup}){
   const $=id=>document.getElementById(id);
   const D=window.X8Designer;
   let device='t5',level=2,chat=true,draft=null,source='',connected=false;
-  let previewing=false;
+  let previewing=false,canGuide=false,customized=false;
   const say=(id,text)=>$(id).textContent=text;
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
   const edit=$('editWish'), presets=Array.from($('listeningPresets').querySelectorAll('button'));
@@ -131,7 +131,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     for(const el of document.querySelectorAll('[data-scale]'))press(el,Number(el.dataset.scale)===level);
     $('handoff').hidden=!chat;$('offlineModel').hidden=chat;
     $('restoreDraft').hidden=!saved();
-    $('compareAI').hidden=!connected;
+    $('x8Actions').hidden=$('compareAI').hidden=!connected;
+    $('setupEQ').hidden=!canGuide;
     $('previewReply').disabled=!$('aiReply').value.trim();
     $('copyWish').disabled=$('predict').disabled=!$('wish').value.trim();
     say('requestBody',request());
@@ -199,13 +200,14 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     if(chat===on)return;
     chat=on;reset();
   }
-  $('aiT5').onclick=()=>select('t5');
-  $('aiLyd').onclick=()=>select('lyd5');
+  $('aiT5').onclick=()=>{customized=true;select('t5');};
+  $('aiLyd').onclick=()=>{customized=true;select('lyd5');};
   $('chatMode').onclick=()=>mode(true);
   $('localMode').onclick=()=>mode(false);
-  $('wish').oninput=()=>reset();
+  $('wish').oninput=()=>{customized=true;reset();};
   $('aiReply').oninput=()=>{$('versionName').value=$('versionNote').value='';reset(false);};
   for(const b of document.querySelectorAll('#examples button'))b.onclick=()=>{
+    customized=true;
     $('wish').value=b.dataset.prompt||b.textContent;reset();
   };
   for(const b of document.querySelectorAll('[data-scale]'))b.onclick=()=>{
@@ -260,6 +262,9 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   }
   $('restoreDraft').onclick=()=>loadVersion(collection.get().data[device].versions[0]);
   $('compareAI').onclick=()=>{if(connected&&draft)compare(draft.preset);};
+  $('setupEQ').onclick=e=>{
+    if(e.isTrusted&&canGuide&&draft&&!$('studio').hidden)setup(draft);
+  };
   $('copyBatch').onclick=()=>{
     if(!draft)return;
     const ok=copy(draft.batch);
@@ -270,6 +275,13 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   return {
     show(v){
       connected=!!v.state;
+      canGuide=!!(connected&&!v.demo&&v.connected&&setup);
+      // Suggest a model only for an untouched editor. A selected model, text or
+      // unsaved draft survives subsequent visits and output changes.
+      if(canGuide&&v.live&&!draft&&!editor&&!$('aiReply').value&&!customized){
+        if(v.state.output===0)device='lyd5';
+        if(v.state.output===2)device='t5';
+      }
       $('studioBack').hidden=connected;$('previewBadge').hidden=!connected;
       say('previewBadge',v.demo?'Demo preview':'Preview only');
       say('compareAI',v.demo?'Compare with demo':'Compare with X8');

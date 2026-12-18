@@ -1,4 +1,4 @@
-# X8 Monitor 0.16 · Visualizer
+# X8 Monitor · Visualizer
 
 Open the gold waves in the top bar. This works even before you connect an X8. **Demo** generates silent sample data so you can explore the controls. Nothing you do on this screen changes playback, volume, PEQ or firmware.
 
@@ -10,6 +10,12 @@ Open the gold waves in the top bar. This works even before you connect an X8. **
 4. Choose **Stop**, **Demo** or back out of the visualizer to end capture. Leaving the app or revoking the Android grant also ends an active session. Start again to obtain a fresh grant.
 
 The app uses [Android playback capture](https://developer.android.com/media/platform/av-capture) on Android 10 and later. The audio permission, a [media projection foreground service](https://developer.android.com/media/grow/media-projection) and a per-session grant are required for this feature. There is no automatic capture at launch. The UI receives only levels, band values, sample rate, channel count and session state. No audio is transmitted to the X8 or a server. The Android foreground notification provides a second stop control when visible.
+
+## Meters on Overview
+
+From Overview, open **Visuals** and choose the audio source. Tap **Overview** in the meter panel. The same two meters take the place of the EQ preview below the route and dial. Expand to return to the full display. Stop restores the preset preview. The source badge distinguishes demo data from phone audio. This feature uses the existing capture session and never starts a new one on its own.
+
+Switching tabs, opening the connection sheet or leaving the app ends the pinned session. The lock screen dial does not capture or display playback. The [dashboard tests](../../tests/ui_overview_meters.py) check controls, layout and capture lifetime with a simulated phone source.
 
 ## Reading the displays
 

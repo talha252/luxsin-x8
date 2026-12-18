@@ -100,3 +100,52 @@
   #visualizer[data-focus=""] .visValue{flex-direction:column;gap:3px}
   #visualizer[data-focus=""] .visValue output{text-align:center;font-size:16px}
 }
+
+/* On a connected Overview, the stereo pair can share the screen with the dial. */
+#visualizer .visMeters{container-type:inline-size}
+#visualizer #visPin{color:var(--mint);font-size:12px;line-height:1;white-space:nowrap;gap:4px}
+#visualizer #visPin .i{width:16px;height:16px}
+@container (max-width:355px){
+  .visMeters .visTop:has(#visPin:not([hidden])) h3 span{display:none}
+  .visMeters .visTop{gap:4px;padding-inline:10px 2px}
+  .visMeters .visTop small{font-size:10px}
+}
+@container (max-width:274px){
+  .visMeters .visTop:has(#visPin:not([hidden])) h3{display:none}
+}
+#dashboard #overviewMeters{
+  min-width:0;display:flex;flex-direction:column;justify-content:center;
+  background:linear-gradient(#24282d,#161b1f);box-shadow:inset 0 1px 0 #ffffff0b
+}
+#overviewMeters .visTop{min-height:44px;flex:none;padding:0 3px 0 12px;gap:6px;white-space:nowrap}
+#overviewMeters .visTop small{font-size:10px;margin-inline:auto}
+#overviewMeters .visTop button{min-width:44px;display:grid;place-items:center;color:var(--gold);font-size:12px}
+#overviewMeters .visTop button.visStop{color:#ffb6a4}
+#overviewMeters #overviewExpand{margin-left:0;color:#ced6d8}
+#overviewSource{font-size:12px;font-weight:600;color:var(--gold);display:flex;gap:6px;align-items:center}
+#overviewSource:before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+#overviewSource.visOn{color:var(--mint)}
+#overviewMeters .visPair{flex-direction:row;flex:none;gap:10px;padding:0 12px 3px}
+#overviewMeters .visChannel{width:50%;max-width:196px;flex-direction:column;flex:1;gap:0;max-height:none}
+#overviewMeters .visBezel{width:100%;flex:none}
+#overviewMeters .visValue{min-height:36px;flex-direction:row;gap:6px}
+#overviewMeters .visValue output{font-size:15px}
+/* A stale connection already labels the dial and shows a warning above it.
+   Omit the duplicate hint and disabled unlock button while both are inert. */
+#dashboard.old:has(#overviewMeters) #volHint{display:none}
+@media(orientation:portrait) and (max-height:760px){
+  #overviewMeters .visChannel{max-width:clamp(96px,calc(var(--screenH) - 563px),166px)}
+  #overviewMeters .visValue{min-height:31px}
+}
+@media(orientation:landscape) and (min-width:630px){
+  #dashboard #overviewMeters{grid-column:2;grid-row:2}
+  #overviewMeters .visChannel{max-width:clamp(96px,calc(var(--screenH) - 210px),196px)}
+  #dashboard.old #overviewMeters .visChannel{max-width:clamp(96px,calc(var(--screenH) - 242px),196px)}
+}
+@media(max-width:365px),(orientation:landscape) and (max-width:735px){
+  #overviewMeters .visTop{padding-inline:9px 0;gap:2px}
+  #overviewMeters .visTop small{font-size:9px}
+  #overviewMeters .visTop button{padding:0 4px}
+  #overviewMeters .visPair{padding-inline:8px;gap:6px}
+  #overviewSource{font-size:11px;gap:4px}
+}

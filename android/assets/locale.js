@@ -3,6 +3,11 @@
 'use strict';
 window.X8Locale=(()=>{
   const tr={
+    'Set up on X8':'X8’de kur',
+    'Lock screen dial':'Kilit ekranı düğmesi','End session':'Oturumu bitir',
+    'Check the connection on your X8.':'X8 bağlantısını kontrol et.',
+    'Session ended':'Oturum bitti',
+    'Return to X8 Monitor to reconnect.':'Yeniden bağlanmak için X8 Monitor’e dön.',
     'Newer events':'Yeni olaylar','Older events':'Eski olaylar','Device':'Cihaz','History':'Geçmiş','Check':'Kontrol',
     'Connection settings':'Bağlantı ayarları','Soundware, dial units and app updates':'Ekipman, ses birimi ve güncellemeler',
     'Dial units':'Ses birimi','Units':'Birim','Volume':'Ses',
@@ -232,6 +237,8 @@ window.X8Locale=(()=>{
     'Clear narration':'Net anlatım','Fuller chants and claps':'Canlı tezahürat ve alkış','Vocals with natural warmth':'Doğal ve net vokaller',
     'Modeled response. Drag to inspect.':'Tahmini frekans yanıtı. İncelemek için sürükleyin.',
     'Details':'Ayrıntılar','Custom EQ':'Özel EQ','Fewer details':'Ayrıntıları gizle',
+    '0.18.0 · Listening controls':'0.18.0 · Dinleme kontrolleri',
+    'Start a 30-minute lock screen dial from Live. AI EQ opens Luxsin and checks your saved preset. Pin stereo meters to Overview from Visuals.':'Canlı menüsünden 30 dakikalık kilit ekranı düğmesini aç. YZ ile EQ, Luxsin’i açıp kaydettiğin profili kontrol eder. Görsel menüsünden stereo göstergeleri Genel ekranına sabitle.',
     '0.17.3 · Volume and EQ':'0.17.3 · Ses ve EQ',
     'Turn the rim or slide the center. Small movements are filtered and sustained motion changes volume faster. AI EQ marks the starting strength and explains the preamp.':'Çemberi çevirin veya ortada yukarı ya da aşağı kaydırın. Küçük hareketler süzülür, sürekli harekette ses daha hızlı değişir. YZ ile EQ, başlangıç ayarını gösterir ve ön kazancı açıklar.',
     '0.17.2 · Listening presets':'0.17.2 · Dinleme profilleri',

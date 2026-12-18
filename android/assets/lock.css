@@ -1,0 +1,50 @@
+body{background:radial-gradient(ellipse at center,#1c2123,#0c1013 76%);min-height:var(--screenH)}
+#remote{min-height:var(--screenH);display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:8px;padding-block:4px 16px}
+#remote header{flex:0 0 48px}
+#remoteState{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted)}
+#remoteState:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#remote.live #remoteState{color:var(--mint)}
+#timebox{display:grid;justify-items:center;line-height:1.25;padding-bottom:6px}
+#clock{font-weight:350;font-size:clamp(50px,10vh,100px);letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+#today{font-size:15px;letter-spacing:.02em;color:#c1c6ca}
+#remote #dashboard{display:block;max-width:510px;width:100%;align-self:center}
+#remote .signalPanel{padding:clamp(10px,2vh,21px) 0 6px;border-radius:28px;gap:6px}
+.path{display:flex;justify-content:center;align-items:center;gap:14px}
+.path b{font-weight:550;letter-spacing:-.01em;font-size:17px}
+.path .i{width:24px;color:#ae9d82}
+.path #output{color:var(--mint)}
+#remote:not(.live) .path b{color:var(--muted)}
+#remote .instrument{--dial:clamp(140px,calc(var(--screenH) - 380px),340px);padding-inline:3px}
+#remote .meter{max-width:calc(100% - 110px)}
+#remote #volHint{min-height:48px}
+#remote #volHint button{min-height:48px;font-size:14px}
+#remote #volHint #volLock[aria-pressed=false]:enabled{border-radius:16px;background:#ffbf7212;padding:0 18px}
+#remote footer{display:grid;justify-items:center;gap:10px}
+#remote footer div{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
+#remote footer .i{width:16px;height:16px}
+#remaining{color:var(--text);font-variant-numeric:tabular-nums;font-weight:500}
+#end{border:1px solid #42474b;border-radius:30px;background:#191d21;padding:0 26px;min-height:48px;font-size:14px}
+#remoteProblem{text-align:center;color:var(--red);font-size:13px}
+@media(max-width:365px){
+ #remote #volHint button{font-size:12px}
+ #remote #volHint{font-size:11px}
+}
+@media(max-height:689px){
+ #timebox{padding:0}
+ #clock{font-size:48px}
+ #today{font-size:13px}
+ #remote .signalPanel{padding-top:8px}
+ #remote .instrument{--dial:clamp(125px,calc(var(--screenH) - 351px),270px)}
+}
+@media(orientation:landscape) and (min-width:550px){
+ body #remote{max-width:960px;padding-block:4px;display:grid;grid-template-columns:minmax(200px,38fr) minmax(300px,62fr);grid-template-rows:auto 1fr auto auto;gap:4px 14px}
+ #remote header,#timebox,#remoteProblem,#remote footer{grid-column:1}
+ #remote header{height:40px}
+ #remote header .logo{font-size:16px}
+ #remote header .logo .i{display:none}
+ #remote #timebox{align-content:center}
+ #remote #dashboard{grid-column:2;grid-row:1/-1;justify-self:center}
+ #remote .instrument{--dial:clamp(120px,calc(var(--screenH) - 128px),320px)}
+ #remote footer{grid-row:4;padding-block:4px}
+ #remoteProblem{grid-row:3}
+}

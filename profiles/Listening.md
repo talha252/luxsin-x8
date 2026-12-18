@@ -10,6 +10,8 @@ Choose **AI EQ → LYD 5** or **T5**, then tap a preset. The app selects its sta
 | YouTube narration, interviews | Speech | Standard · −2 dB | Standard · −5 dB |
 | Football with more crowd energy | Stadium | Standard · −4 dB | Gentle · −3 dB |
 
+In **v0.18.0**, use **Set up on X8 → Copy & open Luxsin** while connected. Paste once in a new HP-EQ slot via Batch Edit, leave Auto off, save and select. Enable HP-EQ and disable Bypass. Return for a [check of the active settings](../GUIDE.md#listening-presets). The app leaves your existing slots untouched.
+
 In **v0.17.3**, **Start here** marks the suggested strength. Open **Setup & details** for the listening tip, manual preamp and filter settings. In **v0.17.2**, the filters are in **Details**. **Custom EQ** returns to your previous request.
 
 Strength changes the filters. The preamp leaves room for boosts. **Copy EQ** includes it once. Keep automatic preamp off for these curves and check the value after pasting. If you change strength, copy again because the preamp can change too. Use the volume dial for listening level.

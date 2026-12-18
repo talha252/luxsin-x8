@@ -99,7 +99,7 @@ body[data-screen=studio] #connected.studioTab{padding:0}
   #studio #promptDetails:not([open]){padding-top:0}
   #studio #aiError:empty{display:none}
 }
-@media(orientation:landscape) and (min-width:660px) and (max-height:640px){
+@media(orientation:landscape) and (min-width:630px) and (max-height:640px){
   #studio{max-width:980px;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:4px 7px}
   #studio .studioHead{grid-area:1/1/2/4}
   #studio #aiMode{grid-area:1/4}
@@ -179,12 +179,13 @@ body[data-screen=studio] #connected.studioTab{padding:0}
   #studio label[for=wish]{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
   #studio #copyHint{font-size:11.5px;margin-top:2px}
 }
-@media(orientation:landscape) and (min-width:660px) and (max-height:640px){
+@media(orientation:landscape) and (min-width:630px) and (max-height:640px){
   #studio #listeningPresets{grid-area:3/1/4/4}
   #studio #wish{height:44px}
   #studio.quickPreset #aiResult{display:contents}
   #studio.quickPreset #draftActions{grid-area:1/4}
-  #studio.quickPreset #compareAI{grid-area:4/1/5/4;margin:0}
+  #studio.quickPreset #x8Actions{grid-area:4/1/5/4;margin:0}
+  #studio.quickPreset #x8Actions .primary{margin:0}
   #studio.quickPreset .checkButtons{grid-area:5/1/6/4;margin:0}
   #studio.quickPreset #aiNotice{grid-area:6/1/7/4;margin:0}
   #studio.quickPreset #aiGraph .chart{max-width:190px;margin:1px auto}
@@ -203,3 +204,41 @@ body[data-screen=studio] #connected.studioTab{padding:0}
 #presetGuide ol{font-size:14px;padding-left:18px;margin:0;color:#c4ccc9}
 #presetGuide li{padding:3px 0 3px 4px}
 #presetGuide li::marker{color:var(--gold);font-weight:600}
+
+/* Review the exact curve in the app. Only the external editor can save it. */
+#x8Actions{display:flex;gap:7px}
+#x8Actions .primary{min-width:0;flex:1;font-size:14px;line-height:1.2;padding:3px 7px}
+#x8Actions:has(#setupEQ:not([hidden])) #compareAI{background:#262d31;color:#ecece8}
+#studio.quickPreset #setupEQ{margin:7px 0 0}
+#eqSetup{width:min(93vw,420px);max-width:none;max-height:calc(var(--screenH) - 18px);margin:auto;padding:10px 18px 12px;
+ color:var(--text);background:#171c20;border:1px solid #373e43;border-radius:23px;box-shadow:0 20px 64px #0007;overscroll-behavior:contain}
+#eqSetup::backdrop{background:#07090cde}
+#setupClose{color:var(--gold);font-size:14px}
+.setupSummary{padding:14px 15px;margin:8px 0 14px;background:linear-gradient(130deg,#302b24,#1f2224);border:1px solid #484238;border-radius:15px}
+.setupSummary>div{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.setupSummary .i{color:var(--gold)}
+.setupSummary>div+div{margin-top:10px;gap:0;font-size:14px}
+.setupSummary span{font-variant-numeric:tabular-nums}
+.setupSummary span+span:before{content:'·';margin:0 8px;color:var(--muted)}
+.setupSummary span:last-child{color:var(--mint)}
+#setupSteps{list-style:none;counter-reset:step;padding:0;margin:14px 0}
+#setupSteps li{display:flex;gap:10px;align-items:baseline;margin:10px 0;font-size:14px;line-height:1.45;color:#d9dcde}
+#setupSteps li:before{counter-increment:step;content:counter(step);border-radius:50%;background:#303438;color:var(--gold);font-weight:600;text-align:center;line-height:24px;min-width:24px}
+#setupFeedback{display:flex;align-items:center;gap:10px;border-radius:12px;padding:11px 13px;background:#272c30}
+#setupFeedback:before{content:'';background:currentColor;border-radius:50%;width:7px;height:7px;flex:none}
+#setupFeedback,#setupResult{color:var(--gold);line-height:1.4;font-size:14px}
+#eqSetup[data-result=match] #setupFeedback{background:#1b302c}
+#eqSetup[data-result=match] :is(#setupFeedback,#setupResult){color:var(--mint)}
+#setupOpen,#setupCheck{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 0}
+#setupHint{margin-top:7px;text-align:center;font-size:13px;color:var(--mint)}
+#setupCheck{font-weight:500;font-size:14px;margin-top:4px;color:var(--text)}
+#setupCheck .i{width:18px}
+@media(orientation:landscape) and (min-width:600px) and (max-height:585px){
+ #eqSetup[open]{width:min(96vw,800px);display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-content:center;align-items:center}
+ #eqSetup .row{grid-column:1/-1}
+ .setupSummary{margin:3px 0}
+ #setupFeedback,#setupOpen,#setupHint,#setupCheck{grid-column:2}
+ #setupSteps{grid-column:1;grid-row:3/7;margin:1px 0}
+ #setupSteps li{font-size:13px;margin:7px 0}
+ #eqSetup[data-result=match] #setupFeedback{grid-row:2}
+}

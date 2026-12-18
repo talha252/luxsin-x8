@@ -355,6 +355,7 @@
       v.events.slice(eventOffset,eventOffset+batch).map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('')+'</div>';
   }
   function switchTab(next){
+    if(next!=='dashboard')visualizer.undock();
     dial.lock();
     if(next==='studio'){
       $('equalizer').textContent='';
@@ -374,6 +375,8 @@
     ui.eq(tab==='equalizer');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
+    setupEQ.update(v,kind);
+    if(!v.state||kind==='pause')visualizer.undock();
     levels.sync(v);
     const seen=!!v.state,waiting=!seen&&v.connected&&v.busy,wasWelcome=!$('welcome').hidden;
     $('welcome').hidden=seen;$('connected').hidden=$('tabs').hidden=!seen;
@@ -393,6 +396,8 @@
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
       'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume and Enable PEQ control the X8.';
     $('retry').hidden=v.demo;
+    $('openLockDial').hidden=v.demo||!v.connected||typeof window.X8?.openLockDial!=='function';
+    $('openLockDial').disabled=!(ui.canStepVolume(-1)||ui.canStepVolume(1));
     $('stop').textContent=v.demo?'Exit demo':'Disconnect';
     if(tab==='dashboard'){overview.render(v);dial.sync();levels.sync(v);}
     if(!$('shade').hidden)overview.detail(v);
@@ -407,7 +412,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(visualizer.back()||levels.close()||library.back()||tools.close())return true;
+    if(setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
@@ -431,7 +436,9 @@
       else if(!e.shiftKey&&document.activeElement===last){first.focus();e.preventDefault();}
     }
   });
+  const setupEQ=window.X8EqSetup({$,ui,icon});
   const studio=window.X8Studio({
+    setup:setupEQ.open,
     chart,filterTable,stats,collection,
     compare(preset){
       draftPreset=preset;
@@ -461,6 +468,15 @@
   $('close').onclick=hide;$('shade').onclick=e=>{if(e.target===$('shade'))hide();};
   $('stop').onclick=()=>{hide();ui.stop();scrollTo(0,0);};
   $('retry').onclick=()=>{hide();ui.refresh();};
+  $('openLockDial').onclick=e=>{
+    const v=ui.view();
+    if(!e.isTrusted||$('shade').hidden||v.demo||!v.live||typeof window.X8?.openLockDial!=='function'||
+       !(ui.canStepVolume(-1)||ui.canStepVolume(1)))return;
+    const {version,input,output,volume,msgCount,dacGain,dacVolumeDirect}=v.state;
+    dial.lock();hide();
+    // Android confirms this one session while the phone is unlocked.
+    window.X8.openLockDial(JSON.stringify({version,input,output,volume,msgCount,dacGain,dacVolumeDirect}));
+  };
   $('host').value=window.X8?.getAddress()||'';
   $('connect').onclick=()=>{const ip=$('host').value.trim();$('host').blur();ui.connect(ip,false);};
   $('host').onkeydown=e=>{if(e.key==='Enter')$('connect').click();};

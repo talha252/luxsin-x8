@@ -18,6 +18,7 @@ import java.io.ByteArrayInputStream;
 abstract class AssetActivity extends Activity {
     protected WebView page;
     abstract boolean simulator();
+    String pageName() { return simulator() ? "simulator.html" : "index.html"; }
     void initialize() {}
     void loaded() {}
     void closing() {}
@@ -27,7 +28,7 @@ abstract class AssetActivity extends Activity {
     @Override protected final void onCreate(Bundle state) {
         super.onCreate(state);
         final boolean offline = simulator();
-        final String entry = "file:///android_asset/" + (offline ? "simulator.html" : "index.html");
+        final String entry = "file:///android_asset/" + pageName();
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(0xff0b1016);
         if (Build.VERSION.SDK_INT >= 30) {
@@ -70,7 +71,7 @@ abstract class AssetActivity extends Activity {
         root.addView(page, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
         initialize();
-        page.loadUrl(entry);
+        if (!isFinishing()) page.loadUrl(entry);
     }
 
     @Override protected void onResume() {

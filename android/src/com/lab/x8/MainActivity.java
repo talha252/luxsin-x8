@@ -1,15 +1,20 @@
 package com.lab.x8;
 
 import android.annotation.TargetApi;
+import android.app.AlertDialog;
+import android.app.KeyguardManager;
 import android.content.Intent;
 import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.webkit.JavascriptInterface;
+import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import java.util.concurrent.ExecutorService;
@@ -28,7 +33,9 @@ public final class MainActivity extends AssetActivity {
     private final AtomicInteger session = new AtomicInteger();
     private enum Operation { READ, ENABLE_PEQ, STEP_VOLUME }
     private int lastWriteId;
-    private boolean openingLab, loadedDashboard, showUpdates;
+    private boolean openingChild, loadedDashboard, showUpdates;
+    private final LockDialSession.Observation observed = new LockDialSession.Observation();
+    private AlertDialog dialConsent;
 
     @Override void loaded() {
         loadedDashboard = true;
@@ -107,7 +114,7 @@ public final class MainActivity extends AssetActivity {
     }
 
     private boolean canGoBack() {
-        return foreground && !openingLab && !isFinishing() && !isDestroyed();
+        return foreground && !openingChild && !isFinishing() && !isDestroyed();
     }
 
     private void requestBack() {
@@ -180,7 +187,10 @@ public final class MainActivity extends AssetActivity {
 
         @JavascriptInterface public void stop() {
             session.incrementAndGet();
-            ui.post(MainActivity.this::cancelJob);
+            ui.post(() -> {
+                observed.clear();
+                cancelJob();
+            });
         }
 
         @JavascriptInterface public boolean copyReport(String text) {
@@ -222,12 +232,96 @@ public final class MainActivity extends AssetActivity {
             dispatch(host, null, id, Operation.STEP_VOLUME, expected);
         }
 
+        // Open only the verified device home page. No caller-supplied URL, filter or query.
+        @JavascriptInterface public void openEqEditor(int expectedOutput) {
+            int token = session.get();
+            ui.post(() -> {
+                if (!canGoBack() || !hasWindowFocus() || !loadedDashboard || !unlocked()) return;
+                String host = getAddress();
+                if (token == session.get() && !writing && !InstallSession.active() && dialConsent == null
+                        && observed.canOpenEditor(host, expectedOutput, SystemClock.elapsedRealtime())) {
+                    try {
+                        openingChild = true;
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("http://" + host + "/"))
+                                .addCategory(Intent.CATEGORY_BROWSABLE));
+                        return;
+                    } catch (RuntimeException unavailable) {
+                        openingChild = false;
+                    }
+                }
+                Toast.makeText(MainActivity.this, LibraryBridge.turkish()
+                        ? "X8 sayfası açılamadı. Çıkışı, bağlantıyı ve tarayıcıyı kontrol et."
+                        : "Couldn’t open the X8. Check the output, connection and browser.",
+                        Toast.LENGTH_SHORT).show();
+            });
+        }
+
+        @JavascriptInterface public void openLockDial(String expected) {
+            int token = session.get();
+            ui.post(() -> {
+                if (dialConsent != null || !hasWindowFocus() || token != session.get()) return;
+                String host = getAddress();
+                if (!canOfferDial(host, expected, token)) return;
+                boolean tr = LibraryBridge.turkish();
+                dialConsent = new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(tr ? "Kilit ekranında ses düğmesi" : "Lock-screen volume dial")
+                        .setMessage(tr
+                            ? "30 dakika boyunca telefon kilitliyken bile telefonu eline alan herkes X8’in sesini değiştirebilir. Düğmeyi kapattığında erişim sona erer."
+                            : "For 30 minutes, anyone holding your phone can adjust X8 volume even when the phone is locked. Close the dial to end access sooner.")
+                        .setNegativeButton(tr ? "İptal" : "Cancel", null)
+                        .setPositiveButton(tr ? "Düğmeyi aç" : "Open dial", (dialog, which) -> {
+                            if (!canOfferDial(host, expected, token)) return;
+                            LockDialSession grant = LockDialSession.offer(host, observed, expected,
+                                    SystemClock.elapsedRealtime());
+                            if (grant == null) return;
+                            openingChild = true;
+                            session.incrementAndGet();
+                            cancelJob();
+                            try {
+                                startActivity(new Intent(MainActivity.this, LockDialActivity.class)
+                                        .putExtra(LockDialActivity.TICKET, grant.ticket));
+                                ui.postDelayed(grant::expireInvitation, 10_000);
+                            } catch (RuntimeException unavailable) {
+                                grant.end();
+                                openingChild = false;
+                                dialUnavailable();
+                            }
+                        }).create();
+                dialConsent.setOnDismissListener(d -> { if (d == dialConsent) dialConsent = null; });
+                dialConsent.show();
+                dialConsent.getButton(AlertDialog.BUTTON_POSITIVE).setFilterTouchesWhenObscured(true);
+            });
+        }
+
+        private boolean unlocked() {
+            KeyguardManager keyguard = getSystemService(KeyguardManager.class);
+            PowerManager power = getSystemService(PowerManager.class);
+            return keyguard != null && !keyguard.isKeyguardLocked() && !keyguard.isDeviceLocked()
+                    && power != null && power.isInteractive();
+        }
+
+        private boolean canOfferDial(String host, String expected, int token) {
+            if (!canGoBack() || !loadedDashboard || !unlocked()) return false;
+            long now = SystemClock.elapsedRealtime();
+            if (token == session.get() && !writing && !InstallSession.active()
+                    && observed.forHost(host, now) && host.equals(getAddress())
+                    && observed.matches(expected, now)) return true;
+            dialUnavailable();
+            return false;
+        }
+
+        private void dialUnavailable() {
+            Toast.makeText(MainActivity.this, LibraryBridge.turkish()
+                    ? "X8 bağlantısını ve çıkışı kontrol edip yeniden dene."
+                    : "Check the X8 connection and output, then try again.", Toast.LENGTH_SHORT).show();
+        }
+
         private void dispatch(String host, String kind, int id, Operation operation, String expected) {
             int token = session.get();
             long expires = SystemClock.elapsedRealtime() + 8000L;
             ui.post(() -> {
                 if (page == null) return;
-                if (!foreground || openingLab || token != session.get()) reply(id, false, "\"paused\"");
+                if (!foreground || openingChild || token != session.get()) reply(id, false, "\"paused\"");
                 else if (!getAddress().equals(host)) reply(id, false, "\"invalid_host\"");
                 else if (active != null || (operation != Operation.READ && InstallSession.active()))
                     reply(id, false, "\"busy\"");
@@ -242,8 +336,8 @@ public final class MainActivity extends AssetActivity {
         @JavascriptInterface public void openSimulator() {
             session.incrementAndGet();
             ui.post(() -> {
-                if (!foreground || openingLab || page == null) return;
-                openingLab = true;
+                if (!foreground || openingChild || page == null) return;
+                openingChild = true;
                 cancelJob();
                 startActivity(new Intent(MainActivity.this, SimulatorActivity.class));
             });
@@ -255,8 +349,10 @@ public final class MainActivity extends AssetActivity {
         final X8Client job = new X8Client(host, kind);
         active = job;
         writing = operation != Operation.READ;
+        if (writing) observed.clear();
         deadline = () -> {
             if (job == active) {
+                observed.clear();
                 cancelJob();
                 reply(id, false, "\"timeout\"");
             }
@@ -278,8 +374,18 @@ public final class MainActivity extends AssetActivity {
                 writing = false;
                 active = null;
                 task = null;
-                if (SystemClock.elapsedRealtime() >= expires) reply(id, false, "\"timeout\"");
-                else reply(id, result.ok, result.json);
+                long now = SystemClock.elapsedRealtime();
+                if (now >= expires) {
+                    observed.clear();
+                    reply(id, false, "\"timeout\"");
+                    return;
+                }
+                if (operation == Operation.STEP_VOLUME || "state".equals(kind) || "counter".equals(kind)) {
+                    if (!result.ok) observed.clear();
+                    else if ("counter".equals(kind)) observed.counter(result.json, now);
+                    else observed.update(host, result.json, now);
+                }
+                reply(id, result.ok, result.json);
             });
         });
     }
@@ -302,8 +408,9 @@ public final class MainActivity extends AssetActivity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (openingLab) updatePanel.returning();
-        openingLab = false;
+        LockDialSession.revoke();
+        if (openingChild) updatePanel.returning();
+        openingChild = false;
         foreground = true;
         updatePanel.resume();
         openUpdateScreen();
@@ -316,6 +423,8 @@ public final class MainActivity extends AssetActivity {
     @Override protected void onPause() {
         foreground = false;
         session.incrementAndGet();
+        observed.clear();
+        if (dialConsent != null) dialConsent.dismiss();
         cancelJob();
         meter.pause();
         trackLevel.pause();

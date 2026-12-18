@@ -138,5 +138,5 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
   function tick(v){
     if($('lastRead'))$('lastRead').textContent=v.demo?'Demo':age(v.live?v.checked:v.observed);
   }
-  return {render,detail,reset(){last='';dashboard.textContent='';$('routeDetail').textContent='';}};
+  return {gauge,paintGauge,render,detail,reset(){last='';dashboard.textContent='';$('routeDetail').textContent='';}};
 };

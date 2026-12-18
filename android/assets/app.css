@@ -79,6 +79,9 @@ time{font:12px var(--mono);color:#93989d;line-height:1.75}
 #sheet{padding:15px 22px 24px;width:min(100%,500px);background:#1c2025;border-radius:22px 22px 0 0}
 #sheet p{margin:15px 0;white-space:pre-line}
 #close{color:var(--gold)}
+#openLockDial{display:flex;width:100%;gap:10px;padding:0 12px;border-radius:14px;align-items:center;color:var(--gold);background:#302a23;min-height:48px}
+#openLockDial .i{height:19px;width:19px}
+#openLockDial .i:last-child{margin-left:auto}
 #stop{width:100%;color:var(--red)}
 #check{background:linear-gradient(145deg,#1f2629,var(--card) 70%);margin-top:8px}
 #checkHelp{margin-top:8px;font-size:13px}

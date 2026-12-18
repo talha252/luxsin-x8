@@ -66,6 +66,8 @@ def check_dashboard(browser, width, height, shots):
         ui('#quickStudio').click()
         expect(ui('#studio')).to_be_visible()
         assert ui('#studio').bounding_box()['y'] < 140
+        expect(ui('#aiLyd')).to_have_attribute('aria-pressed','true')
+        ui('#aiT5').click()
         reply = 'X8EQ1 lyd5 2 vocal_up'
         ui('#aiReply').fill(reply)
         ui('#previewReply').click()
