@@ -10,6 +10,17 @@ import java.util.regex.Pattern;
 final class X8Protocol {
     private static final long UINT_MAX = 4294967295L;
     private static final Pattern TYPE = Pattern.compile("[A-Za-z0-9_ -]{1,48}");
+    // Only the diagnostic vocabulary may reach the system clipboard.
+    private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
+        + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
+    private static final Pattern REPORT = Pattern.compile(
+        "X8 Monitor 0\\.7\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
+        + "Reconnects [0-9]{1,5}");
+
+    static boolean safeReport(String text) {
+        return text != null && text.length() <= 260 && REPORT.matcher(text).matches();
+    }
 
     static final class WrongDevice extends IllegalArgumentException {
         private static final long serialVersionUID = 1L;

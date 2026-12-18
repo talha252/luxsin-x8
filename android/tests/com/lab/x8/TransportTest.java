@@ -68,6 +68,17 @@ public final class TransportTest {
         catch (IllegalArgumentException ok) { ++checks; }
     }
     public static void main(String[] args) throws Exception {
+        String report = "X8 Monitor 0.7.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
+                + "syncPeq ok 120 ms\nFirmware ID 4294967295\nPresets 512 | Unreadable 1\nReconnects 2";
+        check(X8Protocol.safeReport(report));
+        check(X8Protocol.safeReport("X8 Monitor 0.7.0 | Read-only check\nsyncData timeout 9000 ms\n"
+                + "msgCount skipped\nsyncPeq skipped\nReconnects 0"));
+        check(X8Protocol.safeReport(report.replace("ok 120", "conflict 120")));
+        check(!X8Protocol.safeReport(null));
+        check(!X8Protocol.safeReport(report + "\n"));
+        check(!X8Protocol.safeReport(report.replace("ok 11", "10.0.0.25 11")));
+        check(!X8Protocol.safeReport(report.replace("4294967295", "personal preset")));
+        check(!X8Protocol.safeReport(report + "\n" + SAMPLE));
         for (String good : new String[]{HOST,"10.0.0.1","10.255.255.254","172.16.0.1","172.31.255.254"})
             check(X8Client.privateIp(good));
         for (String bad : new String[]{null,"","localhost","::1","127.0.0.1","169.254.0.1","172.15.1.1",

@@ -1,6 +1,8 @@
 # Luxsin X8 · Firmware and API development plan
 
-**Roadmap revision 3 · 18 December 2026 · Stock 1.0.31.0**
+**Roadmap revision 4 · 18 December 2026 · Stock 1.0.31.0**
+
+> **0.7.0 update** · The app now has [read-only diagnostics](../android/docs/transport.md) and bounded EQ retry after connection loss. The [six startup checks](startup-rehearsal.md) run with synthetic data. The next evidence needed is a live report on the stock X8 and vendor confirmation of the controller, RAM loader, hardware mute and independent recovery. Physical milestones below have separate labels to distinguish them from lab releases.
 
 > **0.6.0 update** · The six-profile comparison and RAM-only rescue display are implemented and verified with synthetic data. See the [test instructions](../README.md) and [rescue model](ram-rescue.md). Real flash access, electrical mute and recovery remain open.
 
@@ -107,9 +109,9 @@ Keep the original five-workday goal for the offline prototype. I estimate anothe
 
 | Build | Required evidence before starting | Passing result |
 | --- | --- | --- |
-| **0.6 · RAM-only display trial** | Identify the board and controller. Obtain a supported volatile loader and prove the outputs stay independently inhibited during startup and controller failure. | A matching development board shows our build ID and advances through a minute boundary. Cold restart returns to the original firmware with settings intact. |
-| **0.6 · Recovery rehearsal** | Identify protected storage, stock image coverage, installation policy and independent recovery on a matching spare. | Recover an unbootable controller without a working display or network. Verify controller, DSP, settings and calibration. Repeat and record elapsed recovery time. |
-| **1.0 · Audio qualification** | Establish measured limits for peak transients, DC offset, gain and settling time on instrumented loads. | Verify all three headphone sockets and XLR, RCA and combined line outputs through clock loss, restarts and format transitions. Complete repeated cold starts, a 24-hour endurance run and a timed restore. |
+| **Hardware 1 · RAM-only display trial** | Identify the board and controller. Obtain a supported volatile loader and prove the outputs stay independently inhibited during startup and controller failure. | A matching development board shows our build ID and advances through a minute boundary. Cold restart returns to the original firmware with settings intact. |
+| **Hardware 2 · Recovery rehearsal** | Identify protected storage, stock image coverage, installation policy and independent recovery on a matching spare. | Recover an unbootable controller without a working display or network. Verify controller, DSP, settings and calibration. Repeat and record elapsed recovery time. |
+| **Hardware 3 · Audio qualification** | Establish measured limits for peak transients, DC offset, gain and settling time on instrumented loads. | Verify all three headphone sockets and XLR, RCA and combined line outputs through clock loss, restarts and format transitions. Complete repeated cold starts, a 24-hour endurance run and a timed restore. |
 
 **Rollback rule** — A failed trial returns to the last eligible confirmation. A confirmed image that fails during startup is excluded on the next reset after that single failure. If no other verified build is eligible, request rescue. All paths start muted. Power loss inside the confirmed-start window currently counts as failure. This behavior is simulated.
 

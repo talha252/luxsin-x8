@@ -63,6 +63,14 @@ p{color:var(--mute);font-size:13px;margin:9px 0 12px;line-height:1.5}
 #trace li:first-child.bad{color:var(--red)}
 #traceTitle{font-size:12px;color:var(--mute)}
 #cut{margin-top:12px}
+#rehearsal{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:15px}
+#rehearsal .row{flex-wrap:wrap;gap:5px}
+#runStartup{width:100%;font-size:14px}
+#checkList{margin:8px 0 0;padding:0}
+#checkList li{display:grid;grid-template-columns:47px auto;gap:6px;font-size:13px;padding-top:8px}
+#checkList b{font:12px/1.6 var(--mono)}
+#checkList .skipped{color:var(--mute)}
+#result{font-weight:550;font-size:14px;margin-top:12px}
 #case{background:#272319;border:1px solid #54422c;color:#ffd599;border-radius:13px;padding:12px 14px;margin:0 0 14px;gap:15px}
 #case button{font-size:13px;white-space:nowrap}
 #clear{font-size:12px;color:var(--mute);background:none}
@@ -98,7 +106,7 @@ p{color:var(--mute);font-size:13px;margin:9px 0 12px;line-height:1.5}
 }
 </style></head>
 <body><main>
-<header><div class="brand"><b>X8</b>Firmware Lab</div><span class="version">Offline · 0.6.0</span></header>
+<header><div class="brand"><b>X8</b>Firmware Lab</div><span class="version">Offline · 0.7.0</span></header>
 <div id="case" class="row" hidden><span id="caseName"></span><button id="back">Back to bench</button></div>
 <div class="screen">
 <div class="topbar"><span class="tag">Simulation only</span><span id="phase">Loading</span><span id="clock">0 ms</span></div>
@@ -143,6 +151,14 @@ p{color:var(--mute);font-size:13px;margin:9px 0 12px;line-height:1.5}
 <button id="cut" class="accent">Cut power and restart</button><p class="mini" id="pending"></p>
 </div>
 <div class="sheet" id="boot" hidden>
+<div id="rehearsal">
+<div class="row"><h2>Cold start rehearsal</h2><small class="gold">6 checks</small></div>
+<p>Simulate two failed starts, a minute of display checks and a power cycle. Your bench stays unchanged.</p>
+<label>Extra fault<select id="fault"><option>None</option><option>Lose output inhibit at 60 s</option><option>Damage journal before restart</option></select></label>
+<button id="runStartup" class="accent">Run rehearsal</button>
+<div id="result" role="status"></div>
+<ol id="checkList" hidden></ol>
+</div>
 <h2>Startup supervisor</h2><p>Start a trial, inject a hang or finish the health checks. A failed confirmed start excludes that image on the next reset.</p>
 <div class="actions"><button data-action="3">Trial other build</button><button data-action="1">Reset</button><button data-action="2">Pass checks</button><button data-action="17">+1 s healthy</button><button data-action="4">Hang</button><button data-action="5">Fail mute proof</button><button data-action="6">Rescue</button><button data-action="7">DSP mismatch</button><button data-action="18">Restore test DSP</button></div>
 </div>
@@ -162,8 +178,43 @@ p{color:var(--mute);font-size:13px;margin:9px 0 12px;line-height:1.5}
 'use strict';
 (async()=>{
 const bytes=Uint8Array.from(atob('__MODULE__'),c=>c.charCodeAt(0));
-const {instance}=await WebAssembly.instantiate(bytes,{});
+const {instance,module}=await WebAssembly.instantiate(bytes,{});
 const api=instance.exports,v=api.value,$=id=>document.getElementById(id);
+const startupChecks=[
+ 'Confirm B after a muted 30 s trial',
+ 'Fall back to A after one missed startup deadline',
+ 'Block both builds when A fails its mute check',
+ 'Read display digits at 59, 60 and 61 s with audio blocked',
+ 'Discard RAM with journal bytes unchanged',
+ 'Recover six profiles and both exclusions after restart'
+];
+$('fault').onchange=()=>{$('result').textContent='';$('checkList').hidden=true;};
+$('runStartup').onclick=()=>{
+ const fault=$('fault').selectedIndex;
+ const summary=$('result'),list=$('checkList');
+ summary.className='warning';list.hidden=true;list.replaceChildren();
+ try{
+   // This instance never sees the bench journal, edited profiles or RAM image.
+   const isolated=new WebAssembly.Instance(module,{});
+   const code=isolated.exports.rehearse(fault),step=Math.abs(code);
+   if(step>startupChecks.length||(code<=0&&code!==[0,-4,-6][fault]))throw Error();
+   const expectedStop=code<0;
+   for(const [index,caption] of startupChecks.entries()){
+     const li=document.createElement('li'),badge=document.createElement('b');
+     const failed=step===index+1,skip=step!==0&&index+1>step;
+     badge.textContent=skip?'SKIP':failed?(expectedStop?'STOP':'FAIL'):'PASS';
+     badge.className=skip?'':failed?(expectedStop?'gold':'warning'):'status';
+     if(skip)li.className='skipped';
+     li.append(badge,caption);list.append(li);
+   }
+   list.hidden=false;
+   if(!code){summary.className='status';summary.textContent='6 of 6 passed · Simulation only';}
+   else if(expectedStop){
+     summary.className='gold';
+     summary.textContent=code===-4?'Stopped safely at 60 s · Display off, audio blocked':'Restart refused · Damaged journal, audio blocked';
+   }else summary.textContent='Unexpected failure at check '+step+' · Simulation stopped';
+ }catch(e){summary.textContent='Rehearsal unavailable. No result recorded.';}
+};
 const journal=()=>new Uint8Array(api.memory.buffer,api.storage(),v(15));
 const labels=['Muted','Waiting','Verified'],phases=['Rescue','Starting','Trial','Restart required','Running','Start failed'];
 const reasons=['','Manual rescue','No eligible image','Platform unavailable','Heartbeat overdue','Missing health proof','Image changed','Interrupted start','History full','DSP mismatch','Trial refused','Invalid journal'];

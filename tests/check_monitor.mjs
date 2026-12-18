@@ -162,7 +162,7 @@ test('Invalid PEQ never overwrites a valid dashboard state, manual retry succeed
   r.answer('peq',presets());
   assert(r.v().eqAt>0 && !r.v().eqError);
   r.m.refreshEq();
-  r.answer('peq','timeout',false);
+  r.answer('peq','unsupported',false);
   assert(!r.v().peq && r.v().eqError && r.v().live);
   assert.equal(r.v().eqAt,0);
   for(let n=1;n<=35;n++){
@@ -478,4 +478,95 @@ test('An empty bank has no selection, and the native 512-row limit is enforced',
   assert.equal(r.v().peq.peq.length,512);
   r.m.refreshEq();r.answer('peq',{...presets(),peq:rows.concat(rows[0])});
   assert(r.v().live&&!r.v().peq&&!r.v().eqAt&&r.v().eqError);
+});
+
+test('Check records three fresh reads, numeric summaries only and no extra background EQ calls',()=>{
+  const r=rig();
+  r.live();r.tick(1000);
+  const previous=r.current().id;
+  r.m.runCheck();r.m.runCheck();
+  r.reply(previous,true,2468);
+  assert.equal(r.m.report(),'');
+  r.tick(12);r.answer('state',state(199,{audioFormat:'Private track',volume:169}));
+  r.tick(16);r.answer('counter',199);
+  r.tick(51);r.answer('peq',{...presets(),peq:[{name:'Private name'},{invalid:1}]});
+  assert.equal(r.m.report(),[
+    'X8 Monitor 0.7.0 | Read-only check','syncData ok 12 ms','msgCount ok 16 ms',
+    'syncPeq ok 51 ms','Firmware ID 123','Presets 2 | Unreadable 1','Reconnects 0'
+  ].join('\n'));
+  assert.deepEqual(r.reads.map(x=>x.kind),['state','counter','state','counter','peq']);
+  assert.equal(r.stops.length,1);
+  r.tick(1000);r.answer('counter',199);
+  assert.equal(r.v().diagnostic.rows.length,3);
+  r.verifyReads();r.m.stop();
+  assert.equal(r.m.report(),'');
+});
+
+test('First failure keeps only a sanitized reason and stops until a new attempt',()=>{
+  for(const reason of ['wrong_device','timeout','invalid_data','some IP 10.1.2.3','__proto__']){
+    const r=rig();
+    r.m.connect(address,false);r.answer('state',reason,false);
+    const expected=['wrong_device','timeout','invalid_data'].includes(reason)?reason:'offline';
+    assert(r.m.report().includes('syncData '+expected+' 0 ms\nmsgCount skipped\nsyncPeq skipped'));
+    assert(!r.m.report().includes('10.')&&!r.v().state&&!r.v().ip);
+    r.idle(35000);r.live();assert.equal(r.m.report(),'');
+  }
+});
+
+test('A changed device or mismatching bank never yields a successful check',()=>{
+  for(const invalid of ['counter','peq','identity']){
+    const r=rig();r.live();r.m.runCheck();r.answer('state',state());r.tick();
+    r.answer('counter',invalid==='counter'?200:199);r.tick();
+    if(invalid==='peq')r.answer('peq',presets(198));
+    if(invalid==='identity')r.answer('peq','wrong_device',false);
+    assert(!r.v().peq);
+    const text=r.m.report();
+    if(invalid==='counter')assert(text.includes('msgCount changed')&&text.includes('syncPeq skipped'));
+    if(invalid==='peq')assert(text.includes('syncPeq conflict'));
+    if(invalid==='identity')assert(!r.v().state&&text.includes('syncPeq wrong_device'));
+    r.verifyReads();
+  }
+});
+
+test('Interrupted check cancels the native job, ignores late data and resumes ordinary status',()=>{
+  const r=rig();r.live();r.m.runCheck();r.answer('state',state());r.tick();
+  const old=r.current();
+  r.hide(true);
+  assert.equal(r.stops.length,1);
+  assert(r.m.report().includes('msgCount paused'));
+  r.idle(60000);r.hide(false);r.reply(old.id,true,22);
+  r.answer('state',state());r.tick(1000);r.answer('counter',199);
+  assert(!r.v().peq&&!r.reads.some(item=>item.kind==='peq'));
+  r.m.connect('',true);r.m.runCheck();
+  assert.equal(r.m.report(),'');r.idle(60000);
+});
+
+test('Transient EQ failures revalidate the device and retry once when visible',()=>{
+  for(const reason of ['offline','timeout']){
+    const r=rig();r.live();r.m.eq(true);
+    r.answer('peq',reason,false);
+    assert(!r.v().live&&!r.v().peq&&r.v().eqError);
+    r.idle(1999);r.tick(1);r.answer('state','offline',false);
+    r.tick(4000);r.answer('state',state());r.tick();
+    r.answer('peq',presets());
+    assert(r.v().live&&r.v().peq&&!r.v().eqError);
+    assert.equal(r.v().recovered,1);
+    r.m.refreshEq();r.answer('peq',reason,false);
+    r.tick(2000);r.answer('state',state());r.tick();r.answer('peq',reason,false);
+    r.tick(2000);r.answer('state',state());
+    for(let i=0;i<8;i++){r.tick(1000);r.answer('counter',199);}
+    assert.equal(r.reads.filter(x=>x.kind==='peq').length,4);
+    r.m.refreshEq();r.answer('peq',presets());assert(!r.v().eqError);
+    r.verifyReads();
+  }
+});
+
+test('Check accepts optional counters and an empty bank, and stops after a failed read',()=>{
+  const r=rig();r.live();r.m.runCheck();
+  r.answer('state',state(0,{msgCount:undefined}));r.tick();r.answer('counter',201);
+  r.tick();r.answer('peq',{peq:[]});assert(r.m.report().includes('Presets 0'));
+  r.m.runCheck();r.answer('state',state());r.tick();r.answer('counter','timeout',false);
+  assert(r.m.report().includes('msgCount timeout')&&r.m.report().includes('syncPeq skipped'));
+  r.tick(2000);r.answer('state',state());r.tick(1000);r.answer('counter',199);
+  assert.equal(r.reads.filter(x=>x.kind==='peq').length,1);
 });

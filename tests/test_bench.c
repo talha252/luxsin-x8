@@ -8,6 +8,7 @@ int reload(void);
 uint8_t *storage(void);
 uint16_t *ram_frame(void);
 int32_t value(unsigned);
+int rehearse(uint32_t);
 #define OK(cond) do { if(!(cond))return __LINE__; } while(0)
 int bench_selftest(void)
 {
@@ -54,6 +55,13 @@ int bench_selftest(void)
     OK(event(8)&&event(12)&&value(3)==X8_BLOCKED);
     OK(fresh());storage()[0]^=1;
     OK(!reload()&&!event(1)&&!event(11)&&value(13)==0&&value(3)==X8_BLOCKED);
+    OK(rehearse(3)==1 && value(13)==0);
+    OK(rehearse(0)==0 && value(5)==3 && value(17)==RAM_OFF);
+    OK(value(3)==X8_BLOCKED && value(1)==LAB_RESCUE && !event(11));
+    OK(rehearse(1)==-4 && value(17)==RAM_PROOF_LOST && !ram_frame());
+    OK(value(3)==X8_BLOCKED && value(5)==3 && !event(11));
+    OK(rehearse(2)==-6 && value(13)==0 && !event(1) && !event(19));
+    OK(value(3)==X8_BLOCKED && !event(11));
     return 0;
 }
 #ifndef LAB_EMULATED
@@ -62,6 +70,7 @@ int main(void){
     int e=bench_selftest();
     if(e){fprintf(stderr,"Bench failure at line %d\n",e);return 1;}
     puts("PASS  integrated journal, six outputs, rollback, corruption and isolated RAM rescue across five power cuts");
+    puts("PASS  six cold-start checks, RGB565 at 59/60/61 s, late inhibit loss and unreadable journal");
     return 0;
 }
 #endif

@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>X8 · Firmware Lab</title>
+<style>
+:root{color-scheme:dark;--ink:#f3f2eb;--mute:#abb2b9;--base:#0c0f12;--line:#30363c;--panel:#171c20;--gold:#f2c080;--teal:#88dec8;--red:#ff9e8b;--mono:ui-monospace,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--base);color:var(--ink);font:15px/1.45 Roboto,Arial,sans-serif}
+button,input,select{font:inherit;color:inherit;min-height:42px;cursor:pointer;touch-action:manipulation}
+button,select{background:#252c31;padding:9px 14px;border:1px solid #363d43;border-radius:11px;font-weight:550}
+button:active{background:#373f47}
+button:disabled,select:disabled,input:disabled{opacity:.43;cursor:default}
+button:hover:not(:disabled){border-color:var(--gold)}button:focus-visible{outline:2px solid var(--gold)}
+main{max-width:996px;padding:0 18px 33px;margin:auto}
+header,.row,.actions,.flags,nav,.topbar,.bottom,.sig{display:flex;align-items:center;gap:10px}
+header,.topbar,.row,.bottom{justify-content:space-between}
+header{height:68px}.brand{font-size:19px;letter-spacing:-.5px}.brand b{font-weight:700;margin-right:7px;color:var(--gold)}
+small,.tag,.version{font:11px var(--mono);text-transform:uppercase;letter-spacing:1.3px;color:var(--mute)}
+.version{font-size:10px;letter-spacing:.65px}.status{color:var(--teal)}.warning{color:var(--red)}.gold{color:var(--gold)}
+.screen{position:relative;display:flex;flex-direction:column;aspect-ratio:2;min-height:366px;background:radial-gradient(ellipse at 25% 47%,#262821,transparent 46%),linear-gradient(130deg,#161b20,#111518);border-radius:23px;overflow:hidden;box-shadow:0 18px 28px #0003,inset 0 0 0 1px #43474a}
+.topbar,.bottom{padding:0 3%;min-height:55px;font-size:13px}
+.topbar{border-bottom:1px solid #ffffff14}
+.tag{display:flex;align-items:center;gap:7px;color:var(--gold)}
+.tag:before{content:'';background:currentColor;width:7px;height:7px;border-radius:100%}
+#phase{font-weight:600}.bottom{padding:10px 3%;background:#0a0d0f66;border-top:1px solid #ffffff14}
+.mainview{display:grid;grid-template-columns:46% 54%;flex:1;align-items:center}
+.meter{text-align:center;position:relative;margin:auto;width:min(100%,384px)}
+.meter svg{width:100%;display:block}.meter .num{position:absolute;top:28%;width:100%}
+#level{font-size:clamp(41px,7.1vw,76px);letter-spacing:-.065em;line-height:1.15;font-weight:460;font-variant-numeric:tabular-nums}
+#gate{font:600 13px var(--mono);letter-spacing:1px;margin-top:7px}
+.stepper{position:absolute;bottom:1%;display:flex;justify-content:center;align-items:center;gap:10px;width:100%}
+.stepper button{width:46px;font-size:22px;padding:0;border-radius:40px}.stepper span{font:12px var(--mono);color:var(--mute)}
+.options{padding:13px 6% 13px 4%;border-left:1px solid #ffffff14}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;color:var(--mute);font-weight:500;font-size:12px}
+select{width:100%;color:var(--ink);font-size:14px;min-width:0;margin:5px 0 10px;padding:8px;background:#20262c}
+input[type=range]{accent-color:var(--gold);width:100%;margin:0;min-height:32px}
+#cap,#pos,#clock{font-family:var(--mono);font-weight:500}
+#cap{color:var(--gold);font-size:14px}
+#message{flex:1;min-width:0;font-size:13px;color:#d5d9dd}
+.accent{background:var(--gold);color:#231a0f;border:0}
+.accent:active{background:#ffe4bf}
+.bottom button{font-size:14px;min-width:132px}.options label:last-of-type{margin-top:4px}
+.mini{font-size:12px;line-height:1.4;color:var(--mute)}#saved{margin-top:4px}
+.strip{display:flex;align-items:center;gap:10px;margin:14px 0;flex-wrap:wrap}
+.strip span{background:#191f23;border:1px solid #2b3137;border-radius:8px;padding:7px 10px;font:12px var(--mono)}
+.strip #storage{margin-left:auto}
+.strip #storage.bad{color:var(--red)}
+.lower{display:grid;grid-template-columns:1.32fr 1fr;gap:15px;margin-top:20px}
+section,aside{min-width:0;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:17px}
+nav{gap:5px;border-bottom:1px solid var(--line);padding-bottom:10px;justify-content:space-between}
+nav button{padding:7px 8px;flex:1;background:transparent;border:0;font-size:13px;color:var(--mute)}
+nav button.active{background:#3a3127;color:var(--gold)}
+h2,h3,p{margin:0}h2{font-size:17px;font-weight:600}h3{font-size:14px;font-weight:550}
+p{color:var(--mute);font-size:13px;margin:9px 0 12px;line-height:1.5}
+.actions{flex-wrap:wrap;gap:7px}.actions button{font-size:13px;padding:8px 10px;flex:auto}
+.sheet{margin-top:16px}
+#trace{margin:11px 0 0;padding:0;max-height:267px;overflow:auto}
+#trace li{list-style:none;padding:10px 0;display:flex;gap:11px;border-top:1px solid var(--line);font-size:13px;line-height:1.4}
+#trace time{font:11px/1.7 var(--mono);color:var(--mute);min-width:53px}
+#trace li:first-child{color:var(--teal)}
+#trace li:first-child.bad{color:var(--red)}
+#traceTitle{font-size:12px;color:var(--mute)}
+#cut{margin-top:12px}
+#rehearsal{border-bottom:1px solid var(--line);padding-bottom:16px;margin-bottom:15px}
+#rehearsal .row{flex-wrap:wrap;gap:5px}
+#runStartup{width:100%;font-size:14px}
+#checkList{margin:8px 0 0;padding:0}
+#checkList li{display:grid;grid-template-columns:47px auto;gap:6px;font-size:13px;padding-top:8px}
+#checkList b{font:12px/1.6 var(--mono)}
+#checkList .skipped{color:var(--mute)}
+#result{font-weight:550;font-size:14px;margin-top:12px}
+#case{background:#272319;border:1px solid #54422c;color:#ffd599;border-radius:13px;padding:12px 14px;margin:0 0 14px;gap:15px}
+#case button{font-size:13px;white-space:nowrap}
+#clear{font-size:12px;color:var(--mute);background:none}
+#foot{margin-top:14px}
+#foot p{max-width:72%}
+#stop{color:var(--red)}
+#rescue{display:grid;grid-template-columns:56% 1fr;gap:3%;align-items:center;flex:1;min-height:0;padding:12px 3%}
+#rescue .view{background:#090d11;border:1px solid var(--line);border-radius:13px;overflow:hidden;position:relative;display:grid;place-items:center;aspect-ratio:2}
+#display{width:100%;height:auto;display:block}
+#idle{color:var(--mute);text-align:center;font:12px var(--mono)}
+#idle strong{color:var(--red);display:block;margin-top:9px;font-weight:500}
+#rescue .actions{display:grid;grid-template-columns:1fr 1fr}
+#rescue h2{margin-top:5px}
+#rescue p{margin:5px 0 11px}
+#rescue .actions button{padding:6px 4px}
+@media(max-width:760px){#rescue .actions button{font-size:12px}}
+@media(max-width:600px){#rescue{display:block;padding:16px}#rescue .view{margin-bottom:18px}}
+@media(orientation:landscape) and (max-height:540px){
+ #rescue{display:grid;padding:3px 3%;grid-template-columns:51% 1fr}
+ #rescue .view{margin:0;max-height:calc(100vh - 148px)}
+ #rescue h2{font-size:14px;margin:0}#rescue p{font-size:12px;margin:2px 0 4px}
+ #rescue .actions button{min-height:34px;font-size:12px;padding:3px}
+}
+[hidden]{display:none!important}
+@media(max-width:760px){.lower{grid-template-columns:1fr}nav button{font-size:12px}main{padding:0 12px 25px}.strip{gap:5px}.strip span{padding:6px 7px;font-size:11px}}
+@media(max-width:600px){header{height:56px}.screen{aspect-ratio:auto}.mainview{display:block}.meter{max-width:308px}.options{border:0;padding:10px 16px 13px}.topbar{min-height:46px}.tag{font-size:10px;letter-spacing:1px}.version{font-size:9px}.brand{font-size:17px}.bottom{flex-wrap:wrap;padding:12px 15px}#message{min-width:100%}.bottom button{flex:1;min-width:0}.num #level{font-size:56px}.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#storage{flex-basis:100%;text-align:center}section,aside{padding:13px}.options select{margin-bottom:6px}.meter svg{margin-top:4px}.strip{display:grid;grid-template-columns:1fr 1fr}.strip #storage{margin-left:0}#case{font-size:13px}.topbar{font-size:12px}#phase{max-width:58%;text-align:right}}
+@media(orientation:landscape) and (max-height:540px){main{max-width:min(996px,226vh);padding:0 8px 24px}header{height:39px}.brand{font-size:16px}.screen{min-height:268px;aspect-ratio:auto;height:calc(100vh - 46px);border-radius:14px}.mainview{display:grid;grid-template-columns:44% 56%}.topbar{min-height:36px}.bottom{min-height:50px;flex-wrap:nowrap;padding:5px 14px}.bottom button{min-height:38px;font-size:13px;padding:7px 11px;flex:none}.meter{max-width:min(97%,84vh);margin:auto}.meter svg{margin-top:0}.meter .num{top:25%}.num #level{font-size:clamp(42px,12vh,58px)}#gate{font-size:11px;margin:4px 0}.options{padding:4px 13px 3px 5%;border-left:1px solid #ffffff14}.options select{min-height:32px;font-size:12px;padding:4px;margin:3px 0 5px}.options input{min-height:20px;height:22px}.stepper{bottom:4%}.stepper button{min-height:34px;width:39px}#message{min-width:0;font-size:12px}#saved{font-size:11px}.mainview{min-height:0}.topbar .tag{font-size:10px}.meter small{font-size:10px}}
+@media(orientation:landscape) and (max-height:540px){
+ .inCase header{display:none}
+ .inCase #case{margin:0 0 4px;padding:3px 9px;font-size:12px;line-height:1.15}
+ .inCase #back{min-height:34px;padding:4px 8px;font-size:12px}
+ .inCase .screen{height:calc(100vh - 51px)}
+}
+</style></head>
+<body><main>
+<header><div class="brand"><b>X8</b>Firmware Lab</div><span class="version">Offline · 0.7.0</span></header>
+<div id="case" class="row" hidden><span id="caseName"></span><button id="back">Back to bench</button></div>
+<div class="screen">
+<div class="topbar"><span class="tag">Simulation only</span><span id="phase">Loading</span><span id="clock">0 ms</span></div>
+<div id="rescue" hidden>
+<div class="view">
+<canvas hidden width="960" height="480" id="display" aria-label="Simulated display diagnostic"></canvas>
+<div id="idle">960 × 480 · RGB565<strong>Display inactive</strong></div>
+</div>
+<div>
+<small class="gold">RAM only · Audio blocked</small>
+<h2 id="ramStatus" aria-live="polite">Display rescue</h2>
+<p>Check a separate simulated image. The display runs without changing the saved profiles or failed builds.</p>
+<div class="actions">
+<button data-action="24">Try build A</button>
+<button data-action="21">Lose inhibit</button>
+<button data-action="22">Miss heartbeat</button>
+<button data-action="23">Cut RAM power</button>
+</div>
+</div></div>
+<div class="mainview" id="dashboard">
+<div class="meter"><svg id="dial" viewBox="0 0 340 241" aria-hidden="true"></svg>
+<div class="num"><small>Level · dB</small><div id="level">−60.0</div><div id="gate">BLOCKED</div></div>
+<div class="stepper"><button id="minus" aria-label="Reduce level">−</button><span>0.5 dB</span><button id="plus" aria-label="Raise level">+</button></div></div>
+<div class="options">
+<div class="pair"><label>Input<select id="input"><option>USB</option><option>USB-C</option><option>Coaxial</option><option>Optical</option><option>Bluetooth</option><option>I²S</option></select></label>
+<label>Format<select id="format"><option>PCM 48 kHz</option><option>PCM 192 kHz</option><option>PCM 384 kHz</option><option>Native DSD</option></select></label></div>
+<label>Output profile<select id="route"><option>6.35 mm · T5</option><option>4.4 mm balanced</option><option>XLR4 headphones</option><option>RCA line</option><option>XLR · LYD 5</option><option>RCA + XLR</option></select></label>
+<div class="row"><label for="limit">Profile ceiling</label><span id="cap">—</span></div>
+<input id="limit" type="range" min="-1200" max="-10" step="5">
+<div id="saved" class="mini"></div></div></div>
+<div class="bottom"><div id="message" role="status">Loading the offline controller…</div><button hidden id="leave" data-action="1">Restart</button><button id="silence" data-action="14">Mute</button><button id="next" class="accent">Continue</button></div>
+</div>
+<div class="strip"><span id="epoch"></span><span id="preferred"></span><span id="exclude"></span><span id="storage"></span></div>
+<div class="lower">
+<section>
+<nav><button data-page="power" class="active">Power cut</button><button data-page="boot">Startup</button><button data-page="audio">Signal</button><button data-page="scenes">Scenarios</button></nav>
+<div class="sheet" id="power">
+<div class="row"><h2>Interrupt a save</h2><b id="pos"></b></div>
+<p>Change the level or route above, then cut power. The journal commits at step 291. Earlier cuts keep the previous profile. The last three cuts keep the new one.</p>
+<input type="range" min="0" max="293" value="210" id="step" aria-label="Write interruption step">
+<div class="actions"><button data-pos="210">During write</button><button data-pos="290">Before commit</button><button data-pos="291">After commit</button></div>
+<button id="cut" class="accent">Cut power and restart</button><p class="mini" id="pending"></p>
+</div>
+<div class="sheet" id="boot" hidden>
+<div id="rehearsal">
+<div class="row"><h2>Cold start rehearsal</h2><small class="gold">6 checks</small></div>
+<p>Simulate two failed starts, a minute of display checks and a power cycle. Your bench stays unchanged.</p>
+<label>Extra fault<select id="fault"><option>None</option><option>Lose output inhibit at 60 s</option><option>Damage journal before restart</option></select></label>
+<button id="runStartup" class="accent">Run rehearsal</button>
+<div id="result" role="status"></div>
+<ol id="checkList" hidden></ol>
+</div>
+<h2>Startup supervisor</h2><p>Start a trial, inject a hang or finish the health checks. A failed confirmed start excludes that image on the next reset.</p>
+<div class="actions"><button data-action="3">Trial other build</button><button data-action="1">Reset</button><button data-action="2">Pass checks</button><button data-action="17">+1 s healthy</button><button data-action="4">Hang</button><button data-action="5">Fail mute proof</button><button data-action="6">Rescue</button><button data-action="7">DSP mismatch</button><button data-action="18">Restore test DSP</button></div>
+</div>
+<div class="sheet" id="audio" hidden>
+<h2>Audio interlock</h2><p>Verify mute, then read the route back. Only an explicit simulated unmute grants permission. A clock fault blocks the path until restart.</p>
+<div class="actions"><button data-action="8">Request route</button><button data-action="9">Mute verified</button><button data-action="10">Route verified</button><button data-action="11">Simulate unmute</button><button data-action="15">Renew 100 ms</button><button data-action="12">Expire timer</button><button data-action="13">Lose clock</button><button data-action="16">Wrong route</button></div>
+</div>
+<div class="sheet" id="scenes" hidden>
+<h2>Failure scenarios</h2><p>Run each case on an isolated copy of the lab. Return to your saved bench at any time.</p>
+<div id="presets" class="actions"></div></div>
+</section>
+<aside><div class="row"><h2>Event trace</h2><span id="traceTitle">Test clock</span></div><ol id="trace" aria-live="polite"></ol></aside>
+</div>
+<div class="row" id="foot"><p>Simulated values only. No sound, hardware commands or firmware installation. Time advances on actions. The clock and source format are session inputs.</p><button id="clear">New bench</button></div>
+</main>
+<script>
+'use strict';
+(async()=>{
+const bytes=Uint8Array.from(atob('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AEEYaiEAA0AgACABakH/AToAACABQQFqIgFBGEcNAAsLEQACQCAARQ0AIABBADYCAAsLGQACQCAARQ0AIAAoAgBFDQAgAEEBNgIACwuJAQECfwJAIAANAEEADwtBACEDIABBADYCAAJAIAFBA0cNACACRQ0AQQAhA0EAIQEDQCACIAFqKAIAIgRB0HZJDQEgACABakEMaiAENgIAIAFBBGoiAUEYRw0ACyACKAIUIgEgAigCDEoNACABIAIoAhBKDQBBASEDIABBATYCACAAQQA2AggLIAMLZAECfwJAIABFDQAgACgCACICRQ0AIAEgACgCCGshAUEAIQMCQAJAAkACQCACQX9qDgUEAAABAgMLIAFB+QFLDQIMAwtBASEDIAFBhydLDQEMAgsgAUH6AUkNAQsgACADNgIACwu8AQEDfyAAIAIQk4CAgABBACEDAkAgAEUNACAAKAIARQ0AIABBATYCACABKAIAIgRBBUsNACABKAIEQX1qQX5JDQAgACAEQQJ0akEMaigCACIEQX9KDQAgASgCCCIFQdB2SA0AIAUgBEoNAEEAIQRBACEDAkAgACgCBCIFQXxLDQAgACACNgIIIAAgASkCADcCJCAAIAVBAWoiAzYCBCAAQSxqIAFBCGooAgA2AgBBAiEECyAAIAQ2AgALIAMLlgEBAX8jgICAgABBEGsiBCSAgICAACAEQQxqQQJqIAJBAmotAAA6AAAgBCACLwAAOwEMQQAhAgJAIABBAiABIARBDGogAxCWgICAAEUNAAJAAkAgACgCBCICQX9HDQBBACEDQQAhAgwBCyAAIAM2AgggACACQQFqIgI2AgRBAyEDCyAAIAM2AgALIARBEGokgICAgAAgAgtnAQF/IAAgBBCTgICAAEEAIQQCQCAARQ0AIAAoAgAiBUUNAAJAAkAgAy0AAEEBRw0AIAMtAAFBAUcNACADLQACDQELIABBADYCAEEADwsgAkUNACAFIAFHDQAgACgCBCACRiEECyAEC80BAQF/I4CAgIAAQRBrIgUkgICAgAAgBUEMakECaiADQQJqLQAAOgAAIAUgAy8AADsBDEEAIQMCQCAAQQMgASAFQQxqIAQQloCAgABFDQAgBUEIaiACQQhqKAIANgIAIAUgAikCADcDAAJAAkAgACAFEJiAgIAADQBBACEEQQAhAyAADQEMAgsCQCAAKAIEIgNBf0cNAEEAIQRBACEDDAELIAAgBDYCCCAAIANBAWoiAzYCBEEEIQQLIAAgBDYCAAsgBUEQaiSAgICAACADC28BBH9BACECAkAgASgCACIDQQVLDQAgASgCBCIEQX1qQX5JDQAgACADQQJ0akEMaigCACIFQX9KDQAgASgCCCIBQdB2SA0AIAEgBUoNACADIAAoAiRHDQAgBCAAKAIoRw0AIAEgACgCLEYhAgsgAguqAQEBfyOAgICAAEEQayIFJICAgIAAIAVBDGpBAmogA0ECai0AADoAACAFIAMvAAA7AQxBACEDAkAgAEEEIAEgBUEMaiAEEJaAgIAARQ0AIAVBCGogAkEIaigCADYCACAFIAIpAgA3AwACQAJAIAAgBRCYgICAACIDDQBBACEEIAANAUEAIQMMAgsgACAENgIIQQUhBAsgACAENgIACyAFQRBqJICAgIAAIAMLnQEBAn8jgICAgABBEGsiBiSAgICAACAAIAUQk4CAgABBACEHAkAgAEUNAAJAIANFDQAgBEUNACABRQ0BIAAoAgBBBUcNASAAKAIEIAFHDQEgBkEIaiACQQhqKAIANgIAIAYgAikCADcDACAAIAYQmICAgABFDQAgACAFNgIIQQEhBwwBC0EAIQcgAEEANgIACyAGQRBqJICAgIAAIAcLqgEBAn9BACEEIAAQnICAgAAhBQJAIAJB0HZIDQAgAUEFSw0AIAVFDQAgAiADSg0AIANBf0oNAAJAIAFBBUcNACAAKAIoIANIDQEgACgCLCADSA0BCyAAIAE2AgAgACABQQJ0aiIEQRxqIAM2AgAgBEEEaiACNgIAQQEhBCABQX1qQQFLDQAgACgCMCADTA0AIAAgAzYCMCAAKAIYIANMDQAgACADNgIYCyAEC3ABBH9BACEBAkAgAEUNACAAKAIAQQVLDQBBBCECA0AgACACaiIDKAIAIgRB0HZIDQEgBCADQRhqKAIAIgNKDQEgA0F/Sg0BIAJBBGoiAkEcRw0ACyAAKAIwIgIgACgCKEoNACACIAAoAixMIQELIAELtwEBA39BACEFAkAgAEUNACABRQ0AIAJFDQAgA0UNACAERQ0AQQAhBSAAEJ6AgIAAIgZBAEgNACAAIAZBkQFsaiIHIAIgAxCfgICAACAHQShqIQZBACEAQQEhAwNAIAEgAEEYbCIAaiEFIAYgAGohAkEAIQADQCAFIABqIAIgAGotAAA6AAAgAEEBaiIAQRhHDQALQQEhACADQQFxIQVBACEDIAUNAAsgBCAHKAAINgIAQQEhBQsgBQvJAQEHf0F/IQFBASECQQAhAwJAA0ACQCAAIANBkQFsaiIELQCQASIFRQ0AIAVB/wFGDQAgBUHwAUcNAiAEEKCAgIAARQ0CAkAgAUEATg0AIAMhAQwBCyAEKAAIIgUgACABQZEBbGoiBigACCIHRg0CIAUgB2sgByAFayAFIAdLG0EBRw0CAkAgBSAHTw0AIAQgBhChgICAAEUNAwwBCyADIQEgBiAEEKGAgIAARQ0CC0EBIQMgAkEBcSEFQQAhAiAFDQALIAEPC0F/C5kBAQJ/IAEgACgADDYCACABIAAoABA2AgQgASAAKAAUNgIIIAEgACgAGDYCDCABIAAoABw2AhAgASAAKAAgNgIUIAEgACgAJDYCGCACIAAoAFg2AgBBACEBA0AgAiABaiIDQQRqQQAgACABaiIEQdwAaigAAGs2AgAgA0EcakEAIARB9ABqKAAAazYCACABQQRqIgFBGEcNAAsLrQEBA38jgICAgABB0ABrIgEkgICAgABBACECAkAgACgAAEHY8MDSBEcNACAAKAAEQQFHDQAgACgACEUNACAAKACMASAAEKSAgIAARw0AQdgAIQMDQCAAIANqQQRqKAAAQbAJSw0BIANBBGoiA0GHAU0NAAsgACABQTRqIAEQn4CAgABBACECIAFBNGoQpoCAgABFDQAgARCcgICAACECCyABQdAAaiSAgICAACACC+oDAQp/QQAhAgJAAkAgASgADCIDIAAoAAwiBEkNACADIARrQQFLDQAgACgAJA0AIAEoABAhBSAAKAAQIQZBHCEHA0ACQCAAIAdqKAAAIghFDQAgCCABIAdqKAAARw0CCyAHQR1JIQggB0EEaiEHIAgNAAsCQCADIARGIgkNACAGQQFHDQAgACgAFCIHIAEoABxGDQAgByABKAAgRg0AIAEoACRFDQELAkAgAyAERyIKDQAgBUUNACAGQf8BcSAFQf8BcUcNASABQRFqIQQgAEERaiELQQAhBwNAIAdBC0YNASAEIAdqIQggCyAHaiEDIAdBAWohByADLQAAIAgtAABGDQALIAdBf2pBC0kNAgsCQAJAIAoNACAGDQAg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'),c=>c.charCodeAt(0));
+const {instance,module}=await WebAssembly.instantiate(bytes,{});
+const api=instance.exports,v=api.value,$=id=>document.getElementById(id);
+const startupChecks=[
+ 'Confirm B after a muted 30 s trial',
+ 'Fall back to A after one missed startup deadline',
+ 'Block both builds when A fails its mute check',
+ 'Read display digits at 59, 60 and 61 s with audio blocked',
+ 'Discard RAM with journal bytes unchanged',
+ 'Recover six profiles and both exclusions after restart'
+];
+$('fault').onchange=()=>{$('result').textContent='';$('checkList').hidden=true;};
+$('runStartup').onclick=()=>{
+ const fault=$('fault').selectedIndex;
+ const summary=$('result'),list=$('checkList');
+ summary.className='warning';list.hidden=true;list.replaceChildren();
+ try{
+   // This instance never sees the bench journal, edited profiles or RAM image.
+   const isolated=new WebAssembly.Instance(module,{});
+   const code=isolated.exports.rehearse(fault),step=Math.abs(code);
+   if(step>startupChecks.length||(code<=0&&code!==[0,-4,-6][fault]))throw Error();
+   const expectedStop=code<0;
+   for(const [index,caption] of startupChecks.entries()){
+     const li=document.createElement('li'),badge=document.createElement('b');
+     const failed=step===index+1,skip=step!==0&&index+1>step;
+     badge.textContent=skip?'SKIP':failed?(expectedStop?'STOP':'FAIL'):'PASS';
+     badge.className=skip?'':failed?(expectedStop?'gold':'warning'):'status';
+     if(skip)li.className='skipped';
+     li.append(badge,caption);list.append(li);
+   }
+   list.hidden=false;
+   if(!code){summary.className='status';summary.textContent='6 of 6 passed · Simulation only';}
+   else if(expectedStop){
+     summary.className='gold';
+     summary.textContent=code===-4?'Stopped safely at 60 s · Display off, audio blocked':'Restart refused · Damaged journal, audio blocked';
+   }else summary.textContent='Unexpected failure at check '+step+' · Simulation stopped';
+ }catch(e){summary.textContent='Rehearsal unavailable. No result recorded.';}
+};
+const journal=()=>new Uint8Array(api.memory.buffer,api.storage(),v(15));
+const labels=['Muted','Waiting','Verified'],phases=['Rescue','Starting','Trial','Restart required','Running','Start failed'];
+const reasons=['','Manual rescue','No eligible image','Platform unavailable','Heartbeat overdue','Missing health proof','Image changed','Interrupted start','History full','DSP mismatch','Trial refused','Invalid journal'];
+const gates=['BLOCKED','MUTED','CHECK MUTE','CHECK ROUTE','READY · MUTED','PERMITTED'];
+const names=['A','B','Rescue'];
+const mode=()=>v(0),gate=()=>v(3),running=()=>mode()===4&&gate()!==0;
+const rescue=()=>v(13)===1&&mode()===0&&(v(6)===1||v(6)===2);
+const activeRAM=()=>v(17)===1||v(17)===2;
+const ramState=['Display rescue','Checking display','Three checks passed','Image rejected','Inhibit proof lost','Watchdog expired','RAM discarded'];
+const savedLevel=()=>v(20+v(9)),db=n=>(n/10).toFixed(1).replace('-','−');
+const storageKey='x8lab.05.pages',trace=[];
+let sandbox=false,benchCopy=null,storageOK=true,storedText=null,conflict=false;
+let route,limit,level,dirty=false;
+function save(){
+ if(sandbox||!v(13)||conflict)return;
+ const raw=btoa(String.fromCharCode(...journal()));
+ benchCopy=raw;
+ try{
+   if(localStorage.getItem(storageKey)!==storedText){conflict=true;log('Another tab changed the bench. Reload to use its version.',true);return;}
+   localStorage.setItem(storageKey,raw);storedText=raw;
+ }catch(e){storageOK=false;}
+}
+function load(){
+ api.fresh();
+ if(benchCopy!==null){
+   try{const decoded=atob(benchCopy);if(decoded.length!==v(15))throw Error();
+      journal().set(Uint8Array.from(decoded,c=>c.charCodeAt(0)));
+   }catch(e){journal().fill(0);}
+   if(!api.reload()){log('Unreadable journal. Rescue required. New bench clears this simulation.',true);return;}
+ }
+ act(1); if(mode()===1)act(2);
+}
+function log(s,bad=false){
+ trace.unshift([v(7),s,bad]);trace.length=Math.min(30,trace.length);
+}
+function clearEdit(){route=v(9);level=v(20+route);limit=v(30+route);dirty=false;}
+function act(n){
+ const from=mode(),oldslot=names[v(1)],oldgate=gate(),before=v(5);
+ const ok=api.event(n);
+ if(!ok){log('Command unavailable · state unchanged',true);return false;}
+ if(n<=7||n===17||n===18){save();clearEdit();}
+ if(v(5)!==before)log('Excluded build '+(v(5)-before===2?'B':'A')+' after its first failed start.',true);
+ let msg={
+   1:'Reset · '+(v(1)===2?'rescue requested':'starting '+names[v(1)]),
+   2:from===2?'30 s trial passed · restart for confirmed boot':'Confirmed startup passed · muted',
+   3:'Trial started · build '+names[v(1)],4:'Hung startup · '+oldslot+' missed its heartbeat',
+   5:'Startup failed · mute feedback missing',6:'Manual rescue requested',
+   7:'DSP identity changed · no compatible firmware',8:'Route request · waiting for mute',
+   9:'Mute and clock verified · route change allowed',10:'Target, level and path match · still muted',
+   11:'Playback permitted in simulation only',12:oldgate===4?'User ticket expired · muted':'Deadline reached · blocked',
+   13:'Clock lost · blocked',14:'Mute requested · old tickets void',15:'Playback proof renewed',
+   16:'Readback differs from target · blocked',17:'One good heartbeat · '+(v(14)/1000)+' s',18:'Original test DSP restored · reset',
+   19:'RAM diagnostic · independent checks passed',
+   20:'Display heartbeat · '+(v(18)/1000)+' s · '+ramState[v(17)],
+   21:'Output inhibit lost · display stopped',22:'Heartbeat overdue · display stopped',
+   23:'Diagnostic power lost · settings preserved',24:'Rejected A · independent image required'
+ }[n];
+ if(n===3&&mode()!==2)msg='Trial refused · starting eligible confirmation';
+ if(n<19&&(mode()===0||mode()===5))msg+=(reasons[v(6)]?' · '+reasons[v(6)]:'');
+ log(msg,n>=19?[21,22,24].includes(n):mode()===5||mode()===0||[12,13,16].includes(n));
+ return true;
+}
+function edit(){
+ if(!running())return;
+ api.event(14);level=Math.min(limit,Math.max(-1200,level));
+ dirty=route!==v(9)||level!==v(20+route)||limit!==v(30+route);render();
+}
+function store(steps){
+ const oldR=v(9),old=savedLevel(),serial=v(8);
+ const result=api.profile(route,level,limit,steps);
+ if(!result){log('Profile refused · check the output limit',true);render();return;}
+ save();clearEdit();
+ if(result===2){
+    const isNew=v(8)!==serial;
+    log('Cut at step '+steps+' · '+(isNew?'new':'previous')+' record recovered',true);
+    act(1);if(mode()===1)act(2);
+    log('Restored '+$('route').options[v(9)].textContent+' at '+db(savedLevel())+' dB · '+(isNew?'new record':'previous record')+'.');
+ }else log('Profile saved · '+db(level)+' dB · muted');
+ render();
+}
+function meter(){
+ let out='';
+ for(let i=0;i<=96;i++){
+    const high=i*1200/96>limit+1200;
+    const on=i*1200/96<=level+1200;
+    out+='<path transform="rotate('+(-115+230*i/96)+' 170 151)" d="M170 20v'+(i%8?12:19)+'" stroke="'+(on?'#efbd7a':high?'#553d35':'#49515a')+'" stroke-width="3" stroke-linecap="round"/>';
+ }
+ $('dial').innerHTML=out;
+}
+function actionAllowed(n){
+ const up=running(),check=mode()===1||mode()===2;
+ if(!v(13))return false;
+ if(n>=19)return rescue()&&((n===19||n===24)!==activeRAM());
+ if([1,6,7,18].includes(n))return true;
+ if([2,4,5,17].includes(n))return check;
+ if(n===3)return mode()===4&&!dirty;
+ if(!up)return false;
+ if(n===14)return true;
+ if(n===13)return true;
+ if(dirty)return false;
+ return n===8||(n===9&&gate()===2)||([10,16].includes(n)&&gate()===3)||
+   (n===11&&gate()===4)||(n===12&&gate()>=2)||(n===15&&gate()===5);
+}
+function next(){
+ if(!v(13))return ['Invalid journal. Start a new bench to clear it.','New bench',-1];
+ if(rescue()){
+   if(activeRAM())return [v(17)===1?'Pass three one-second checks.':'Display verified in simulation. Audio stays blocked.','+1 s healthy',20];
+   return [v(5)===3?'Both builds excluded. Only the diagnostic can run.':'Check identity, board, clock and mute.','Run RAM test',19];
+ }
+ if(mode()===0)return [reasons[v(6)]||'Rescue selected',v(12)===2?'Restore DSP':'Restart',v(12)===2?18:1];
+ if(mode()===1||mode()===2)return [mode()===2?'30 s trial · outputs inhibited':'3 s startup checks · outputs inhibited','Pass checks',2];
+ if(mode()===3)return ['Trial passed. Confirm with a separate start.','Restart',1];
+ if(mode()===5)return [reasons[v(6)]||'Startup interrupted','Restart',1];
+ if(!gate())return ['Fault latched. Restart to clear the interlock.','Restart',1];
+ if(dirty)return ['Unsaved profile. Audio remains muted.','Save profile',0];
+ return [
+  null,['Verify the selected path before playback.','Check path',8],
+  ['Confirm independent inhibit, DAC mute and clock.','Verify mute',9],
+  ['Confirm the route, format and level match.','Verify route',10],
+  ['Path verified. Still muted until you choose.','Simulate unmute',11],
+  ['Simulated only. Monitoring expires after 250 ms.','Renew proof',15]
+ ][gate()];
+}
+function showDisplay(){
+ const on=rescue();
+ $('dashboard').hidden=on;$('rescue').hidden=!on;
+ $('silence').hidden=on;$('leave').hidden=!on||v(5)===3;
+ const ptr=on&&activeRAM()?api.ram_frame():0;
+ const panel=$('display'),ctx=panel.getContext('2d');
+ if(!ptr&& !panel.hidden)ctx.clearRect(0,0,panel.width,panel.height);
+ panel.hidden=!ptr;$('idle').hidden=!!ptr;
+ if(!on)return;
+ $('ramStatus').textContent=ramState[v(17)]+(v(17)===1?' · '+v(18)/1000+' / 3 s':'');
+ if(!ptr)return;
+ const count=panel.width*panel.height;
+ const frame=ctx.createImageData(panel.width,panel.height),dst=frame.data;
+ const src=new Uint16Array(api.memory.buffer,ptr,count);
+ for(let i=0;i<count;i++){
+  const c=src[i];
+  dst[4*i]=(c>>11)*255/31;dst[4*i+1]=((c>>5)&63)*255/63;
+  dst[4*i+2]=(c&31)*255/31;dst[4*i+3]=255;
+ }
+ ctx.putImageData(frame,0,0);
+}
+function render(){
+ showDisplay();
+ const up=running(),n=next();
+ $('case').hidden=!sandbox;
+ $('case').parentElement.classList.toggle('inCase',sandbox);
+ $('phase').textContent=phases[mode()]+(v(1)<2?' · '+names[v(1)]:'');
+ $('clock').textContent=(v(7)/1000).toFixed(2)+' s';
+ $('gate').textContent=gates[gate()];$('gate').className=gate()===0?'warning':gate()===5?'status':'gold';
+ $('level').textContent=db(level);$('cap').textContent=db(limit)+' dB';meter();
+ $('input').selectedIndex=v(10);$('format').selectedIndex=v(11);
+ for(let i=0;i<4;i++)$('format').options[i].disabled=((v(10)===2||v(10)===3)&&i>1)||(v(10)===4&&i>0);
+ $('route').selectedIndex=route;
+ $('limit').max=route===5?Math.min(v(33),v(34)):-10;
+ $('limit').value=limit;
+ $('saved').textContent=(dirty?'Draft · ':'Saved · ')+(v(11)>=2?'Direct path · DSP bypass':'PCM processing')+(route===5?' · Lower line cap applies':'');
+ $('epoch').textContent='Boot '+v(4);
+ $('preferred').textContent='Preferred '+names[v(2)];
+ $('exclude').textContent='Excluded '+['none','A','B','A + B'][v(5)];
+ $('storage').textContent=(sandbox?'Sandbox':conflict?'Tab conflict · reload':storageOK?'Local journal':'Session only')+' · '+v(8);
+ $('storage').className=conflict||!storageOK?'bad':'';
+ $('message').textContent=n[0];$('next').textContent=n[1];
+ $('next').disabled=false;
+ for(const id of ['route','input','format','limit','plus','minus'])$(id).disabled=!up;
+ $('plus').disabled=!up||level>=limit;$('minus').disabled=!up||level<=-1200;
+ $('pos').textContent=$('step').value+' / 294';$('cut').disabled=!up||!dirty;
+ $('pending').textContent=!up?'Finish booting before testing settings.':dirty?
+   'Expected result · '+(Number($('step').value)<291?'keep the old profile':'restore your new profile'):'Use + or − to stage a change first.';
+ document.querySelectorAll('[data-action]').forEach(b=>b.disabled=!actionAllowed(Number(b.dataset.action)));
+ $('trace').replaceChildren();
+ for(const [ms,msg,bad] of trace){
+   const el=document.createElement('li'),time=document.createElement('time'),d=document.createElement('span');
+   time.textContent=(ms/1000).toFixed(2)+' s';d.textContent=msg;if(bad)el.className='bad';
+   el.append(time,d);$('trace').append(el);
+ }
+ $('trace').scrollTop=0;
+}
+function push(n){act(n);render();}
+$('next').onclick=()=>{let n=next()[2];if(n===-1)$('clear').click();else if(n)push(n);else store(v(16));};
+$('plus').onclick=()=>{level+=5;edit();};$('minus').onclick=()=>{level-=5;edit();};
+$('limit').oninput=()=>{limit=Number($('limit').value);edit();};
+$('route').onchange=()=>{route=$('route').selectedIndex;level=v(20+route);limit=v(30+route);edit();};
+$('input').onchange=$('format').onchange=()=>{
+ const src=$('input').selectedIndex,fmt=$('format').selectedIndex;
+ if(!api.input_format(src,fmt))api.input_format(src,0);
+ log('New input or rate · previous proof cancelled');render();
+};
+$('step').oninput=render;$('cut').onclick=()=>store(Number($('step').value));
+document.querySelectorAll('[data-pos]').forEach(b=>b.onclick=()=>{$('step').value=b.dataset.pos;render();});
+document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>push(Number(b.dataset.action)));
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-page]').forEach(x=>{x.classList.toggle('active',x===b);$(x.dataset.page).hidden=x!==b;});
+});
+const cases=[
+ ['B fails once',[1,2,3,2,1,4,1,2],'B failed its confirmed start. A was restored muted.'],
+ ['Double failure',[1,2,3,2,1,4,1,5,1],'Both builds failed. Run the RAM display test below.'],
+ ['Trial hangs',[1,2,3,4,1,2],'The old confirmation survives a failed trial.'],
+ ['DSP mismatch',[1,2,7],'Both builds expect another DSP identity.'],
+ ['Mute timeout',[1,2,8,12],'The request expired before the route changed.'],
+ ['Wrong route',[1,2,8,9,16],'Readback disagreed. Playback remains blocked.'],
+ ['Lost clock',[1,2,8,9,10,13],'Clock lock was lost before unmute.'],
+ ['Verified path',[1,2,8,9,10],'The path is ready. Playback still requires a user action.']
+];
+for(const [title,seq,why] of cases){
+ const b=document.createElement('button');b.textContent=title;
+ b.onclick=()=>{sandbox=true;trace.length=0;api.fresh();clearEdit();for(const n of seq)act(n);
+ $('caseName').textContent=title+' · '+why;render();scrollTo(0,0);};
+ $('presets').append(b);
+}
+$('back').onclick=()=>{sandbox=false;trace.length=0;load();clearEdit();render();scrollTo(0,0);};
+$('clear').onclick=()=>{
+ if(!$('clear').dataset.confirm){
+    $('clear').textContent='Tap to confirm';$('clear').dataset.confirm='1';
+    setTimeout(()=>{delete $('clear').dataset.confirm;$('clear').textContent='New bench';},3500);return;
+ }
+ delete $('clear').dataset.confirm;$('clear').textContent='New bench';
+ sandbox=false;trace.length=0;benchCopy=null;
+ if(conflict){location.reload();return;}
+ load();clearEdit();render();scrollTo(0,0);
+};
+try{storedText=benchCopy=localStorage.getItem(storageKey);}catch(e){storageOK=false;}
+load();clearEdit();render();
+})().catch(()=>{document.getElementById('message').textContent='The simulator could not start. Use a current browser with WebAssembly enabled.';});
+</script></body></html>

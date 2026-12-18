@@ -58,12 +58,22 @@
 <div class="input"><svg class="i"><use href="#wifi"/></svg><input id="host" spellcheck="false" inputmode="url" maxlength="15" autocomplete="off" placeholder="192.168.1.100"></div>
 <button class="primary" id="connect">Connect read-only</button>
 <div id="error" role="status"></div>
+<div id="failedCheck"></div>
 <p class="fine"><svg class="i"><use href="#lock"/></svg>Reads status and EQ only. No changes to your X8.</p>
 <div class="choices"><button id="demo">Explore demo</button><button id="openLab"><svg class="i"><use href="#chip"/></svg> Firmware lab</button></div>
 </section>
 <section id="connected" hidden>
 <div class="info" id="banner"></div>
-<div id="dashboard"></div><div id="equalizer" hidden></div><div id="events" hidden></div>
+<div id="dashboard"></div><div id="equalizer" hidden></div>
+<div id="check" class="panel pad" hidden>
+<div class="row"><h3 id="checkTitle">Connection check</h3><span id="checkTag" class="chip"></span></div>
+<p id="checkHelp" aria-live="polite"></p>
+<div id="checkRows"></div>
+<div class="checkButtons"><button id="runCheck">Run check</button><button id="copyReport" hidden>Copy report</button></div>
+<p id="copyMessage" role="status"></p>
+<pre id="manualCopy" hidden></pre>
+</div>
+<div id="events" hidden></div>
 </section>
 </main>
 <nav id="tabs" hidden>

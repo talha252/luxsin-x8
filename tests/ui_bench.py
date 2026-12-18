@@ -61,6 +61,25 @@ def exercise(browser, start, w, h, shots):
         page.reload()
         started()
         assert loc('#route').evaluate('(el)=>el.selectedIndex')==1
+        loc('[data-page="boot"]').click()
+        button('minus')
+        draft=read('level')
+        record=page.evaluate("localStorage.getItem('x8lab.05.pages')")
+        for fault,summary,results in [
+                (0,'6 of 6 passed',['PASS']*6),
+                (1,'Stopped safely at 60 s',['PASS']*3+['STOP','SKIP','SKIP']),
+                (2,'Restart refused',['PASS']*5+['STOP'])]:
+            loc('#fault').select_option(index=fault)
+            expect(loc('#checkList')).to_be_hidden()
+            button('runStartup')
+            expect(loc('#result')).to_contain_text(summary)
+            assert loc('#checkList b').all_text_contents()==results
+            assert read('level')==draft and read('next')=='Save profile'
+            assert record==page.evaluate("localStorage.getItem('x8lab.05.pages')")
+            started()
+            check('startup-'+str(fault))
+        button('plus')
+        loc('#fault').select_option(index=0)
         for name in ['boot','audio','scenes']:
             loc(f'[data-page="{name}"]').click()
             check(name)
@@ -122,7 +141,7 @@ def exercise(browser, start, w, h, shots):
         assert all(u==start for u in urls),urls
         assert not errors,errors
         print(f'PASS  {w}×{h} interrupts 290/291, reload, mute sequence, route, '
-              '8 scenarios, RAM display rescue, isolation, bad journal, reset, zero remote requests',flush=True)
+              '8 scenarios, RAM display rescue, cold start + 2 faults, draft isolation, bad journal, reset, zero remote requests',flush=True)
     except Exception:
         print('At failure',w,errors, page.locator('body').inner_text()[:800],flush=True)
         raise

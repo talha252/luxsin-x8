@@ -7,5 +7,5 @@ wasm = (project / 'build/bench.wasm').read_bytes()
 if source.count('__MODULE__') != 1 or not wasm.startswith(b'\0asm\x01\0\0\0'):
     raise ValueError('Bad module or template')
 doc=source.replace('__MODULE__',b64encode(wasm).decode('ascii')).encode('utf-8')
-for name in ['build/X8-Firmware-Lab-v0.6.0.html','android/assets/simulator.html']:
+for name in ['build/X8-Firmware-Lab-v0.7.0.html','android/assets/simulator.html']:
     (project/name).write_bytes(doc)

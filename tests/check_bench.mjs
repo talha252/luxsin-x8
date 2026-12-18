@@ -76,3 +76,25 @@ run(1);
 assert.equal(v(5),3);
 assert.equal(v(1),2);
 console.log('PASS  RAM rescue matches native + ARM926 frame hashes at 0 s and 1 s. Journal untouched across proof loss, timeout and RAM power loss.');
+const original=pages().slice();
+for(const [fault,expected] of [[0,0],[1,-4],[2,-6],[3,1]]){
+  const isolated=new WebAssembly.Instance(module,{}).exports;
+  assert.notEqual(isolated.memory,memory);
+  assert.equal(isolated.rehearse(fault),expected);
+  assert.deepEqual(pages(),original);
+  assert.equal(isolated.value(3),0);
+  assert.equal(isolated.event(11),0);
+  assert.equal(isolated.ram_frame(),0);
+  if(!fault){
+    assert.equal(isolated.value(1),2);
+    assert.equal(isolated.value(5),3);
+    assert.equal(isolated.value(9),5);
+    for(let i=0;i<6;i++){
+      assert.equal(isolated.value(20+i),-700-i*10);
+      assert.equal(isolated.value(30+i),-540-i*10);
+    }
+  }
+  if(fault===1)assert.equal(isolated.value(17),4);
+  if(fault===2)assert.equal(isolated.value(13),0);
+}
+console.log('PASS  Isolated cold starts, one-failure fallback, six restored profiles, minute rollover, late inhibit loss and journal damage.');

@@ -24,6 +24,7 @@ FAKE = """
       getAddress() {return s.host;},
       saveAddress(host) {s.saved.push(host);return host===s.host;},
       stop(){},
+      copyReport(text) {s.copy=text;return !s.blocked;},
       openSimulator(){s.lab++;},
       read(host, kind, id) {
         s.reads.push({host,kind,id});
@@ -153,6 +154,7 @@ def run_width(browser, width, height, shots):
         capture('vs-lyd5')
         ui('[data-tab=events]').click()
         expect(ui('#events')).to_contain_text('Demo fixture')
+        expect(ui('#check')).to_be_hidden()
         ui('#navLab').click()
         assert page.evaluate('fixture.lab') == 2
         disconnect()
@@ -162,6 +164,13 @@ def run_width(browser, width, height, shots):
         expect(ui('#error')).to_contain_text('IPv4')
         assert not page.evaluate('fixture.reads.length')
         ui('#host').fill('192.168.1.100')
+        page.evaluate("fixture.fail='invalid_data'")
+        ui('#connect').click()
+        expect(ui('#failedCheck #copyReport')).to_be_visible()
+        ui('#copyReport').click()
+        assert 'syncData invalid_data' in page.evaluate('fixture.copy')
+        assert '192.168' not in page.evaluate('fixture.copy')
+        page.evaluate("fixture.fail='';fixture.copy=''")
         ui('#connect').click()
         expect(ui('#status')).to_contain_text('Live')
         expect(ui('#dashboard')).to_contain_text('XLR')
@@ -174,7 +183,27 @@ def run_width(browser, width, height, shots):
         page.evaluate('fixture.state.msgCount++; fixture.state.screenLight=2;')
         expect(ui('#events')).to_contain_text('Brightness')
         capture('activity')
+        ui('#runCheck').click()
+        expect(ui('#checkTag')).to_have_text('Review')
+        expect(ui('#checkRows')).to_contain_text('1 unreadable')
+        assert page.evaluate("fixture.copy===''")
+        capture('diagnostics')
+        ui('#copyReport').click()
+        expect(ui('#copyMessage')).to_contain_text('Copied')
+        report=page.evaluate('fixture.copy')
+        assert all(x in report for x in ['syncData ok','msgCount ok','syncPeq ok','Presets 2 | Unreadable 1'])
+        assert not any(x in report for x in ['192.168','data-probe','literal','96 kHz','Volume'])
+        page.evaluate("fixture.blocked=true")
+        ui('#copyReport').click()
+        expect(ui('#manualCopy')).to_have_text(report)
+        page.evaluate("fixture.blocked=false;fixture.presets.pop()")
+        ui('#runCheck').click()
+        expect(ui('#checkTag')).to_have_text('Passed')
+        expect(ui('#manualCopy')).to_be_hidden()
+        capture('pass')
+        page.evaluate("fixture.presets.push({name:'Preset 1 · unreadable',invalid:1})")
         ui('[data-tab=equalizer]').click()
+        expect(ui('#check')).to_be_hidden()
         expect(ui('#pick')).to_be_visible()
         expect(ui('#pick')).to_contain_text('<b data-probe=')
         chart_path()
@@ -236,7 +265,7 @@ def run_width(browser, width, height, shots):
         assert all(u.startswith(ASSETS.as_uri() + '/') for u in requests), requests
         assert not errors, errors
         print(f'PASS  {width}×{height} setup, demo, EQ cursor, six profiles, A/B, revised pins, unreadable preset, activity, stale, resume, '
-              'escape, disconnect, lab handoff, only local files')
+              'escape, disconnect, lab handoff, read-only check, first failure, redacted copy and fallback, only local files')
     finally:
         context.close()
 

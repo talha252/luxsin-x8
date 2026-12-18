@@ -25,13 +25,39 @@
       {name:'Flat reference',preamp:0,autoPre:0,filters:[]}]}
   };
   const now=()=>Date.now();
+  // The report is built only from fixed labels, outcome codes and bounded
+  // integers. Never use raw errors, event history or a snapshot as report text.
+  const steps=['state','counter','peq'];
+  const labels=['syncData','msgCount','syncPeq'];
+  const failureCode=code=>typeof code==='string'&&Object.prototype.hasOwnProperty.call(failures,code)?code:'offline';
+  function diagnostic(){
+    return {running:true, rows:[], version:null, total:null, unreadable:0, recovered:v.recovered};
+  }
+  function result(d,kind,code,elapsed){
+    d.rows.push({kind,code,ms:Math.max(0,Math.min(99999,Math.round(elapsed)))});
+    d.running=code==='ok'&&d.rows.length<steps.length;
+  }
+  function report(){
+    const d=v.diagnostic;
+    if(!d||d.running||v.demo)return '';
+    const lines=['X8 Monitor 0.7.0 | Read-only check'];
+    for(const [i,key] of steps.entries()){
+      const row=d.rows.find(r=>r.kind===key);
+      lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
+    }
+    if(d.version!==null)lines.push('Firmware ID '+d.version);
+    if(d.total!==null)lines.push('Presets '+d.total+' | Unreadable '+d.unreadable);
+    lines.push('Reconnects '+d.recovered);
+    return lines.join('\n');
+  }
   function resetData(){
     return {connected:false, demo:false, ip:'', live:false, busy:false, state:null,peq:null,
+      diagnostic:null,recovered:0,
       reason:'',eqError:'',eqLoading:false,eqAt:0,events:[],checks:0,latency:null,observed:0,checked:0};
   }
   let v=resetData(), timer, serial=0, active=null, nativeActive=true, queued=false;
   let wantState=false, wantEq=false, eqVisible=false, failuresInRow=0, lastEqTry=0, ready=false;
-  let mismatch=false, lastCounter;
+  let mismatch=false, lastCounter, retryEq=false, retriedEq=false, lost=false;
   const visible=()=>nativeActive&&!document.hidden;
   function repaint(what){ if(w.onMonitorChange)w.onMonitorChange(v,what); }
   function log(message){
@@ -81,7 +107,8 @@
   function pump(){
     if(active||!v.connected||v.demo||!visible())return;
     clearTimeout(timer);
-    const kind=(wantState||!v.state||now()-v.observed>=30000)?'state':
+    const diagnostic=v.diagnostic?.running;
+    const kind=diagnostic?steps[v.diagnostic.rows.length]:(wantState||!v.state||now()-v.observed>=30000)?'state':
       eqDue()?'peq':'counter';
     const id=++serial;
     if(kind==='state')wantState=false;
@@ -89,9 +116,9 @@
       if(wantEq)mismatch=false;
       wantEq=false;v.eqLoading=true;lastEqTry=now();
     }
-    active={id,kind,start:now(),deadline:setTimeout(()=>w.x8Reply(id,false,'timeout'),9000)};
+    active={id,kind,diagnostic,start:now(),deadline:setTimeout(()=>w.x8Reply(id,false,'timeout'),9000)};
     v.busy=true;
-    if(kind!=='counter')repaint('busy');
+    if(diagnostic||kind!=='counter')repaint('busy');
     try {w.X8.read(v.ip,kind,id);} catch(e){w.x8Reply(id,false,'no_bridge');}
   }
   w.x8Reply=function(id,ok,data){
@@ -102,37 +129,52 @@
     if(ok&&(k==='state'||k==='peq')&&data&&data.device!==undefined&&data.device!=='Luxsin-X8'){
       ok=false;data='wrong_device';
     }
-    if(ok&&((k==='counter'&&!Number.isSafeInteger(data))||
-      (k==='state'&&(!data||data.device!=='Luxsin-X8'||!Number.isInteger(data.version)))||
+    if(ok&&((k==='counter'&&(!Number.isSafeInteger(data)||data< -2147483648||data>4294967295))||
+      (k==='state'&&(!data||data.device!=='Luxsin-X8'||!Number.isInteger(data.version)||data.version<0||data.version>4294967295))||
       (k==='peq'&&(!data||!Array.isArray(data.peq)||data.peq.length>512)))) {ok=false;data='invalid_data';}
+    const elapsed=Math.max(0,now()-job.start);
+    const check=job.diagnostic?v.diagnostic:null;
     if(!ok){
-      const msg=failures[data]||failures.offline;
+      data=failureCode(data);
+      const msg=failures[data];
+      if(check)result(check,k,data,elapsed);
       if(!v.state||data==='wrong_device'||data==='invalid_host'){
         // An identity failure invalidates the entire session, including
         // previous dashboard values and any queued reads for this address.
-        cancel();v=resetData();v.reason=msg;wantState=wantEq=eqVisible=false;
+        const evidence=check||diagnostic();
+        if(!check)result(evidence,k,data,elapsed);
+        cancel();v=resetData();v.reason=msg;v.diagnostic=evidence;wantState=wantEq=eqVisible=false;
         repaint('error');return;
       }
       invalidateEq();
+      const network=k==='peq'&&(data==='offline'||data==='timeout');
       if(k==='peq'){
         v.eqError=msg;log('Preset read failed. '+msg);
-      }else{
-        if(v.live||v.reason!==msg)log(msg);
-        v.live=false;v.reason=msg;wantState=true;
+        retryEq=network&&!retriedEq;
+      }
+      if(k!=='peq'||network){
+        if(k!=='peq'&&(v.live||v.reason!==msg))log(msg);
+        lost=true;v.live=false;v.reason=msg;wantState=true;
         failuresInRow++;
       }
       repaint('error');
-      schedule(k==='peq'?1000:Math.min(15000,1000*Math.pow(2,Math.min(failuresInRow,4))));return;
+      schedule(k==='peq'&&!network?1000:Math.min(15000,1000*Math.pow(2,Math.min(failuresInRow,4))));return;
     }
-    v.checks++;v.latency=Math.max(0,now()-job.start);
+    v.checks++;v.latency=elapsed;
     if(k==='counter'){
       v.checked=now();
+      if(check)result(check,k,v.state.msgCount!==undefined&&v.state.msgCount!==data?'changed':'ok',elapsed);
       if(data!==lastCounter){
         lastCounter=data;
-        invalidateEq();wantState=true;immediate=true;
+        invalidateEq();wantState=!check?.running;immediate=true;
       }
     }else if(k==='state'){
       const old=v.state;
+      if(lost){v.recovered=Math.min(99999,v.recovered+1);lost=false;}
+      if(check){
+        check.version=data.version;check.recovered=v.recovered;
+        result(check,k,'ok',elapsed);
+      }
       if(!v.live)log(old?'Monitoring resumed':'Connected to Luxsin X8');
       if(old){
         const fields=[['input','Input'],['output','Output group'],['volume','Volume index'],
@@ -150,24 +192,42 @@
       }
       if(data.msgCount!==undefined)lastCounter=data.msgCount;
       v.reason='';v.state=data;v.observed=v.checked=now();v.live=true;failuresInRow=0;
+      if(retryEq){wantEq=eqVisible;retriedEq=eqVisible;retryEq=false;}
       if(eqDue())immediate=true;
     }else{
       const bank=reconcileEq(data);
+      if(check){
+        result(check,k,bank?'ok':'conflict',elapsed);
+        if(bank){
+          check.total=bank.peq.length;
+          check.unreadable=bank.peq.filter(p=>p?.invalid).length;
+        }
+      }
       v.eqError='';
       if(!bank){
         invalidateEq();wantState=true;immediate=true;
         // Reconcile once. Further mismatches require a manual reload.
-        if(mismatch)v.eqError='The preset and status snapshots disagree. Refresh when the X8 is idle.';
+        if(mismatch||check)v.eqError='The preset and status snapshots disagree. Refresh when the X8 is idle.';
         mismatch=true;
       }else{
-        v.peq=bank;v.eqAt=now();mismatch=false;
+        v.peq=bank;v.eqAt=now();mismatch=retriedEq=false;
       }
     }
-    repaint(k);schedule(immediate?0:1000);
+    repaint(k);schedule(immediate||check?.running?0:1000);
   };
+  function runCheck(){
+    if(!v.connected||v.demo||!visible()||v.diagnostic?.running||!v.state)return;
+    // A foreground check owns the same serialized queue. Discard a late
+    // completion from an interrupted poll via its per-request ID.
+    if(active)cancelNative();
+    cancel();
+    v.diagnostic=diagnostic();
+    mismatch=wantEq=retryEq=retriedEq=false;
+    pump();
+  }
   function connect(ip,demo){
     cancel();v=resetData();v.ip=ip;v.demo=!!demo;failuresInRow=0;eqVisible=wantEq=false;lastEqTry=0;
-    mismatch=false;lastCounter=undefined;
+    lost=retryEq=retriedEq=mismatch=false;lastCounter=undefined;
     if(demo){
       cancelNative();
       v.connected=true;v.state=sample.state;v.peq=sample.peq;v.observed=v.eqAt=now();
@@ -183,7 +243,9 @@
     ready=next;
     if(!v.connected||v.demo)return;
     if(!next){
-      cancel();v.live=false;v.reason=failures.paused;invalidateEq();repaint('pause');
+      const d=v.diagnostic;
+      if(d?.running)result(d,steps[d.rows.length],'paused',active?now()-active.start:0);
+      cancel();cancelNative();v.live=false;v.reason=failures.paused;invalidateEq();repaint('pause');
     }else{
       wantState=true;wantEq=eqVisible;pump();
     }
@@ -192,10 +254,10 @@
   w.x8Lifecycle=on=>{nativeActive=on;resume();};
   document.addEventListener('visibilitychange',resume);
   w.Monitor={
-    view:()=>v,connect,
+    view:()=>v,connect,runCheck,report,
     stop(){cancel();cancelNative();v=resetData();wantEq=eqVisible=false;repaint('stop');},
-    refresh(){wantState=true;wantEq=eqVisible;if(active)queued=true;else pump();},
-    eq(show){eqVisible=show;wantEq=show;if(show&&!v.demo&&v.live){if(active)queued=true;else pump();}},
-    refreshEq(){wantEq=true;if(active)queued=true;else pump();}
+    refresh(){wantState=true;wantEq=eqVisible;retriedEq=false;if(active)queued=true;else pump();},
+    eq(show){eqVisible=show;wantEq=show;if(show&&!v.demo&&v.live){retriedEq=false;if(active)queued=true;else pump();}},
+    refreshEq(){wantEq=true;retriedEq=false;if(active)queued=true;else pump();}
   };
 })(window);

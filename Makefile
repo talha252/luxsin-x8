@@ -76,7 +76,7 @@ simulator: build/bench.wasm tools/bench.html tools/pack_bench.py
 	$(PYTHON) -B tools/pack_bench.py
 
 build/bench.wasm: $(BENCH_SRC) src/ram_probe.h src/panel.h $(PERSIST_HDR) tools/bench.c | build
-	zig cc -target wasm32-freestanding -std=c11 -Oz -ffreestanding -nostdlib -fno-builtin -Isrc $(BENCH_SRC) tools/bench.c -Wl,--no-entry -Wl,--export=ram_frame -Wl,--export=storage -Wl,--export=fresh -Wl,--export=reload -Wl,--export=event -Wl,--export=profile -Wl,--export=input_format -Wl,--export=value -Wl,--export-memory -Wl,--strip-all -o $@
+	zig cc -target wasm32-freestanding -std=c11 -Oz -ffreestanding -nostdlib -fno-builtin -Isrc $(BENCH_SRC) tools/bench.c -Wl,--no-entry -Wl,--export=rehearse -Wl,--export=ram_frame -Wl,--export=storage -Wl,--export=fresh -Wl,--export=reload -Wl,--export=event -Wl,--export=profile -Wl,--export=input_format -Wl,--export=value -Wl,--export-memory -Wl,--strip-all -o $@
 
 build/test-ram: $(STORAGE) src/ram_probe.c src/ram_probe.h $(PERSIST_HDR) tests/test_ram_probe.c | build
 	$(CC) $(CFLAGS) -Isrc $(STORAGE) src/ram_probe.c tests/test_ram_probe.c -o $@

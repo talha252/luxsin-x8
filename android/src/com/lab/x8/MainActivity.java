@@ -1,6 +1,8 @@
 package com.lab.x8;
 
 import android.content.Intent;
+import android.content.ClipboardManager;
+import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,7 +18,7 @@ public final class MainActivity extends AssetActivity {
     private final ExecutorService closer = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
-    private boolean foreground;
+    private volatile boolean foreground;
     private boolean openingLab;
     private X8Client active;
     private Future<?> task;
@@ -44,6 +46,18 @@ public final class MainActivity extends AssetActivity {
 
         @JavascriptInterface public void stop() {
             ui.post(MainActivity.this::cancelRead);
+        }
+
+        @JavascriptInterface public boolean copyReport(String text) {
+            if (!foreground || !X8Protocol.safeReport(text)) return false;
+            try {
+                ClipboardManager manager = getSystemService(ClipboardManager.class);
+                if (manager == null) return false;
+                manager.setPrimaryClip(ClipData.newPlainText("X8 connection check", text));
+                return true;
+            } catch (RuntimeException unavailable) {
+                return false;
+            }
         }
 
         @JavascriptInterface public void read(String host, String kind, int id) {

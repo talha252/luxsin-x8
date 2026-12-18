@@ -22,6 +22,16 @@ The client bypasses proxies, disables redirects and caching, requires HTTP 200 a
 
 Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. The number remains opaque. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The bridge exposes no setting operations.
 
+## Connection check in 0.7.0
+
+**Activity → Run check** takes over the existing single-request queue. The app cancels an outstanding poll, starts a fresh syncData read, checks msgCount and requests syncPeq only after the previous steps pass. A changed counter stops that check and triggers a status refresh. If a common counter is absent, only available selectors and ranges can be compared. Even a pass cannot establish an atomic snapshot. Each duration covers dispatch through the JavaScript callback.
+
+The report lists outcomes and elapsed milliseconds for each attempted read, the raw firmware ID if available, preset totals, unreadable slots and the number of successful reconnections after failures in this session. A partial bank can pass transport validation and still show **Review**. **Last check** is a snapshot. The header shows current reachability. A failure on the first read leaves a diagnostic on the connection screen. An interrupted test is marked paused. A new check replaces the result. The demo never generates a live report.
+
+The report generator uses fixed status codes and numbers. A separate native validator limits clipboard text to that format. **Copy report** is the only clipboard action. If the clipboard is unavailable, the user can select the text manually. Reports are never written to preferences. Other applications with access to the system clipboard may see copied text.
+
+When a preset read fails due to timeout or loss of connectivity, the app clears the comparison, marks the dashboard stale and rechecks status with backoff. After successful revalidation, it retries the preset read once if the EQ screen is still visible. A second failure requires an explicit preset refresh or reopening the view. Malformed data and unsupported endpoints stay on manual retry.
+
 ## Bridge contract
 
 | Dashboard call | Behavior |
@@ -29,6 +39,7 @@ Both transmitted and decompressed data are bounded. Gzip is recognized from the 
 | `X8.getAddress()` | Returns a prefilled private address. |
 | `X8.saveAddress(host)` | Validates and stores the local address, cancels a prior read and returns a boolean. |
 | `X8.read(host, kind, id)` | Sends only an approved read for the saved host. The callback is `window.x8Reply(id, ok, data)`. A failure contains only a fixed error code. |
+| `X8.copyReport(text)` | Copies a strictly formatted report in the foreground, returning false if validation or clipboard access fails. |
 | `X8.stop()` | Invalidates pending work. The UI clears its outstanding request on disconnect. |
 | `X8.openSimulator()` | Opens the offline activity. Use Android Back to return. |
 
@@ -38,4 +49,4 @@ When defined, `window.x8Lifecycle(false)` and `window.x8Lifecycle(true)` inform 
 
 The host suite uses an in-memory fake HTTP connection whose `connect()` fails if called. For a repeat run, start in the source bundle root with a JDK and an empty output directory. Compile the three platform-independent classes and the test using `javac -encoding UTF-8 -d build/test-transport android/src/com/lab/x8/Json.java android/src/com/lab/x8/X8Client.java android/src/com/lab/x8/X8Protocol.java android/tests/com/lab/x8/TransportTest.java`. Then invoke `java -cp build/test-transport com.lab.x8.TransportTest` to run the fixtures without a device.
 
-The suite passed 294 assertions, including synthetic counters, response parsing, filtering, redirect rejection, malformed data, timeouts, cancellation and private address validation. The Android classes compiled against API 35. Installation, physical-device lifecycle, actual response schemas and LAN reachability from Android still require a device test.
+The suite passed 302 assertions, including synthetic counters, response parsing, filtering, redirect rejection, malformed data, timeouts, cancellation private address validation and clipboard filtering. The Android classes compiled against API 35. Installation, physical-device lifecycle, actual response schemas and LAN reachability from Android still require a device test.

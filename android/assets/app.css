@@ -93,6 +93,20 @@ time{font:12px var(--mono);color:#93989d;line-height:1.75}
 #sheet p{margin:15px 0;white-space:pre-line}
 #close{color:var(--gold)}
 #stop{width:100%;color:var(--red)}
+#check{background:linear-gradient(145deg,#1f2629,var(--card) 70%);margin-top:8px}
+#checkHelp{margin-top:8px;font-size:13px}
+#checkRows .row{min-height:46px;border-bottom:1px solid #343a3e;font-size:13px;gap:6px}
+#checkRows code{display:block;font-size:11px;color:var(--muted)}
+#checkRows b{font-size:12px;text-align:right;font-weight:550}
+#checkRows .pass,#checkTag.ok{color:var(--mint)}
+#checkRows .small{margin-top:10px;font-size:12px}
+.checkButtons{display:flex;gap:10px;margin-top:15px}
+.checkButtons button{flex:1;background:#30383c;border-radius:12px;font-size:14px}
+#copyReport{color:var(--gold)}
+#runCheck{background:var(--gold);color:#251807}
+#copyMessage{font-size:12px;line-height:1.4;margin:10px 0 0}
+#copyMessage:empty{display:none}
+#manualCopy{font-size:12px;white-space:pre-wrap;user-select:all;overflow-wrap:anywhere}
 @media(max-height:690px){.machine{margin:12px auto;max-width:277px}header{height:58px}.choices{margin-top:14px}}
 @media(max-width:350px){.logo{font-size:17px}.choices{gap:4px}.choices button{font-size:12px}.route b{font-size:15px}.pad{padding:13px}main{padding-left:13px;padding-right:13px}}
 .pair{display:flex;gap:4px;border:1px solid var(--line);border-radius:12px;padding:4px}

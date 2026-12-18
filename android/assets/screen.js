@@ -213,6 +213,63 @@
     if($('pick'))$('pick').onchange=e=>{choice=Number(e.target.value);lastRender='';equalizer(v);};
     if($('readEq'))$('readEq').onclick=ui.refreshEq;
   }
+  const checks=[['Status','syncData'],['Counter','msgCount'],['EQ presets','syncPeq']];
+  const hints={
+    changed:'The X8 changed during the check. Try again when it is idle.',
+    conflict:'Status and EQ disagree. Wait for the X8 to settle, then run the check again.',
+    paused:'The check stopped when the app left the foreground. Run it again.',
+    timeout:'The read timed out. Check Wi-Fi and retry.',
+    offline:'Check the X8 address and make sure both devices are on the same local network.',
+    invalid_data:'The reply could not be decoded. Copy the report to identify the failing read.',
+    wrong_device:'The address did not identify a Luxsin X8. Check About → Mobile Control.',
+    denied:'Local network access was denied. Check the app permissions.'
+  };
+  let lastCheck;
+  function paintCheck(v){
+    const d=v.diagnostic, box=$('check'), connected=!!v.state;
+    box.hidden=v.demo||(connected?tab!=='events':!d);
+    if(box.hidden){if(!d)lastCheck=null;return;}
+    const parent=connected?$('connected'):$('failedCheck');
+    if(box.parentElement!==parent)parent.insertBefore(box,connected?$('events'):null);
+    const key=JSON.stringify([connected,d]);
+    if(lastCheck===key)return;
+    lastCheck=key;
+    const failed=d?.rows.find(x=>x.code!=='ok');
+    const warning=failed||d?.unreadable;
+    $('checkTitle').textContent=d&&!d.running?'Last check':'Connection check';
+    $('checkTag').textContent=!d?'Read only':d.running?'Reading…':warning?'Review':'Passed';
+    $('checkTag').className='chip'+(!d||d.running?'':warning?' warning':' ok');
+    $('checkHelp').textContent=!d?'Read status, the change counter and EQ presets once. Your X8 settings stay unchanged.':
+      d.running?'Checking '+checks[d.rows.length][0].toLowerCase()+'…':
+      failed?hints[failed.code]||'A read failed. Copy the report for the error code.':
+      d.unreadable?'The X8 answered all three reads. Some presets could not be decoded.':
+      d.total===0?'All three reads passed. The X8 returned an empty preset bank.':
+      'All three reads passed. Compare the selected preset with the X8.';
+    $('checkRows').innerHTML=!d?'':checks.map(([name,endpoint],i)=>{
+      const row=d.rows.find(x=>x.kind===['state','counter','peq'][i]);
+      const label=!row?d.running?(d.rows.length===i?'Reading…':'Waiting'):'Skipped':
+          (row.code==='ok'?(i===2&&d.unreadable?'Partial':'Pass'):row.code.replaceAll('_',' '))+' · '+row.ms+' ms';
+      return '<div class="row"><span>'+name+'<code>'+endpoint+'</code></span><b class="'+
+        (row?row.code==='ok'&&!(i===2&&d.unreadable)?'pass':'warning':'')+'">'+esc(label)+'</b></div>';
+    }).join('')+(d.total===null?'':'<p class="small">'+d.total+' preset'+(d.total===1?'':'s')+' · '+
+      d.unreadable+' unreadable · '+d.recovered+' reconnect'+(d.recovered===1?'':'s')+'</p>');
+    $('runCheck').hidden=!connected;
+    $('runCheck').disabled=!!d?.running;
+    $('runCheck').textContent=!d?'Run check':d.running?'Checking…':'Run again';
+    $('copyReport').hidden=!d||d.running;
+    $('copyMessage').textContent=!d||d.running?'':'Report excludes your IP, preset names and audio settings.';
+    $('manualCopy').hidden=true;$('manualCopy').textContent='';
+  }
+  $('runCheck').onclick=ui.runCheck;
+  $('copyReport').onclick=()=>{
+    const report=ui.report();
+    if(!report)return;
+    let copied=false;
+    try{copied=!!window.X8?.copyReport(report);}catch(e){}
+    $('copyMessage').textContent=copied?'Copied. Paste the report into the chat.':'Press and hold the text below to copy it.';
+    $('manualCopy').hidden=copied;
+    $('manualCopy').textContent=copied?'':report;
+  };
   function activity(v){
     const a=v.state;
     $('events').innerHTML='<h2 class="pageTitle">Device activity</h2><div class="panel pad">'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
@@ -234,6 +291,7 @@
     $('status').className=v.demo?'demo':v.live?'live':seen?'stale':'';
     $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live · Read only':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
+    paintCheck(v);
     if(!seen){$('shade').hidden=true;for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
     if(wasWelcome){switchTab('dashboard');return;}
     $('banner').textContent=v.demo?'Sample data · No connection to hardware':!v.live?

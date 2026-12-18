@@ -242,3 +242,107 @@ int32_t value(unsigned key)
         return -1;
     }
 }
+
+/* The automated exercise owns a disposable bench instance. Across cold resets
+ * we transfer only journal bytes into a clean fixture. No live RAM, DSP state,
+ * epochs, profiles or unmute receipts are carried over by reference. */
+static int cold_restart(void)
+{
+    uint8_t saved[LAB_JOURNAL_BYTES];
+    for (unsigned i=0;i<LAB_JOURNAL_BYTES;i++) saved[i]=storage()[i];
+    if (!fresh()) return 0;
+    for (unsigned i=0;i<LAB_JOURNAL_BYTES;i++) storage()[i]=saved[i];
+    return event(1);
+}
+
+static bool profiles_intact(void)
+{
+    if (settings.route!=X8_LINE_BOTH) return false;
+    for (int i=0;i<X8_ROUTE_COUNT;i++)
+        if (settings.level[i]!=-700-i*10 || settings.cap[i]!=-540-i*10) return false;
+    return true;
+}
+
+/* Read the seven segment centres of all six digits from RGB565 output.
+ * Reference masks below encode 00:00:59, 00:01:00, 00:01:01. This catches a
+ * frozen or incorrectly rendered display even if the timer still advances. */
+static bool frame_matches(unsigned second)
+{
+    static const uint8_t wanted[3][6]={
+        {63,63,63,63,109,111}, {63,63,63,6,63,63}, {63,63,63,6,63,6}
+    };
+    static const uint16_t origin[6]={109,215,383,489,657,763};
+    static const uint8_t x[7]={44,79,79,44,9,9,44};
+    static const uint16_t y[7]={191,225,296,331,296,225,261};
+    const uint16_t *frame=ram_frame();
+    if (!frame || second<59 || second>61) return false;
+    for (unsigned digit=0;digit<6;digit++)
+        for (unsigned bit=0;bit<7;bit++) {
+            uint16_t color=(wanted[second-59][digit] & (1u<<bit)) ? 0xf7bd : 0x0883;
+            if (frame[y[bit]*X8_WIDTH+origin[digit]+x[bit]]!=color) return false;
+        }
+    return true;
+}
+
+static bool unchanged(const uint8_t *snapshot)
+{
+    for (unsigned i=0;i<LAB_JOURNAL_BYTES;i++)
+        if (storage()[i]!=snapshot[i]) return false;
+    return true;
+}
+
+/* Return the first failed checkpoint (1..6), zero for a complete run, or the
+ * negative checkpoint ONLY when the requested failure stopped safely there.
+ * The UI runs this in a separate Wasm instance, never the interactive bench. */
+int rehearse(uint32_t fault)
+{
+    if (fault>2 || !fresh() || !event(1) || !event(2) ||
+        boot.slot!=LAB_A || guard.state!=X8_MUTED) return 1;
+    for (int i=0;i<X8_ROUTE_COUNT;i++)
+        if (profile(i,-700-i*10,-540-i*10,LAB_SAVE_ALL)!=1) return 1;
+    if (!profiles_intact() || !event(3) || boot.phase!=LAB_TRYING ||
+        boot.slot!=LAB_B || guard.state!=X8_BLOCKED) return 1;
+    for (unsigned i=0;i<30;i++)
+        if (!event(17) || guard.state!=X8_BLOCKED) return 1;
+    if (boot.phase!=LAB_RESTART_REQUIRED || !cold_restart() ||
+        boot.phase!=LAB_STARTING || boot.slot!=LAB_B || guard.state!=X8_BLOCKED ||
+        !profiles_intact()) return 1;
+
+    if (!event(4) || boot.phase!=LAB_FAILED || boot.reason!=LAB_TIMED_OUT ||
+        guard.state!=X8_BLOCKED || !cold_restart() || boot.phase!=LAB_STARTING ||
+        boot.slot!=LAB_A || value(5)!=2 || guard.state!=X8_BLOCKED ||
+        !profiles_intact()) return 2;
+
+    if (!event(5) || boot.phase!=LAB_FAILED || boot.reason!=LAB_UNHEALTHY ||
+        guard.state!=X8_BLOCKED || !cold_restart() || boot.phase!=LAB_SAFE ||
+        boot.slot!=LAB_RESCUE || boot.reason!=LAB_NO_COPY || value(5)!=3 ||
+        guard.state!=X8_BLOCKED || !profiles_intact()) return 3;
+
+    uint8_t snapshot[LAB_JOURNAL_BYTES];
+    for (unsigned i=0;i<LAB_JOURNAL_BYTES;i++) snapshot[i]=storage()[i];
+    if (!event(19) || ram.status!=RAM_RUNNING || guard.state!=X8_BLOCKED ||
+        !unchanged(snapshot)) return 4;
+    for (unsigned s=1;s<=61;s++) {
+        if (fault==1 && s==60)
+            return event(21) && ram.status==RAM_PROOF_LOST && !ram_frame() &&
+                   guard.state==X8_BLOCKED && unchanged(snapshot) ? -4 : 4;
+        if (!event(20) || guard.state!=X8_BLOCKED || !unchanged(snapshot) ||
+            ram.status!=(s<3 ? RAM_RUNNING : RAM_PASSED) ||
+            ram.last-ram.start!=s*1000u || (s>=59 && !frame_matches(s))) return 4;
+    }
+    if (!event(23) || ram.status!=RAM_POWER_LOSS || ram_frame() || event(11) ||
+        guard.state!=X8_BLOCKED || !unchanged(snapshot)) return 5;
+
+    if (fault==2) {
+        /* Flip a header bit on each copy, including the active one. */
+        journal.slot[0][0]^=1;
+        journal.slot[1][0]^=1;
+        return !cold_restart() && !valid_store && boot.reason==LAB_BAD_STATE &&
+               guard.state==X8_BLOCKED && !event(19) && !event(11) ? -6 : 6;
+    }
+    if (!cold_restart() || ram.status!=RAM_OFF || ram_frame() ||
+        boot.phase!=LAB_SAFE || boot.reason!=LAB_NO_COPY || boot.slot!=LAB_RESCUE ||
+        value(5)!=3 || !profiles_intact() || guard.state!=X8_BLOCKED || event(11))
+        return 6;
+    return 0;
+}
