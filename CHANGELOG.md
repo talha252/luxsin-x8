@@ -4,6 +4,17 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.20.0 · 18 December 2026
+
+**Published** · version code 2000 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/5770d56551292081660ea8304b53a5c81ecc8006) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)
+
+- [Overview → Controls](GUIDE.md#x8-controls) shows the current input and the proposed source together. Apply sends one reviewed setting. Undo opens another review. Bluetooth status omits device and track names.
+- Adjust reported tone, loudness, width, headphone crossfeed, screen brightness and knob lighting with a live check before and after each change. Unsupported and stale settings stay unavailable.
+- [AI EQ](android/docs/ai-recommendations.md) compares a draft with the selected preset, explains the preamp and suggests a strength from matching local A/B choices. Previewing leaves the X8 unchanged.
+- [LYD 5 → At seat](android/docs/levels.md#link-a-measured-lyd-5-level) links a measured reference to confirmed X8 attenuation for this session. A detected change to setup, processing or active filters clears it.
+
+All three GitHub jobs passed. The retrieved 384,557-byte package matched the [signed build report](https://github.com/talha252/luxsin-x8/blob/c82cc6690ee7f6f8eeefee4ccd7b192b14439ded/reports/apk.txt), source assets and distribution certificate. A simulated v0.19.0 cold launch staged those exact bytes once, issued one notice and reused the cache. The v0.20.0 reader reported current. Tests included 1,165 simulated control transactions, 545 volume cases and English and Turkish views from the signed package. Installation on the Honor, real X8 responses and listening-room measurements remain unverified.
+
 ## v0.19.0 · 18 December 2026
 
 **Published** · version code 1900 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/12274b49dd51344c4603b6172af5efabcd97ca63) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)

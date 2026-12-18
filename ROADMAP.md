@@ -2,29 +2,29 @@
 
 [Project home](README.md) · [Release history](CHANGELOG.md) · [Live Android feed](distribution/android/stable.json) · [Engineering design](docs/Luxsin-X8-Development-Plan.md)
 
-Updated 18 December 2026. The next release is a proposal. Android and firmware have separate version numbers and release decisions.
+Updated 18 December 2026. Android and firmware have separate version numbers and release decisions.
 
 ## Android · X8 Monitor
 
-The five planned Android updates now fit into two releases.
+Both releases in the compressed Android plan are on the private update feed. Next, verify the new controls on the Honor and X8.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
 | **v0.19.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)** | [Dial and audio timing](GUIDE.md#dial-timing), processing status, [Speech, Stadium and Music](GUIDE.md#listening-modes), guided setup and Undo. | The v0.18.1 updater recognized the signed [feed](distribution/android/stable.json) in a simulated launch. Check installation and response on the Honor and X8 below. |
-| **v0.20 · Planned** | Audio controls, source and display shortcuts, Bluetooth status, and AI EQ recommendations informed by listening preferences. | Expose only controls the X8 reports reliably. Show the expected effect before changes. Verify each explicit action, preserve preview-only AI behavior and test stale state and interrupted connections. |
+| **v0.20.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)** | [Reviewed input, DSP and lighting changes](GUIDE.md#x8-controls), Bluetooth status, [local EQ suggestions](android/docs/ai-recommendations.md) and [measured LYD 5 reference](android/docs/levels.md#link-a-measured-lyd-5-level). | The v0.19.0 updater staged the published bytes in a simulated launch. On-device checks are below. |
 
-### Check v0.19.0 on the Honor
+### Check v0.20.0 on the Honor
 
-1. Reopen the linked app with automatic updates on. Confirm **0.19.0** in **App updates**.
-2. With XLR selected and passthrough off, choose **Load curve**. Make two movements toward quieter volume without lifting between them. Compare the X8 display with the dial. Lift and check that new steps stop. **Activity → Audio** shows what took time.
-3. At a comfortable low level, try **Overview → Modes**. Use **Set up** for missing presets. For an existing match, try **Switch** and check the selected slot on the X8. Try **Undo** before changing anything else. Selection leaves the PEQ switch as it was.
+1. Reopen X8 Monitor. Check **… → App updates** for installed version **0.20.0**. Keep the previous installation in place during the update.
+2. With the X8 connected, try **Overview → Controls → Lights → Screen brightness**. Choose a different brightness and tap **Apply**. Compare the display with the verified reading. Try **Undo → Apply** before changing anything else.
+3. Tap the input name. Choose a different source and confirm that both names are shown. **Cancel** should leave the source unchanged. If you want to switch, first check the target playback level, then review it again and tap **Apply**.
+4. Check the tone, loudness and width readings against Luxsin. Crossfeed edits require headphones. Compare an AI EQ draft with the current selection and verify that previewing does not change it.
+5. For the LYD 5, link the X8 scale and use a meter reading at your seat with a repeatable passage. Check sensitivity and distance first. Confirm a setup change clears the reference.
 
-### Scope for v0.20
+### Dial and modes regression check
 
-- **Audio** · Start with tone, loudness, crossfeed and width. Show current values and bypass state. Require live readback for changes. Keep output, gain, passthrough and unmute outside automation.
-- **Device** · Group input and display shortcuts with Bluetooth status. An input change needs a deliberate tap. Leave unverified operations in Luxsin’s editor.
-- **Recommendations** · Compare AI previews with the live preset and local A/B preferences. Explain the suggested strength and preamp. Keep drafts local unless the user shares a request. Avoid silent changes to saved slots.
-- **Listening level** · Use a measured LYD 5 reference with position, sensitivity and X8 attenuation. Invalidate it on setup changes. Keep T5 estimates and phone signal levels separate from room SPL.
+1. With XLR selected and passthrough off, choose **Load curve**. Make two movements toward quieter volume without lifting between them. Compare the X8 display with the dial. Lift and check that new steps stop. **Activity → Audio** shows what took time.
+2. At a comfortable low level, try **Overview → Modes**. Use **Set up** for missing presets. For an existing match, try **Switch** and check the selected slot on the X8. Try **Undo** before changing anything else. Selection leaves the PEQ switch as it was.
 
 **Release rule** · Publish each signed Android release automatically to private GitHub after validation. The owner has authorized future releases without a separate approval request. Verify the live feed with the previous reader and record publication in the [release history](CHANGELOG.md). Track on-phone installation separately. [Update procedure](android/docs/updates.md#approved-builds)
 
