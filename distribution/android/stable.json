@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 2000,
-  "versionName": "0.20.0",
-  "size": 384557,
-  "sha256": "2cb108d2fd05e8552d33483a6e9c4a95482e7445d04f420744066718bcba57fa",
-  "notes": "Open Controls above the dial for audio, input and lights. Check the current and target inputs before tapping Apply. AI EQ uses local A/B preferences. Link an LYD 5 seat measurement for this session."
+  "versionCode": 2100,
+  "versionName": "0.21.0",
+  "size": 425988,
+  "sha256": "6d45f64c552e1298ba0a934a1cac1bd17282b907e46fafacd4212ee9af44ff33",
+  "notes": "Open Live A/B from EQ presets or AI EQ. Tap Hear B to audition and Hear A to restore. Edit curves, save as new, manage your X8 presets and keep a phone backup. Existing presets are never overwritten by a save."
 }
