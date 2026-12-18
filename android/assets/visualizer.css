@@ -16,14 +16,14 @@
 #visSource.visOn{color:var(--mint);background:#8be3c60b;border-color:#8be3c633}
 .visBody{flex:1;display:flex;flex-direction:column;min-height:0;gap:var(--vgap)}
 .visGraph,.visMeters{display:flex;flex-direction:column;border-radius:22px;border:1px solid #32383c;background:#161b1f;overflow:hidden;min-height:0}
-.visGraph{flex:1;background:radial-gradient(ellipse at 50% 44%,#19313266,transparent 70%),linear-gradient(#141d21,#111619)}
+.visGraph{flex:1;background:radial-gradient(ellipse at 50% 44%,#ffffff08,transparent 70%),linear-gradient(var(--vbg0,#141d21),var(--vbg1,#111619))}
 .visTop{min-height:52px;gap:7px;padding:5px 6px 0 14px;flex:none}
 .visTop>button,.visMeta>button{margin-left:auto;color:#c6ced0}
 .visTop>button .i,.visMeta>button .i{width:18px}
 .visModes{display:flex;gap:18px}
 #visualizer .visModes button{color:#9fa9ae;position:relative;font-size:14px;white-space:nowrap}
-#visualizer .visModes button[aria-pressed=true]{color:var(--gold)}
-.visModes button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;height:2px;width:100%;border-radius:8px;background:var(--gold)}
+#visualizer .visModes button[aria-pressed=true]{color:var(--vaccent,var(--gold))}
+.visModes button[aria-pressed=true]:after{content:'';position:absolute;bottom:0;height:2px;width:100%;border-radius:8px;background:var(--vaccent,var(--gold))}
 .visField{position:relative;flex:1;min-height:0}
 #visPlot{display:block;position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #visPlot:active{cursor:grabbing}
@@ -148,4 +148,38 @@
   #overviewMeters .visTop button{padding:0 4px}
   #overviewMeters .visPair{padding-inline:8px;gap:6px}
   #overviewSource{font-size:11px;gap:4px}
+}
+
+/* Look sheet: themes, palettes and display parameters. The graph stays visible above it. */
+#visLook{color:var(--vaccent,var(--gold));flex:none}
+#visLook .i{width:20px}
+#visLook[aria-expanded=true]{background:#ffffff12;border-radius:12px}
+#visSheet{position:fixed;left:0;right:0;bottom:0;z-index:2;max-height:52%;display:flex;flex-direction:column;
+  background:#13171bf2;backdrop-filter:blur(10px);border-top:1px solid #3a4044;border-radius:22px 22px 0 0;
+  box-shadow:0 -12px 30px #0009;padding:0 0 max(10px,env(safe-area-inset-bottom))}
+#visualizer[data-sheet="1"] .visBottom{visibility:hidden}
+.visSheetHead{display:flex;align-items:center;gap:6px;padding:6px 10px 2px 18px;flex:none}
+.visSheetHead h3{font-size:17px;font-weight:560;margin-right:auto}
+#visualizer .visSheetHead button{color:#c6ced0;font-size:13px;padding:0 10px;height:40px}
+#visualizer .visSheetHead #visStyleDone{color:#1b1610;background:var(--vaccent,var(--gold));border-radius:12px;font-weight:600}
+.visSheetBody{overflow:auto;overscroll-behavior:contain;padding:0 18px 8px;display:flex;flex-direction:column;gap:6px}
+.visSheetBody h4{font-size:11px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;color:#a8b2b4;margin:10px 0 2px}
+.visChips,.visSeg{display:flex;flex-wrap:wrap;gap:6px}
+#visualizer .visChips button,#visualizer .visSeg button{height:36px;padding:0 13px;border-radius:18px;border:1px solid #383f44;color:#d0d6d8;font-size:13px;background:#1b2126}
+#visualizer .visChips button[aria-pressed=true],#visualizer .visSeg button[aria-pressed=true]{border-color:var(--vaccent,var(--gold));color:var(--vaccent,var(--gold));background:#ffffff0d}
+.visSeg{flex-wrap:nowrap;background:#0e1215;border-radius:20px;padding:3px;gap:3px;margin-bottom:2px}
+#visualizer .visSeg button{flex:1;border:0;height:34px;min-width:0;background:none}
+.visSwatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#visualizer .visSwatches button{flex-direction:column;gap:5px;padding:4px 0;border-radius:12px;font-size:11px;color:#b9c1c4;min-width:0}
+.visSwatches i{display:block;width:100%;height:26px;border-radius:9px;background:var(--sw);box-shadow:inset 0 -7px 0 var(--face),inset 0 0 0 1px #ffffff1c}
+#visualizer .visSwatches button[aria-pressed=true]{color:var(--text);background:#ffffff0d;outline:2px solid var(--vaccent,var(--gold));outline-offset:-1px}
+.visSheetBody label{margin:0;letter-spacing:0}
+.visRange{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:8px;font-size:13px;color:#d0d6d8;min-height:44px}
+.visRange output{font:500 12px var(--mono);color:var(--vaccent,var(--gold))}
+.visRange input{grid-column:1/3;width:100%;height:28px;min-height:28px;cursor:pointer;accent-color:var(--vaccent,var(--gold));margin:0}
+.visSwitch{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;color:#d0d6d8}
+.visSwitch input{width:20px;height:20px;min-height:20px;flex:none;cursor:pointer;accent-color:var(--vaccent,var(--gold));margin:0}
+@media(orientation:landscape) and (min-width:560px){
+  #visSheet{left:auto;top:0;width:min(380px,44vw);max-height:none;border-radius:22px 0 0 22px;border-top:0;border-left:1px solid #3a4044}
+  #visualizer[data-sheet="1"] .visBottom{visibility:visible}
 }

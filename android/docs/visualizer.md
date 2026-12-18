@@ -33,6 +33,17 @@ Switching tabs, opening the connection sheet or leaving the app ends the pinned 
 
 Expand either panel for a larger view. Android Back first restores both panels. The VU readout precedes any physical X8 gain or downstream speaker response. For an estimate at the listening seat use [Listening level](levels.md).
 
+## Themes and settings
+
+Tap the sliders icon beside the source badge to open **Look**. The graph stays visible while you adjust it. Every option only changes the drawing on this phone. None of them reach the analyzer, playback or the X8.
+
+- **Themes** set a palette and all parameters at once: Classic (the original gold), Ocean, Neon, Ridgeline, Ember, Aurora and Prism. Changing anything afterwards makes the look custom.
+- **Palette** recolors the spectrum, the page background and both VU faces. Gold, Ocean, Synthwave, Ember, Aurora, Ice, Forest and Prism are available.
+- **Spectrum** · **Mesh** draws the translucent surface. **Ridges** draws opaque ridgelines that hide older rows. **Color by** chooses depth (newest row brightest), frequency (low to high across the row) or level. **Height**, **Floor** (lowest dBFS shown), **History** (12–64 rows), **Smoothing**, **Line width**, **Glow** and **Fill** adjust the shape. **Grid** and **Peak hold** (a dashed line falling at 12 dB per second) are switches.
+- **VU meters** · **Needle damping** slows the drawn needle from 38 ms to 380 ms. The dBFS readouts always show the analyzer's latest value. **Overload lamp** lights above 0 VU and holds for 0.6 s.
+
+**Reset** returns to Classic. Android Back closes **Look** first. The choice is stored with the app's other display preferences and survives restarts.
+
 ## Signal processing and checks
 
 The native worker requests 48 kHz stereo signed 16-bit PCM with media usage. The analyzer runs every 1,920 stereo frames. The FFT uses 4,096 Hann-windowed frames, zero-padded to 8,192 points. It combines left and right spectral powers so opposing signals stay visible. The level calculation uses full-wave rectification and two first-order filters with a combined 99% rise time of approximately 300 ms. The drawing code interpolates needle positions while preserving the measured numerical values.

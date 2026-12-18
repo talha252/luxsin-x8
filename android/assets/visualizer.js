@@ -5,10 +5,11 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   const api=window.X8Audio,meters=window.X8Meters;
   const clamp=(x,lo,hi)=>Math.min(hi,Math.max(x,lo));
   const view={yaw:.32,pitch:0};
-  const rows=32, bands=72;
+  const bands=72;
+  let rows=32,style,peaks=null,peakAt=0,saveTimer=0;
   const floor=()=>Array(bands).fill(-96);
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  let source='demo',status='',paused=false,eq=false,focus='',dock=null;
+  let source='demo',status='',paused=false,eq=false,focus='',dock=null,sheet=false;
   let lMeter,rMeter,history,curves,range,library,drag,raf=0,last=0,clock=0;
   let lastNeedle=0,levelL=0,levelR=0;
   let left=-96,right=-96,rate=0,seq=null,since=0,quiet=0,lastRead=0;
@@ -16,7 +17,8 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   function template(){
     root.innerHTML='<div class="visPage">'+
     '<div class="visHead"><button id="visClose" aria-label="'+t('Back','Geri')+'">'+icon('next')+'</button>'+
-    '<h2 id="visTitle">'+t('Visualizer','Görselleştirici')+'</h2><span id="visSource"></span></div>'+
+    '<h2 id="visTitle">'+t('Visualizer','Görselleştirici')+'</h2><span id="visSource"></span>'+
+    '<button id="visLook" aria-haspopup="dialog" aria-expanded="false" aria-label="'+t('Themes and settings','Temalar ve ayarlar')+'">'+icon('mix')+'</button></div>'+
     '<div class="visBody">'+
     '<section class="visGraph"><div class="visTop"><div class="visModes">'+
     '<button id="visSpectrum" aria-pressed="true">'+t('3D spectrum','3B spektrum')+'</button>'+
@@ -34,10 +36,11 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       '<div class="visValue"><b>'+id+'</b><output id="visDb'+id+'" aria-live="off"></output><span>dBFS</span></div></div>').join('')+
     '</div></section></div>'+
     '<div class="visBottom"><div id="visMessage" role="status"></div><div class="visActions">'+
-    '<button id="visOther"></button><button id="visStart"></button></div></div></div>';
+    '<button id="visOther"></button><button id="visStart"></button></div></div>'+
+    '<div id="visSheet" role="dialog" aria-labelledby="visSheetTitle" hidden></div></div>';
   }
   function clear(){
-    history=Array.from({length:rows},floor);
+    history=Array.from({length:rows},floor);peaks=null;peakAt=0;
     levelL=levelR=lastNeedle=0;left=right=-96;seq=null;rate=0;lastRead=0;quiet=0;
   }
   // Silent, deterministic demonstration. It never substitutes for a missing audio stream.
@@ -56,7 +59,11 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   function accept(f){
     if(!f||!Array.isArray(f.bands)||f.bands.length!==bands||!f.bands.every(Number.isFinite)||
       !Number.isFinite(f.left)||!Number.isFinite(f.right))return false;
-    history.pop();history.unshift(f.bands);
+    // Smoothing blends with the previous row. Peaks fall at 12 dB per second.
+    const s=style.smooth,prev=history[0],row=s?f.bands.map((v,i)=>s*prev[i]+(1-s)*v):f.bands.slice();
+    history.pop();history.unshift(row);
+    const now=performance.now(),drop=peakAt?12*Math.min(1,(now-peakAt)/1000):0;peakAt=now;
+    peaks=peaks?peaks.map((v,i)=>Math.max(v-drop,row[i])):row.slice();
     left=clamp(f.left,-96,4);right=clamp(f.right,-96,4);
     rate=Number.isFinite(f.rate)?f.rate:0;
     return true;
@@ -171,9 +178,9 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   function paint(skipMesh=false){
     const now=performance.now();
     if((root.hidden&&!dock)||document.hidden)return;
-    if(!dock&&!skipMesh&&focus!=='meters')meters.surface($('visPlot'),eq?curves:history,view,eq?range:0);
+    if(!dock&&!skipMesh&&focus!=='meters')meters.surface($('visPlot'),eq?curves:history,view,eq?range:0,peaks);
     if(dock||focus!=='graph'){
-      const a=!lastNeedle||paused||reduced.matches?1:1-Math.exp(-Math.max(0,now-lastNeedle)/38);
+      const a=!lastNeedle||paused||reduced.matches?1:1-Math.exp(-Math.max(0,now-lastNeedle)/(38*Math.pow(10,style.damp)));
       lastNeedle=now;
       levelL+=a*(Math.pow(10,left/20)-levelL);levelR+=a*(Math.pow(10,right/20)-levelR);
       lMeter(20*Math.log10(levelL));rMeter(20*Math.log10(levelR));
@@ -254,6 +261,111 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   });
   overlays.observe(main,{attributes:true,attributeFilter:['inert']});
   overlays.observe($('shade'),{attributes:true,attributeFilter:['hidden']});
+  // Themes, palettes and display parameters. Stored on the phone only.
+  const names={
+    themes:{classic:['Classic','Klasik'],ocean:['Ocean','Okyanus'],neon:['Neon','Neon'],ridgeline:['Ridgeline','Sırt çizgisi'],
+      ember:['Ember','Kor'],aurora:['Aurora','Kutup ışığı'],prism:['Prism','Prizma']},
+    palettes:{gold:['Gold','Altın'],ocean:['Ocean','Okyanus'],synthwave:['Synthwave','Synthwave'],ember:['Ember','Kor'],
+      aurora:['Aurora','Kutup ışığı'],ice:['Ice','Buz'],forest:['Forest','Orman'],prism:['Prism','Prizma']},
+    render:{mesh:['Mesh','Ağ'],ridges:['Ridges','Sırtlar']},
+    color:{depth:['Depth','Derinlik'],frequency:['Frequency','Frekans'],height:['Level','Seviye']},
+    params:{height:['Height','Yükseklik'],floor:['Floor','Alt sınır'],rows:['History','Geçmiş'],smooth:['Smoothing','Yumuşatma'],
+      line:['Line width','Çizgi kalınlığı'],glow:['Glow','Parlama'],fill:['Fill','Dolgu'],damp:['Needle damping','İbre sönümü']},
+    toggles:{grid:['Grid','Izgara'],peak:['Peak hold','Tepe tutma'],lamp:['Overload lamp','Aşırı yük lambası']}
+  };
+  const say=pair=>t(pair[0],pair[1]);
+  const shown={height:v=>'×'+v.toFixed(2),floor:v=>String(v).replace('-','−')+' dB',rows:v=>String(v),
+    smooth:v=>Math.round(v*100)+'%',line:v=>'×'+v.toFixed(1),glow:v=>'×'+v.toFixed(1),fill:v=>'×'+v.toFixed(1),
+    damp:v=>Math.round(38*Math.pow(10,v))+' ms'};
+  let memo=null;
+  function loadStyle(){
+    let raw=memo;
+    try{const text=window.X8?.getVisualStyle?.();if(text)raw=JSON.parse(text);}catch(e){}
+    return meters.use(raw);
+  }
+  function saveStyle(){
+    clearTimeout(saveTimer);
+    saveTimer=setTimeout(()=>{
+      memo=style;
+      try{window.X8?.setVisualStyle?.(JSON.stringify(style));}catch(e){}
+    },300);
+  }
+  function sheetHtml(){
+    const P=meters.params;
+    const range=k=>'<label class="visRange"><span>'+say(names.params[k])+'</span><output id="visO_'+k+'"></output>'+
+      '<input type="range" id="visP_'+k+'" data-param="'+k+'" min="'+P[k].min+'" max="'+P[k].max+'" step="'+P[k].step+'"></label>';
+    const toggle=k=>'<label class="visSwitch"><input type="checkbox" id="visT_'+k+'" data-toggle="'+k+'"><span>'+say(names.toggles[k])+'</span></label>';
+    const seg=k=>'<div class="visSeg" role="group" aria-label="'+(k==='render'?t('Render','Görünüm'):t('Color by','Renklendirme'))+'">'+
+      meters.choices[k].map(v=>'<button data-choice="'+k+'" data-value="'+v+'">'+say(names[k][v])+'</button>').join('')+'</div>';
+    return '<div class="visSheetHead"><h3 id="visSheetTitle">'+t('Look','Görünüm')+'</h3>'+
+      '<button id="visStyleReset">'+t('Reset','Sıfırla')+'</button><button id="visStyleDone">'+t('Done','Tamam')+'</button></div>'+
+      '<div class="visSheetBody"><h4>'+t('Themes','Temalar')+'</h4><div class="visChips">'+
+      Object.keys(meters.themes).map(k=>'<button data-theme="'+k+'">'+say(names.themes[k])+'</button>').join('')+'</div>'+
+      '<h4>'+t('Palette','Renk paleti')+'</h4><div class="visSwatches">'+
+      Object.entries(meters.palettes).map(([k,p])=>'<button data-palette="'+k+'" aria-label="'+say(names.palettes[k])+'" style="--sw:linear-gradient(90deg,'+
+        p.ramp.map(c=>'rgb('+c.join(',')+')').join(',')+');--face:'+p.face[1]+'"><i></i><span>'+say(names.palettes[k])+'</span></button>').join('')+'</div>'+
+      '<h4>'+t('Spectrum','Spektrum')+'</h4>'+seg('render')+seg('color')+
+      ['height','floor','rows','smooth','line','glow','fill'].map(range).join('')+toggle('grid')+toggle('peak')+
+      '<h4>'+t('VU meters','VU göstergeleri')+'</h4>'+range('damp')+toggle('lamp')+'</div>';
+  }
+  function syncSheet(){
+    const box=$('visSheet');if(!box||box.hidden)return;
+    box.querySelectorAll('[data-theme]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===style.theme)));
+    box.querySelectorAll('[data-palette]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.palette===style.palette)));
+    box.querySelectorAll('[data-choice]').forEach(b=>b.setAttribute('aria-pressed',String(style[b.dataset.choice]===b.dataset.value)));
+    for(const k of Object.keys(meters.params)){
+      const input=$('visP_'+k);
+      if(Number(input.value)!==style[k])input.value=String(style[k]);
+      set('visO_'+k,shown[k](style[k]));
+    }
+    for(const k of Object.keys(meters.toggles))$('visT_'+k).checked=style[k];
+  }
+  function tint(){
+    const pal=meters.palettes[style.palette];
+    root.style.setProperty('--vbg0',pal.bg[0]);root.style.setProperty('--vbg1',pal.bg[1]);
+    root.style.setProperty('--vaccent',pal.accent);
+  }
+  // Apply a style to the canvases. Resizing history keeps the newest rows.
+  function applyStyle(next){
+    style=meters.use(next);tint();
+    if(style.rows!==rows){
+      rows=style.rows;
+      if(history)history=history.slice(0,rows).concat(Array.from({length:Math.max(0,rows-history.length)},floor));
+      if(eq&&curves)loadModel();
+      update();
+    }
+    lastNeedle=0;syncSheet();paint();
+  }
+  function change(patch){applyStyle({...style,theme:'custom',...patch});saveStyle();}
+  function openSheet(){
+    const box=$('visSheet');
+    if(!box.firstChild)box.innerHTML=sheetHtml();
+    box.hidden=false;sheet=true;root.dataset.sheet='1';
+    $('visLook').setAttribute('aria-expanded','true');
+    syncSheet();
+    box.onclick=e=>{
+      const b=e.target.closest('button');if(!b)return;
+      if(b.id==='visStyleDone')return closeSheet();
+      if(b.id==='visStyleReset'){applyStyle(meters.preset('classic'));saveStyle();return;}
+      if(b.dataset.theme){applyStyle(meters.preset(b.dataset.theme));saveStyle();}
+      else if(b.dataset.palette)change({palette:b.dataset.palette});
+      else if(b.dataset.choice)change({[b.dataset.choice]:b.dataset.value});
+    };
+    box.oninput=e=>{
+      const k=e.target.dataset.param;if(k)change({[k]:Number(e.target.value)});
+    };
+    box.onchange=e=>{
+      const k=e.target.dataset.toggle;if(k)change({[k]:e.target.checked});
+    };
+    box.querySelector('[aria-pressed=true],button').focus({preventScroll:true});
+    paint();
+  }
+  function closeSheet(){
+    if(!sheet)return false;
+    $('visSheet').hidden=true;sheet=false;root.dataset.sheet='';
+    $('visLook').setAttribute('aria-expanded','false');$('visLook').focus({preventScroll:true});
+    paint();return true;
+  }
   function open(){
     if(!root.hidden||main.inert)return;
     dial.lock();main.inert=true;$('tabs').inert=true;document.body.classList.add('modalOpen');
@@ -266,9 +378,11 @@ window.X8Visualizer=function({$,ui,icon,dial}){
       $('visClose').focus({preventScroll:true});
       return;
     }
-    root.hidden=false;template();profiles();focus='';root.dataset.focus='';eq=false;
+    style=loadStyle();rows=style.rows;sheet=false;
+    root.hidden=false;template();tint();profiles();focus='';root.dataset.focus='';root.dataset.sheet='';eq=false;
     lMeter=meters.meter($('visL'),'L');rMeter=meters.meter($('visR'),'R');
     $('visClose').onclick=()=>close();
+    $('visLook').onclick=()=>sheet?closeSheet():openSheet();
     $('visPin').onclick=pin;
     $('visOther').onclick=()=>{
       if(source==='demo'){paused=!paused;update();paint();}
@@ -309,7 +423,8 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     if(dock){dial.lock();restore();}
     else{main.inert=false;$('tabs').inert=false;document.body.classList.remove('modalOpen');}
     cancelAnimationFrame(raf);if(source==='phone')stopAudio();
-    source='off';drag=null;clear();library=null;curves=null;lMeter=rMeter=null;root.hidden=true;
+    if(saveTimer){clearTimeout(saveTimer);saveTimer=0;memo=style;try{window.X8?.setVisualStyle?.(JSON.stringify(style));}catch(e){}}
+    sheet=false;source='off';drag=null;clear();library=null;curves=null;lMeter=rMeter=null;root.hidden=true;
     root.textContent='';
     if(returnFocus)$('openVis').focus({preventScroll:true});
     return true;
@@ -317,12 +432,13 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   function back(){
     if(dock)return close();
     if(root.hidden)return false;
+    if(closeSheet())return true;
     if(focus){expand('');return true;}
     return close();
   }
   root.addEventListener('keydown',e=>{
     if(e.key!=='Tab')return;
-    const nodes=[...root.querySelectorAll('button,select,[tabindex="0"]')].filter(n=>n.getClientRects().length);
+    const nodes=[...root.querySelectorAll(sheet?'#visSheet button,#visSheet input':'button,select,[tabindex="0"]')].filter(n=>n.getClientRects().length);
     const i=nodes.indexOf(document.activeElement);
     if(e.shiftKey&&i===0){nodes[nodes.length-1].focus();e.preventDefault();}
     if(!e.shiftKey&&i===nodes.length-1){nodes[0].focus();e.preventDefault();}
