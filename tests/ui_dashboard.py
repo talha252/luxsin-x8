@@ -1,0 +1,125 @@
+"""Exercise the bundled Overview offline with simulated Android bridge data."""
+import argparse
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+from ui_monitor import FAKE, START, check_width
+
+
+def check_dashboard(browser, width, height, shots):
+    context = browser.new_context(offline=True, is_mobile=True, has_touch=True,
+                                  viewport={"width": width, "height": height})
+    page = context.new_page()
+    page.add_init_script(script=FAKE)
+    page.set_default_timeout(4500)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    ui = page.locator
+
+    def back():
+        assert page.evaluate('window.x8Back()')
+
+    def inspect(label):
+        check_width(page, label)
+        if height > width:
+            bottom = ui('#tabs').bounding_box()['y']
+            for item in ('.meter', '.ports', '.formatLine', '#peqLink', '#quickCompare', '#quickStudio'):
+                box = ui(item).bounding_box()
+                assert 0 <= box['y'] and box['y'] + box['height'] <= bottom, (label, item, box)
+        if shots:
+            page.screenshot(path=shots / f'dashboard-{width}-{label}.png', animations='disabled')
+
+    try:
+        page.goto(START)
+        ui('#connect').click()
+        expect(ui('#loadCurve')).to_be_visible()
+        assert not page.evaluate("fixture.reads.some(r=>r.kind==='peq')")
+        expect(ui('.meter .lit')).to_have_count(30)
+        expect(ui('#peqLink')).to_contain_text('Preset index 0')
+        inspect('status')
+
+        ui('#loadCurve').click()
+        expect(ui('.miniCurve')).to_be_visible()
+        expect(ui('#peqLink')).to_contain_text('<b data-probe=')
+        expect(ui('[data-probe]')).to_have_count(0)
+        expect(ui('.meta')).to_contain_text('Preamp -1 dB')
+        assert page.evaluate("""() => {
+            const plot=document.querySelector('.miniCurve');
+            const line=plot.querySelector('path[stroke="var(--gold)"]').getBoundingClientRect();
+            const tick=plot.querySelector('text:last-child').getBoundingClientRect();
+            return line.right < tick.left;
+        }""")
+        inspect('curve')
+        ui('#openCurve').click()
+        expect(ui('#pick')).to_have_value('0')
+        back()
+        ui('#quickCompare').click()
+        expect(ui('#reference')).to_be_visible()
+        back()
+        ui('#status').click()
+        expect(ui('#sheet')).to_be_visible()
+        back()
+        expect(ui('#sheet')).to_be_hidden()
+        assert not page.evaluate('window.x8Back()')
+
+        ui('#quickStudio').click()
+        expect(ui('#studio')).to_be_visible()
+        assert ui('#studio').bounding_box()['y'] < 140
+        reply = 'X8EQ1 lyd5 2 vocal_up'
+        ui('#aiReply').fill(reply)
+        ui('#previewReply').click()
+        expect(ui('#aiError')).to_contain_text('different device')
+        ui('#aiLyd').click()
+        expect(ui('#aiReply')).to_have_value(reply)
+        ui('#previewReply').click()
+        expect(ui('#draftTitle')).to_contain_text('LYD 5')
+        back()
+        expect(ui('#chatMode')).to_be_focused()
+        back()
+        expect(ui('#dashboard')).to_be_visible()
+        expect(ui('.miniCurve')).to_be_visible()
+
+        # A changed slot invalidates an old curve even with a reused message counter.
+        page.evaluate('fixture.state.peqSelect=1; Monitor.refresh()')
+        expect(ui('#loadCurve')).to_be_visible()
+        expect(ui('.miniCurve')).to_have_count(0)
+        ui('#loadCurve').click()
+        expect(ui('.meta')).to_contain_text('Curve unavailable')
+        expect(ui('.miniCurve')).to_have_count(0)
+        page.evaluate('fixture.state.peqSelect=0; Monitor.refresh()')
+        expect(ui('.miniCurve')).to_be_visible()
+        page.evaluate("fixture.fail='offline'; Monitor.refresh()")
+        expect(ui('.meter')).to_contain_text('LAST KNOWN')
+        expect(ui('.miniCurve')).to_have_count(0)
+        expect(ui('#loadCurve')).to_have_count(0)
+        expect(ui('.meta')).not_to_contain_text('Preamp')
+        page.evaluate("fixture.fail=''; fixture.state.volume=0; Monitor.refresh()")
+        expect(ui('.meter')).to_contain_text('VOLUME')
+        expect(ui('.meter .lit')).to_have_count(0)
+        page.evaluate("fixture.state.volume=200; fixture.state.audioFormat='DSD128'; Monitor.refresh()")
+        expect(ui('.meter .lit')).to_have_count(80)
+        expect(ui('#peqLink')).to_contain_text('Check bypass')
+        expect(ui('.meta')).to_contain_text('48 kHz ref.')
+        assert not errors, errors
+        assert page.evaluate("fixture.reads.every(r=>['state','counter','peq'].includes(r.kind))")
+        print(f'PASS  {width}×{height} dashboard, opt-in curve, label spacing, selection change, '
+              'bad row, stale + recovery, volume limits, bypass, shortcuts, AI model correction, Back')
+    finally:
+        context.close()
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--chromium', type=Path)
+    parser.add_argument('--shots', type=Path)
+    args = parser.parse_args()
+    if args.shots:
+        args.shots.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(executable_path=args.chromium, args=['--disable-dev-shm-usage'])
+        try:
+            for size in [(320, 680), (390, 844), (430, 932), (844, 390)]:
+                check_dashboard(browser, *size, args.shots)
+        finally:
+            browser.close()

@@ -1,12 +1,16 @@
 package com.lab.x8;
 
+import android.annotation.TargetApi;
 import android.content.Intent;
 import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.SharedPreferences;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.webkit.JavascriptInterface;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -23,12 +27,64 @@ public final class MainActivity extends AssetActivity {
     private X8Client active;
     private Future<?> task;
     private Runnable deadline;
+    private Runnable pendingBack;
+    private Runnable unregisterBack;
 
     @Override boolean simulator() { return false; }
 
     @Override void initialize() {
         prefs = getSharedPreferences("local", MODE_PRIVATE);
         page.addJavascriptInterface(new Dashboard(), "X8");
+        if (Build.VERSION.SDK_INT >= 33) unregisterBack = PlatformBack.register(this);
+    }
+
+    // Isolate the API 33 types so Android 8–12 can load MainActivity.
+    @TargetApi(33)
+    private static final class PlatformBack {
+        static Runnable register(MainActivity activity) {
+            OnBackInvokedDispatcher dispatcher = activity.getOnBackInvokedDispatcher();
+            OnBackInvokedCallback callback = activity::requestBack;
+            dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            return () -> dispatcher.unregisterOnBackInvokedCallback(callback);
+        }
+    }
+
+    @Override @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        requestBack();
+    }
+
+    private boolean canGoBack() {
+        return foreground && !openingLab && !isFinishing() && !isDestroyed();
+    }
+
+    private void requestBack() {
+        if (!canGoBack() || pendingBack != null) return;
+        // One navigation decision at a time. A paused page cannot later close a
+        // resumed screen, even if it replies during a new Back request.
+        Runnable timeout = () -> finishBack(false);
+        pendingBack = timeout;
+        if (page == null) {
+            finishBack(false);
+            return;
+        }
+        ui.postDelayed(timeout, 1500);
+        try {
+            page.evaluateJavascript("typeof window.x8Back==='function' && window.x8Back()===true",
+                    answer -> {
+                        if (pendingBack == timeout) finishBack("true".equals(answer));
+                    });
+        } catch (RuntimeException unavailable) {
+            finishBack(false);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void finishBack(boolean consumed) {
+        if (pendingBack == null) return;
+        ui.removeCallbacks(pendingBack);
+        pendingBack = null;
+        if (!consumed && canGoBack()) super.onBackPressed();
     }
 
     public final class Dashboard {
@@ -145,6 +201,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override protected void onPause() {
         foreground = false;
+        finishBack(true);
         cancelRead();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(false);", null);
         super.onPause();
@@ -152,6 +209,8 @@ public final class MainActivity extends AssetActivity {
 
     @Override void closing() {
         foreground = false;
+        finishBack(true);
+        if (unregisterBack != null) unregisterBack.run();
         cancelRead();
         page.removeJavascriptInterface("X8");
         worker.shutdownNow();

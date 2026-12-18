@@ -1,6 +1,8 @@
 # Luxsin X8 · Firmware and API development plan
 
-**Roadmap revision 5 · 18 December 2026 · Stock 1.0.31.0**
+**Roadmap revision 6 · 18 December 2026 · Stock 1.0.31.0**
+
+> **Android 0.9.0** · The [dashboard](../README.md#overview-in-09) now shows signal routing, processing state and an optional preview of the selected EQ. The next phone check covers stale readings, preset identity and Android Back. No firmware image or physical X8 changes are part of this release.
 
 > **Android 0.8.0** · [AI EQ](../README.md#ai-eq-in-08) adds an assistant handoff, a local bilingual model, preview comparison and manual Batch Edit export. The optional [MCP tools](../mcp/README.md) operate on drafts only. Live device validation and all hardware milestones remain open. The embedded firmware lab stays at 0.7.0.
 

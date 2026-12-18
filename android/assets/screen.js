@@ -21,27 +21,14 @@
   let draftPreset=null;
   const newComparison=()=>({open:false,profile:0,withTrim:false,pin:null});
   let compare=newComparison();
-  function dial(value){
-    const valid=Number.isInteger(value)&&value>=0&&value<=200;
-    let svg='<svg viewBox="0 0 320 211" aria-hidden="true">';
-    for(let j=0;j<=100;j++){
-      const on=valid&&j*2<=value&&value!==0;
-      svg+='<path transform="rotate('+(-116+j*2.32)+' 160 142)" d="M160 18v'+(j%10?10:17)+'" stroke="'+(on?'#f7c479':'#3a4046')+'" stroke-width="'+(j%10?2.6:3.1)+'" stroke-linecap="round"/>';
-    }
-    return '<div class="dial">'+svg+'</svg><div class="dialText"><small>VOLUME INDEX</small><div>'+(valid?value:'—')+'</div><span>Raw scale · 0 to 200</span></div></div>';
-  }
-  function overview(v){
-    const a=v.state,f=format(a.audioFormat);
-    const eqText=f.direct?'Format may bypass DSP':a.peqEnable===1?'Enabled in settings':yes(a.peqEnable);
-    const selected=v.eqAt&&v.peq?.peq[a.peqSelect]?.name;
-    const idx=Number.isInteger(a.peqSelect)?'Preset index '+a.peqSelect:'Preset library';
-    $('dashboard').innerHTML='<div class="panel">'+dial(a.volume)+'<div class="route"><div><small>INPUT</small><b>'+esc(names[a.input]||'Unknown')+'</b></div>'+icon('next')+'<div><small>OUTPUT</small><b>'+esc(routes[a.output]||'Unknown')+'</b></div></div></div>'+
-      '<div class="panel pad"><div class="row"><h3>Signal path</h3><span class="chip '+(v.live&&!f.direct?'ok':'')+'">'+(f.direct?'Check bypass':'DSP '+yes(a.dsp_enable))+'</span></div>'+
-      list([['Audio format',a.audioFormat||'Unavailable'],['Processing setting',yes(a.audio_enable)],['USB mode',['UAC 2.0','UAC 1.0'][a.uac_ver]]])+'</div>'+
-      '<button id="peqLink" class="panel">'+icon('mix')+'<div><span class="name">'+esc(selected||idx)+'</span><span class="small">PEQ · '+eqText+'</span></div>'+icon('next')+'</button>'+
-      '<p class="small">'+(a.output===2?'X8 reports the headphone group. The jack and model are unknown. ':'')+'Device settings cannot verify physical mute or listening level.</p>';
-    $('peqLink').onclick=()=>switchTab('equalizer');
-  }
+  const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,actions:{
+    bank(){choice=null;compare.open=false;switchTab('equalizer');},
+    compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
+    studio(){switchTab('studio');},
+    session(){switchTab('events');},
+    load(){ui.eq(true);},
+    refresh:ui.refresh
+  }});
   let probeHz=1000;
   function chart(model,ref,referenceLabel='X8 selection'){
     const points=model.points,all=points.concat(ref?.points||[]);
@@ -55,18 +42,18 @@
     let grid='';
     for(const f of [20,100,1000,10000,20000]){
       if(f>max)continue;
-      const x=xx(f);grid+='<path d="M'+x+' 12V145" stroke="#333a40"/><text x="'+x+'" y="161" text-anchor="'+(f===20000?'end':'middle')+'">'+(f>=1000?f/1000+'k':f)+'</text>';
+      const x=xx(f);const anchor=f===20000?'end':f===10000&&max>=20000?'end':'middle';grid+='<path d="M'+x+' 12V145" stroke="#333a40"/><text x="'+x+'" y="161" text-anchor="'+anchor+'">'+(f>=1000?f/1000+'k':f)+'</text>';
     }
     for(const db of [lo,0,hi]){
       const y=yy(db);grid+='<path d="M33 '+y+'H311" stroke="'+(db===0?'#747880':'#34383c')+'"/><text x="25" text-anchor="end" y="'+(y+3)+'">'+db+'</text>';
     }
-    const html='<svg viewBox="0 0 320 167" class="chart" role="img" aria-label="Modeled response. Drag to inspect or enter a frequency below."><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#f7bc6d" stop-opacity=".34"/><stop offset="1" stop-color="#f7bc6d" stop-opacity=".01"/></linearGradient></defs><g font-family="monospace" font-size="9" fill="#b2b6bc">'+grid+'</g><path d="'+d+' L311 145H33Z" fill="url(#fill)"/>'+
+    const html='<svg viewBox="0 0 320 167" class="chart" role="img" aria-label="Modeled response. Drag to inspect or enter a frequency below."><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#f7bc6d" stop-opacity=".34"/><stop offset="1" stop-color="#f7bc6d" stop-opacity=".01"/></linearGradient></defs><g font-family="monospace" font-size="12" fill="#b2b6bc">'+grid+'</g><path d="'+d+' L311 145H33Z" fill="url(#fill)"/>'+
       (ref?'<g fill="none"><path id="reference" d="'+path(ref.points)+'" stroke="#8be3c6" stroke-width="1.6" stroke-dasharray="5 3"/></g>':'')+
       '<path d="'+d+'" fill="none" stroke="#f8c679" stroke-width="2.2" stroke-linejoin="round"/><line id="cursor" y1="12" y2="145" stroke="#ddd" opacity=".6"/><circle id="dot" r="4" fill="#f8c679" stroke="#14171a"/>'+
       (ref?'<circle id="refDot" r="3.5" fill="#8be3c6" stroke="#14171a"/>':'')+'</svg>'+
       (low<lo||peak>hi?'<div class="small">Display clipped at '+lo+' to '+hi+' dB.</div>':'')+
       '<div class="inspect"><label><input id="probe" type="number" min="20" max="'+Math.floor(max)+'" inputmode="numeric" aria-label="Inspect frequency in hertz"> Hz</label>'+
-      '<span>'+(compare.open?'Local':'Preview')+'<b id="sample"></b></span>'+(ref?'<span>'+referenceLabel+'<b id="refSample"></b></span>':'<span>Drag curve<br>or enter Hz</span>')+'</div>'+
+      '<span>'+(compare.open&&ref?'Local':'Preview')+'<b id="sample"></b></span>'+(ref?'<span>'+referenceLabel+'<b id="refSample"></b></span>':'<span>Drag curve<br>or enter Hz</span>')+'</div>'+
       (ref&&compare.open?'<div class="delta"><span>Local minus reference</span><strong id="delta"></strong></div>':'');
     function bind(){
       const svg=document.querySelector('.chart'),field=$('probe');
@@ -141,7 +128,7 @@
       '</select><label for="referencePreset">'+source+' reference</label><select id="referencePreset" '+(!device.length?'disabled':'')+'>'+
       (replaced?'<option value="changed" selected disabled>Choose again</option>':'')+
       '<option value="auto">'+auto+'</option>'+opts+'</select></div>';
-    html+='<p class="small previewHint">Preview only. Both selectors leave the X8 unchanged.</p>';
+    html+='<p class="small previewHint">Preview only · X8 settings stay unchanged.</p>';
     if(status)html+='<p id="refError" class="warning">'+esc(status)+'</p>';
     if((data?.peqEnable??v.state.peqEnable)===0)html+='<p class="warning">PEQ is off in the reported settings.</p>';
     if(direct)html+='<p class="warning">This format may bypass EQ. Showing a 48 kHz reference.</p>';
@@ -181,7 +168,7 @@
     if(compare.open){
       renderCompare(v,el,html);
     }else if(!data||!presets.length){
-      html+='<div class="panel pad"><h3>'+(v.eqError?'Couldn’t load EQ':!v.live&&!v.demo?'Waiting for X8':data?'No presets reported':'Reading presets…')+'</h3><p>'+esc(v.eqError||'Preset data is only read when you open this view.')+'</p></div>';
+      html+='<div class="panel pad"><h3>'+(v.eqError?'Couldn’t load EQ':!v.live&&!v.demo?'Waiting for X8':data?'No presets reported':'Reading presets…')+'</h3><p>'+esc(v.eqError||'Previewing EQ leaves all X8 settings unchanged.')+'</p></div>';
     }else{
       const key=JSON.stringify(presets.map(p=>p.name));
       if(key!==lastList||choice===null||!presets[choice])choice=presets[data.peqSelect]?data.peqSelect:0;
@@ -285,7 +272,12 @@
       studio.show(ui.view());
     }else studio.hide();
     tab=next;lastRender='';
-    document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===next);$(b.dataset.tab).hidden=b.dataset.tab!==next;});
+    $('connected').classList.toggle('studioTab',next==='studio');
+    document.querySelectorAll('[data-tab]').forEach(b=>{
+      const selected=b.dataset.tab===next;
+      b.classList.toggle('active',selected);$(b.dataset.tab).hidden=!selected;
+      if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    });
     ui.eq(tab==='equalizer');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
@@ -299,19 +291,40 @@
     $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live · Read only':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
     paintCheck(v);
-    if(!seen){$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
+    if(!seen){overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
     if(wasWelcome){switchTab('dashboard');return;}
-    $('banner').textContent=v.demo?'Sample data · No connection to hardware':!v.live?
+    $('banner').classList.toggle('demoStrip',v.demo);
+    $('banner').textContent=v.demo?'Sample data · No X8 connected':!v.live?
       'Last known state · '+age(v.observed)+'. '+v.reason:'';
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
       'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nGET requests only · Trusted local networks only';
     $('retry').hidden=v.demo;
     $('stop').textContent=v.demo?'Exit demo':'Disconnect';
-    if(tab==='dashboard'&&kind!=='counter'&&kind!=='busy'&&kind!=='age')overview(v);
+    if(tab==='dashboard')overview.render(v);
     if(tab==='equalizer')equalizer(v);
     if(tab==='events')activity(v);
   }
-  const hide=()=>$('shade').hidden=true;
+  function hide(){
+    $('shade').hidden=true;
+    if(!$('status').disabled)$('status').focus({preventScroll:true});
+  }
+  window.x8Back=()=>{
+    if(!$('shade').hidden){hide();return true;}
+    if(!$('studio').hidden){
+      if(studio.back?.())return true;
+      if(!ui.view().state){$('studioBack').click();return true;}
+    }
+    if(ui.view().state&&tab!=='dashboard'){switchTab('dashboard');return true;}
+    return false;
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&window.x8Back())e.preventDefault();
+    if(e.key==='Tab'&&!$('shade').hidden){
+      const first=$('close'),last=$('stop');
+      if(e.shiftKey&&document.activeElement===first){last.focus();e.preventDefault();}
+      else if(!e.shiftKey&&document.activeElement===last){first.focus();e.preventDefault();}
+    }
+  });
   const studio=window.X8Studio({
     chart,filterTable,stats,
     compare(preset){
@@ -332,7 +345,7 @@
   $('studioBack').onclick=()=>{
     studio.hide();$('studio').hidden=true;$('welcome').hidden=false;scrollTo(0,0);
   };
-  $('status').onclick=()=>{paint(ui.view(),'age');$('shade').hidden=false;};
+  $('status').onclick=()=>{paint(ui.view(),'age');$('shade').hidden=false;$('close').focus();};
   $('close').onclick=hide;$('shade').onclick=e=>{if(e.target===$('shade'))hide();};
   $('stop').onclick=()=>{hide();ui.stop();scrollTo(0,0);};
   $('retry').onclick=()=>{hide();ui.refresh();};

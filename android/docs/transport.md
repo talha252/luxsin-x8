@@ -22,6 +22,12 @@ The client bypasses proxies, disables redirects and caching, requires HTTP 200 a
 
 Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. The number remains opaque. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The bridge exposes no setting operations.
 
+## Overview in 0.9.0
+
+Connecting starts with status. The new dashboard does not request the preset bank at startup. **Load curve** enables preset reads through the same serialized queue as the EQ screen. It requests a new bank immediately or after the pending read. While this mode is active, the foreground scheduler refreshes the bank after invalidation or 30 seconds. Moving to another tab ends this dashboard request. The EQ tab has its own activation. Returning to Overview can reuse a recent valid bank.
+
+The miniature plot excludes preamp and uses the reported PCM rate where supported. For unknown rates, DSD and rates above 192 kHz, 48 kHz is labeled as a reference. A changed selection or counter, a failed read or a pause invalidates the bank. The dashboard hides the preview for stale, expired or unreadable data. The read-only connection check can also supply a fresh bank.
+
 ## Connection check in 0.7.0
 
 **Activity → Run check** takes over the existing single-request queue. The app cancels an outstanding poll, starts a fresh syncData read, checks msgCount and requests syncPeq only after the previous steps pass. A changed counter stops that check and triggers a status refresh. If a common counter is absent, only available selectors and ranges can be compared. Even a pass cannot establish an atomic snapshot. Each duration covers dispatch through the JavaScript callback.
@@ -30,7 +36,7 @@ The report lists outcomes and elapsed milliseconds for each attempted read, the 
 
 The report generator uses fixed status codes and numbers. A separate native validator limits clipboard text to that format. **Copy report** copies the diagnostic. AI EQ has separate copy operations for a user-reviewed request and a generated Batch Edit block. The app never reads the clipboard programmatically. If the clipboard is unavailable, the user can select the text manually. Reports are never written to preferences. Other applications with access to the system clipboard may see copied text.
 
-When a preset read fails due to timeout or loss of connectivity, the app clears the comparison, marks the dashboard stale and rechecks status with backoff. After successful revalidation, it retries the preset read once if the EQ screen is still visible. A second failure requires an explicit preset refresh or reopening the view. Malformed data and unsupported endpoints stay on manual retry.
+When a preset read fails due to timeout or loss of connectivity, the app clears the comparison, marks the dashboard stale and rechecks status with backoff. After successful revalidation, it retries the preset read once if the EQ screen is still visible or Overview is still requesting the curve. A second failure requires an explicit preset refresh or reopening the view. Malformed data and unsupported endpoints stay on manual retry.
 
 ## Bridge contract
 

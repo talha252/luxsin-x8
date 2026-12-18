@@ -15,10 +15,10 @@ Signer #1 key size (bits): 3072
 Signer #1 public key SHA-256 digest: afaba3787b7fcdb34366eea4291081e07120c2aabe1dc10ae0f34e50d9ae1231
 Signer #1 public key SHA-1 digest: c873ec8d97ea7acf6bdd98d85adf477ec2a43e35
 Signer #1 public key MD5 digest: c68258b8185e1577d4a34485027eacfa
-package: name='com.lab.x8' versionCode='800' versionName='0.8.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='com.lab.x8' versionCode='900' versionName='0.9.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 sdkVersion:'26'
 targetSdkVersion:'35'
 uses-permission: name='android.permission.INTERNET'
 launchable-activity: name='com.lab.x8.MainActivity'  label='' icon=''
-APK: X8-Monitor-v0.8.0.apk
-SHA-256: b16cd334106ab806950cf022a183dca3e194ccf58599e3a54c2bbaf43160e023
+APK: X8-Monitor-v0.9.0.apk
+SHA-256: 165e8679f5380ac376fecd0a6a7cff8dda18eb8186edf21716db4004f72f545b

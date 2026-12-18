@@ -5,8 +5,38 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
   const $=id=>document.getElementById(id);
   const D=window.X8Designer;
   let device='t5',level=2,chat=true,draft=null,source='',connected=false;
+  let previewing=false;
   const say=(id,text)=>$(id).textContent=text;
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
+  const edit=document.createElement('button');
+  edit.id='editWish';
+  edit.textContent='Edit request';
+  edit.setAttribute('aria-controls','wish');
+  $('draftCard').before(edit);
+  const hint='Ask ChatGPT or another assistant for a one-line X8EQ1 reply.';
+  say('copyHint',hint);
+  $('aiReply').setAttribute('aria-describedby','copyHint aiError');
+  $('wish').setAttribute('aria-describedby','aiError');
+  $('aiResult').setAttribute('aria-labelledby','draftTitle');
+  $('aiResult').setAttribute('role','region');
+  $('draftTitle').tabIndex=-1;
+  function editRequest(){
+    if(!previewing||!draft||$('studio').hidden)return false;
+    previewing=false;
+    const modeButton=$(chat?'chatMode':'localMode');
+    modeButton.focus({preventScroll:true});
+    $('studio').scrollIntoView({block:'start'});
+    return true;
+  }
+  edit.onclick=editRequest;
+  function inspectDraft(){
+    $('draftTitle').focus({preventScroll:true});
+    $('aiResult').scrollIntoView({block:'start'});
+  }
+  function revealReply(){
+    // Keep the paste target above the fixed nav without opening the keyboard.
+    $('aiReply').scrollIntoView({block:'center'});
+  }
   const issue={
     conflict:'These changes pull in opposite directions. Choose one direction per band.',
     unknown:'Try a short sound request, such as “softer treble” or “daha net vokal”.',
@@ -36,12 +66,12 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
     say('requestBody',request());
   }
   function reset(clearReply=true){
-    draft=null;invalidate();
+    draft=null;previewing=false;invalidate();
     if(clearReply)$('aiReply').value='';
     $('aiResult').hidden=true;$('aiGraph').textContent='';
     $('exportDetails').open=false;$('promptDetails').open=false;
     say('aiError','');say('aiNotice','');
-    say('copyHint','Paste the request into ChatGPT or another assistant. It can reply with a single line, with or without MCP.');
+    say('copyHint',hint);
     controls();
   }
   function draw(){
@@ -55,7 +85,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
     $('aiStats').innerHTML=stats([['Preamp',draft.preset.preamp+' dB'],['Margin',draft.headroomDb.toFixed(1)+' dB'],['Bands',draft.preset.filters.length]]);
     $('aiFilters').innerHTML=filterTable(draft.preset);
     say('aiBatch',draft.batch);
-    say('aiExplain','Filter curve at 48 kHz. Margin includes the manual preamp. '+(device==='lyd5'?'Listening preference only. No room measurement used.':'Model estimate only. Actual output level is unknown.'));
+    say('aiExplain','48 kHz model · Margin includes preamp. '+(device==='lyd5'?'No room measurements.':'Actual level unknown.'));
     say('aiNotice','Preview only. No changes sent to your X8.');
     $('exportDetails').open=false;
     controls();
@@ -67,7 +97,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
       if(result.device!==device)throw Error('other');
       draft=result;source=origin;level=result.intensity;
       draw();
-      $('aiResult').scrollIntoView({block:'start'});
+      previewing=true;
+      if(origin!=='Adjusted')inspectDraft();
     }catch(e){
       draft=null;$('aiResult').hidden=true;
       say('aiError',issue[e.message]||issue.invalid);
@@ -76,7 +107,15 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
   }
   function select(which){
     if(device===which)return;
-    device=which;reset();
+    let matching=false;
+    if(chat&&$('aiReply').value.trim()){
+      try{matching=D.parse($('aiReply').value).device===which;}catch(e){}
+    }
+    device=which;reset(!matching);
+    if(matching){
+      say('copyHint','The reply matches this model. Preview it when ready.');
+      revealReply();
+    }
   }
   function mode(on){
     if(chat===on)return;
@@ -103,13 +142,16 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
     if(!text)return;
     const ok=copy(text);
     $('promptDetails').open=!ok;
-    say('copyHint',ok?'Copied. Paste into ChatGPT, then bring its X8EQ1 line back here.':'Select and copy the request below.');
+    say('copyHint',ok?'Copied. Paste into your assistant and return with its X8EQ1 line.':'Select and copy the request below.');
+    if(ok)revealReply();
+    else $('promptDetails').scrollIntoView({block:'start'});
   };
   $('tryReply').onclick=()=>{
     $('wish').value='Clearer vocals and less bass masking';
     reset();
     $('aiReply').value=D.create(device,['vocal_up','bass_down'],level).recipe;
     controls();say('copyHint','Example only. No assistant was contacted.');
+    revealReply();
   };
   $('previewReply').onclick=()=>generate(()=>D.parse($('aiReply').value),'Imported');
   $('predict').onclick=()=>generate(()=>{
@@ -145,7 +187,12 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
       $('studioBack').hidden=connected;$('previewBadge').hidden=!connected;
       say('compareAI',v.demo?'Compare with demo':'Compare with X8');
       controls();draw();
+      // The shared tab switcher resets scroll position after calling show().
+      if(previewing)requestAnimationFrame(()=>{
+        if(previewing&&draft&&!$('studio').hidden)inspectDraft();
+      });
     },
+    back:editRequest,
     hide(){$('aiGraph').textContent='';$('aiFilters').textContent='';}
   };
 };

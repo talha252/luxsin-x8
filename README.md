@@ -1,8 +1,20 @@
-# Luxsin X8 · Monitor 0.8.0 and firmware lab 0.7.0
+# Luxsin X8 · Monitor 0.9.0 and firmware lab 0.7.0
 
 18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
 
 Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. The app has no device setting or update actions. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
+
+## Overview in 0.9
+
+**Explore demo** opens the dashboard with sample data. When connected, the first read shows the X8 volume index, input and output, format, DSP and EQ status. The X8 index cannot establish mute, gain in dB or listening level. After a lost connection, **Last known** marks the retained reading and the preset curve disappears.
+
+Tap **Load curve** to read the preset bank and model the selected preset. The amber curve shows the filters alone. The reported preamp is listed separately. Tap the plot for the full response, choose **Compare EQ** to compare a profile, or open **AI EQ** to draft a change. The app never applies drafts. If a pasted reply targets the other model, switching to that model keeps the reply.
+
+| Overview in demo mode | T5 Vocal compared with Studio contour |
+| --- | --- |
+| ![Dashboard with a simulated USB signal and headphones](reports/overview.png) | ![Two response curves with a 2400 Hz cursor](reports/compare.png) |
+
+The [offline dashboard checks](tests/ui_dashboard.py) cover three portrait sizes and one landscape size. Verify the input, output and preset name on the physical X8. On Android, check that Back dismisses the connection panel or returns from EQ to Overview. From an AI preview, the first Back returns to the request. Android gesture handling and live X8 responses still need a phone test.
 
 ## AI EQ in 0.8
 
@@ -43,7 +55,7 @@ These are software test results. Android installation, the stock 1.0.31.0 respon
 
 ## First session on the phone
 
-1. Install the separately supplied test-signed **X8-Monitor-v0.8.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
+1. Install the separately supplied test-signed **X8-Monitor-v0.9.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect read-only**. No connection starts on launch.
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
@@ -73,7 +85,7 @@ The readout estimates a digital response. Automatic gain compensation, channel-s
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP and one explicitly saved EQ recipe per model. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP and one explicitly saved EQ recipe per model. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Offline firmware lab
 
@@ -107,7 +119,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `make simulator` | Compile the same C policies to a freestanding WebAssembly module. Generate the HTML in build and update the Android asset. |
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
-| `tests/ui_monitor.py` and `tests/ui_bench.py` | Run with Python Playwright. Both accept `--chromium` and `--shots`. The browser runs offline. |
+| `tests/ui_monitor.py`, `tests/ui_dashboard.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
 | [Android build](android/BUILD.md) and [transport tests](android/docs/transport.md) | Rebuild and verify the APK and run the Java fixtures. A locally generated signing key differs from the supplied test key. |
 | `make console` and `make sample` | Rebuild the older [0.4 console fixture](X8-Recovery-Lab.html) and the RGB565 display diagnostic. |
 
