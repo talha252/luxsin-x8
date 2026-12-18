@@ -1,0 +1,69 @@
+name: Publish approved X8 Monitor
+on:
+  push:
+    branches: [main]
+    paths:
+      - android/approved.json
+      - .github/workflows/x8-approved.yml
+permissions: {}
+concurrency:
+  group: x8-monitor-stable
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.repository == 'talha252/luxsin-x8' && github.event.repository.private && github.actor == 'talha252'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.validate.outputs.changed }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Verify signed APK, approval, monotonic version and Android reader
+        id: validate
+        run: |
+          python3 android/publish_approved.py
+          if git diff --quiet -- distribution/android/stable.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            cmp android/approved.json distribution/android/stable.json
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+  publish:
+    needs: verify
+    if: needs.verify.outputs.changed == 'true' && github.event.repository.private && github.actor == 'talha252'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Promote only the verified manifest
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          cp android/approved.json distribution/android/stable.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- distribution/android/stable.json
+          git commit -m "Publish approved X8 Monitor update feed"
+          git push origin HEAD:refs/heads/main
+      - name: Confirm availability from the private main branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base="repos/$GITHUB_REPOSITORY/contents/distribution/android"
+          name="X8-Monitor-v$(jq -r .versionName android/approved.json).apk"
+          for attempt in 1 2 3 4 5; do
+            if gh api -H 'Accept: application/vnd.github.raw+json' "$base/stable.json?ref=main" > "$RUNNER_TEMP/feed" &&
+              cmp -s android/approved.json "$RUNNER_TEMP/feed" &&
+              gh api -H 'Accept: application/vnd.github.raw+json' "$base/$name?ref=main" > "$RUNNER_TEMP/apk" &&
+              cmp -s "distribution/android/$name" "$RUNNER_TEMP/apk"; then
+              echo "Published feed and signed APK match the approved release."
+              exit 0
+            fi
+            sleep 4
+          done
+          exit 1
