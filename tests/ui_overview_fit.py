@@ -1,4 +1,4 @@
-"""Check the X8 Overview in a touch browser, including rotation and loaded EQ."""
+"""Exercise Overview geometry and the central volume dial in a touch browser."""
 import argparse
 from pathlib import Path
 
@@ -20,15 +20,19 @@ def check_controls(page, label, minimum=44):
     # scroll anything into view.
     bad = page.evaluate("""([state,minimum])=>{
         const problems=[];
-        const required=['#quickInput','#quickControls','#quickUnits','#volMinus','#volumeDial',
-            '#volPlus','#peqLink','#quickCompare','#quickStudio','#openLevel',
-            '#dashTools [data-tools=gear]','#dashTools [data-library]','#overviewProcessing'];
+        if (document.querySelector('#volMinus,#volPlus'))
+            problems.push(['unexpected volume step buttons']);
+        const required=['#quickInput','#quickControls','#quickUnits','#volumeDial',
+            '#peqLink','#quickCompare','#quickStudio','#openLevel',
+            '#dashTools [data-tools=gear]','#dashTools [data-library]','#overviewProcessing',
+            '#processingDetails'];
+        const keys=['peqEnable','color_enable','loudness_enable','width_enable',
+                    'crossfeed_enable','effect_enable'];
+        for (const key of keys) required.push('#overviewProcessing [data-quick-key="'+key+'"]');
         if (state!=='demo') required.push('#volLock','#quickModes');
         if (state==='pending') required.push('#loadCurve');
         if (state==='loaded'||state==='demo') required.push('#openCurve','.miniCurve');
         if (state==='stale'||state==='demo') required.push('#banner');
-        if (state==='stale') required.push('.audioEmpty');
-        else required.push('.audioBands','.audioUnits','.audioFX');
         const top=document.querySelector('main header').getBoundingClientRect().bottom;
         const bottom=document.querySelector('#tabs').getBoundingClientRect().top;
         for (const selector of required) {
@@ -36,13 +40,53 @@ def check_controls(page, label, minimum=44):
             if (!el||!el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))
                 problems.push([selector,'missing or hidden']);
         }
+        const knob=document.querySelector('#volumeDial');
+        const dial=knob.getBoundingClientRect();
+        const ring=knob.querySelector('svg').getBoundingClientRect();
+        const [cx,cy]=[dial.left+dial.width/2,dial.top+dial.height/2];
+        if (Math.abs(dial.width-dial.height)>1 || ring.width<dial.width*.95 ||
+            ring.height<dial.height*.95)
+            problems.push(['undersized or distorted dial', dial.toJSON(),ring.toJSON()]);
+        // Guard the rendered ring in both orientations. Allow space for a
+        // connection warning or demo banner and full-size tap targets when
+        // the phone is short. At 390 × 844 the live dial must span ≥273px.
+        if (minimum===44) {
+            const banner=state==='stale'?48:state==='demo'?24:0;
+            const minSize=innerHeight>innerWidth ?
+                Math.min(innerWidth*.70,innerHeight*.37,innerHeight-435)-banner : innerHeight*.50;
+            if (dial.width+1<minSize)
+                problems.push(['small dial',dial.width,'minimum',minSize]);
+            if (Math.abs(cx-innerWidth/2)>3 || Math.abs(cy-innerHeight/2)>innerHeight*.10)
+                problems.push(['off-center dial',cx,cy]);
+        }
+        // All points around the rim must accept rotary gestures.
+        if (knob.getAttribute('aria-disabled')==='false') {
+            const radius=dial.width*.425;
+            for (let i=0;i<12;i++) {
+                const angle=i*Math.PI/6;
+                const finger=document.elementFromPoint(cx+radius*Math.cos(angle),cy+radius*Math.sin(angle));
+                if (!knob.contains(finger)) problems.push(['covered rim',i,finger?.id||finger?.className]);
+            }
+        }
+        const toggles=document.querySelectorAll('#overviewProcessing [data-quick-key]');
+        if (toggles.length!==6) problems.push(['expected six toggles',toggles.length]);
+        for (const button of toggles) {
+            const icon=button.querySelector('svg');
+            if (!icon?.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})||
+                Math.min(icon.getBoundingClientRect().width,icon.getBoundingClientRect().height)<12)
+                problems.push([button.dataset.quickKey,'missing icon']);
+            if (!(button.getAttribute('aria-label')||button.innerText).trim())
+                problems.push([button.dataset.quickKey,'missing accessible name']);
+            if (state==='stale'&&!button.disabled)
+                problems.push([button.dataset.quickKey,'stale action enabled']);
+        }
         const elements=document.querySelectorAll('#dashboard button,#volumeDial,.miniCurve,'+
-            '#dashTools button,#overviewProcessing,#overviewProcessing :is(h3,b,span,.audioEmpty)');
+            '#dashTools button,#overviewProcessing');
         for (const el of elements) {
             const box=el.getBoundingClientRect();
-            const name=el.id||el.textContent.trim().slice(0,22);
+            const name=el.id||el.dataset.quickKey||el.textContent.trim().slice(0,22);
             if (!el.getClientRects().length) {
-                if (el.closest('#overviewProcessing')) problems.push([name,'hidden reading']);
+                if (el.closest('#overviewProcessing')) problems.push([name,'hidden control']);
                 continue;
             }
             if (box.top<top-1||box.bottom>bottom+1||box.left<-1||box.right>innerWidth+1||
@@ -73,14 +117,16 @@ def check_controls(page, label, minimum=44):
 
 
 def swipe(page, session):
-    # Start on non-interactive DSP data. The volume dial handles drags itself.
-    box = page.locator('#overviewProcessing .audioBands').bounding_box()
+    # A vertical swipe across a quick switch must never toggle it. The
+    # separate volume dial deliberately handles vertical drags itself.
+    box = page.locator('#overviewProcessing [data-quick-key=color_enable]').bounding_box()
     x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    direction = 1 if y<100 else -1
     page.evaluate('fixture.moved=false;fixture.scrolled=false')
     for dy in (0, 20, 40, 60, 80):
         session.send('Input.dispatchTouchEvent', {
             'type': 'touchMove' if dy else 'touchStart',
-            'touchPoints': [{'x': x, 'y': y - dy}],
+            'touchPoints': [{'x': x, 'y': y + direction * dy}],
         })
     session.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
     page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))')
@@ -132,7 +178,7 @@ def run(browser, lang, shots):
         expect(page.locator('#openCurve')).to_be_visible()
         sweep('loaded')
         page.evaluate("fixture.fail='offline';Monitor.refresh()")
-        expect(page.locator('#dashboard.old .audioEmpty')).to_be_visible()
+        expect(page.locator('#dashboard.old #overviewProcessing')).to_be_visible()
         sweep('stale')
         page.tap('#status')
         page.tap('#stop')

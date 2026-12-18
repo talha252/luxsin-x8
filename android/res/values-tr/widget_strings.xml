@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="x8_widget_name">X8 · Ses düğmesi</string>
+    <string name="x8_widget_description">Ses ayarlarını açmak için düğmeye dokunun. Efektleri doğrudan widget üzerinden açıp kapatın.</string>
+</resources>

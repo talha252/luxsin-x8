@@ -5,7 +5,7 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
   // Require deliberate travel to start, reverse or resume. A held contact
   // can move at most one verified index per fresh, sustained movement.
   const degree=Math.PI/180, dragInterval=85, tapInterval=350, rest=550, maxRaises=8;
-  let locked=false,drag=null,gate=0,session=null,wasSending=false,
+  let locked=window.X8?.isVolumeLocked?.()===true,drag=null,gate=0,session=null,wasSending=false,
       mount=null,problem='',pending=null,sentAt=0;
   const now=()=>performance.now();
   const visible=()=>document.body.dataset.screen==='dashboard'&&!document.hidden&&
@@ -56,6 +56,7 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     if(!(can(v,1)||can(v,-1)))return;
     cancelDrag();
     locked=!locked;
+    window.X8?.setVolumeLocked?.(locked);
     problem='';
     sync();
   }
@@ -140,11 +141,6 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
   function bind(knob){
     cancelDrag();mount=knob;
     $('volLock').onclick=toggle;
-    for(const [id,d] of [['volMinus',-1],['volPlus',1]]){
-      const button=$(id);
-      button.onclick=e=>{if(e.isTrusted&&!drag)step(d);};
-      button.onkeydown=e=>{if(e.repeat)e.preventDefault();};
-    }
     knob.onkeydown=e=>{
       const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1}[e.key];
       if(d===1||d===-1){
@@ -201,7 +197,7 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     if(wasSending&&!sending){
       if(v.volumeAction||v.state?.volume!==pending){
         problem=v.volumeAction==='changed'?'X8 changed':'Check volume on X8';
-        locked=true;cancelDrag();
+        locked=true;window.X8?.setVolumeLocked?.(true);cancelDrag();
       }else if(drag)drag.confirmed=pending;
       pending=null;
     }
@@ -211,8 +207,6 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     if(drag&&(!active(v)||drag.path!==route(v)||drag.confirmed!==v.state.volume))cancelDrag();
     const on=active(v),up=can(v,1),down=can(v,-1),ready=on&&(up||down);
     const lock=$('volLock'),label=$('volState');
-    $('volMinus').disabled=!on||!down;
-    $('volPlus').disabled=!on||!up;
     knob.setAttribute('aria-disabled',String(!ready));
     knob.tabIndex=ready?0:-1;
     knob.setAttribute('aria-describedby','volHint');

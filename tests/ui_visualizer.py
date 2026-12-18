@@ -114,7 +114,7 @@ def run(browser,w,h,tr=False):
         expect(q('#visPreset')).to_have_value('6')
         expect(q('#visualizer [data-probe]')).to_have_count(0)
         p.click('#visClose')
-        expect(q('#volPlus')).to_be_disabled()
+        expect(q('#volumeDial')).to_have_attribute('aria-disabled','true')
         assert not errors,errors
         print('PASS',w,h,'tr' if tr else 'en','demo, drag, zoom, EQ, permission, audio levels, Stop, Back, re-lock',flush=True)
     finally:

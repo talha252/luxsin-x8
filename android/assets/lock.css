@@ -14,8 +14,7 @@ body{background:radial-gradient(ellipse at center,#1c2123,#0c1013 76%);min-heigh
 .path .i{width:24px;color:#ae9d82}
 .path #output{color:var(--mint)}
 #remote:not(.live) .path b{color:var(--muted)}
-#remote .instrument{--dial:clamp(140px,calc(var(--screenH) - 380px),340px);padding-inline:3px}
-#remote .meter{max-width:calc(100% - 110px)}
+#remote .instrument{--dial:clamp(140px,calc(var(--screenH) - 434px),340px);padding-inline:3px}
 #remote #volHint{min-height:48px}
 #remote #volHint button{min-height:48px;font-size:14px}
 #remote #volHint #volLock[aria-pressed=false]:enabled{border-radius:16px;background:#ffbf7212;padding:0 18px}
@@ -25,6 +24,9 @@ body{background:radial-gradient(ellipse at center,#1c2123,#0c1013 76%);min-heigh
 #remaining{color:var(--text);font-variant-numeric:tabular-nums;font-weight:500}
 #end{border:1px solid #42474b;border-radius:30px;background:#191d21;padding:0 26px;min-height:48px;font-size:14px}
 #remoteProblem{text-align:center;color:var(--red);font-size:13px}
+@media(orientation:portrait){
+ #remote:has(#remoteProblem:not([hidden])) .instrument{--dial:clamp(115px,calc(var(--screenH) - 472px),340px)}
+}
 @media(max-width:365px){
  #remote #volHint button{font-size:12px}
  #remote #volHint{font-size:11px}
@@ -34,7 +36,7 @@ body{background:radial-gradient(ellipse at center,#1c2123,#0c1013 76%);min-heigh
  #clock{font-size:48px}
  #today{font-size:13px}
  #remote .signalPanel{padding-top:8px}
- #remote .instrument{--dial:clamp(125px,calc(var(--screenH) - 351px),270px)}
+ #remote .instrument{--dial:clamp(125px,calc(var(--screenH) - 375px),270px)}
 }
 @media(orientation:landscape) and (min-width:550px){
  body #remote{max-width:960px;padding-block:4px;display:grid;grid-template-columns:minmax(200px,38fr) minmax(300px,62fr);grid-template-rows:auto 1fr auto auto;gap:4px 14px}

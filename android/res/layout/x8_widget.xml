@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:layoutDirection="ltr"
+    android:paddingHorizontal="8dp"
+    android:paddingBottom="10dp"
+    android:background="@drawable/x8_widget_panel">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <LinearLayout
+            android:id="@+id/widget_open"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="3dp"
+            android:foreground="?android:attr/selectableItemBackground">
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:src="@drawable/ic_meter"
+                android:tint="#F6C577"
+                android:importantForAccessibility="no" />
+            <TextView
+                style="@style/X8WidgetCaption"
+                android:layout_marginStart="5dp"
+                android:textStyle="bold"
+                android:textSize="15sp"
+                android:text="X8" />
+            <ImageView
+                android:id="@+id/widget_source_icon"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_marginStart="8dp"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/widget_source"
+                style="@style/X8WidgetCaption"
+                android:layout_marginStart="3dp" />
+            <ImageView
+                android:id="@+id/widget_output_icon"
+                android:layout_width="17dp"
+                android:layout_height="17dp"
+                android:layout_marginStart="7dp"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/widget_output"
+                style="@style/X8WidgetCaption"
+                android:layout_marginStart="3dp" />
+        </LinearLayout>
+        <LinearLayout
+            android:id="@+id/widget_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="48dp"
+            android:paddingHorizontal="3dp"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:foreground="?android:attr/selectableItemBackground">
+            <TextView
+                android:id="@+id/widget_status"
+                style="@style/X8WidgetCaption"
+                android:maxWidth="58dp"
+                android:textSize="10sp"
+                android:textColor="#B9BEC4" />
+            <ImageView
+                android:id="@+id/widget_reload"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="4dp"
+                android:importantForAccessibility="no" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/widget_dial"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scaleType="fitCenter"
+        android:foreground="?android:attr/selectableItemBackgroundBorderless" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal">
+        <LinearLayout android:id="@+id/widget_peq" style="@style/X8WidgetToggle">
+            <ImageView android:id="@+id/widget_peq_icon" style="@style/X8WidgetIcon" />
+            <TextView android:id="@+id/widget_peq_label" style="@style/X8WidgetLabel" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_tone" style="@style/X8WidgetToggle">
+            <ImageView android:id="@+id/widget_tone_icon" style="@style/X8WidgetIcon" />
+            <TextView android:id="@+id/widget_tone_label" style="@style/X8WidgetLabel" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_loud" style="@style/X8WidgetToggle">
+            <ImageView android:id="@+id/widget_loud_icon" style="@style/X8WidgetIcon" />
+            <TextView android:id="@+id/widget_loud_label" style="@style/X8WidgetLabel" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_width" style="@style/X8WidgetToggle">
+            <ImageView android:id="@+id/widget_width_icon" style="@style/X8WidgetIcon" />
+            <TextView android:id="@+id/widget_width_label" style="@style/X8WidgetLabel" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_cross" style="@style/X8WidgetToggle">
+            <ImageView android:id="@+id/widget_cross_icon" style="@style/X8WidgetIcon" />
+            <TextView android:id="@+id/widget_cross_label" style="@style/X8WidgetLabel" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_effect" style="@style/X8WidgetToggle">
+            <ImageView android:id="@+id/widget_effect_icon" style="@style/X8WidgetIcon" />
+            <TextView android:id="@+id/widget_effect_label" style="@style/X8WidgetLabel" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

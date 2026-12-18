@@ -80,7 +80,7 @@ def run(browser, width, height, shots):
         capture('t5')
         ui('#updatesTab').click()
         expect(ui('#installed')).to_have_text('v0.17.0')
-        expect(ui('#updates .history strong').first).to_have_text('0.23.1 · Direct EQ')
+        expect(ui('#updates .history strong').first).to_have_text('0.23.2 · Home screen dial')
         expect(ui('#feedSetup')).to_be_visible()
         expect(ui('#updates input')).to_have_count(0)
         expect(ui('[data-feed=permission]')).to_be_hidden()

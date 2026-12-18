@@ -5,7 +5,7 @@
 | On your phone | Sound and EQ | Development |
 | --- | --- | --- |
 | [Connect](#first-session) | [Listening level](#listening-level) | [Recovery simulator](#offline-firmware-lab) |
-| [Control volume](#volume) | [Live EQ](#live-eq) · [Compare presets](#comparing-presets) | [Display lab](#display-lab) |
+| [Control volume](#volume) · [Home screen widget](#home-screen-widget) | [Live EQ](#live-eq) · [Compare presets](#comparing-presets) | [Display lab](#display-lab) |
 | [Open the visualizer](#visualizer) | [EQ library](#eq-library) | [Reproduce checks](#reproducing-the-checks) |
 | [Troubleshoot a connection](#connection-diagnostics) | [AI EQ](#ai-eq) | [Evidence](#evidence) |
 
@@ -30,20 +30,36 @@ Open **EQ presets → Live A/B**, or start from a draft in **AI EQ → Live A/B*
 - Tap a row to use it as B, duplicate it or select it on the X8. **Edit a copy** requires manual preamp and supported peaking bands. A locked preset cannot be renamed, moved directly or deleted. Deletion requires an unselected user preset and a separate confirmation. Rename and reorder require a firmware ID of 29 or later.
 - If the app cannot verify a change, refresh and check the X8 before trying again. Avoid simultaneous edits in another controller. The X8 offers no atomic check-and-save operation. The [transport notes](android/docs/transport.md#live-eq) describe the exact checks.
 
+## Home screen widget
+
+1. [Connect to the X8](#remember-your-x8) in X8 Monitor once. The widget needs a saved device ID. If **Pair X8** appears, tap it to open the app.
+2. On the Android home screen, press and hold an empty area, open **Widgets** and add **X8 · Volume dial** (**X8 · Ses düğmesi** in Turkish). Start with a 4 × 4 space. Resize it to suit your launcher.
+3. With the phone unlocked on the same Wi-Fi or Ethernet network, tap the circular arrow. Check the input, output and last reading time. Use headphones or variable XLR. Tap the center of the widget to open the [rotary dial](#volume) in the app. Turn its rim or drag vertically from the center to change the volume. The widget displays the raw 0–200 index regardless of the app’s **Units** choice.
+
+| Overview in v0.23.2 | Android home screen widget |
+| --- | --- |
+| ![Overview with the large centered volume dial, EQ curve and processing icons](reports/overview-0232.png) | ![Widget with a centered X8 dial and six processing switches](android/res/drawable-nodpi/x8_widget_preview.png) |
+
+Both images use simulated readings. The widget shows the last check. X8 Monitor shares new readings while open. With **Reconnect on launch** enabled, Android can also refresh the widget about every 30 minutes while unlocked. If the IP changes, reopen the app to [find the X8](#remember-your-x8).
+
+- **Changed** or an expired reading means the tap only refreshed the display. Review the new values before tapping again.
+- **Recheck** means a command may have reached the X8. Check the front panel and refresh before another tap. **Preview** means a temporary EQ audition needs attention in [Live A/B](#live-eq).
+- The widget shows **Locked** when you lock volume in Overview. Opening the dial leaves the listening level unchanged. The lock survives an app restart. Tap **Unlock X8 volume** in the app to resume adjustment. The [lock screen dial](#lock-screen-dial) is a separate, timed session.
+
 ## X8 controls
 
-The **Processing** card on **Overview** shows live tone and loudness gains, the raw threshold, balance, width, crossfeed, effect, scene and PEQ status. It shares readings with **Activity → Audio**. The dial, EQ curve and Processing card fit on one screen in portrait and landscape. Unpin the VU meter to return to the standard layout. The example below uses simulated readings.
+The large dial sits at the center of **Overview**. The EQ curve and processing icons share the same screen in portrait and landscape. Unpin the VU meter to return to the standard layout.
 
-| Overview | Controls → Advanced |
-| --- | --- |
-| ![Overview with the dial, EQ curve and live Processing card](reports/overview-0231.png) | ![Advanced settings and available output controls](reports/advanced-023.png) |
+On Overview or the widget, tap a processing icon once to switch it on or off. In order, the six switches are **PEQ**, **Tone**, **Loudness**, **Width**, **Crossfeed** and **Effect**. Green means the X8 last reported the switch on. A dimmed icon is unavailable. Crossfeed requires headphones. PEQ uses the selected preset and leaves its filters intact. **Explore demo** changes sample readings only.
 
-Tap **Controls** above the dial. Tap the input name to go directly to **Input**. **Explore demo** uses synthetic data and sends no commands.
+Tap **…** at the end of the processing row for the full **Processing** card. It shows tone and loudness gains, the raw threshold, balance, width, crossfeed, effect, scene and PEQ status. **Activity → Audio** shows the same readings. Scene is read-only.
 
-- **Audio** includes DSP, audio processing, PEQ off, tone, loudness, balance, width, crossfeed and effect presets. Turn PEQ back on using **EQ presets → Enable PEQ**. Scene is a status reading. Use the slider or ± to preview one value, then tap **Apply**.
+For detailed changes, tap **Controls** above the dial or inside the Processing card. Tap the input name to go directly to **Input**.
+
+- **Audio** includes DSP, audio processing, PEQ off, tone, loudness, balance, width, crossfeed and effect presets. Turn PEQ back on using the **PEQ** icon or **EQ presets → Enable PEQ**. Use the slider or ± to preview one value, then tap **Apply**.
 - **Input** shows both the current and target sources. Check the new source’s playback level before tapping **Apply**. A connected Bluetooth source offers previous, play/pause, next and [track details](reports/bluetooth-023.png). Track information appears on request and clears when you leave the view.
 - **Display** includes brightness, button lighting, RGB channels, VU style and offset, timers and the X8 display language. Try a brightness change first. **Undo** opens a new review for an eligible verified change.
-- **Advanced** includes the PCM filter, dynamic range, physical knob step, analog outputs, headphone gain and impedance, XLR polarity, USB class, I²S, startup settings and power off. For routing, digital input and power changes, tap **Review**, read the [second confirmation](reports/confirm-023.png), then confirm or cancel. If a label is only a code, check its function on your firmware first.
+- [**Advanced**](reports/advanced-023.png) includes the PCM filter, dynamic range, physical knob step, analog outputs, headphone gain and impedance, XLR polarity, USB class, I²S, startup settings and power off. For routing, digital input and power changes, tap **Review**, read the [second confirmation](reports/confirm-023.png), then confirm or cancel. If a label is only a code, check its function on your firmware first.
 
 **Fixed output bypasses the X8 volume dial.** Pause playback and mute the LYD 5 monitors before changing a fixed level or switching routes. Lower the level and remove headphones before changing gain. Leave fixed output off if you want to control speaker volume from the phone.
 
@@ -135,7 +151,7 @@ The [layout checks](tests/ui_overview_fit.py) test the full dashboard before and
 
 Try **Explore demo** offline first. On a real X8, confirm the output on **Overview** and wait for **Live**. Turn the rim clockwise to raise the volume or counterclockwise to lower it. You can also slide up or down from the center. Both gestures need a deliberate first movement. Keep moving in the same direction for smaller steps of finger travel. The mint arc follows a turn. The gold pointer shows the last confirmed setting.
 
-Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. Use **−**, **+** or the keyboard arrows for one step. There is no idle lock. Tap **Lock volume** to disable the controls. After an unconfirmed change, check the X8 before tapping **Unlock X8 volume**. **Fixed** means the X8 reports pre-out passthrough. **Activity → Device** shows the physical knob step and passthrough mode when reported. [Control behavior](android/docs/transport.md#changing-volume)
+Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. For a single step with a keyboard, focus the dial and press an arrow key. There is no idle lock. Tap **Lock volume** to disable the controls. After an unconfirmed change, check the X8 before tapping **Unlock X8 volume**. **Fixed** means the X8 reports pre-out passthrough. **Activity → Device** shows the physical knob step and passthrough mode when reported. [Control behavior](android/docs/transport.md#changing-volume)
 
 ### Lock screen dial
 
@@ -326,7 +342,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
 | `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
-| `tests/ui_overview_fit.py` and `tests/ui_eq_setup.py` | Check Overview for scrolling and clipping in both orientations and test direct preset application with simulated X8 replies. |
+| `tests/ui_overview_fit.py`, `tests/ui_quick_processing.py` and `tests/ui_eq_setup.py` | Check dial position and fit in both orientations, processing switch readback and direct preset application with simulated X8 replies. |
 | `tests/ui_modes.py`, `tests/ui_processing.py`, `tests/ui_dial_motion.py` | Exercise mode selection and Undo, timing and processing, and turns with an active curve. Use Python Playwright and `--chromium` with a Chromium executable. |
 | `tests/ui_live_eq.py`, `tests/ui_curve_editor.py`, `tests/ui_preset_manager.py` and `node tests/check_live_model.mjs` | Check one-tap auditions, recovery, copy-only saving, UI guards and readback against synthetic presets. |
 | `tests/ui_controls.py`, `tests/ui_recommend.py`, `tests/ui_level.py` | Check input review, confirmed edits, local suggestions and measured references in English and Turkish. Use Python Playwright with `--chromium`. |

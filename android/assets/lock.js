@@ -48,7 +48,7 @@
     relative.render(knob,valid?v:{},true);
     dial.sync();
     if(!valid){
-      for(const id of ['volMinus','volPlus','volLock'])$(id).disabled=true;
+      $('volLock').disabled=true;
       $('volLock').hidden=true;
       $('volLock').setAttribute('aria-pressed','false');
       knob.setAttribute('aria-disabled','true');

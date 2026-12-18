@@ -45,25 +45,31 @@ public final class MainActivity extends AssetActivity {
     private volatile int bankOutput = -1;
     private volatile int focusLosses;
     private int lastWriteId;
-    private boolean openingChild, loadedDashboard, showUpdates;
+    private boolean openingChild, loadedDashboard, showUpdates, showDial;
     private final LockDialSession.Observation observed = new LockDialSession.Observation();
     private volatile VolumeTiming volumeTiming = new VolumeTiming();
     private AlertDialog dialConsent;
 
     @Override void loaded() {
         loadedDashboard = true;
-        openUpdateScreen();
+        openRequestedScreen();
         if (foreground) page.evaluateJavascript("if(window.x8StartLink)window.x8StartLink()", null);
     }
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         showUpdates = UpdateAlerts.OPEN.equals(intent.getAction());
-        openUpdateScreen();
+        showDial = X8WidgetProvider.OPEN_DIAL.equals(intent.getAction());
+        openRequestedScreen();
     }
 
-    private void openUpdateScreen() {
-        if (!showUpdates || !foreground || !loadedDashboard) return;
+    private void openRequestedScreen() {
+        if (!foreground || !loadedDashboard) return;
+        if (showDial) {
+            showDial = false;
+            page.evaluateJavascript("if (window.x8WidgetDial) window.x8WidgetDial()", null);
+        }
+        if (!showUpdates) return;
         showUpdates = false;
         // Fixed, display-only action. Never execute intent data or interrupt a modal.
         page.evaluateJavascript("if (window.x8OpenUpdates) window.x8OpenUpdates()", null);
@@ -83,6 +89,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override void initialize() {
         showUpdates = UpdateAlerts.OPEN.equals(getIntent().getAction());
+        showDial = X8WidgetProvider.OPEN_DIAL.equals(getIntent().getAction());
         prefs = getSharedPreferences("local", MODE_PRIVATE);
         vault = new PeqVault(getFilesDir());
         finder = new X8Finder(this);
@@ -226,6 +233,15 @@ public final class MainActivity extends AssetActivity {
         // A local presentation preference. No change to the transport or volume.
         @JavascriptInterface public String getDialUnit() {
             return prefs.getString("dialUnit", "auto");
+        }
+
+        @JavascriptInterface public boolean isVolumeLocked() {
+            return X8WidgetProvider.volumeLocked(MainActivity.this);
+        }
+
+        @JavascriptInterface public void setVolumeLocked(boolean locked) {
+            prefs.edit().putBoolean("volumeLocked", locked).apply();
+            ui.post(() -> X8WidgetProvider.lockChanged(MainActivity.this));
         }
 
         @JavascriptInterface public String getVolumeTiming() {
@@ -481,7 +497,10 @@ public final class MainActivity extends AssetActivity {
             ui.post(() -> {
                 if (page == null) return;
                 if (!foreground || openingChild || token != session.get()) reply(id, false, "\"paused\"");
-                else if ((operation == Operation.SELECT_PEQ || operation == Operation.CHANGE_CONTROL
+                else if (operation == Operation.STEP_VOLUME && isVolumeLocked())
+                    reply(id, false, "\"paused\"");
+                else if ((operation == Operation.SELECT_PEQ || operation == Operation.ENABLE_PEQ
+                        || operation == Operation.CHANGE_CONTROL
                         || operation == Operation.DEVICE_TOOL || "bluetooth".equals(kind)
                         || operation == Operation.LIVE_EQ)
                         && (!loadedDashboard || !hasWindowFocus()
@@ -572,7 +591,11 @@ public final class MainActivity extends AssetActivity {
         final VolumeTiming timings = volumeTiming;
         active = job;
         writing = operation != Operation.READ && !linking;
-        if (writing) { observed.clear(); lastBank = null; }
+        if (writing) {
+            X8WidgetProvider.writing(job);
+            observed.clear();
+            lastBank = null;
+        }
         deadline = () -> {
             if (job == active) {
                 observed.clear();
@@ -589,7 +612,10 @@ public final class MainActivity extends AssetActivity {
             switch (operation) {
                 case LINK:
                 case READ: result = job.read(); break;
-                case ENABLE_PEQ: result = job.enablePeq(expected, current); break;
+                case ENABLE_PEQ:
+                    result = job.enablePeq(expected, () -> current.getAsBoolean()
+                            && focusToken == focusLosses && unlocked());
+                    break;
                 case SELECT_PEQ:
                     result = job.selectPeq(expected, () -> current.getAsBoolean()
                             && focusToken == focusLosses && unlocked());
@@ -612,6 +638,7 @@ public final class MainActivity extends AssetActivity {
             ui.post(() -> {
                 if (job != active || !foreground || page == null || session.get() != token) return;
                 ui.removeCallbacks(deadline);
+                X8WidgetProvider.finished(job);
                 writing = false;
                 active = null;
                 task = null;
@@ -622,6 +649,7 @@ public final class MainActivity extends AssetActivity {
                     return;
                 }
                 if ((operation == Operation.CHANGE_CONTROL || operation == Operation.LIVE_EQ
+                        || operation == Operation.ENABLE_PEQ
                         || operation == Operation.DEVICE_TOOL || "bluetooth".equals(kind))
                         && (focusToken != focusLosses || !hasWindowFocus() || !unlocked())) {
                     observed.clear();
@@ -644,7 +672,9 @@ public final class MainActivity extends AssetActivity {
                     Map<?,?> pair = (Map<?,?>) Json.parse(result.json);
                     bankOutput = ((Number) ((Map<?,?>) pair.get("state")).get("output")).intValue();
                     lastBank = Json.encode(pair.get("bank"));
-                    observed.update(host, Json.encode(pair.get("state")), now);
+                    String state = Json.encode(pair.get("state"));
+                    observed.update(host, state, now);
+                    X8WidgetProvider.observe(MainActivity.this, host, state);
                 } else if (result.ok && "state".equals(kind)) {
                     Object output = ((Map<?,?>) Json.parse(result.json)).get("output");
                     int route = output instanceof Number ? ((Number) output).intValue() : -1;
@@ -657,7 +687,10 @@ public final class MainActivity extends AssetActivity {
                         || "state".equals(kind) || "counter".equals(kind)) {
                     if (!result.ok) observed.clear();
                     else if ("counter".equals(kind)) observed.counter(result.json, now);
-                    else observed.update(host, result.json, now);
+                    else {
+                        observed.update(host, result.json, now);
+                        X8WidgetProvider.observe(MainActivity.this, host, result.json);
+                    }
                 }
                 reply(id, result.ok, result.json);
                 if (result.ok && operation == Operation.DEVICE_TOOL && job.fileName() != null)
@@ -673,6 +706,7 @@ public final class MainActivity extends AssetActivity {
     private void cancelJob() {
         X8Client old = active;
         if (old == null) return;
+        X8WidgetProvider.finished(old);
         writing = false;
         active = null;
         ui.removeCallbacks(deadline);
@@ -689,7 +723,7 @@ public final class MainActivity extends AssetActivity {
         openingChild = false;
         foreground = true;
         updatePanel.resume();
-        openUpdateScreen();
+        openRequestedScreen();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
         if (loadedDashboard) page.evaluateJavascript("if(window.x8StartLink)window.x8StartLink()", null);
         files.resume();

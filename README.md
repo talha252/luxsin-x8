@@ -14,7 +14,9 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 
 | I want to | Start here |
 | --- | --- |
-| See tone, loudness and effects while listening | [Overview → Processing](GUIDE.md#x8-controls) |
+| Open the dial or switch effects from the Android home screen | [Widgets → X8 · Volume dial](GUIDE.md#home-screen-widget) |
+| Switch PEQ, tone or effects with one tap | [Overview → Processing icons](GUIDE.md#x8-controls) |
+| See the exact gains, threshold and balance | [Overview → … in the processing row](GUIDE.md#x8-controls) |
 | Review routing, gain or fixed output | [Controls → Advanced](GUIDE.md#x8-controls) |
 | Check the unit, download a known file or test the counter | [Activity → Device → Tools](GUIDE.md#device-tools) |
 | Find every documented setting and status group | [Luxsin API coverage](android/docs/api-coverage.md) |

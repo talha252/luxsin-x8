@@ -84,7 +84,7 @@ public final class VerifyPublishedFeed extends URLStreamHandler {
             Files.deleteIfExists(candidate);
         }
         // Mirror the installed-version branch of Updates.check, which requires Android.
-        for (int code : new int[]{1100, 1200, 1300, 1400, 1500, 1600, 1700, 1701, 1702, 1703, 1800, 1801, 1900, 2000, 2100, 2200, 2300, 2301}) {
+        for (int code : new int[]{1100, 1200, 1300, 1400, 1500, 1600, 1700, 1701, 1702, 1703, 1800, 1801, 1900, 2000, 2100, 2200, 2300, 2301, 2302}) {
             String state = feed.versionCode > code ? "update available" :
                     feed.versionCode == code ? "current" : "installed newer";
             System.out.println("Installed 0." + code / 100 + "." + code % 100 + " (" + code + ") -> " + state);

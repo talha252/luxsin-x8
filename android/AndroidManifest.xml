@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.lab.x8" android:versionCode="2301" android:versionName="0.23.1">
+    package="com.lab.x8" android:versionCode="2302" android:versionName="0.23.2">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -34,6 +34,13 @@
         <provider android:name=".UpdateInstaller$ApkProvider" android:authorities="com.lab.x8.updates"
             android:exported="false" android:grantUriPermissions="true"/>
         <receiver android:name=".InstallSession" android:exported="false"/>
+        <receiver android:name=".X8WidgetProvider" android:exported="false"
+            android:label="@string/x8_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/x8_widget_info"/>
+        </receiver>
         <service android:name=".MeterService" android:exported="false"
             android:foregroundServiceType="mediaProjection" android:stopWithTask="true"/>
         <service android:name=".UpdateJob" android:permission="android.permission.BIND_JOB_SERVICE"

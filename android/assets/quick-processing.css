@@ -1,0 +1,70 @@
+/* A stable set of switches. The status label never moves the knob. */
+#dashboard #overviewProcessing{
+  container:quick / inline-size;min-width:0;display:flex;flex-wrap:wrap;
+  gap:0;padding:0;margin:0;border:0;background:none;overflow:visible;
+  align-content:center;align-items:center;box-shadow:none
+}
+#overviewProcessing button{
+  position:relative;flex:1 0 14%;min-width:0;min-height:44px;height:44px;padding:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;background:none;color:#c3c8cb;isolation:isolate;
+  font:550 10px/1.1 Roboto,Arial,sans-serif;letter-spacing:-.15px;border-radius:13px
+}
+#overviewProcessing button::before{
+  content:'';position:absolute;inset:2px 2px;z-index:-1;background:#191e23;
+  border:1px solid #30373d;border-radius:13px
+}
+#overviewProcessing button .i{width:22px;height:22px;stroke-width:1.75}
+#overviewProcessing button span{display:none}
+#overviewProcessing button[aria-pressed=true]{color:var(--mint)}
+#overviewProcessing button[aria-pressed=true]::before{background:#14382e;border-color:#286453}
+#overviewProcessing button[aria-pressed=true]::after{
+  content:'';position:absolute;top:8px;right:8px;background:currentColor;border-radius:50%;width:4px;height:4px
+}
+#overviewProcessing button:disabled{opacity:1}
+#overviewProcessing button.unsupported{color:#707980}
+#overviewProcessing button.unsupported::before{background:#13171a;border-color:#242a2e}
+#overviewProcessing button.unsupported::after{display:none}
+#overviewProcessing button.pending{color:var(--gold)}
+#overviewProcessing button.pending::before{background:#30281e;border-color:var(--gold)}
+#overviewProcessing #processingDetails{color:var(--gold)}
+@container quick (max-width:307px){
+  #overviewProcessing button{flex-basis:25%}
+}
+@media(min-height:765px){
+  @container quick (min-width:370px){
+    #overviewProcessing button{height:60px}
+    #overviewProcessing button span{display:block}
+    #overviewProcessing button:nth-child(3) span,#overviewProcessing button:nth-child(5) span{font-size:9px}
+  }
+}
+#quickNotice{
+  position:fixed;z-index:16;bottom:calc(var(--dockH) + var(--bottom) + 10px);left:50%;transform:translateX(-50%);
+  padding:9px 15px;width:max-content;max-width:92vw;border-radius:17px;background:#242b31;
+  border:1px solid #485158;font-size:13px;color:var(--text);text-align:center;box-shadow:0 5px 16px #0008;pointer-events:none
+}
+#processingSheet{
+  color:var(--text);padding:17px 15px 13px;background:var(--card);border:1px solid #343b41;
+  border-radius:22px;max-width:min(94vw,450px);width:100%;max-height:calc(var(--screenH) - 24px);
+  margin:auto;overscroll-behavior:contain
+}
+#processingSheet::backdrop{background:#06090cce}
+#processingSheet .audioCard{color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+#processingSheet .audioBands{gap:8px}
+#processingSheet .audioBand{min-width:0;padding:11px}
+#processingSheet .qpFoot{display:flex;gap:10px;margin-top:18px}
+#processingSheet button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px;border-radius:13px;margin:0}
+#processingSheet #processingControls{background:#282e34}
+@media(max-width:385px){
+ #processingSheet .audioCard{font-size:12px}
+ #processingSheet .audioBand{padding:7px 6px}
+ #processingSheet .audioFX{font-size:11px}
+ #processingSheet .audioUnits{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ #processingSheet{max-width:min(97vw,600px);padding:10px 14px}
+ #processingSheet .audioCard{font-size:12px}
+ #processingSheet .audioBands{margin-top:6px}
+ #processingSheet .audioBand{gap:2px;padding:6px 9px}
+ #processingSheet .audioFX,#processingSheet .qpFoot{margin-top:6px}
+ #processingSheet .audioFX{padding-top:5px}
+}

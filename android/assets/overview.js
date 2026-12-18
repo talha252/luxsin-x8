@@ -2,30 +2,19 @@
 // The hardware, physical mute and SPL cannot be inferred from an index.
 window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,actions}){
   const dashboard=$('dashboard');
-  let last='',audioState,audioStatus,audioMarkup='';
-  function showProcessing(v,lang,stale){
-    if(!processing)return;
-    const status=lang+stale;
-    if(audioState===v.state&&audioStatus===status)return;
-    audioState=v.state;audioStatus=status;
-    const html=processing(v);
-    if(html!==audioMarkup){
-      $('overviewProcessing').innerHTML=html;
-      audioMarkup=html;
-    }
-  }
+  let last='';
   function gauge(){
     let bars='';
     for(let j=0;j<80;j++){
       const long=j%10===0||j===79;
       bars+='<path class="unlit" transform="rotate('+(-135+j*270/79).toFixed(2)+' 92 92)" d="M92 8v'+(long?14:9)+'" stroke-width="'+(long?3.1:2.4)+'"/>';
     }
-    return '<div class="dialWrap"><button id="volMinus" class="nudge" aria-label="Lower volume">'+icon('minus')+'</button>'+
+    return '<div class="dialWrap">'+
       '<div class="meter" id="volumeDial" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Volume" aria-valuemin="0" aria-valuemax="200">'+
       '<svg viewBox="0 0 184 184" aria-hidden="true"><g stroke-linecap="round">'+bars+'</g></svg>'+
       '<i class="dialMotion" aria-hidden="true"></i><div class="dialCap"><div class="notch" hidden></div>'+
       '<div class="dialFace" translate="no"><small></small><strong></strong><span></span></div></div>'+
-      '</div><button id="volPlus" class="nudge" aria-label="Raise volume">'+icon('plus')+'</button></div>';
+      '</div></div>';
   }
   // The same slider element must retain pointer capture through every refresh.
   // Only the reported position moves the golden notch and changes the index.
@@ -90,14 +79,13 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
       dashboard.innerHTML='<div class="panel signalPanel"><div class="ports"></div>'+
         '<div class="instrument">'+gauge()+'<div id="volHint"><button id="volLock" disabled></button><span id="volState" role="status"></span></div></div>'+
         '<div class="formatLine"></div></div><div class="overviewStack"><div class="panel presetCard"></div>'+
-        (processing?'<div class="panel pad audioCard" id="overviewProcessing" translate="no"></div>':'')+'</div>';
+        (processing?'<div id="overviewProcessing" translate="no"></div>':'')+'</div>';
       dashboard.scrollTop=0;
-      audioState=null;audioMarkup='';
     }
     paintGauge(a.volume,stale);
     const lang=window.X8Locale?.get();
     // A tone or loudness change can leave every curve and dial key unchanged.
-    showProcessing(v,lang,stale);
+    if(processing)processing(v);
     const key=JSON.stringify([lang,a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
       a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank]);
     if(key===last){tick(v);return;}
@@ -110,7 +98,8 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
       preset?.name||(Number.isInteger(selected)?'Preset index '+selected:'EQ presets');
     const checking=v.peqAction==='sending'||v.peqAction==='verifying';
     const bypass=f.direct||a.audio_enable===0||a.dsp_enable===0;
-    const tag=stale?'EQ unknown':checking?'Checking PEQ…':f.direct||(enabled===1&&bypass)?'Check bypass':enabled===1?'EQ on':enabled===0?'EQ off':'EQ unknown';
+    const alert=!stale&&(bypass||checking);
+    const tag=stale?'EQ unknown':enabled===1?'EQ on':enabled===0?'EQ off':'EQ unknown';
     const dsp=a.dsp_enable;
     const plotLabel='Filters only · '+rate/1000+' kHz'+(!f.hz||f.direct?' ref.':'');
     const presetData=model?plotLabel:stale?'Last status retained':v.eqLoading?'Reading presets…':
@@ -126,6 +115,7 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
         '<span>'+(window.X8Locale.get()==='tr'?'Ayarlar':'Controls')+'</span></button>':
         '<div class="routeLine">'+icon('signal')+'</div>')+port('OUTPUT',routes[a.output],routeIcon);
     if($('quickControls')){
+      $('quickControls').setAttribute('aria-label',$('quickControls').textContent);
       $('quickControls').onclick=e=>actions.controls(e,'audio');
       const source=dashboard.querySelector('.port'),button=document.createElement('button');
       button.id='quickInput';button.className='port';button.setAttribute('aria-haspopup','dialog');
@@ -139,8 +129,9 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
     if($('quickUnits'))$('quickUnits').onclick=actions.units;
     const card=dashboard.querySelector('.presetCard');
     card.classList.toggle('pendingCurve',load&&!v.eqError);
-    card.innerHTML='<button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
-      '<span class="mark '+(bypass?'warn':!checking&&!stale&&enabled===1?'green':'')+'">'+tag+'</span>'+icon('next')+'</button>'+
+    const heading=alert?'<small class="eqAttention">'+(checking?'Checking PEQ…':'Check bypass')+'</small>':'<small>PARAMETRIC EQ</small>';
+    card.innerHTML='<button id="peqLink"><span class="presetId">'+heading+'<strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
+      (alert?'':'<span class="mark '+(!stale&&enabled===1?'green':'')+'">'+tag+'</span>')+icon('next')+'</button>'+
       (model?'<button id="openCurve" aria-label="Inspect selected EQ preset">'+model+'</button>':'')+
       '<div class="meta"><span>'+esc(presetData)+'</span>'+
       (load?'<button id="loadCurve" '+(disabled?'disabled':'')+'>'+icon('refresh')+(v.eqError?'Retry':'Load curve')+'</button>':

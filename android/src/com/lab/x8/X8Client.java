@@ -383,6 +383,18 @@ final class X8Client {
         return expected.equals(actual);
     }
 
+    // Like Overview, widget shortcuts are unavailable while processing is
+    // bypassed. PEQ on must pass the subsequent bank-aware enablePeq check.
+    static boolean canQuickToggle(Map<?,?> state, String key) {
+        if (!Long.valueOf(1).equals(state.get("dsp_enable"))
+                || !Long.valueOf(1).equals(state.get("audio_enable"))
+                || directFormat(state.get("audioFormat"))
+                || !within(state.get(key), 0, 1)) return false;
+        if ("peqEnable".equals(key) && Long.valueOf(0).equals(state.get(key)))
+            return within(state.get("peqSelect"), 0, 511);
+        return Control.valueOf(key).allowed(state, 1L - (Long) state.get(key));
+    }
+
     Result changeControl(String expected, BooleanSupplier stillCurrent) {
         if (!attempted.compareAndSet(false, true)) return Result.failure("busy");
         if (cancelled || !stillCurrent.getAsBoolean()) return Result.failure("paused");

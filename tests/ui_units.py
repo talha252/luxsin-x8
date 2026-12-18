@@ -135,7 +135,7 @@ def run(browser, width, height, lang):
         p.click('button[data-unit=index]')
         p.click('#toolsDone')
         reading('index','75')
-        expect(q('#volPlus')).to_be_enabled()
+        expect(dial).to_have_attribute('aria-disabled','false')
         connect()
         reading('index','75')
         p.click('#more')
@@ -193,7 +193,7 @@ def run(browser, width, height, lang):
         assert p.evaluate('fixture.steps.length')==0
         # A delayed readback leaves both the index and estimated output unchanged.
         p.evaluate('fixture.hold=true')
-        p.click('#volPlus')
+        dial.press('ArrowUp')
         expect(dial).to_have_attribute('aria-valuenow','75')
         reading('spl','51,6' if tr else '51.6')
         p.evaluate("""fixture.state.volume++;fixture.state.msgCount++;

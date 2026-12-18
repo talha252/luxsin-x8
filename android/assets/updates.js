@@ -39,6 +39,7 @@ window.X8Updates=function({$,icon}){
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.23.2 · Home screen dial</strong><p>Add X8 Monitor from Android Widgets. Tap the dial for Overview, use the larger knob and tap a processing icon to switch it on or off. Green shows a confirmed setting.</p>'+
     '<strong>0.23.1 · Direct EQ</strong><p>Overview fits on one screen. Apply on X8 reuses a matching preset or creates a new one, then verifies the selection.</p>'+
     '<strong>0.23.0 · Processing and controls</strong><p>See live Processing on Overview. Open Controls for Bluetooth, the display, audio and Advanced settings. Activity → Device includes identity checks and file downloads.</p>'+
     '<strong>0.22.0 · Remember my X8</strong><p>Connect once to verify your X8. The app remembers its address and checks the same device on launch. Find X8 looks for local announcements when the IP changes.</p>'+
@@ -82,7 +83,7 @@ window.X8Updates=function({$,icon}){
     const known=linked&&!!s.published&&s.success>0;
     const ready=known&&!s.installing&&!!s.ready&&s.published===s.ready&&(s.result==='ready'||retry);
     const stale=known&&(!!error&&!retry&&s.result!=='older'||!!s.busy&&!s.installing);
-    put('installed','v'+(s.version||'0.23.1'));
+    put('installed','v'+(s.version||'0.23.2'));
     put('publishedLabel',stale?'Last known on GitHub':'On GitHub');
     put('published',known?'v'+s.published:'—');
     $('published').classList.toggle('historyValue',!!stale);

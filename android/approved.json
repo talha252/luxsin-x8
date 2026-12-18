@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 2301,
-  "versionName": "0.23.1",
-  "size": 479506,
-  "sha256": "274a9454760fb3dac3e8592413ce8fbfb01de68e7887b4946f7036ca514096e6",
-  "notes": "Overview fits on one screen with Processing and the EQ curve. Apply on X8 reuses matching presets or creates and selects a new one, then checks the result. Local EQ design opens first."
+  "versionCode": 2302,
+  "versionName": "0.23.2",
+  "size": 676800,
+  "sha256": "ed43c3207ab3347dca4c92e8c61e7a4e1eb134591e17c39504c202f26dc2fede",
+  "notes": "Add the 4x4 Android widget. Tap its dial to open Overview, then turn the larger centered knob or slide from the center to adjust volume. The volume step buttons are gone. Tap any of six processing icons to toggle it. Green confirms the X8 reported it on."
 }

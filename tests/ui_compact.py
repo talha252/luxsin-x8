@@ -79,7 +79,7 @@ def run(browser,w,h,lang):
         p.click('#stop')
         p.click('#demo')
         check('demo')
-        p.click('#volPlus')
+        q('#volumeDial').press('ArrowUp')
         expect(q('#volumeDial')).to_have_attribute('aria-valuenow','83')
         assert not errors,errors
         print('PASS ',w,h,lang,'setup, overview, EQ, AI, checks, device, history and demo',flush=True)

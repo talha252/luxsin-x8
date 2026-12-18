@@ -26,7 +26,7 @@
   const dial=window.X8Dial({$,ui,icon});
   const levels=window.X8Level({$,ui,icon});
   const visualizer=window.X8Visualizer({$,ui,icon,dial});
-  const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,processing,actions:{
+  const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,processing:v=>quick.render(v),actions:{
     units(){dial.lock();tools.units();},
     bank(){choice=null;compare.open=false;switchTab('equalizer');},
     compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
@@ -474,6 +474,7 @@
     ui.eq(tab==='equalizer'||tab==='studio');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
+    quick.update(v,kind);
     liveEq.update(v,kind);
     controls.update(v,kind);
     modes.update(v,kind);
@@ -518,6 +519,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
+    if(quick.close())return true;
     if(links.back()||deviceTools.close())return true;
     if(liveEq.back()||controls.close()||modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
@@ -545,6 +547,8 @@
   });
   const deviceTools=window.X8DeviceTools({$,ui,icon,esc});
   const controls=window.X8Controls({$,ui,icon,format});
+  const quick=window.X8QuickProcessing({$,ui,icon,format,details:processing,
+    controls(){dial.lock();controls.open('audio');}});
   const liveEq=window.X8LiveEq({$,ui,icon,esc,collection});
   const setupEQ=window.X8EqSetup({$,ui,icon});
   const modes=window.X8Modes({$,ui,icon,format,
@@ -594,6 +598,15 @@
     window.X8.openLockDial(JSON.stringify({version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}));
   };
   const links=window.X8Connection({$,ui,esc,icon});
+  // The widget can request navigation only. Preserve any open review or
+  // recovery session. A cold launch uses normal saved-device verification.
+  window.x8WidgetDial=()=>{
+    const v=ui.view();
+    if(!v.state||v.demo||v.previewActive||document.querySelector('dialog[open],[role="dialog"]:not([hidden]):not(#sheet)')||
+       !$('shade').hidden)return;
+    if(tab!=='dashboard')switchTab('dashboard');
+    $('volumeDial')?.focus({preventScroll:true});
+  };
   $('demo').onclick=()=>ui.connect('',true);
   $('openLevel').onclick=()=>levels.open();
   $('openVis').onclick=()=>visualizer.open();

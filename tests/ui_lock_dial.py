@@ -110,8 +110,7 @@ def remote(browser, assets, lang, width, height, shots):
         assert max(dims[:2])<=1 and dims[2:]==[0, []], (width, height, lang, label, dims)
 
     def blocked():
-        expect(el('#volPlus')).to_be_disabled()
-        expect(el('#volMinus')).to_be_disabled()
+        expect(el('#volPlus,#volMinus,.nudge')).to_have_count(0)
         expect(knob).to_have_attribute('aria-disabled', 'true')
 
     def hidden():
@@ -130,7 +129,6 @@ def remote(browser, assets, lang, width, height, shots):
     assert not p.evaluate('fixture.requested.length')
     p.evaluate('x8Lifecycle(true)')
     level(75)
-    expect(el('#volPlus')).to_be_enabled()
     expect(knob).to_have_attribute('aria-disabled', 'false')
     expect(el('#remoteState')).to_have_text('Live' if lang == 'en' else 'Canlı')
     expect(el('#remaining')).to_have_text('29:59')
@@ -143,13 +141,13 @@ def remote(browser, assets, lang, width, height, shots):
     assert not p.evaluate('window.X8Files||window.X8Audio||window.AppUpdates||window.TrackLevel')
     assert not el('a,input,textarea,iframe,nav,#aiResult,#peqLink').count()
     el('#volLock').evaluate('el=>el.click()')
-    expect(el('#volPlus')).to_be_enabled()
+    expect(knob).to_have_attribute('aria-disabled', 'false')
     p.tap('#volLock')
     blocked()
     p.tap('#volLock')
-    expect(el('#volPlus')).to_be_enabled()
+    expect(knob).to_have_attribute('aria-disabled', 'false')
     check('armed')
-    el('#volPlus').evaluate('el=>el.click()')
+    knob.evaluate("el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}))")
     assert not p.evaluate('fixture.steps.length')
 
     if (width,height)==(390,844):
@@ -184,7 +182,7 @@ def remote(browser, assets, lang, width, height, shots):
         p.mouse.up()
         level(75)
         p.evaluate('fixture.waitStep=true;fixture.tick+=400')
-        p.tap('#volMinus')
+        knob.press('ArrowDown')
         assert p.evaluate('fixture.steps.map(s=>s.direction)')==[1, -1, -1]
         p.evaluate('x8Lifecycle(false)')
         hidden()
@@ -200,17 +198,17 @@ def remote(browser, assets, lang, width, height, shots):
         # acknowledgement, then check that an ordinary wake needs no unlock.
         blocked()
         p.tap('#volLock')
-        expect(el('#volPlus')).to_be_enabled()
+        expect(knob).to_have_attribute('aria-disabled', 'false')
         p.evaluate('x8Lifecycle(false)')
         hidden()
         p.evaluate("fixture.state.volume=65;x8Lifecycle(true)")
         level(65)
-        expect(el('#volPlus')).to_be_enabled()
+        expect(knob).to_have_attribute('aria-disabled', 'false')
         p.evaluate('fixture.tick+=21000')
         p.wait_for_timeout(530)
-        expect(el('#volPlus')).to_be_enabled()
+        expect(knob).to_have_attribute('aria-disabled', 'false')
         p.evaluate('fixture.reject=true')
-        p.tap('#volPlus')
+        knob.press('ArrowUp')
         expect(el('#volState')).to_have_text('X8 changed' if lang=='en' else 'X8 durumu değişti')
         level(65)
         blocked()
@@ -229,7 +227,7 @@ def remote(browser, assets, lang, width, height, shots):
         check('failed')
         p.evaluate('x8Lifecycle(false);fixture.waitRead=false;x8Lifecycle(true)')
         level(75)
-        expect(el('#volPlus')).to_be_enabled()
+        expect(knob).to_have_attribute('aria-disabled', 'false')
         assert not p.evaluate('fixture.steps.length')
     if not p.evaluate('fixture.closed'):
         p.tap('#end')

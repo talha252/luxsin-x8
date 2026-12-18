@@ -39,8 +39,12 @@ def check_dashboard(browser, width, height, shots):
         expect(ui('#peqLink')).to_contain_text('Preset index 0')
         inspect('status')
 
+        # A curve refresh should never relocate the knob under the user's hand.
+        resting_box = ui('#volumeDial').bounding_box()
         ui('#loadCurve').click()
         expect(ui('.miniCurve')).to_be_visible()
+        loaded_box = ui('#volumeDial').bounding_box()
+        assert all(abs(loaded_box[k]-v) <= 1 for k,v in resting_box.items()), (resting_box, loaded_box)
         expect(ui('#peqLink')).to_contain_text('<b data-probe=')
         expect(ui('[data-probe]')).to_have_count(0)
         expect(ui('.meta')).to_contain_text('Preamp -1 dB')

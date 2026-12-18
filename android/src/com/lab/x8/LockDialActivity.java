@@ -175,6 +175,7 @@ public final class LockDialActivity extends AssetActivity {
     private void begin(String kind, int id, boolean step, String expected, int token, long expires) {
         X8Client job = new X8Client(grant.host, kind)
                 .pin(getSharedPreferences("local", MODE_PRIVATE).getString("x8Identity", ""));
+        if (step) X8WidgetProvider.writing(job);
         current = job;
         deadline = () -> {
             if (job != current) return;
@@ -190,6 +191,7 @@ public final class LockDialActivity extends AssetActivity {
             ui.post(() -> {
                 if (job != current || !current(token) || page == null || isFinishing()) return;
                 ui.removeCallbacks(deadline);
+                X8WidgetProvider.finished(job);
                 current = null;
                 task = null;
                 long at = now();
@@ -201,6 +203,7 @@ public final class LockDialActivity extends AssetActivity {
                     reply(id, result);
                 } else {
                     String safe = grant.state(result.json, at);
+                    if (safe != null) X8WidgetProvider.observe(LockDialActivity.this, grant.host, result.json);
                     if (grant.seconds(at) == 0) end();
                     else reply(id, safe == null ? X8Client.Result.failure("changed")
                             : new X8Client.Result(true, safe));
@@ -217,6 +220,7 @@ public final class LockDialActivity extends AssetActivity {
     private void cancelJob() {
         X8Client job = current;
         if (job == null) return;
+        X8WidgetProvider.finished(job);
         current = null;
         ui.removeCallbacks(deadline);
         job.cancel();

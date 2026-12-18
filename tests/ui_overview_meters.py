@@ -49,10 +49,7 @@ def run(browser, width, height, lang, shots):
         expect(el('#overviewSource')).to_have_text('Phone audio' if lang == 'en' else 'Telefon sesi')
         expect(el('#visDbL')).to_have_text('−20.2')
         expect(el('#visDbR')).to_have_text('−26.7')
-        if locked:
-            expect(el('#volPlus')).to_be_disabled()
-        else:
-            expect(el('#volPlus')).to_be_enabled()
+        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'true' if locked else 'false')
         assert page.evaluate("!document.querySelector('main').inert && !tabs.inert")
 
     try:
@@ -68,7 +65,7 @@ def run(browser, width, height, lang, shots):
         check('picker', True)
         page.tap('#visPin')
         expect(el('#overviewSource')).to_have_text('Demo')
-        expect(el('#volPlus')).to_be_disabled()
+        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'true')
         expect(el('#openCurve')).to_be_hidden()
         assert page.evaluate('!player.starts && !fixture.steps.length')
         check('demo')
@@ -79,7 +76,7 @@ def run(browser, width, height, lang, shots):
         page.evaluate("window.knob=volumeDial;window.face=visL;fixture.state.msgCount++;Monitor.refresh()")
         expect(el('#visDbR')).to_have_text('−26.7')
         page.tap('#volLock')
-        page.tap('#volMinus')
+        el('#volumeDial').press('ArrowDown')
         expect(el('#volumeDial')).to_have_attribute('aria-valuenow', '74')
         assert page.evaluate('knob===volumeDial && face===visL && fixture.steps.length===1')
         check('unlocked')
@@ -89,12 +86,12 @@ def run(browser, width, height, lang, shots):
         assert page.evaluate('face===visL && player.starts===1 && !player.stops')
         page.evaluate("fixture.fail='offline';Monitor.refresh()")
         expect(el('#dashboard')).to_have_class('old')
-        expect(el('#volPlus')).to_be_disabled()
+        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'true')
         expect(el('#visDbL')).to_have_text('−20.2')
         check('stale')
         page.evaluate("fixture.fail='';Monitor.refresh()")
         expect(el('#volLock')).to_be_enabled()
-        expect(el('#volPlus')).to_be_enabled()
+        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'false')
         if (width, height) == (390, 844):
             page.evaluate('player.freeze=true')
             expect(el('#overviewSource')).to_have_text('No signal' if lang == 'en' else 'Sinyal yok')
