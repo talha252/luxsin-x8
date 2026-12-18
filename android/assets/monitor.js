@@ -40,7 +40,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.18.0 | Read-only check'];
+    const lines=['X8 Monitor 0.18.1 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
@@ -117,6 +117,7 @@
     return a?.device==='Luxsin-X8'&&inRange(a.version,0,4294967295)&&
       inRange(a.input,0,5)&&inRange(a.output,0,3)&&inRange(a.volume,0,200)&&
       (a.msgCount===undefined||inRange(a.msgCount,-2147483648,4294967295))&&
+      (a.soundStep===undefined||inRange(a.soundStep,0,3))&&
       (a.dacGain===undefined||inRange(a.dacGain,0,3))&&
       (a.dacVolumeDirect===undefined||inRange(a.dacVolumeDirect,0,2));
   }
@@ -127,7 +128,7 @@
       (!active||active.kind==='counter')&&!wantState&&!wantEq&&!queued&&
       v.checked&&time>=v.checked&&time-v.checked<4500&&
       v.observed&&time>=v.observed&&time-v.observed<30000&&
-      volumeState(a)&&inRange(a.volume+direction,0,200));
+      volumeState(a)&&(a.output===2||!a.dacVolumeDirect)&&inRange(a.volume+direction,0,200));
   }
   // Only a fresh gesture may dispatch a step. The poller never queues or retries it.
   // Keep the reported index unchanged until native returns a verified snapshot.
@@ -135,9 +136,9 @@
     if(!canStepVolume(direction))return false;
     if(active)cancelNative();
     cancel();
-    const {version,input,output,volume,msgCount,dacGain,dacVolumeDirect}=v.state;
+    const {version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}=v.state;
     const id=begin('volume');
-    active.expected={version,input,output,volume,direction,msgCount,dacGain,dacVolumeDirect};
+    active.expected={version,input,output,volume,direction,msgCount,soundStep,dacGain,dacVolumeDirect};
     v.volumeAction='sending';
     try{w.X8.stepVolume(v.ip,id,JSON.stringify(active.expected));}
     catch(e){w.x8Reply(id,false,'no_bridge');}
@@ -153,7 +154,7 @@
     }
     if(ok===true&&volumeState(data)&&data.volume===e.volume+e.direction&&
        data.version===e.version&&data.input===e.input&&data.output===e.output&&
-       data.dacGain===e.dacGain&&data.dacVolumeDirect===e.dacVolumeDirect){
+       data.soundStep===e.soundStep&&data.dacGain===e.dacGain&&data.dacVolumeDirect===e.dacVolumeDirect){
       v.volumeAction='';
       installState(data);
       schedule(immediate||wantState||eqDue()?0:1000);repaint('state');return;

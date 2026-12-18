@@ -14,7 +14,8 @@ public final class VolumeStepTest {
     private static final String WRITE = "/dev/info.cgi?action=setting&volume=";
     private static final String DEVICE = "\"device\":\"Luxsin-X8\",\"private\":\"ignored\",";
     private static final String ROUTE = "\"version\":31,\"input\":4,\"output\":0,";
-    private static final String[] OPTIONAL = {"\"dacGain\":2,", "\"dacVolumeDirect\":0,", "\"msgCount\":199,"};
+    private static final String[] OPTIONAL = {
+            "\"dacGain\":2,", "\"dacVolumeDirect\":0,", "\"msgCount\":199,", "\"soundStep\":3,"};
     private static final String PATH = ROUTE + String.join("", OPTIONAL);
     private static final String REQUEST = "{" + PATH + "\"volume\":75,\"direction\":1}";
     private static final String BEFORE = "{" + DEVICE + PATH + "\"volume\":75}";
@@ -100,10 +101,38 @@ public final class VolumeStepTest {
                 REQUEST.replace("Gain\":2", "Gain\":4"), REQUEST.replace("Direct\":0", "Direct\":null")}) {
             new Device().expect(bad, "invalid_data", 0);
         }
-        for (int mask = 0; mask < 8; mask++) {
+        for (int direct : new int[]{1, 2}) {
+            String mode = "Direct\":" + direct;
+            String fixed = REQUEST.replace("Direct\":0", mode);
+            for (int output : new int[]{0, 1, 3})
+                new Device().expect(fixed.replace("output\":0", "output\":" + output), "invalid_data", 0);
+            Device d = new Device();
+            d.body[0] = BEFORE.replace("Direct\":0", mode).replace("output\":0", "output\":2");
+            d.body[2] = AFTER.replace("Direct\":0", mode).replace("output\":0", "output\":2");
+            d.expect(fixed.replace("output\":0", "output\":2"), null, 3);
+        }
+        // All documented hardware step preferences use the same verified index delta.
+        for (int step = 0; step < 4; ++step) {
+            Device d = new Device();
+            String key = "\"soundStep\":3", changed = "\"soundStep\":" + step;
+            d.body[0] = BEFORE.replace(key, changed);
+            d.body[2] = AFTER.replace(key, changed);
+            d.expect(REQUEST.replace(key, changed), null, 3);
+        }
+        for (String invalid : new String[]{"-1", "4", "1.0", "false", "\"1\"", "null"}) {
+            String key = "\"soundStep\":3", changed = "\"soundStep\":" + invalid;
+            new Device().expect(REQUEST.replace(key, changed), "invalid_data", 0);
+            Device before = new Device();
+            before.body[0] = BEFORE.replace(key, changed);
+            before.expect(REQUEST, "invalid_data", 1);
+            Device after = new Device();
+            after.body[2] = AFTER.replace(key, changed);
+            after.expect(REQUEST, "unconfirmed", 3);
+        }
+        for (int mask = 0; mask < (1 << OPTIONAL.length); mask++) {
             Device d = new Device();
             String request = REQUEST;
-            for (int j = 0; j < 3; ++j) if ((mask & (1 << j)) != 0) {
+            for (int j = 0; j < OPTIONAL.length; ++j) if ((mask & (1 << j)) != 0) {
                 request = request.replace(OPTIONAL[j], "");
                 d.body[0] = d.body[0].replace(OPTIONAL[j], "");
                 d.body[2] = d.body[2].replace(OPTIONAL[j].replace("199", "200"), "");
@@ -121,7 +150,8 @@ public final class VolumeStepTest {
         }
         for (String missing : new String[]{"\"input\":4,", "\"output\":0,", "\"version\":31,", "\"volume\":75,"})
             new Device().expect(REQUEST.replace(missing, ""), "invalid_data", 0);
-        for (String field : new String[]{"version\":31", "input\":4", "output\":0", "dacGain\":2", "dacVolumeDirect\":0"}) {
+        for (String field : new String[]{"version\":31", "input\":4", "output\":0",
+                "dacGain\":2", "dacVolumeDirect\":0", "soundStep\":3"}) {
             for (int at : new int[]{0, 2}) {
                 Device d = new Device();
                 d.body[at] = d.body[at].replace(field, field.substring(0, field.indexOf(':') + 1) + "1");

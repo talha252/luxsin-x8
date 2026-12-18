@@ -57,6 +57,7 @@ test('No writes in demo, stale sessions or with an incomplete or malformed route
   r.live();delete r.bridge.stepVolume;blocked(r,1);
   for(const invalid of [{input:6},{input:undefined},{output:4},{output:null},{volume:undefined},
       {volume:-1},{volume:201},{volume:0.5},{volume:'51'},{dacGain:4},{dacVolumeDirect:3},
+      {soundStep:-1},{soundStep:4},{soundStep:1.5},{soundStep:null},{soundStep:true},{soundStep:'2'},
       {msgCount:null},{version:-1},{device:'Luxsin-X9'}]){
     const x=rig();x.live(invalid);blocked(x,1);blocked(x,-1);
   }
@@ -83,6 +84,27 @@ test('Only primitive ±1 at a valid boundary, never an absolute target',()=>{
   }
 });
 
+test('Hardware step settings bind the route without multiplying the requested index change',()=>{
+  for(const soundStep of [0,1,2,3]){
+    for(const reported of [soundStep,(soundStep+1)%4,undefined]){
+      const r=rig();r.live({soundStep});
+      assert(r.m.stepVolume(1));
+      assert.equal(r.writes[0].expected.soundStep,soundStep);
+      assert.equal(r.writes[0].expected.direction,1);
+      r.done(state({volume:76,soundStep:reported,msgCount:12}));
+      if(reported===soundStep){
+        assert.equal(r.v().state.volume,76);
+        assert.equal(r.v().volumeAction,'');
+      }else{
+        assert.equal(r.v().state.volume,75);
+        assert.equal(r.v().volumeAction,'unconfirmed');
+        blocked(r,1);
+      }
+      assert.equal(r.writes.length,1);
+    }
+  }
+});
+
 test('A gesture preempts one counter poll and commits only the verified hardware state',()=>{
   const r=rig();r.live();r.tick(1000);
   const poll=r.reads.at(-1);assert.equal(poll.kind,'counter');
@@ -106,7 +128,7 @@ test('A gesture preempts one counter poll and commits only the verified hardware
 
 test('Any mismatched readback or lost ACK refreshes with reads only and keeps the warning',()=>{
   for(const [data,ok] of [[true,true],[null,true],[state(),true],
-    ...[{version:32},{input:2},{output:2},{dacGain:undefined},{dacVolumeDirect:1},
+    ...[{version:32},{input:2},{output:2},{dacGain:undefined},{dacVolumeDirect:1},{soundStep:0},
         {volume:77},{volume:'76'},{msgCount:1.5}].map(p=>[state({volume:76,...p}),true]),
     ...['changed','unconfirmed','denied','timeout','offline','busy','missing'].map(s=>[s,false])]){
     const r=rig();r.live();r.m.stepVolume(1);
@@ -159,4 +181,16 @@ test('PEQ and diagnostics cannot overlap the knob in either direction',()=>{
   assert.equal(r.v().peqAction,'');assert.equal(r.writes.length,1);
   r.m.runCheck();r.answer(state());blocked(r,1);
   r.tick();r.answer(11);blocked(r,1);
+});
+
+test('Fixed pre-out blocks the dial but does not disable headphone volume',()=>{
+  for(const dacVolumeDirect of [1,2]){
+    for(const output of [0,1,3]){
+      const x=rig();x.live({output,dacVolumeDirect});
+      blocked(x,1);blocked(x,-1);
+      assert.equal(x.writes.length,0);
+    }
+    const y=rig();y.live({output:2,dacVolumeDirect});
+    assert(y.m.canStepVolume(1));
+  }
 });

@@ -11,6 +11,7 @@ BRIDGES = """
 fixture.writes = [];
 fixture.picks = 0;
 X8.enablePeq = (...args) => fixture.writes.push(args);
+X8.stepVolume = X8.setSpeakerSetup = X8.enablePeq;
 window.TrackLevel = {pick(){ fixture.picks++; return true; }};
 """
 
@@ -207,6 +208,92 @@ def run(browser, width, height, lang, shots=None):
         ctx.close()
 
 
+def run_scale(browser, width, height, lang):
+    """A single visual check must stay local, route-specific and reversible."""
+    page = browser.new_page(offline=True, is_mobile=True, has_touch=True,
+                            viewport=dict(width=width, height=height))
+    page.set_default_timeout(3600)
+    page.add_init_script(FAKE + BRIDGES + 'Object.assign(fixture.state,{volume:141,dacVolumeDirect:0});')
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    ui = page.locator
+
+    def change(**fields):
+        page.evaluate("""patch => {
+            Object.assign(fixture.state, patch);
+            fixture.state.msgCount++;
+            Monitor.refresh();
+        }""", fields)
+        page.wait_for_function('() => Monitor.view().state.msgCount === fixture.state.msgCount && !Monitor.view().busy')
+
+    def fit():
+        assert page.evaluate("""levelTool.scrollWidth <= levelTool.clientWidth &&
+            levelTool.scrollHeight <= levelTool.clientHeight"""), (width, height, lang)
+
+    try:
+        page.goto(START)
+        page.evaluate('lang => X8Locale.set(lang)', lang)
+        page.tap('#connect')
+        page.tap('#quickUnits')
+        page.tap('#unitSetup')
+        expect(ui('#linkScale')).to_be_visible()
+        expect(ui('#scalePrompt')).to_contain_text('−29,5 dB' if lang == 'tr' else '−29.5 dB')
+        fit()
+        # Programmatic activation and a changed reading mid-press cannot confirm.
+        page.evaluate('linkScale.click()')
+        expect(ui('#splDb')).to_be_enabled()
+        if width == 390:
+            ui('#linkScale').hover()
+            page.mouse.down()
+            change(volume=140)
+            page.mouse.up()
+            expect(ui('#splDb')).to_be_enabled()
+            for patch in [dict(volume=0), dict(volume=141, dacVolumeDirect=1),
+                          dict(dacVolumeDirect=2), dict(dacVolumeDirect=0, output=2)]:
+                change(**patch)
+                expect(ui('#linkScale')).to_be_hidden()
+            change(output=0)
+            page.fill('#splDb', '26')
+            expect(ui('#linkSave')).to_be_enabled()
+            expect(ui('#linkScale')).to_be_hidden()
+            page.fill('#splDb', '')
+        page.tap('#linkScale')
+        expect(ui('#splDb')).to_be_disabled()
+        expect(ui('#splDb')).to_have_value('29.5')
+        expect(ui('#levelValue')).to_have_text('56–68')
+        expect(ui('#linkStatus')).to_be_empty()
+        expect(ui('#unitRemember')).to_be_hidden()
+        expect(ui('#volumeDial .dialFace')).to_have_attribute('data-unit', 'spl')
+        expect(ui('#unitReason')).to_contain_text('Varsayılan' if lang == 'tr' else 'Assumed')
+        fit()
+        if width == 390:
+            change(volume=151)
+            expect(ui('#splDb')).to_have_value('24.5')
+            expect(ui('#levelValue')).to_have_text('61–73')
+            for patch in [dict(input=0), dict(input=1, peqEnable=0),
+                          dict(peqEnable=1, dacVolumeDirect=1), dict(dacVolumeDirect=0, output=1)]:
+                change(**patch)
+                expect(ui('#levelBadge')).to_be_empty()
+                expect(ui('#levelValue')).to_have_text('—')
+            page.tap('#levelRca')
+            page.tap('#linkBox summary')
+            page.tap('#linkScale')
+            expect(ui('#levelValue')).to_have_text('55–67')
+            page.evaluate('x8Lifecycle(false)')
+            expect(ui('#levelBadge')).to_be_empty()
+            page.evaluate('x8Lifecycle(true)')
+            expect(ui('#levelValue')).to_have_text('55–67')
+            page.tap('#linkBox summary')
+            page.tap('#linkReset')
+            expect(ui('#splDb')).to_be_enabled()
+            expect(ui('#levelBadge')).to_be_empty()
+        assert not errors, errors
+        assert not page.evaluate('fixture.writes.length')
+        print(f'PASS  {width}×{height} {lang} · X8 display check, local estimate, zero writes')
+    finally:
+        page.close()
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium', type=Path)
@@ -220,5 +307,8 @@ if __name__ == '__main__':
             for viewport in [(390, 844), (320, 680), (430, 932), (844, 390)]:
                 for language in ('en', 'tr'):
                     run(browser, *viewport, language, args.shots)
+            for viewport in [(320, 680), (390, 844), (640, 360), (844, 390)]:
+                for language in ('en', 'tr'):
+                    run_scale(browser, *viewport, language)
         finally:
             browser.close()

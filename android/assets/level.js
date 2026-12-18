@@ -11,7 +11,7 @@ window.X8Level=function({$,ui,icon}){
   const display=window.X8VolumeDisplay({$,icon,ui,setup,reuse,remember,forget});
   let model='lyd5',mode='settings',port=0,gain=null,unit='mW',opener,container;
   let track=null,waiting=false,points=[],context='',typedAt=null,warning='';
-  let lastState,linked=false,epoch,session=null,autoPort=true;
+  let lastState,linked=false,scale=false,offer=null,pressed=null,epoch,session=null,autoPort=true;
   const button=(id,label)=>'<button type="button" id="'+id+'">'+label+'</button>';
   const input=(id,label,suffix,placeholder,initial='',negative=false)=>
     '<label class="levelField"><span>'+label+'</span><span class="levelInput">'+(negative?'− ':'')+
@@ -34,8 +34,8 @@ window.X8Level=function({$,ui,icon}){
         '<div class="levelRow"><span class="levelInput">− <input id="splDb" type="text" inputmode="decimal" maxlength="12" autocomplete="off"><i>dB</i></span>'+
         '<div id="levelRoute" class="levelGroup">'+button('levelXlr','XLR')+button('levelRca','RCA')+'</div></div>'+
         '<details id="linkBox"><summary><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14l4-4M8 11l-3 3a4 4 0 005.7 5.7l3-3M16 13l3-3a4 4 0 00-5.7-5.7l-3 3" stroke-linecap="round"/></svg><span>'+t('Follow the X8 volume','X8 sesini izle')+'</span></summary>'+
-        '<p>'+t('Copy the digits on the X8. Tap Match, then repeat at a quieter setting. Keep passthrough off.','X8 ekranındaki sayıyı gir ve eşleştir. Sesi kısıp tekrarla. Doğrudan geçiş kapalı olmalı.')+'</p>'+
-        '<div class="levelRow">'+button('linkSave',t('Match this level','Seviyeyi eşleştir'))+button('linkReset',t('Clear','Temizle'))+'</div><p id="linkStatus"></p></details>'+
+        '<button type="button" id="linkScale" hidden><span id="scalePrompt"></span><b>'+t('Yes, follow','Evet, izle')+'</b></button>'+
+        '<p id="linkGuide"></p><div id="linkActions" class="levelRow">'+button('linkSave',t('Match this level','Seviyeyi eşleştir'))+button('linkReset',t('Clear','Temizle'))+'</div><p id="linkStatus"></p></details>'+
       '</div>'+
       '<div class="levelCard" id="levelSong"><div class="levelRow"><b>'+t('Music level','Müzik seviyesi')+'</b><span id="songSource"></span><output id="songReadout" for="songRms"></output></div>'+
       '<input type="range" id="songRms" min="-60" max="0" value="-18" step="0.5" aria-label="'+t('Music RMS relative to a full-scale sine','Tam ölçekli sinüse göre müzik RMS seviyesi')+'">'+
@@ -58,17 +58,36 @@ window.X8Level=function({$,ui,icon}){
       '<details class="levelDetails"><summary>'+t('How it works','Hesaplama')+'</summary><p id="levelMath"></p><p>'+t('Room, fit and processing affect SPL.','Oda, kulaklık oturuşu ve ses işleme sonucu etkiler.')+'</p></details></div></div>';
   }
   function select(id,on){$(id).setAttribute('aria-pressed',String(on));}
-  function resetLink(){points=[];context='';typedAt=null;linked=false;warning='';}
+  function resetLink(){points=[];context='';typedAt=offer=pressed=null;linked=scale=false;warning='';}
   function readIndex(v,output=port){
     const a=v?.state,age=Date.now()-v.checked;
-    if(!v.live||v.demo||!v.connected||!a||a.device!=='Luxsin-X8'||a.output!==output||
-       !Number.isInteger(a.input)||!Number.isInteger(a.version)||!Number.isFinite(v.checked)||!Number.isFinite(v.observed)||Date.now()<v.observed||!Number.isInteger(a.volume)||a.volume<1||a.volume>200||age<0||age>4500||
+    if(!v.live||v.demo||!v.connected||!a||a.device!=='Luxsin-X8'||a.output!==output||![0,1].includes(output)||
+       (a.dacVolumeDirect!==undefined&&a.dacVolumeDirect!==0)||
+       !Number.isInteger(a.input)||!Number.isInteger(a.version)||!Number.isFinite(v.checked)||!Number.isFinite(v.observed)||Date.now()<v.observed||!Number.isInteger(a.volume)||a.volume<1||a.volume>200||age<0||age>=4500||
        Date.now()-v.observed>=30000||v.peqAction==='sending'||v.peqAction==='verifying')return null;
     const signal=JSON.stringify([a.version,a.input,a.output,a.dacVolumeDirect,a.dacGain,
       a.balance,a.peqEnable,a.peqSelect,a.dsp_enable,a.audio_enable,a.effect_enable,a.effect_value,
       a.loudness_enable,a.dreMode,a.crossfeed_enable,a.crossfeed_value,a.width_enable,a.width_value,
       a.color_enable,a.scene_enable]);
     return {index:a.volume,signal,key:v.ip+'|'+signal};
+  }
+  // Confirm only the displayed value the user saw when the touch started.
+  // One visual check is not two calibration points and is never persisted.
+  function canScale(v,p){
+    return !!p&&v.state.dacVolumeDirect===0&&!linked&&!points.length&&M.scaleDb(p.index)!==null;
+  }
+  function follow(e){
+    const v=ui.view(),p=readIndex(v);
+    if(!e.isTrusted||root.hidden||!$('linkBox').open||$('linkScale').hidden||document.hidden||
+       model!=='lyd5'||mode==='signal'||!canScale(v,p)||vBusy(v)||v.busy||waiting||
+       offer!==p.key+':'+p.index||(e.detail&&pressed!==offer))return;
+    context=p.key;scale=linked=true;typedAt=offer=pressed=null;warning='';
+    $('linkBox').open=false;
+    update();
+  }
+  function linkedDb(p){
+    if(!linked||!p||context!==p.key)return null;
+    return scale?M.scaleDb(p.index):M.interpolate(points,p.index);
   }
   function match(){
     const p=readIndex(ui.view()),db=cut('splDb');
@@ -107,7 +126,7 @@ window.X8Level=function({$,ui,icon}){
     const metres=value('seatDist');
     if(mode==='signal')return M.pair(value('lineMv'),metres,gain);
     const p=readIndex(v);
-    const vol=linked?(p&&context===p.key?M.interpolate(points,p.index):null):cut('splDb');
+    const vol=linked?linkedDb(p):cut('splDb');
     if(linked&&vol===null)return {error:'link'};
     return mode==='seat'?M.seat({vol,refVol:cut('refDb'),reading:value('seatDb')}):
       M.settings({vol,signal:track?.db??value('songRms'),trim:cut('sourceTrim'),full:value('lineRef'),metres,switchDb:gain});
@@ -115,6 +134,7 @@ window.X8Level=function({$,ui,icon}){
   function update(){
     const v=ui.view(),p=readIndex(v),hp=model==='t5',r=result(v);
     const isSeat=!hp&&mode==='seat',db=cut('splDb');
+    const quick=canScale(v,p)&&!$('splDb').value&&!hp&&mode!=='signal';
     $('levelMode').textContent=hp?t('Per ear · Model','Kulak başına · Model'):isSeat?t('Seat · Estimate','Koltuk · Tahmin'):
       (mode==='settings'?(port?'RCA':'XLR'):'LYD 5')+t(' · Estimate',' · Tahmin');
     $('levelValue').textContent=range(r);
@@ -122,6 +142,7 @@ window.X8Level=function({$,ui,icon}){
       r.error==='link'?t('No matching X8 level','Eşleşen X8 seviyesi yok'):
       r.error?hp?t('Enter one channel below','Aşağıya tek kanal değerini gir'):
       mode==='signal'?t('Enter the signal voltage','Sinyal gerilimini gir'):
+      quick&&$('linkBox').open?t('Check the X8 display','X8 ekranını kontrol et'):
       !Number.isFinite(db)?t('Enter the X8 display value','X8 ekranındaki değeri gir'):t('Check the fields below','Aşağıdaki değerleri kontrol et'):
       hp?fmt(r.mv,2)+' mV RMS · '+fmt(r.mw,5)+' mW':isSeat?'Δ '+fmt(r.delta)+' dB':
       (gain===null?t('All switches','Tüm konumlar'):t('Stereo pair','Stereo çift'))+' · '+fmt(r.mv,1)+' mV';
@@ -139,28 +160,37 @@ window.X8Level=function({$,ui,icon}){
     $('songReadout').textContent=fmt(track?.db??value('songRms'))+' dB RMS';
     $('songSource').textContent=track?t('File · ','Dosya · ')+fmt(track.seconds)+' s':t('Assumed','Varsayılan');
     $('trackPick').disabled=waiting;
-    const validPoint=p&&context===p.key;
+    const current=linkedDb(p);
     if(typedAt&&(!p||typedAt!==p.key+':'+p.index))typedAt=null;
-    $('linkBox').hidden=!p&&!points.length;
+    $('linkBox').hidden=!p&&!points.length&&!linked;
     $('levelVolume').classList.toggle('hasLink',!$('linkBox').hidden);
-    $('linkHint').textContent=linked?(validPoint&&M.interpolate(points,p.index)!==null?
-      t('Linked · ','Bağlı · ')+p.index+' → '+fmt(M.interpolate(points,p.index))+' dB':
-      t('Outside linked range or output changed','Bağlı aralık dışında ya da çıkış değişti')):p?
+    offer=quick?p.key+':'+p.index:null;
+    $('linkScale').hidden=!quick;
+    $('linkScale').disabled=vBusy(v)||v.busy||waiting;
+    const candidate=quick?fmt(M.scaleDb(p.index)).replace('.',t('.',','))+' dB':'';
+    $('scalePrompt').textContent=quick?t('X8 shows '+candidate+'?', 'X8’de '+candidate+' mi?'):'';
+    $('linkGuide').textContent=quick?t('Different? Enter two X8 readings manually.','Farklıysa iki X8 değerini elle eşleştir.'):
+      scale?t('X8 scale · SPL depends on the music and speaker settings.','X8 ölçeği · SPL, müziğe ve hoparlör ayarlarına bağlıdır.'):
+      linked?'':t('Copy the digits on the X8. Tap Match, then repeat at a quieter setting. Keep passthrough off.','X8 ekranındaki sayıyı gir ve eşleştir. Sesi kısıp tekrarla. Doğrudan geçiş kapalı olmalı.');
+    $('linkHint').textContent=linked?(current!==null?
+      (scale?t('Following X8 scale','X8 ölçeği izleniyor'):t('Linked · ','Bağlı · ')+p.index+' → '+fmt(current)+' dB'):
+      t('Outside linked range or output changed','Bağlı aralık dışında ya da çıkış değişti')):quick?
+      t('Below full output','Tam çıkıştan fark'):p?
       t('Manual · X8 index ','Elle · X8 kademesi ')+p.index:t('Manual estimate','Elle tahmin');
     $('splDb').disabled=linked;
     if(linked){
-      const current=validPoint?M.interpolate(points,p.index):null;
       $('splDb').value=current===null?'':fmt(Math.abs(current));
       $('splDb').placeholder='—';
     }
+    $('linkActions').hidden=quick;
     $('linkSave').hidden=linked;
     $('linkSave').disabled=vBusy(v)||!(p&&typedAt===p.key+':'+p.index&&Number.isFinite(db)&&db>=-120);
-    $('linkReset').disabled=!points.length;
+    $('linkReset').disabled=!linked&&!points.length;
     $('linkStatus').textContent=warning||points.map(a=>a.index+' → '+fmt(a.db)+' dB').join('   /   ')+
       (points.length===1?t('  ·  1/2 saved. Match another setting.','  ·  1/2 kaydedildi. Bir ayar daha eşleştir.'):'');
     refreshBadge(v);
   }
-  // Only an eligible live route and the two observed anchors can drive the dial.
+  // Only a matching live route and a confirmed scale or two anchors can drive the dial.
   // A manual test, the T5 power calculator and demo values never feed it.
   const vBusy=v=>v.volumeAction==='sending'||!!v.diagnostic?.running;
   let saved=null;
@@ -178,7 +208,7 @@ window.X8Level=function({$,ui,icon}){
   // The host is already tracked by the native address preference. Omit it from
   // the speaker profile. Never save a filename, file analysis or a seat measurement.
   function snapshot(p){
-    if(!p||p.key!==context||!linked||mode!=='settings'||model!=='lyd5'||track||waiting)return null;
+    if(!p||p.key!==context||!linked||scale||mode!=='settings'||model!=='lyd5'||track||waiting)return null;
     return {route:p.signal,anchors:points,metres:value('seatDist'),trim:cut('sourceTrim'),
       full:value('lineRef'),signal:value('songRms'),switchDb:gain};
   }
@@ -207,7 +237,7 @@ window.X8Level=function({$,ui,icon}){
   }
   function reuse(){
     const v=ui.view(),a=v.state;
-    if(!saved||!a||![0,1].includes(a.output)||vBusy(v)||waiting||points.length)return false;
+    if(!saved||!a||![0,1].includes(a.output)||vBusy(v)||waiting||points.length||linked)return false;
     // Require a new explicit tap for every connection, even if the IP matches.
     const p=readIndex(v,a.output);
     if(!p||p.signal!==saved.route)return false;
@@ -222,7 +252,7 @@ window.X8Level=function({$,ui,icon}){
   }
   function refreshBadge(v){
     const a=v.state,p=readIndex(v),current=p&&context===p.key;
-    const matched=linked&&current&&M.interpolate(points,p.index)!==null;
+    const matched=linkedDb(p)!==null;
     const r=matched&&model==='lyd5'&&mode!=='signal'?result(v):null;
     const estimate=r&&!r.error?r:null;
     const text=estimate?'≈ '+range(r)+' dB SPL':'';
@@ -234,9 +264,10 @@ window.X8Level=function({$,ui,icon}){
       estimate:estimate?(r.lo===r.hi?fmt(r.lo):range(r)):'',
       source:mode==='seat'?t('Seat reference','Koltuk referansı'):
         track?t('File average','Dosya ortalaması'):t('Assumed music level','Varsayılan müzik seviyesi'),
-      matches:current?points.length:0,matched:!!matched,changed:!!(points.length&&!current),
+      scale:scale&&matched,canScale:canScale(v,line)&&(a.output!==port||!$('splDb')?.value),
+      matches:current?points.length:0,matched,changed:!!((linked||points.length)&&!current),
       live:!!line,headroom:!!estimate?.headroom,stored:!!saved,
-      reuse:!!(saved&&line&&!points.length&&!waiting&&!vBusy(v)&&saved.route===line.signal),
+      reuse:!!(saved&&line&&!linked&&!points.length&&!waiting&&!vBusy(v)&&saved.route===line.signal),
       remember:!!(data&&!vBusy(v)&&JSON.stringify(data)!==JSON.stringify(saved))
     });
   }
@@ -285,6 +316,9 @@ window.X8Level=function({$,ui,icon}){
       choosePort(i);apply();
     });
     $('trackPick').onclick=pick;
+    $('linkBox').ontoggle=update;
+    $('linkScale').onpointerdown=()=>{pressed=offer;};
+    $('linkScale').onclick=follow;
     $('linkSave').onclick=match;$('linkReset').onclick=clear;
     root.oninput=e=>{
       if(e.target.id==='splDb'){
@@ -331,7 +365,7 @@ window.X8Level=function({$,ui,icon}){
         $('splDb').placeholder='';
       }
     }
-    const p=readIndex(v),key=JSON.stringify([p,v.live,v.demo,vBusy(v)]);
+    const p=readIndex(v),key=JSON.stringify([p,v.live,v.demo,vBusy(v),v.busy]);
     if(!root.hidden&&lastState!==key){lastState=key;update();}
     refreshBadge(v);
   }

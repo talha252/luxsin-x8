@@ -11,6 +11,12 @@ PREFS = """
 window.saved=JSON.parse(sessionStorage.getItem('prefs')||'{}');
 X8.getDialUnit=()=>saved.unit;
 X8.setDialUnit=u=>{saved.unit=u;sessionStorage.setItem('prefs',JSON.stringify(saved));return true;};
+X8.getUsual=k=>saved[k]??-1;
+X8.setUsual=(k,n)=>{
+  if(fixture.refuse)return false;
+  if(n<0)delete saved[k];else saved[k]=n;
+  sessionStorage.setItem('prefs',JSON.stringify(saved));return true;
+};
 X8.getSpeakerSetup=()=>saved.setup;
 X8.setSpeakerSetup=s=>{saved.setup=s;sessionStorage.setItem('prefs',JSON.stringify(saved));return true;};
 """
@@ -36,6 +42,7 @@ def run(browser, width, height, lang):
         if value is not None:
             expect(q('.dialFace strong')).to_have_text(value)
             expect(dial).to_have_attribute('aria-valuetext',
+                ('Bilinmiyor' if tr else 'Unknown') if value=='—' else
                 ' · '.join(face.locator('small,strong,span').all_text_contents()))
         assert dial.evaluate("""e=>{
             const v=e.querySelector('strong').getBoundingClientRect();
@@ -67,17 +74,68 @@ def run(browser, width, height, lang):
             });
         }"""), (width, lang, p.evaluate('[tools.scrollHeight,tools.clientHeight]'))
 
+    start='Başlangıç' if tr else 'Start'
+    usual='Normal' if tr else 'Usual'
+    louder='Yüksek' if tr else 'Louder'
+    softer='Düşük' if tr else 'Softer'
     try:
         connect()
-        reading('percent',setting(37.5))
-        p.click('#volLock')
+        reading('relative',start)
+        change(volume=78)
+        reading('relative',louder)
+        p.click('#quickUnits')
+        panel_fits()
+        p.evaluate("document.getElementById('markUsual').click()")
+        reading('relative',louder)
+        p.evaluate('fixture.refuse=true')
+        p.click('#markUsual')
+        expect(q('#unitNotice')).not_to_be_empty()
+        reading('relative',louder)
+        p.evaluate('fixture.refuse=false')
+        p.click('#markUsual')
+        expect(q('#unitNotice')).to_be_empty()
+        assert p.evaluate('saved["31/1/0/-/-"]')==78
+        reading('relative',usual)
+        expect(dial).to_have_attribute('data-usual','')
+        panel_fits()
+        p.click('#toolsDone')
+        change(volume=79)
+        reading('relative',louder)
+        change(volume=74)
+        reading('relative',softer)
+        connect()
+        reading('relative',softer)
+        p.click('#quickUnits')
+        panel_fits()
+        for variant in [dict(output=2),dict(input=3),dict(version=33),
+                        dict(dacGain=2),dict(dacVolumeDirect=1),dict(dacVolumeDirect=2)]:
+            change(**variant)
+            if 'dacVolumeDirect' in variant:
+                reading('relative','Sabit' if tr else 'Fixed')
+                expect(q('#markUsual')).to_be_disabled()
+            else:
+                reading('relative',start)
+            expect(q('#clearUsual')).to_be_hidden()
+            expect(dial).not_to_have_attribute('data-usual','')
+            p.evaluate("delete fixture.state.dacGain; delete fixture.state.dacVolumeDirect")
+            change(output=0,input=1,version=31)
+            reading('relative',softer)
+        p.evaluate('x8Lifecycle(false)')
+        expect(q('#markUsual')).to_be_disabled()
+        p.evaluate('x8Lifecycle(true)')
+        reading('relative',softer)
+        p.click('#clearUsual')
+        reading('relative',start)
+        expect(dial).not_to_have_attribute('data-usual','')
+        assert not p.evaluate('fixture.steps.length')
+        p.click('#toolsDone')
         p.click('#quickUnits')
         panel_fits()
         expect(q('button[data-unit=auto]')).to_have_attribute('aria-pressed','true')
         p.click('button[data-unit=index]')
         p.click('#toolsDone')
         reading('index','75')
-        expect(q('#volPlus')).to_be_disabled()
+        expect(q('#volPlus')).to_be_enabled()
         connect()
         reading('index','75')
         p.click('#more')
@@ -87,7 +145,7 @@ def run(browser, width, height, lang):
         expect(q('#linkSave')).to_be_visible()
         p.fill('#splDb','40')
         p.click('#linkSave')
-        reading('percent',setting(37.5))
+        reading('relative',start)
         change(volume=95)
         p.fill('#splDb','30')
         p.click('#linkSave')
@@ -108,19 +166,19 @@ def run(browser, width, height, lang):
         for patch in [dict(volume=96),dict(volume=0),dict(output=2),dict(input=3),
                       dict(peqEnable=0),dict(dacGain=2),dict(dacVolumeDirect=1),dict(loudness_enable=1)]:
             change(**patch)
-            reading('percent')
+            reading('relative')
             p.evaluate("""() => {
                 for(const k of ['dacGain','dacVolumeDirect','loudness_enable'])delete fixture.state[k];
             }""")
             change(volume=85,output=0,input=1,peqEnable=1)
             reading('spl')
         p.evaluate('x8Lifecycle(false)')
-        reading('percent',setting(42.5))
+        reading('relative','—')
         expect(face).to_contain_text('SON DEĞER' if tr else 'LAST KNOWN')
         p.evaluate('x8Lifecycle(true)')
         reading('spl')
         connect()
-        reading('percent', setting(37.5))
+        reading('relative',start)
         change(output=1)
         p.click('#quickUnits')
         expect(q('#unitReuse')).to_be_hidden()
@@ -135,7 +193,6 @@ def run(browser, width, height, lang):
         assert p.evaluate('fixture.steps.length')==0
         # A delayed readback leaves both the index and estimated output unchanged.
         p.evaluate('fixture.hold=true')
-        p.click('#volLock')
         p.click('#volPlus')
         expect(dial).to_have_attribute('aria-valuenow','75')
         reading('spl','51,6' if tr else '51.6')

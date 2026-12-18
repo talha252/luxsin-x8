@@ -174,6 +174,10 @@ final class X8Client {
             if (!within(expected.get("msgCount"), Integer.MIN_VALUE, 4294967295L)) return false;
             count++;
         }
+        if (expected.containsKey("soundStep")) {
+            if (!within(expected.get("soundStep"), 0, 3)) return false;
+            count++;
+        }
         if (expected.containsKey("dacGain")) {
             if (!within(expected.get("dacGain"), 0, 3)) return false;
             count++;
@@ -182,6 +186,10 @@ final class X8Client {
             if (!within(expected.get("dacVolumeDirect"), 0, 2)) return false;
             count++;
         }
+        // A fixed pre-out bypasses the volume control. Do not change the
+        // stored setting behind it. The flag is irrelevant for headphones.
+        if (expected.containsKey("dacVolumeDirect") && !Long.valueOf(2).equals(expected.get("output"))
+                && !Long.valueOf(0).equals(expected.get("dacVolumeDirect"))) return false;
         Object direction = expected.get("direction");
         return expected.size() == count && within(expected.get("version"), 0, 4294967295L)
                 && within(expected.get("input"), 0, 5) && within(expected.get("output"), 0, 3)
@@ -191,6 +199,7 @@ final class X8Client {
 
     private static boolean samePath(Map<?,?> state, Map<?,?> expected) {
         return matchesOutput(state, expected) && expected.get("input").equals(state.get("input"))
+                && Objects.equals(expected.get("soundStep"), state.get("soundStep"))
                 && Objects.equals(expected.get("dacGain"), state.get("dacGain"))
                 && Objects.equals(expected.get("dacVolumeDirect"), state.get("dacVolumeDirect"));
     }

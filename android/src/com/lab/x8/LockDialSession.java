@@ -57,7 +57,7 @@ final class LockDialSession {
     // Bind the route for the whole session. A new output requires a fresh user choice.
     String state(String json, long now) {
         if (seconds(now) == 0 || !live.update(host, json, now)) return null;
-        for (String key : new String[]{"version","input","output","dacGain","dacVolumeDirect"}) {
+        for (String key : new String[]{"version","input","output","soundStep","dacGain","dacVolumeDirect"}) {
             if (!Objects.equals(route.get(key), live.values.get(key))) {
                 live.clear();
                 end();
@@ -102,7 +102,7 @@ final class LockDialSession {
                 Map<?,?> src = (Map<?,?>)Json.parse(X8Protocol.sanitize("state", json, true));
                 Map<String,Object> result = new LinkedHashMap<>();
                 for (String key : new String[]{"version","input","output","volume",
-                        "msgCount","dacGain","dacVolumeDirect"}) {
+                        "msgCount","soundStep","dacGain","dacVolumeDirect"}) {
                     if (src.containsKey(key)) result.put(key, src.get(key));
                 }
                 if (!result.containsKey("input") || !result.containsKey("output")

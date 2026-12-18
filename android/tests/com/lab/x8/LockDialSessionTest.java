@@ -4,7 +4,7 @@ package com.lab.x8;
 public final class LockDialSessionTest {
     private static final String HOST = "192.168.1.42";
     private static final String EXPECTED = "{\"version\":31,\"input\":4,\"output\":0,\"volume\":75,"
-            + "\"msgCount\":199,\"dacGain\":2,\"dacVolumeDirect\":0}";
+            + "\"msgCount\":199,\"soundStep\":3,\"dacGain\":2,\"dacVolumeDirect\":0}";
     private static final String DEVICE = "\"device\":\"Luxsin-X8\",";
     private static final String STATE = "{" + DEVICE + "\"private\":\"ignore\",\"peqSelect\":1,"
             + EXPECTED.substring(1);
@@ -30,6 +30,15 @@ public final class LockDialSessionTest {
                 && !LockDialSession.readable("volume") && !LockDialSession.readable("state&volume=180"));
         LockDialSession.Observation source = new LockDialSession.Observation();
         check(LockDialSession.offer(HOST, source, EXPECTED, 0) == null);
+        String step = "\"soundStep\":3,";
+        check(!source.update(HOST, STATE.replace(step, "\"soundStep\":4,"), 100));
+        check(source.update(HOST, STATE.replace(step, ""), 100));
+        check(LockDialSession.offer(HOST, source, EXPECTED, 100) == null);
+        LockDialSession legacy = LockDialSession.offer(HOST, source, EXPECTED.replace(step, ""), 100);
+        check(legacy != null && LockDialSession.claim(legacy.ticket, 110) == legacy);
+        check(legacy.state(STATE.replace(step, ""), 120) != null);
+        check(legacy.acceptStep(1, UP.replace(step, ""), 130));
+        check(legacy.state(STATE, 140) == null && legacy.seconds(141) == 0);
         check(!source.update("1.1.1.1", STATE, 100));
         check(!source.update(HOST + "/?volume=200", STATE, 100));
         check(!source.canOpenEditor(HOST, 0, 100));
@@ -75,6 +84,8 @@ public final class LockDialSessionTest {
                 UP.replace(":1,",":1.0,"), UP.replace("75","76"), UP.replace("199","198"),
                 UP.replace("31","31,\"host\":\"192.168.1.52\""), UP.replace("4,","4,\"volume\":75,")})
             check(!s.acceptStep(1,bad,1150));
+        check(!s.acceptStep(1, UP.replace(step, ""), 1150));
+        check(!s.acceptStep(1, UP.replace(step, "\"soundStep\":1,"), 1150));
         check(s.acceptStep(1, UP, 1200));
         check(!s.acceptStep(2, UP, 1250)); // No second write before fresh readback.
         check(s.state(STATE, 1250) != null);
@@ -90,6 +101,7 @@ public final class LockDialSessionTest {
         for (String change : new String[]{STATE.replace("31","32"), STATE.replace("4,","3,"),
                 STATE.replace("\"output\":0","\"output\":2"), STATE.replace("\"dacGain\":2","\"dacGain\":1"),
                 STATE.replace("\"dacVolumeDirect\":0","\"dacVolumeDirect\":1"),
+                STATE.replace(step, ""), STATE.replace(step, "\"soundStep\":0,"),
                 STATE.replace("\"dacGain\":2,","")}) {
             s = open();
             check(s.state(change,1100) == null && s.seconds(1101) == 0);

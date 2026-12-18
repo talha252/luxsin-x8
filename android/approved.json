@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1800,
-  "versionName": "0.18.0",
-  "size": 343280,
-  "sha256": "37465c9ad752e05d6820e29fe9999134e9e8d0f8c4d29596721ceaf1a53ad853",
-  "notes": "Open Live for a 30-minute lock screen volume dial. AI EQ can copy a draft, open Luxsin and check the selected preset on return. Pin stereo meters to Overview from Visuals."
+  "versionCode": 1801,
+  "versionName": "0.18.1",
+  "size": 347376,
+  "sha256": "73419c91807462f0ebe9bccb479ad7cc68cc1bc2743bad5420e27662ff8d2c2a",
+  "notes": "Turn the dial directly with smoother continuous steps. Mark your usual level in Units or confirm the X8 display to estimate LYD 5 listening level. The dial recognizes fixed pre-out passthrough."
 }

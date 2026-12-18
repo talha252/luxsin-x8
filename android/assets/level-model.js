@@ -1,5 +1,5 @@
 'use strict';
-// Electrical estimates only. SPL is unweighted. An index is never treated as gain.
+// Electrical estimates only. SPL is unweighted.
 window.X8LevelModel=(()=>{
   const within=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi;
   const dbV=v=>20*Math.log10(v), dBP=p=>10*Math.log10(p);
@@ -45,6 +45,11 @@ window.X8LevelModel=(()=>{
     const spl=100+dBP(mw);
     return {lo:spl,hi:spl,mw,mv:Math.sqrt(mw*32000)};
   }
+  // The X8 schema in allen2fuc/luxsin-mcp gives the displayed attenuation.
+  // Use only after checking the actual display. Index zero may indicate silence.
+  function scaleDb(idx){
+    return Number.isInteger(idx)&&within(idx,1,200)?idx/2-100:null;
+  }
   function interpolate(points,idx){
     if(!Array.isArray(points)||points.length!==2||!Number.isInteger(idx))return null;
     const [a,b]=points;
@@ -52,5 +57,5 @@ window.X8LevelModel=(()=>{
        a.index>=b.index||a.db>=b.db||idx<a.index||idx>b.index)return null;
     return a.db+(idx-a.index)*(b.db-a.db)/(b.index-a.index);
   }
-  return Object.freeze({decimal,pair,settings,seat,t5,interpolate});
+  return Object.freeze({decimal,pair,settings,seat,t5,interpolate,scaleDb});
 })();

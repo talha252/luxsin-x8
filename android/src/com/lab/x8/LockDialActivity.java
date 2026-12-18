@@ -20,6 +20,8 @@ import java.util.function.BooleanSupplier;
 /** User-opened, volume-only controller. Never wakes the phone or dismisses the keyguard. */
 public final class LockDialActivity extends AssetActivity {
     static final String TICKET = "com.lab.x8.DIAL_TICKET";
+    static final String USUAL = "com.lab.x8.DIAL_USUAL";
+    private int usual = -1;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService closer = Executors.newSingleThreadExecutor();
@@ -51,6 +53,8 @@ public final class LockDialActivity extends AssetActivity {
             return;
         }
         getIntent().removeExtra(TICKET);
+        usual = getIntent().getIntExtra(USUAL, -1);
+        getIntent().removeExtra(USUAL);
         if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true);
         else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
         page.setFilterTouchesWhenObscured(true);
@@ -136,6 +140,7 @@ public final class LockDialActivity extends AssetActivity {
 
     public final class Dial {
         @JavascriptInterface public boolean turkish() { return LibraryBridge.turkish(); }
+        @JavascriptInterface public int getUsual() { return active && grant.seconds(now()) > 0 ? usual : -1; }
         @JavascriptInterface public int remainingSeconds() { return grant.seconds(now()); }
         @JavascriptInterface public void close() {
             generation.incrementAndGet();

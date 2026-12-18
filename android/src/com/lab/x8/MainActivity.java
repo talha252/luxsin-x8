@@ -17,6 +17,7 @@ import android.webkit.JavascriptInterface;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -163,6 +164,35 @@ public final class MainActivity extends AssetActivity {
             return true;
         }
 
+        // Display markers only. Keys contain version/input/output/gain/direct mode.
+        // A change of host discards this namespace along with the speaker setup.
+        private boolean knownRoute(String key) {
+            return key != null && key.length() <= 26
+                    && key.matches("[0-9]{1,10}/[0-5]/[0-3]/[0-3-]/[0-2-]");
+        }
+
+        @JavascriptInterface public int getUsual(String key) {
+            return knownRoute(key) ? prefs.getInt("usual." + key, -1) : -1;
+        }
+
+        @JavascriptInterface public boolean setUsual(String key, int volume) {
+            if (!foreground || writing || !knownRoute(key) || volume < -1 || volume > 200)
+                return false;
+            SharedPreferences.Editor edit = prefs.edit();
+            if (volume < 0) edit.remove("usual." + key);
+            else edit.putInt("usual." + key, volume);
+            edit.apply();
+            return true;
+        }
+
+        // Pass only the mark for the native-verified route, never the preference store.
+        private int usualFor(String expected) {
+            Map<?,?> a = (Map<?,?>) Json.parse(expected);
+            return getUsual(a.get("version") + "/" + a.get("input") + "/" + a.get("output")
+                    + "/" + (a.containsKey("dacGain") ? a.get("dacGain") : "-")
+                    + "/" + (a.containsKey("dacVolumeDirect") ? a.get("dacVolumeDirect") : "-"));
+        }
+
         // Opt-in reuse of one speaker setup. Android stores it alongside the
         // selected host, separately from account credentials and EQ exports.
         @JavascriptInterface public String getSpeakerSetup() {
@@ -180,7 +210,12 @@ public final class MainActivity extends AssetActivity {
             if (!X8Client.privateIp(host)) return false;
             stop();
             SharedPreferences.Editor edit = prefs.edit();
-            if (!host.equals(prefs.getString("ip", INITIAL_IP))) edit.remove("speakerSetup");
+            if (!host.equals(prefs.getString("ip", INITIAL_IP))) {
+                edit.remove("speakerSetup");
+                for (String key : prefs.getAll().keySet()) {
+                    if (key.startsWith("usual.")) edit.remove(key);
+                }
+            }
             edit.putString("ip", host).apply();
             return true;
         }
@@ -279,6 +314,7 @@ public final class MainActivity extends AssetActivity {
                             cancelJob();
                             try {
                                 startActivity(new Intent(MainActivity.this, LockDialActivity.class)
+                                        .putExtra(LockDialActivity.USUAL, usualFor(expected))
                                         .putExtra(LockDialActivity.TICKET, grant.ticket));
                                 ui.postDelayed(grant::expireInvitation, 10_000);
                             } catch (RuntimeException unavailable) {

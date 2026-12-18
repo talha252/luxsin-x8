@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 globalThis.window={};
 await import('../android/assets/level-model.js');
-const {decimal,pair,settings,seat,t5,interpolate}=window.X8LevelModel;
+const {decimal,pair,settings,seat,t5,interpolate,scaleDb}=window.X8LevelModel;
 const base={vol:-30,signal:-18,trim:0,full:4.2,metres:3.5,switchDb:0};
 function near(x,y){assert.ok(Math.abs(x-y)<1e-6,`${x} ≠ ${y}`);}
 
@@ -57,6 +57,13 @@ test('T5 32 ohm per-ear equivalents with no stereo correction',()=>{
   assert.equal(t5(0,'mW').error,'input');
   assert.equal(t5(Infinity,'mW').error,'input');
   assert.equal(t5(500,'mW').error,'range');
+});
+test('Candidate X8 scale gives display dB only at nonzero volume indices',()=>{
+  near(scaleDb(1),-99.5);
+  near(scaleDb(75),-62.5);
+  near(scaleDb(140),-30);
+  near(scaleDb(200),0);
+  for(const invalid of [-1,0,0.5,60.3,201,Infinity,NaN,'75',null,undefined])assert.equal(scaleDb(invalid),null);
 });
 test('Follow strictly inside two increasing observed points, never extrapolate',()=>{
   const a={index:60,db:-45},b={index:80,db:-33};

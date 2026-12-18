@@ -4,15 +4,15 @@
 window.X8Dial=function({$,ui,icon,visiblePanel}){
   // Require deliberate travel to start, reverse or resume. A held contact
   // can move at most one verified index per fresh, sustained movement.
-  const degree=Math.PI/180, dragInterval=150, tapInterval=350, rest=550, maxRaises=8;
-  let armed=null,drag=null,until=0,gate=0,session=null,wasSending=false,
-      mount=null,problem='',pending=null,baseIndex=null;
+  const degree=Math.PI/180, dragInterval=85, tapInterval=350, rest=550, maxRaises=8;
+  let locked=false,drag=null,gate=0,session=null,wasSending=false,
+      mount=null,problem='',pending=null,sentAt=0;
   const now=()=>performance.now();
   const visible=()=>document.body.dataset.screen==='dashboard'&&!document.hidden&&
     !$('dashboard').hidden&&!document.querySelector('main').inert&&
     (visiblePanel?visiblePanel():$('shade').hidden&&$('tools').hidden&&$('levelTool').hidden&&$('listeningHub').hidden);
   const route=v=>JSON.stringify([v.ip,v.state?.input,v.state?.output,v.state?.version,
-    v.state?.dacGain,v.state?.dacVolumeDirect]);
+    v.state?.soundStep,v.state?.dacGain,v.state?.dacVolumeDirect]);
   const valid=n=>Number.isInteger(n)&&n>=0&&n<=200;
   const capped=()=>drag?.raises>=maxRaises;
   function cancelDrag(){
@@ -22,13 +22,11 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     $('dashboard').style.removeProperty('--preset-height');
     drag=null;
   }
-  function release(){
-    armed=null;until=0;baseIndex=null;cancelDrag();
-  }
+  // A deliberate turn is the authorization. A user-selected lock survives
+  // navigation. Lost contact cancels a gesture, never resumes it on a poll.
   function active(v){
     const age=Date.now()-v.checked;
-    return v.demo||(armed!==null&&armed===route(v)&&now()<until&&v.live&&
-      v.state?.volume===baseIndex&&age>=0&&age<4500);
+    return v.demo||(!locked&&v.live&&!v.diagnostic?.running&&age>=0&&age<4500);
   }
   function can(v,d){
     return valid(v.state?.volume)&&valid(v.state.volume+d)&&(v.demo||ui.canStepVolume(d));
@@ -42,48 +40,53 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     }
     if(v.demo){
       if(drag)gate=now()+dragInterval;
+      if(drag)drag.confirmed=v.state.volume+d;
       ui.demoStep(d);return;
     }
-    if(armed!==route(v))return;
-    gate=now()+(drag?dragInterval:tapInterval);until=now()+20000;
+    sentAt=now();
+    gate=sentAt+(drag?dragInterval:tapInterval);
     pending=v.state.volume+d;
-    if(!ui.stepVolume(d)){pending=null;release();}
+    if(!ui.stepVolume(d)){pending=null;cancelDrag();}
     sync();
   }
   function toggle(e){
     const v=ui.view();
     if(!e.isTrusted||!visible()||session!==v||v.demo||v.volumeAction==='sending')return;
-    if(armed!==null)release();
-    else if(can(v,1)||can(v,-1)){
-      armed=route(v);baseIndex=v.state.volume;until=now()+20000;problem='';
-    }
+    if(!(can(v,1)||can(v,-1)))return;
+    cancelDrag();
+    locked=!locked;
+    problem='';
     sync();
   }
   function movement(delta,sideways=0){
     if(!delta&&!sideways)return 0;
-    const t=now(),dir=Math.sign(delta);
+    const t=now(),dir=Math.sign(delta),v=ui.view();
     if(t-drag.lastMove>rest){
       drag.direction=0;
       drag.travel=drag.across=0;
     }
     drag.lastMove=t;
-    // Busy movement never becomes deferred work. Only a subsequent, fresh
-    // pointer event can send the next step, even after a delayed readback.
-    if(t<gate||ui.view().volumeAction==='sending'){
-      drag.travel=drag.across=0;
+    const same=dir===drag.direction;
+    const threshold=drag.linear?(same?16:28):
+        Math.max((same?12:22)*degree,(same?10:18)/drag.lever);
+    // Only carry a fraction of one detent while waiting. A long swipe
+    // can't queue a burst. Fresh travel after the reply is still required.
+    if(t<gate||v.volumeAction==='sending'){
+      if(!same||!dir||capped()&&dir>0){
+        drag.travel=drag.across=0;
+      }else{
+        drag.travel=dir*Math.min(threshold*.60,Math.max(0,dir*drag.travel)+Math.abs(delta));
+        if(drag.linear)drag.across+=sideways;
+      }
       return 0;
     }
-    // Net displacement absorbs small sign flips without losing a long turn.
     drag.travel+=delta;
     drag.across+=sideways;
     if(!dir||drag.travel*dir<=0)return 0;
-    if((dir>0&&capped())||!can(ui.view(),dir)){
+    if((dir>0&&capped())||!can(v,dir)){
       drag.travel=drag.across=0;
       return 0;
     }
-    const continuing=dir===drag.direction;
-    const threshold=drag.linear?(continuing?16:28):
-        Math.max((continuing?12:22)*degree,(continuing?10:18)/drag.lever);
     if(Math.abs(drag.travel)<threshold)return 0;
     if(drag.linear&&Math.abs(drag.across)>=Math.abs(drag.travel)){
       drag.travel=drag.across=0;
@@ -118,7 +121,7 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     drag.start=angle;
     drag.angle+=increment;
     // Keep the arc from flipping direction on sub-degree finger tremor.
-    if(Math.abs(drag.angle-drag.visual)>=2*degree){
+    if(Math.abs(drag.angle-drag.visual)>=.5*degree){
       drag.arc.classList.toggle('reverse',drag.angle<drag.visual);
       drag.visual=drag.angle;
       track(angle);
@@ -128,8 +131,8 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
   function touching(e){
     if(!drag||!e.isTrusted||!e.isPrimary||e.pointerId!==drag.id)return false;
     const v=ui.view();
-    if(!visible()||session!==v||!active(v)||v.diagnostic?.running||drag.path!==route(v)){
-      release();sync();return false;
+    if(!visible()||session!==v||!active(v)||drag.path!==route(v)||drag.confirmed!==v.state?.volume){
+      cancelDrag();sync();return false;
     }
     return true;
   }
@@ -155,7 +158,7 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
       const r=knob.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;
       const x=e.clientX,y=e.clientY,radius=r.width/2;
       knob.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,x,y,cx,cy,radius,angle:0,travel:0,raises:0,start:Math.atan2(y-cy,x-cx),
+      drag={id:e.pointerId,confirmed:v.state.volume,x,y,cx,cy,radius,angle:0,travel:0,raises:0,start:Math.atan2(y-cy,x-cx),
         linear:Math.hypot(x-cx,y-cy)<radius*.5,startRadius:Math.hypot(x-cx,y-cy),
         direction:0,lastMove:now(),across:0,visual:0,path:route(v)};
       // An invalidated EQ preview may shrink during readback. Keep the knob
@@ -190,20 +193,20 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
   function sync(){
     const v=ui.view(),knob=$('volumeDial');
     if(session!==v){
-      release();session=v;problem='';pending=null;wasSending=false;gate=0;
+      cancelDrag();session=v;if(!locked)problem='';pending=null;wasSending=false;gate=0;
     }
     const sending=v.volumeAction==='sending';
     if(wasSending&&!sending){
       if(v.volumeAction||v.state?.volume!==pending){
         problem=v.volumeAction==='changed'?'X8 changed':'Check volume on X8';
-        release();
-      }else if(armed!==null)baseIndex=pending;
+        locked=true;cancelDrag();
+      }else if(drag)drag.confirmed=pending;
       pending=null;
     }
     wasSending=sending;
-    if(!knob||!v.state||!visible()){release();return;}
+    if(!knob||!v.state||!visible()){cancelDrag();return;}
     if(knob!==mount)bind(knob);
-    if(!active(v)||v.diagnostic?.running)release();
+    if(drag&&(!active(v)||drag.path!==route(v)||drag.confirmed!==v.state.volume))cancelDrag();
     const on=active(v),up=can(v,1),down=can(v,-1),ready=on&&(up||down);
     const lock=$('volLock'),label=$('volState');
     $('volMinus').disabled=!on||!down;
@@ -211,31 +214,30 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     knob.setAttribute('aria-disabled',String(!ready));
     knob.tabIndex=ready?0:-1;
     knob.setAttribute('aria-describedby','volHint');
-    lock.hidden=v.demo||sending;
-    lock.disabled=!on&&!up&&!down;
+    lock.hidden=v.demo;
+    lock.disabled=sending||(!up&&!down);
     lock.setAttribute('aria-pressed',String(on));
     const next=on?'Lock volume':'Unlock X8 volume';
     if(lock.dataset.label!==next){
       lock.dataset.label=next;lock.innerHTML=icon(on?'speaker':'lock')+next;
     }
-    const hint=sending?'Checking volume…':capped()?'Lift to raise more':v.demo?'Turn to try':problem||
+    const fixed=v.live&&v.state.output!==2&&v.state.dacVolumeDirect>0;
+    if(fixed)lock.hidden=true;
+    const hint=fixed?'Pre-out passthrough':sending&&now()-sentAt>350?'Checking volume…':capped()?'Lift to raise more':v.demo?'Turn to try':problem||
       (!v.live?'Last known state':on?'Turn or slide':
         (!up&&!down?'Waiting for X8':''));
     if(label.dataset.hint!==hint){label.textContent=hint;label.dataset.hint=hint;}
     label.classList.toggle('warn',!!problem);
   }
-  // Lock on navigation, secondary sheets, or loss of foreground. A second
-  // finger invalidates a pending turn. No programmatic clicks drive hardware.
+  // Cancel an in-progress action on interruption without imposing an
+  // idle timeout. Manual locks and ambiguous writes require a fresh tap.
   document.addEventListener('pointerdown',e=>{
-    if(drag&&e.pointerId!==drag.id){release();sync();}
+    if(drag&&e.pointerId!==drag.id){cancelDrag();sync();}
   },true);
-  document.addEventListener('click',e=>{
-    if(armed&&!e.target.closest('.instrument')){release();sync();}
-  },true);
-  function blur(){release();sync();}
+  function blur(){cancelDrag();sync();}
   window.addEventListener('blur',blur);
   window.addEventListener('resize',cancelDrag);
   document.addEventListener('visibilitychange',blur);
-  setInterval(()=>{if(armed||visible())sync();},500);
+  setInterval(()=>{if(drag||visible())sync();},500);
   return {sync,lock:blur};
 };

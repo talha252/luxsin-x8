@@ -346,11 +346,13 @@
     }
     $('historyPages').hidden=eventView!=='history';
     const count=v.events.length;
+    const hardwareStep=['0.5 dB','1 dB','2 dB','3 dB'][a.soundStep];
+    const passthrough=['Off','0 dB','−12 dB'][a.dacVolumeDirect];
     eventOffset=Math.max(0,Math.min(eventOffset,Math.floor((count-1)/batch)*batch));
     $('newer').disabled=!eventOffset;$('older').disabled=eventOffset+batch>=count;
     $('eventPage').textContent=(1+eventOffset/batch)+' / '+Math.max(1,Math.ceil(count/batch));
     $('events').innerHTML='<div class="eventStats panel pad"><h2>Device activity</h2>'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
-      '<div class="panel pad eventReport" '+(eventView==='values'?'':'hidden')+'><h3>Reported values</h3>'+list([['Firmware ID',v.demo?'Sample':a.version],['Screen brightness index',a.screenLight],['Headphone gain index',a.dacGain],['Volume direct index',a.dacVolumeDirect],['PCM filter index',a.pcm],['Dynamic range mode',yes(a.dreMode)],['Full snapshot',v.demo?'Sample':age(v.observed)]])+'</div>'+
+      '<div class="panel pad eventReport" '+(eventView==='values'?'':'hidden')+'><h3>Reported values</h3>'+list([['Firmware ID',v.demo?'Sample':a.version],['Screen brightness index',a.screenLight],['Headphone gain index',a.dacGain],['Pre-out passthrough',passthrough],['X8 knob step',hardwareStep],['PCM filter index',a.pcm],['Dynamic range mode',yes(a.dreMode)],['Full snapshot',v.demo?'Sample':age(v.observed)]])+'</div>'+
       '<div class="historyCard panel pad" '+(eventView==='history'?'':'hidden')+'><h3>Session history</h3>'+
       v.events.slice(eventOffset,eventOffset+batch).map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('')+'</div>';
   }
@@ -472,10 +474,10 @@
     const v=ui.view();
     if(!e.isTrusted||$('shade').hidden||v.demo||!v.live||typeof window.X8?.openLockDial!=='function'||
        !(ui.canStepVolume(-1)||ui.canStepVolume(1)))return;
-    const {version,input,output,volume,msgCount,dacGain,dacVolumeDirect}=v.state;
+    const {version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}=v.state;
     dial.lock();hide();
     // Android confirms this one session while the phone is unlocked.
-    window.X8.openLockDial(JSON.stringify({version,input,output,volume,msgCount,dacGain,dacVolumeDirect}));
+    window.X8.openLockDial(JSON.stringify({version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}));
   };
   $('host').value=window.X8?.getAddress()||'';
   $('connect').onclick=()=>{const ip=$('host').value.trim();$('host').blur();ui.connect(ip,false);};

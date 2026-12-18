@@ -59,6 +59,12 @@
 #levelTool #linkStatus{margin-top:6px;color:var(--gold)}
 #linkBox button,#trackPick{background:#2c3236;border-radius:10px;padding:0 12px;color:var(--mint);font-size:13px}
 #linkBox #linkReset{color:#ccc;background:transparent}
+#linkBox #linkScale{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;min-height:46px;margin-bottom:5px;padding:4px 9px;background:#172e28;border:1px solid #395e54;color:var(--text)}
+#linkScale b{color:var(--mint);font-weight:600;white-space:nowrap}
+#linkScale span{font-variant-numeric:tabular-nums}
+#levelTool #linkBox #linkGuide{margin-bottom:0}
+#linkBox #linkActions{margin-top:6px}
+#levelVolume #linkBox:has(#linkScale:not([hidden])){padding-bottom:0}
 .levelRow b{font-size:14px;font-weight:550}
 #levelSong{display:grid;grid-template-columns:1fr auto;column-gap:8px}
 #levelSong .levelRow:first-child,#songRms,#songNote{grid-column:1/-1}
@@ -125,7 +131,7 @@
 @media(max-height:799px){
   .levelWrap:has(#levelWarning:not(:empty)):has(#songNote:not(:empty)){--space:5px;--inset:5px}
 }
-@media(min-width:736px) and (orientation:landscape){
+@media(min-width:620px) and (orientation:landscape){
   .levelWrap{display:grid;max-width:1050px;padding-inline:12px;padding-top:5px;grid-template-columns:minmax(228px,32%) minmax(0,1fr);grid-template-rows:repeat(5,auto);column-gap:12px;align-items:start}
   .levelTitle,.levelGear,.levelHero,#levelWarning,.levelFooter{grid-column:1;min-width:0}
   .levelTitle h2{font-size:17px}
@@ -161,4 +167,27 @@
   #levelRoom .gainGroup button{padding-block:12px}
   #levelRoom .distanceRow{margin-top:20px}
   .distanceRow .levelField{flex-basis:50%;flex-direction:column;align-items:stretch;gap:5px}
+}
+/* The quick check replaces the empty ruler until the scale is confirmed. */
+@media(orientation:portrait){
+  .levelWrap:has(#linkBox[open] #linkScale:not([hidden])){--space:5px;--inset:5px}
+  .levelWrap:has(#linkBox[open] #linkScale:not([hidden])) .levelHero{padding-bottom:10px}
+  .levelWrap:has(#linkBox[open] #linkScale:not([hidden])) #levelRuler{display:none}
+}
+@media(orientation:landscape) and (min-width:620px){
+  .levelWrap:has(#linkBox[open] #linkScale:not([hidden])){--space:5px;--inset:5px;padding-top:5px}
+}
+@media(orientation:landscape) and (min-width:620px) and (max-width:735px){
+  .levelWrap{grid-template-columns:30% minmax(0,1fr);grid-template-rows:repeat(4,max-content) minmax(0,1fr);column-gap:8px;padding-inline:7px}
+  .levelTitle h2{font-size:14px}
+  .levelTitle>.i,.levelGear .i,.seatPath,.distanceRow>.i{display:none}
+  .distanceRow .levelField{flex-basis:100%}
+  #levelTool .levelInput{padding-inline:4px}
+  #levelTool .levelInput input{font-size:14px}
+  #levelTool #trackPick .i{display:none}
+  #levelTool #levelVolume .levelRow{gap:5px}
+  #levelVolume.hasLink .levelRow:nth-child(2){padding-right:48px}
+  #linkBox #linkScale{padding-inline:5px;font-size:12px}
+  #levelTool #levelSong summary{max-width:calc(100% - 85px)}
+  #songSource{order:3;margin-right:0}
 }

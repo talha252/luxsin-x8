@@ -11,6 +11,8 @@
 
 ## Listening controls in v0.18.0
 
+The images below show v0.18.0. Since v0.18.1, a deliberate turn works as soon as the dial is live. **Units → Auto** can show how the current setting compares with your usual one.
+
 | [Lock screen dial](#lock-screen-dial) | [Set up on X8](#listening-presets) | [Stereo meters](#visualizer) |
 | --- | --- | --- |
 | ![Lock screen dial before enabling the volume controls](reports/listening-dial.png) | ![LYD 5 Music with Gentle strength and the included −2 dB preamp](reports/listening-setup.png) | ![Volume and phone audio meters on Overview](reports/listening-meters.png) |
@@ -40,7 +42,7 @@ With v0.17.1 installed, the app checks every 15 minutes while open. You can keep
 
 ## Overview
 
-**Explore demo** opens the dashboard with sample data. When connected, the first read shows the X8 volume index, input and output, format, DSP and EQ status. The X8 index cannot establish mute, gain in dB or listening level. After a lost connection, **Last known** marks the retained reading and the preset curve disappears.
+**Explore demo** opens the dashboard with sample data. When connected, the first read shows the volume dial, input and output, format, DSP and EQ status. The X8 index cannot establish mute, gain in dB or listening level. After a lost connection, **Last known** marks the retained reading and the preset curve disappears.
 
 Tap **Load curve** to read the preset bank and model the selected preset. The amber curve shows the filters alone. The reported preamp is listed separately. Tap the plot for the full response, choose **Compare EQ** to compare a profile, or open **AI EQ** to draft a change. The app never applies drafts. If a pasted reply targets the other model, switching to that model keeps the reply.
 
@@ -52,27 +54,31 @@ The [offline dashboard checks](tests/ui_dashboard.py) cover three portrait sizes
 
 ## Volume
 
-Try **Explore demo** offline first. On a real X8, confirm the output on **Overview** and tap **Unlock X8 volume**. Turn the rim clockwise to raise the volume or counterclockwise to lower it. You can also slide up or down from the center. Both gestures need a deliberate first movement. Keep moving in the same direction for smaller steps of finger travel. The mint arc follows a turn. The gold pointer shows the last confirmed setting.
+Try **Explore demo** offline first. On a real X8, confirm the output on **Overview** and wait for **Live**. Turn the rim clockwise to raise the volume or counterclockwise to lower it. You can also slide up or down from the center. Both gestures need a deliberate first movement. Keep moving in the same direction for smaller steps of finger travel. The mint arc follows a turn. The gold pointer shows the last confirmed setting.
 
-Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. Use **−**, **+** or the keyboard arrows for one step. The knob relocks after 20 seconds of inactivity or when you leave the dashboard. [Control behavior](android/docs/transport.md#changing-volume)
+Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. Use **−**, **+** or the keyboard arrows for one step. There is no idle lock. Tap **Lock volume** to disable the controls. After an unconfirmed change, check the X8 before tapping **Unlock X8 volume**. **Fixed** means the X8 reports pre-out passthrough. **Activity → Values** shows the physical knob step and passthrough mode when reported. [Control behavior](android/docs/transport.md#changing-volume)
 
 ### Lock screen dial
 
 1. With the phone unlocked and the X8 connected, tap **Live → Lock screen dial → Open dial**. Check the input and output, leave the dial on screen, then lock the phone.
-2. On wake, wait for **Live** and tap **Unlock X8 volume**. Start with **−** and confirm a single step on the X8. The percentage shows the X8 setting. The dial relocks on sleep, loss of focus or after 20 idle seconds.
+2. On wake, wait for **Live** and turn directly. Start with a small downward step and confirm it on the X8. The dial compares the current setting with your saved mark or the session start. Sleep or loss of focus stops an active gesture. Start a new one to continue.
 3. Tap **End session** to close it early. The session expires after 30 minutes including time asleep. **Anyone holding the phone can adjust volume during this session.** Opening the dial gives no access to the rest of X8 Monitor. A change of audio route ends the session when detected.
 
 ## Dial units
 
 Tap **Units** beside the DSP indicator or use **… → Dial units**. Your choice stays on this phone. Changing it sends no volume commands.
 
-| Mode | Main number |
+| Mode | Dial display |
 | --- | --- |
-| **Auto · dB SPL** (default) | Estimated LYD 5 level for a matching live setup. Falls back to percentage outside the matched range or on another output. |
+| **Auto** (default) | Estimated LYD 5 level when linked. Otherwise compares your setting with the start of this connection or your usual level. |
 | **Percentage** | Position on the X8 scale. Index 75 is 37.5%. This does not describe perceived loudness. |
 | **X8 index** | The original 0–200 setting. |
 
-**LYD 5 over XLR** · With passthrough off, choose **Units → Match X8 levels**. Enter the digits shown on the X8 at a familiar listening setting and tap **Match this level**. The minus sign is supplied. Set a second, quieter level on the X8, wait for the index to change, then enter its digits and match again. Check the distance and both rear sensitivity switches. If unsure, the dial shows the range across switch positions.
+**Save a familiar setting.** With your usual source and output selected, choose **Units → Auto → Mark usual**. A mint tick marks your reference. **Softer**, **Usual** and **Louder** compare X8 settings. Different recordings can sound different at the same setting. **Clear** removes the mark.
+
+**Estimate the LYD 5 level over XLR.** With passthrough off, choose **Units → Check X8 display**. Compare the suggested dB value with the X8. Tap **Yes, follow** only if they agree. This lasts for the current connection. Check the distance, speaker sensitivity and music level in **Listening level**.
+
+**If the display differs or you want a reusable setup**, enter the digits shown on the X8 at a familiar listening setting and tap **Match this level**. The minus sign is supplied. Set a second, quieter level on the X8, wait for the index to change, then enter its digits and match again. Check the distance and both rear sensitivity switches. If unsure, the dial shows the range across switch positions.
 
 Tap **Done → Save speaker setup** to keep the two readings and speaker settings for later. On a new connection, choose **Units → Same setup · Reuse** only if the playback chain still matches. A change of X8 address clears the saved profile. The estimate uses the selected music level or file average. It cannot detect silence or measure room SPL. [Model and limits](android/docs/levels.md)
 

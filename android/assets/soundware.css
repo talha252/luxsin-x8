@@ -113,6 +113,11 @@ main header{gap:4px}
 .unitChoices,.unitsLink{border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden}
 .unitChoices button{width:100%;min-height:76px;padding:14px var(--upad);font-size:15px;font-weight:550}
 .unitChoices button+button,#unitSetup,#unitMemory{border-top:1px solid var(--line)}
+#usualRow{display:flex;align-items:center;border-top:1px solid var(--line)}
+#usualRow button{width:auto;min-height:44px;padding-block:5px;color:var(--mint);font-size:13px}
+#usualRow #markUsual{flex:1}
+#markUsual::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+#usualRow #clearUsual{color:var(--muted);border:0}
 .unitChoices em{display:block;color:#b5bcc2;font-size:12px;font-style:normal;font-weight:400;margin-top:3px}
 .unitChoices strong{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto}
 .unitChoices button i{flex:none;width:16px;height:16px;border:1.5px solid #646b71;border-radius:50%}
@@ -135,6 +140,7 @@ main header{gap:4px}
   .toolwrap:has(#unitsPanel:not([hidden])){max-width:940px}
   #unitsPanel{display:grid;grid-template-columns:1.12fr 1fr;column-gap:14px;align-items:start}
   #unitsPanel>.unitsHead{display:none}
+  #unitsPanel .unitChoices>button{min-height:58px;padding-block:4px}
   .unitsLink{grid-column:2;grid-row:1;margin-top:0}
   #unitsPanel>.unitNote,#unitNotice{grid-column:1/-1}
 }

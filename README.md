@@ -20,14 +20,14 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 | Preview Speech, Stadium or Music | [AI EQ → Listening presets](profiles/Listening.md) |
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
 | Try the continuous dial offline | [Explore demo → Volume](GUIDE.md#volume) |
-| Switch between percentage, estimated SPL and index | [Overview → Units](GUIDE.md#dial-units) |
+| Mark my usual volume | [Overview → Units → Auto → Mark usual](GUIDE.md#dial-units) |
 | See the 3D spectrum and stereo meters | [Gold waves → Use phone audio](android/docs/visualizer.md) |
 | Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
 | Draft an EQ curve | [AI EQ](GUIDE.md#ai-eq) · [Optional MCP tools](mcp/README.md) |
 | Estimate level at the listening seat | [Soundware → LYD 5 → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
-Only **Enable PEQ** and unlocked volume steps can change the X8. Both check device state before and after a change. The visualizer reads eligible phone playback. It cannot measure acoustic output.
+Only **Enable PEQ** and deliberate volume steps can change the X8. Both check device state before and after a change. The visualizer reads eligible phone playback. It cannot measure acoustic output.
 
 ## Development
 

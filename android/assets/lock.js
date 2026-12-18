@@ -15,7 +15,8 @@
   const visiblePanel=()=>active&&!ended&&resumed&&!document.hidden&&seconds>0;
   $('volHint').insertAdjacentHTML('beforebegin',display.gauge());
   const dial=window.X8Dial({$,ui,icon,visiblePanel});
-  const knob=$('volumeDial'),face=knob.querySelector('.dialFace');
+  const knob=$('volumeDial');
+  const relative=window.X8RelativeVolume({getUsual:()=>api?.getUsual?.()});
   const lifecycle=window.x8Lifecycle;
   lifecycle(false);
   window.X8={
@@ -37,7 +38,6 @@
     const step=a?.volume;
     const valid=visiblePanel()&&v.live&&Number.isInteger(step)&&step>=0&&step<=200&&
       !!names[a.input]&&!!routes[a.output]&&Date.now()>=v.checked&&Date.now()-v.checked<4500;
-    const value=valid?(tr?'%'+String(step/2).replace('.',','):String(step/2)+'%'):'—';
     $('remote').classList.toggle('live',valid);
     $('remoteState').textContent=ended?'Session ended':valid?'Live':failed?'Offline':'Connecting';
     $('source').textContent=valid?names[a.input]:'—';
@@ -45,11 +45,7 @@
     $('remoteProblem').hidden=!failed||ended;
     $('remoteProblem').textContent=failed?(v.connected?'Check the connection on your X8.':'Return to X8 Monitor to reconnect.'):'';
     display.paintGauge(valid?step:null,!valid);
-    face.querySelector('small').textContent=tr?'SES':'VOLUME';
-    face.querySelector('strong').textContent=value;
-    face.querySelector('span').textContent=tr?'X8 ayarı':'X8 setting';
-    face.dataset.length=String(value.length);
-    knob.setAttribute('aria-valuetext',valid?value:tr?'Bilinmiyor':'Unknown');
+    relative.render(knob,valid?v:{},true);
     dial.sync();
     if(!valid){
       for(const id of ['volMinus','volPlus','volLock'])$(id).disabled=true;

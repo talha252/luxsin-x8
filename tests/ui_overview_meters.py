@@ -37,7 +37,7 @@ def run(browser, width, height, lang, shots):
             page.screenshot(path=shots/f'meters-{width}-{height}-{lang}-{label}.png')
         assert result[0] <= 1 and result[1] <= 1 and result[2:] == [0, []], (width, height, lang, label, result)
 
-    def start():
+    def start(locked=False):
         page.tap('#openVis')
         page.tap('#visStart')
         expect(el('#visPin')).to_be_disabled()
@@ -49,7 +49,10 @@ def run(browser, width, height, lang, shots):
         expect(el('#overviewSource')).to_have_text('Phone audio' if lang == 'en' else 'Telefon sesi')
         expect(el('#visDbL')).to_have_text('−20.2')
         expect(el('#visDbR')).to_have_text('−26.7')
-        expect(el('#volPlus')).to_be_disabled()
+        if locked:
+            expect(el('#volPlus')).to_be_disabled()
+        else:
+            expect(el('#volPlus')).to_be_enabled()
         assert page.evaluate("!document.querySelector('main').inert && !tabs.inert")
 
     try:
@@ -71,7 +74,7 @@ def run(browser, width, height, lang, shots):
         check('demo')
         page.keyboard.press('Escape')
         expect(el('#openCurve')).to_be_visible()
-        start()
+        start(locked=True)
         check('phone')
         page.evaluate("window.knob=volumeDial;window.face=visL;fixture.state.msgCount++;Monitor.refresh()")
         expect(el('#visDbR')).to_have_text('−26.7')
@@ -91,7 +94,7 @@ def run(browser, width, height, lang, shots):
         check('stale')
         page.evaluate("fixture.fail='';Monitor.refresh()")
         expect(el('#volLock')).to_be_enabled()
-        expect(el('#volPlus')).to_be_disabled()
+        expect(el('#volPlus')).to_be_enabled()
         if (width, height) == (390, 844):
             page.evaluate('player.freeze=true')
             expect(el('#overviewSource')).to_have_text('No signal' if lang == 'en' else 'Sinyal yok')

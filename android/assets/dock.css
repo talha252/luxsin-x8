@@ -221,7 +221,8 @@ body[data-screen=events] #banner{grid-row:1}
  #connected #check,#events .eventReport,#events .historyCard{grid-column:2;grid-row:1/5;align-self:start}
  #eventChooser,#events .eventStats,#historyPages{grid-column:1}
  #historyPages{grid-row:4;align-self:start}
- #events .list .row,#events .event{padding:5px 0}
+ #events .list .row{padding:3px 0}
+ #events .event{padding:5px 0}
  #connected #checkRows code{display:inline-block;margin-left:8px}
  #connected #checkRows .row{min-height:27px}
  #connected #checkRows .small,#connected #checkHelp,#connected #copyMessage,#connected .checkButtons{margin-top:6px}
@@ -236,6 +237,12 @@ body[data-screen=events] #banner{grid-row:1}
 #dashboard .dialFace[data-length="4"] strong{font-size:min(15cqw,45px)}
 #dashboard .dialFace[data-length="5"] strong{font-size:min(13cqw,39px)}
 #dashboard .dialFace[data-length="6"] strong{font-size:min(11cqw,33px)}
+#dashboard .dialFace[data-unit=relative] strong{font-size:min(13cqw,36px);font-weight:550;letter-spacing:-.035em}
+#dashboard .dialFace[data-unit=relative][data-length="9"] strong{font-size:min(10cqw,28px)}
+#dashboard .dialFace[data-unit=relative] span{font-size:min(6cqw,13px)}
+#volumeDial[data-usual]::after{content:"";position:absolute;inset:0;pointer-events:none;
+ background:radial-gradient(circle at 50% 4%,var(--mint) 0 1.8cqw,#142725 2cqw 2.5cqw,transparent 2.8cqw);
+ transform:rotate(var(--usual-angle))}
 #dashboard .dialFace[data-unit=spl] small,#dashboard .dialFace[data-unit=spl] span{color:var(--mint)}
 #dashboard .formatLine #quickUnits{flex:none;display:flex;align-items:center;gap:4px;margin:-10px -6px -10px 0;padding:0 6px;color:var(--gold);font-size:12px}
 #dashboard .formatLine #quickUnits .i{width:16px;height:16px}
