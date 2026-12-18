@@ -9,7 +9,14 @@
 | [Open the visualizer](#visualizer) | [EQ library](#eq-library) | [Reproduce checks](#reproducing-the-checks) |
 | [Troubleshoot a connection](#connection-diagnostics) | [AI EQ](#ai-eq) | [Evidence](#evidence) |
 
-Screenshots show sample data from earlier builds. Some controls have moved. The [release history](CHANGELOG.md) records what reached the phone feed.
+## Listening controls in v0.18.0
+
+| [Lock screen dial](#lock-screen-dial) | [Set up on X8](#listening-presets) | [Stereo meters](#visualizer) |
+| --- | --- | --- |
+| ![Lock screen dial before enabling the volume controls](reports/listening-dial.png) | ![LYD 5 Music with Gentle strength and the included −2 dB preamp](reports/listening-setup.png) | ![Volume and phone audio meters on Overview](reports/listening-meters.png) |
+| **Live → Lock screen dial** | **AI EQ → Music → Set up on X8** | **Visuals → Overview** |
+
+These previews use simulated readings. Screenshots farther down show earlier versions. The [release history](CHANGELOG.md) records what reached the phone feed.
 
 ## First session
 
