@@ -6,7 +6,7 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-The private feed includes single-screen Overview and direct EQ selection. Verify the layout and selected preset on the Honor and X8.
+The private feed includes a resizable home screen widget, a larger centered dial and six processing switches. Check both views on the Honor with the X8 before evaluating calibration.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
@@ -16,22 +16,29 @@ The private feed includes single-screen Overview and direct EQ selection. Verify
 | **v0.22.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)** | [Saved X8, automatic reconnection and local discovery](GUIDE.md#remember-your-x8). | The v0.21.0 updater staged the published package in simulation. Verify the saved unit and local discovery on the Honor. |
 | **v0.23.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)** | [Overview Processing, expanded Controls](GUIDE.md#x8-controls) and [Device tools](GUIDE.md#device-tools). | [API coverage](android/docs/api-coverage.md) checks all 50 setting names and 57 common fields. The v0.22.0 updater staged the verified bytes in simulation. |
 | **v0.23.1 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)** | [Single-screen Overview](reports/overview-0231.png), [direct EQ and missing modes](GUIDE.md#listening-presets). | English and Turkish layout and preset tests passed. The v0.23.0 updater staged the published package in simulation. |
+| **v0.23.2 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)** | [Home screen widget](GUIDE.md#home-screen-widget), [centered dial](reports/overview-0232.png) and six verified processing switches. | The v0.23.1 updater staged the published package in simulation. Verify launcher sizing and live readback on the Honor. |
 
-### Check v0.23.1 on the Honor
+### Check v0.23.2 on the Honor
 
-1. Confirm the version in **App updates**. Load the curve on **Overview**. Check that the complete Processing card and shortcuts stay visible in both orientations.
+1. Confirm the version in **App updates** and connect. Load the EQ curve. Check that the dial, icons and shortcuts fit without scrolling in both orientations. Tap **…** for the full Processing card.
+2. Add **X8 · Volume dial** at 4 × 4. Refresh, compare the input and output with the X8, then tap the dial to open Overview. Verify that opening Overview leaves the level unchanged. Tap **Lock volume** in Overview and check for **Locked** on the widget.
+3. With playback paused, check one processing switch against the X8, then restore the original state. Check a change from the X8 front panel. The first tap on an outdated widget should refresh the reading.
+
+### Check direct EQ
+
+1. Note the current preset and output on the X8.
 2. At a low listening level, open **AI EQ** and choose a listening preset for the connected output. Tap **Apply on X8**, check the two names and confirm. Compare the reported selection with the X8.
 3. Reopen the same curve. A matching preset should be reused. After a strength change, confirm the original preset remains available. If PEQ is off, decide separately whether to enable it.
 
 ### v0.24 calibration plan
 
-**Proposed focus for v0.24** · Complete a guided LYD 5 calibration. Measure the speakers at the listening position, identify repeatable bass peaks, compare a proposed correction with the current sound and measure the result. This is a proposal for the next version. v0.23.1 ships the single-screen dashboard and direct EQ workflow.
+**Proposed focus for v0.24** · Complete a guided LYD 5 calibration. Measure the speakers at the listening position, identify repeatable bass peaks, compare a proposed correction with the current sound and measure the result.
 
 #### What we can reuse
 
 - [Room](android/docs/library.md) imports a left/right pair of REW text or CSV frequency responses and plots a prediction. [Listening level](GUIDE.md#dial-units) can use a meter reading at the seat. A single level reading cannot supply a frequency response.
 - [Live A/B](GUIDE.md#live-eq) already sends temporary curves. [Apply on X8](GUIDE.md#listening-presets) checks the preset list and resulting selection. The stock API reports saved settings. Acoustic evidence comes from a measuring microphone and fresh measurements.
-- Keep Overview at one screen. Open calibration from **EQ library → Room**. Tapping a Processing value should open the matching control in a sheet. Only **Apply** can change the reviewed setting. Read-only values should explain what the X8 reported.
+- Keep Overview at one screen with six direct switches. Open calibration from **EQ library → Room**. Keep numeric settings and input changes behind a separate **Apply** step.
 
 #### 1. Capture the starting point
 
@@ -76,13 +83,13 @@ The private feed includes single-screen Overview and direct EQ selection. Verify
 | English and Turkish, portrait and landscape | Overview still fits. Calibration details stay in Room |
 | Real LYD 5 and Honor test | Complete one baseline, audition, verified selection, remeasurement and return to original |
 | T5 headphones | No speaker correction is selected automatically |
-| Private update | Replay the v0.23.1 updater against the next signed APK and verify the downloaded bytes |
+| Private update | Replay the v0.23.2 updater against the next signed APK and verify the downloaded bytes |
 
 Prioritize the measurement-to-verification workflow. If the release needs to be smaller, defer blind matching, broader configuration restore and preference-based suggestions until the core loop is verified.
 
 ### Controls and processing checks
 
-1. Verify the installed version under **App updates** and connect. Compare **Overview → Processing** with **Activity → Audio**. The same readings should appear in both views. Unpin the VU meter if it occupies the space.
+1. Verify the installed version under **App updates** and connect. Compare **Overview → Details** with **Activity → Audio**. The same readings should appear in both views. Unpin the VU meter if it occupies the space.
 2. With Bluetooth active, check **Controls → Input** and request the current track. Leave the view and confirm the track is hidden on return. Try the brightness change below before editing audio.
 3. Check **Activity → Device → Tools → Check identity**. The standard connection check remains read-only.
 4. Try **Advanced** first in demo. On a real connection, cancel at the confirmation screen and verify that the output is unchanged. Do not use fixed output or power off as a connectivity test.

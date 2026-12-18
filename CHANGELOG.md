@@ -4,6 +4,16 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.23.2 · 18 December 2026
+
+**Published** · version code 2302 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/91b3677013fad24c361ed7ca27e033083f5bfa09) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)
+
+- [Add the resizable widget](GUIDE.md#home-screen-widget) to your Android home screen. Tap the [widget dial](android/res/drawable-nodpi/x8_widget_preview.png) to open Overview. Turn the rim or slide vertically from the center to adjust volume. The volume step buttons are gone from the widget, Overview and the lock screen dial.
+- [Overview](reports/overview-0232.png) now centers a 333 px dial on a 390 × 844 viewport, up from 167 px. Tap **…** on the processing row for the full readings.
+- Tap PEQ, Tone, Loudness, Width, Crossfeed or Effect in either view. Green shows the last confirmed on state. A stale or changed widget reading requires a fresh tap. Crossfeed requires headphones. Input changes still require **Apply**.
+
+All three delivery jobs passed. The downloaded 676,800 bytes matched the [build report](https://github.com/talha252/luxsin-x8/blob/79b869b924df6cefc2cd8d254ba63273606dec0e/reports/apk.txt), manifest, signer, assets and SHA-256 `ed43c3207ab3347dca4c92e8c61e7a4e1eb134591e17c39504c202f26dc2fede`. The v0.23.1 updater staged the signed bytes in simulation. All 29 packaged UI suites passed, including 160 Overview layouts. The native tests covered 72 widget layouts and 356 offline widget checks. Physical installation, launcher behavior and listening on the X8 remain unverified.
+
 ## v0.23.1 · 18 December 2026
 
 **Published** · version code 2301 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/d1c5be18d8feb639fb2b0ca1e04321cfa1f48f93) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)
