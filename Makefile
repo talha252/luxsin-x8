@@ -87,5 +87,10 @@ check: test
 	node tests/check_eq.mjs
 	node tests/check_profiles.mjs
 	node tests/check_monitor.mjs
+	node tools/train_intent.mjs --check
+	node tests/check_intent.mjs
+	node tests/check_designer.mjs
+	node tests/check_mcp.mjs
+	node tests/check_http.mjs
 	node tests/check_bench.mjs android/assets/simulator.html
 	node tests/check_console.mjs X8-Recovery-Lab.html

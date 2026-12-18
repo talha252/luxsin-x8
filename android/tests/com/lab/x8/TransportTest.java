@@ -68,10 +68,24 @@ public final class TransportTest {
         catch (IllegalArgumentException ok) { ++checks; }
     }
     public static void main(String[] args) throws Exception {
-        String report = "X8 Monitor 0.7.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
+        check(X8Protocol.recipeFor("t5","X8EQ1 t5 2 vocal_up bass_down"));
+        check(X8Protocol.recipeFor("lyd5","X8EQ1 lyd5 3 sibilance_down warmth_up punch_up bass_up"));
+        check(!X8Protocol.recipeFor("t5","X8EQ1 lyd5 2 vocal_up"));
+        check(!X8Protocol.recipeFor("ip","X8EQ1 ip 2 bass_up"));
+        check(!X8Protocol.recipeFor("lyd5","X8EQ1 lyd5 1 vocal_up\nvolume 99"));
+        check(!X8Protocol.recipeFor("t5","X8EQ1 t5 2 bass_up unsupported"));
+        check(!X8Protocol.designText("unrestricted clipboard input"));
+        check(!X8Protocol.designText(null));
+        check(X8Protocol.designText("Create a standalone listening EQ for my test\nMy request: clarity"));
+        StringBuilder block = new StringBuilder("Preamp:-5dB");
+        for (int i=1; i<=10; ++i)
+            block.append("\nFilter ").append(i).append(": ON PEAK Fc 150 Hz Gain -2.5 dB Q 0.8");
+        check(X8Protocol.designText(block.toString()));
+        check(!X8Protocol.designText(block + "\nextra data"));
+        String report = "X8 Monitor 0.8.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
                 + "syncPeq ok 120 ms\nFirmware ID 4294967295\nPresets 512 | Unreadable 1\nReconnects 2";
         check(X8Protocol.safeReport(report));
-        check(X8Protocol.safeReport("X8 Monitor 0.7.0 | Read-only check\nsyncData timeout 9000 ms\n"
+        check(X8Protocol.safeReport("X8 Monitor 0.8.0 | Read-only check\nsyncData timeout 9000 ms\n"
                 + "msgCount skipped\nsyncPeq skipped\nReconnects 0"));
         check(X8Protocol.safeReport(report.replace("ok 120", "conflict 120")));
         check(!X8Protocol.safeReport(null));

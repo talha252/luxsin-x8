@@ -3,11 +3,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src data: file:; font-src file:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>X8 Monitor</title>
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css"><link rel="stylesheet" href="studio.css">
+<script defer src="intent.js"></script><script defer src="designer.js"></script><script defer src="studio.js"></script>
 <script defer src="eq.js"></script><script defer src="profiles.js"></script><script defer src="monitor.js"></script><script defer src="screen.js"></script></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <defs>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M10 4C9 11 8 12 2 13c6 1 7 2 8 9 1-7 2-8 8-9-6-1-7-2-8-9ZM18 1v7m-3.5-3.5h7M19 17v5m-2.5-2.5h5"/></symbol>
 <symbol id="signal" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-16v20m4-14v8m4-11v14m4-9v4"/></symbol>
 <symbol id="wifi" viewBox="0 0 24 24"><path d="M2 8Q12-1 22 8M5 12q7-7 14 0M8 16q4-4 8 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></symbol>
 <symbol id="hp" viewBox="0 0 24 24"><path d="M3 16v-5a9 9 0 0118 0v5M4 13h4v8H6a3 3 0 01-3-3v-4zM20 13h-4v8h2a3 3 0 003-3v-4z"/></symbol>
@@ -60,6 +62,7 @@
 <div id="error" role="status"></div>
 <div id="failedCheck"></div>
 <p class="fine"><svg class="i"><use href="#lock"/></svg>Reads status and EQ only. No changes to your X8.</p>
+<button id="openStudio"><svg class="i"><use href="#spark"/></svg><span>AI EQ <small>Design a curve offline or with ChatGPT</small></span><svg class="i"><use href="#next"/></svg></button>
 <div class="choices"><button id="demo">Explore demo</button><button id="openLab"><svg class="i"><use href="#chip"/></svg> Firmware lab</button></div>
 </section>
 <section id="connected" hidden>
@@ -75,10 +78,54 @@
 </div>
 <div id="events" hidden></div>
 </section>
+<section id="studio" hidden>
+<div class="row studioHead"><h2><svg class="i"><use href="#spark"/></svg> AI EQ</h2><button id="studioBack">Done</button><span class="chip" id="previewBadge">Preview only</span></div>
+<div class="pair views" id="aiMode">
+<button id="chatMode" aria-pressed="true">ChatGPT / MCP</button>
+<button id="localMode" aria-pressed="false">On device</button>
+</div>
+<div class="row"><small>LISTENING ON</small><button id="restoreDraft" hidden>Load saved</button></div>
+<div class="pair devices">
+<button id="aiT5" aria-pressed="true"><svg class="i"><use href="#hp"/></svg>T5 · 3rd gen</button>
+<button id="aiLyd" aria-pressed="false"><svg class="i"><use href="#spk"/></svg>LYD 5</button>
+</div>
+<label for="wish">What would you change?</label>
+<textarea rows="2" id="wish" maxlength="320" placeholder="Describe the sound in your own words" autocomplete="off" spellcheck="false">Clearer vocals and less bass masking</textarea>
+<div id="examples"><button>Clearer vocals</button><button>More warmth</button><button>Less sibilance</button></div>
+<div id="amount" class="pair" aria-label="Adjustment strength"><button data-scale="1">Gentle</button><button data-scale="2" aria-pressed="true">Standard</button><button data-scale="3">Strong</button></div>
+<div id="handoff">
+<button class="primary" id="copyWish">Copy request</button>
+<p class="small" id="copyHint" role="status">Paste the request into ChatGPT or another assistant. It can reply with a single line, with or without MCP.</p>
+<details id="promptDetails"><summary>Review request</summary><pre id="requestBody"></pre></details>
+<div class="row"><label for="aiReply">Paste reply</label><button id="tryReply">Try example</button></div>
+<textarea id="aiReply" rows="2" autocorrect="off" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="X8EQ1 …"></textarea>
+<button class="primary" id="previewReply">Preview curve</button>
+</div>
+<div id="offlineModel" hidden><button class="primary" id="predict">Design EQ</button>
+<p class="small">English or Turkish · Local model. Try a short request about bass, vocals, warmth or treble.</p></div>
+<div id="aiError" class="warning" role="alert"></div>
+<div id="aiResult" hidden>
+<div class="panel pad" id="draftCard">
+<div class="row"><h3 id="draftTitle"></h3><span id="aiSource" class="chip ok"></span></div>
+<p id="aiGoals"></p>
+<div id="aiGraph"></div>
+<div class="stats" id="aiStats"></div>
+<div id="adjust" class="pair" aria-label="Preview strength"><button data-scale="1">Gentle</button><button data-scale="2">Standard</button><button data-scale="3">Strong</button></div>
+</div>
+<p class="small" id="aiExplain"></p>
+<button class="primary" id="compareAI">Compare with X8</button>
+<div class="checkButtons"><button id="saveDraft">Save on phone</button><button id="copyBatch">Copy EQ</button></div>
+<p id="aiNotice" class="small" role="status"></p>
+<div id="aiFilters"></div>
+<details id="exportDetails"><summary>Luxsin Batch Edit</summary><pre id="aiBatch"></pre></details>
+<p class="small">Standalone preset · Manual preamp. Batch Edit replaces a preset. If you transfer this draft, use a new blank preset in Luxsin’s editor.</p>
+</div>
+</section>
 </main>
 <nav id="tabs" hidden>
 <button data-tab="dashboard"><svg class="i"><use href="#dial"/></svg>Overview</button>
 <button data-tab="equalizer"><svg class="i"><use href="#mix"/></svg>EQ presets</button>
+<button data-tab="studio"><svg class="i"><use href="#spark"/></svg>AI EQ</button>
 <button data-tab="events"><svg class="i"><use href="#activity"/></svg>Activity</button>
 <button id="navLab"><svg class="i"><use href="#chip"/></svg>Lab</button>
 </nav>

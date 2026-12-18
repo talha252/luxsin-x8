@@ -18,6 +18,7 @@
   };
   let tab='dashboard',choice=null,lastList='',lastRender='';
   const local=window.X8Profiles;
+  let draftPreset=null;
   const newComparison=()=>({open:false,profile:0,withTrim:false,pin:null});
   let compare=newComparison();
   function dial(value){
@@ -114,7 +115,8 @@
   function renderCompare(v,el,html){
     const data=(v.live||v.demo)&&v.eqAt?v.peq:null;
     const device=data?.peq||[],active=data?.peqSelect;
-    const selected=device[active],localPreset=local[compare.profile];
+    const bank=draftPreset?[...local,draftPreset]:local;
+    const selected=device[active],localPreset=bank[compare.profile]||bank[0];
     const {hz,direct}=format(v.state.audioFormat);
     const rate=hz&&!direct?hz:48000;
     const pin=compare.pin;
@@ -135,7 +137,7 @@
       !device.length?'No presets reported.':!reference?'Selection unknown. Choose a reference above.':
       !ref?'Reference unavailable. Check its filter types and preamp.':'');
     html+='<div class="comparisonInputs"><label for="localPreset">Local profile</label><select id="localPreset">'+
-      local.map((p,i)=>'<option value="'+i+'" '+(i===compare.profile?'selected':'')+'>'+esc(p.name)+'</option>').join('')+
+      bank.map((p,i)=>'<option value="'+i+'" '+(i===compare.profile?'selected':'')+'>'+esc(p.name)+'</option>').join('')+
       '</select><label for="referencePreset">'+source+' reference</label><select id="referencePreset" '+(!device.length?'disabled':'')+'>'+
       (replaced?'<option value="changed" selected disabled>Choose again</option>':'')+
       '<option value="auto">'+auto+'</option>'+opts+'</select></div>';
@@ -278,6 +280,10 @@
       v.events.map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('');
   }
   function switchTab(next){
+    if(next==='studio'){
+      $('equalizer').textContent='';
+      studio.show(ui.view());
+    }else studio.hide();
     tab=next;lastRender='';
     document.querySelectorAll('[data-tab]').forEach(b=>{b.classList.toggle('active',b.dataset.tab===next);$(b.dataset.tab).hidden=b.dataset.tab!==next;});
     ui.eq(tab==='equalizer');paint(ui.view(),'tab');scrollTo(0,0);
@@ -286,13 +292,14 @@
     const seen=!!v.state,waiting=!seen&&v.connected&&v.busy,wasWelcome=!$('welcome').hidden;
     $('welcome').hidden=seen;$('connected').hidden=$('tabs').hidden=!seen;
     $('connect').disabled=waiting;$('host').disabled=waiting;
+    $('openStudio').disabled=waiting;
     $('connect').textContent=waiting?'Checking X8…':'Connect read-only';
     $('error').textContent=v.reason;
     $('status').className=v.demo?'demo':v.live?'live':seen?'stale':'';
     $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live · Read only':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
     paintCheck(v);
-    if(!seen){$('shade').hidden=true;for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
+    if(!seen){$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
     if(wasWelcome){switchTab('dashboard');return;}
     $('banner').textContent=v.demo?'Sample data · No connection to hardware':!v.live?
       'Last known state · '+age(v.observed)+'. '+v.reason:'';
@@ -305,6 +312,26 @@
     if(tab==='events')activity(v);
   }
   const hide=()=>$('shade').hidden=true;
+  const studio=window.X8Studio({
+    chart,filterTable,stats,
+    compare(preset){
+      draftPreset=preset;
+      compare={...newComparison(),open:true,profile:local.length};
+      switchTab('equalizer');
+    },
+    invalidate(){
+      draftPreset=null;
+      if(compare.profile===local.length)compare=newComparison();
+    }
+  });
+  $('openStudio').onclick=()=>{
+    if(ui.view().connected)return;
+    $('welcome').hidden=true;$('studio').hidden=false;
+    studio.show(ui.view());scrollTo(0,0);
+  };
+  $('studioBack').onclick=()=>{
+    studio.hide();$('studio').hidden=true;$('welcome').hidden=false;scrollTo(0,0);
+  };
   $('status').onclick=()=>{paint(ui.view(),'age');$('shade').hidden=false;};
   $('close').onclick=hide;$('shade').onclick=e=>{if(e.target===$('shade'))hide();};
   $('stop').onclick=()=>{hide();ui.stop();scrollTo(0,0);};

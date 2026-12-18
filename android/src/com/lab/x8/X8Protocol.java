@@ -14,12 +14,29 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.7\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.8\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
     static boolean safeReport(String text) {
         return text != null && text.length() <= 260 && REPORT.matcher(text).matches();
+    }
+
+    private static final String GOAL = "(?:bass_down|bass_up|vocal_up|vocal_down|warmth_up|"
+            + "warmth_down|treble_up|treble_down|sibilance_down|punch_up)";
+    private static final Pattern RECIPE = Pattern.compile("X8EQ1 (?:t5|lyd5) [123](?: " + GOAL + "){1,4}");
+    private static final Pattern BATCH = Pattern.compile("Preamp:-(?:[1-9]|1[0-5])dB"
+            + "(?:\nFilter (?:[1-9]|10): ON PEAK Fc [0-9]{2,5} Hz Gain -?[0-5](?:\\.[0-9])? dB Q [0-2](?:\\.[0-9]{1,2})?){10}");
+
+    static boolean recipeFor(String device, String text) {
+        return ("t5".equals(device) || "lyd5".equals(device)) && text != null
+                && text.startsWith("X8EQ1 " + device + " ") && RECIPE.matcher(text).matches();
+    }
+
+    static boolean designText(String text) {
+        return text != null && text.length() <= 1300 && (BATCH.matcher(text).matches()
+                || (text.startsWith("Create a standalone listening EQ for my ")
+                && text.contains("\nMy request: ")));
     }
 
     static final class WrongDevice extends IllegalArgumentException {

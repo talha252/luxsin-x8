@@ -1,0 +1,56 @@
+{
+  "directions": {
+    "up": ["more", "add", "boost", "increase", "raise", "extra", "stronger", "enhance", "bring out", "emphasize", "lift", "turn up", "up", "louder", "push", "too little", "bigger", "daha fazla", "daha çok", "daha güçlü", "az", "artır", "arttır", "yükselt", "ekle", "kuvvetlendir", "güçlendir", "öne çıkar", "aç", "öne al", "artsın", "fazlalaştır", "eksik", "az geliyor"],
+    "down": ["less", "reduce", "cut", "lower", "decrease", "tame", "soften", "attenuate", "recess", "too much", "too loud", "too strong", "turn down", "down", "dial back", "pull back", "take out", "remove", "softer", "weaker", "quieter", "gentler", "daha az", "azalt", "kes", "kıs", "düşür", "geri çek", "geriye al", "hafiflet", "yumuşat", "azalsın", "fazla", "çok fazla", "baskın", "çok geliyor"]
+  },
+  "targets": {
+    "bass": ["bass", "sub bass", "low end", "lows", "low frequencies", "bas", "basları", "alt frekansları"],
+    "vocal": ["vocals", "vocal", "voice", "singer", "singing", "vocals presence", "vokal", "vokalleri", "şarkıcı", "insan sesi"],
+    "treble": ["treble", "highs", "top end", "high frequencies", "tiz", "tizleri", "üst frekansları"],
+    "warmth": ["warmth", "body", "low mids", "lower mids", "sıcaklık", "gövde", "alt orta frekanslar"],
+    "sibilance": ["sibilance", "s sounds", "hissing", "s sesleri", "ıslık", "tıslama", "sibilans"],
+    "punch": ["punch", "impact", "kick", "slam", "attack", "kick drum", "vuruculuk", "darbe", "vuruş", "atak", "davul"]
+  },
+  "examples": {
+    "bass_down": [
+      "less bass masking", "reduce bass masking", "remove low end masking", "bass masks vocals", "bass masking the voice", "bass overpowering vocals", "bass overwhelms the vocals", "bass is overwhelming", "bass is too heavy", "boomy bass", "less boom", "reduce boominess", "reduce boom", "less boomy", "less rumble", "less muddy bass", "cleaner bass", "tighten bass", "tighter bass", "tighter low end", "bass is bloated", "leaner bass", "trim bass", "bass is drowning out the vocals", "back off the bass", "less low end rumble",
+      "basları temizle", "bas daha sıkı", "basları toparla", "daha sıkı bas", "daha az gümbürtü", "baslar vokalleri bastırıyor", "bas vokali boğuyor", "bas vokali maskeliyor", "baslar çok şişkin", "baslar çok güçlü", "basları törpüle", "bas maskelemesini azalt", "basları geri al", "baslar biraz fazla", "bas çok yoğun", "bası kontrol et", "baslar boğuk"
+    ],
+    "bass_up": [
+      "heavier bass", "bigger low end", "deeper bass", "deep bass", "deep sub bass", "fatter bass", "fuller bass", "bass extension", "more bass weight", "give bass some weight", "bass is weak", "weak low end", "bass is lacking", "bass is too light", "bass is missing", "thicker bass", "bass boost", "beef up the bass",
+      "daha derin bas", "derin baslar", "baslar zayıf", "bas yetersiz", "daha dolgun bas", "baslara ağırlık", "bası belirginleştir", "baslar daha belirgin", "daha tok bas", "baslar daha dolu", "basları öne getir", "bası derinleştir"
+    ],
+    "vocal_up": [
+      "clearer vocals", "clear vocals", "cleaner vocals", "clean vocals", "vocal clarity", "clearer voice", "clear voice", "clearer singing", "clearer lyrics", "clearer dialogue", "clear speech", "improve vocal clarity", "improve speech clarity", "more intelligible speech", "clearer speech", "vocal presence", "more presence", "forward vocals", "vocals forward", "bring vocals forward", "bring singer forward", "bring vocals up front", "put vocals up front", "vocals closer", "closer vocals", "vocals stand out", "vocals are buried", "voice sounds distant", "muffled vocals", "muddy vocals", "less muddy vocals", "more distinct vocals", "focus on vocals", "make vocals pop", "more vocal detail", "lift the singer", "highlight the vocals", "more vocal definition",
+      "daha net vokal", "daha berrak vokal", "net vokaller", "vokalleri netleştir", "vokal netliği", "vokaller netleşsin", "vokaller belirginleşsin", "vokaller daha anlaşılır", "insan sesi daha net", "sesi netleştir", "konuşmalar net", "konuşmaları netleştir", "şarkı sözleri daha net", "vokal önde", "vokaller ön planda", "vokalleri öne getir", "vokal öne çıksın", "vokalleri belirginleştir", "vokaller belirgin", "vokaller boğuk", "şarkıcı daha önde", "vokaller duyulsun", "vokaller daha yakın", "vokalleri yaklaştır", "vokaller daha temiz"
+    ],
+    "vocal_down": [
+      "vocals further back", "push vocals back", "move vocals back", "vocals in the background", "recessed vocals", "vocals too forward", "voice is too close", "less vocal presence", "too much vocal presence", "relaxed vocals", "laid back vocals", "vocals dominate", "vocals are too prominent", "tone down vocals", "less forward vocals", "recede the singer",
+      "vokaller geri planda", "vokaller fazla önde", "vokal çok önde", "vokaller arka planda", "vokali arkaya al", "vokal geri gitsin", "vokaller geride olsun", "vokal sesini kıs", "vokali uzaklaştır", "şarkıcı geri planda", "vokali daha geriye çek"
+    ],
+    "treble_down": [
+      "treble is harsh", "softer highs", "smooth treble", "smoother treble", "smoother highs", "less harsh", "less harshness", "less sharp", "too sharp", "less bright", "less brightness", "too bright", "harsh highs", "tame harsh treble", "soften top end", "less piercing", "cymbals too sharp", "less glare", "darker sound", "less sparkle", "tame sharpness", "tame the highs", "smoother top end", "rolled off highs", "gentle highs",
+      "tizler çok sert", "tizler sert", "daha yumuşak tiz", "tizleri törpüle", "kulak tırmalıyor", "tizler batıyor", "fazla parlak", "çok parlak", "parlaklığı azalt", "tizler sivri", "tizleri sakinleştir", "tizler kulağımı yoruyor", "daha koyu", "daha az keskin", "daha pürüzsüz tizler"
+    ],
+    "treble_up": [
+      "brighter", "brighter treble", "brighter sound", "more sparkle", "more air", "more brightness", "more shimmer", "crisper highs", "crisp highs", "more high frequency detail", "treble is dull", "open top end", "airy", "airier", "airier highs", "sound is too dark", "less dark", "brighten the sound", "extra sparkle",
+      "daha parlak", "daha havadar", "daha canlı tizler", "daha açık tizler", "daha fazla detay", "parlaklığı artır", "parlaklık ekle", "daha fazla hava", "tizler daha belirgin", "üstleri aç", "daha ışıltılı", "tizler çok kapalı"
+    ],
+    "warmth_up": [
+      "warmer", "warmer sound", "warmer tone", "make it warm", "more warmth", "add warmth", "warm up", "more body", "fuller sound", "fuller mids", "richer sound", "richer low mids", "more fullness", "thicker mids", "sound is thin", "less thin", "warm sound", "warm the sound", "warm vocals",
+      "daha sıcak", "sıcak ses", "sıcak bir ton", "sıcak bir ses", "sesi ısıt", "daha gövdeli", "daha dolgun", "daha tok", "daha dolu", "ses çok ince", "ses cılız", "daha sıcak ton", "tona sıcaklık kat", "sıcaklık kat"
+    ],
+    "warmth_down": [
+      "less low mid haze", "less low mids haze", "cooler sound", "less warm", "cooler tone", "thinner mids", "less body", "less muddy", "reduce mud", "reduce muddiness", "reduce muddy low mids", "remove boxiness", "less boxy", "less congested", "clean up lower mids", "sound is muddy", "less thickness", "leaner sound", "too warm", "less woolly",
+      "daha az sıcak", "çok sıcak", "daha serin", "bulanıklığı azalt", "çamurlu sesi temizle", "daha ince", "daha az dolgun", "daha az gövdeli", "daha az boğuk", "boğukluğu azalt", "alt midleri temizle", "daha az kalın"
+    ],
+    "sibilance_down": [
+      "less sibilance", "de ess", "de esser", "remove sibilance", "sibilant vocals", "sharp s sounds", "harsh s sounds", "soften esses", "reduce the hiss", "tame s sounds", "esses too sharp", "reduce vocal sibilance", "soften sibilant vocals", "less hiss", "tame sibilant sounds", "s sounds are sharp",
+      "s sesleri çok keskin", "s seslerini yumuşat", "s harfleri batıyor", "s harflerini kıs", "sibilansı törpüle", "tıslamayı azalt", "tıslamalar azalsın", "s sesleri rahatsız ediyor", "s harfi çok sert", "sibilans çok fazla"
+    ],
+    "punch_up": [
+      "more punch", "punchier", "punchy bass", "punchier bass", "more punchy", "punchier drums", "more punch in the bass", "punchy kick", "stronger kick drum", "make the kick hit harder", "more impact", "harder kick", "drums hit harder", "more kick", "kick drum punch", "punchier low end", "punchier kick", "more attack",
+      "daha vurucu", "daha vurucu bas", "daha vurucu davul", "baslar daha vurucu", "baslar daha atak", "daha sert vuruş", "daha tok vuruş", "daha güçlü vuruşlar", "davul daha sert vursun", "davullar daha vurucu", "daha dinamik", "vuruşlar belirgin"
+    ]
+  }
+}

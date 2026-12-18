@@ -1,0 +1,34 @@
+#openStudio,.studioHead h2,.devices button{display:flex;align-items:center;gap:9px}
+#openStudio{width:100%;margin-top:20px;padding:11px 14px;text-align:left;border-radius:14px;border:1px solid #534433;color:var(--gold);background:linear-gradient(105deg,#302820,#1a1d20)}
+#openStudio span{flex:1}
+#openStudio small{display:block;text-transform:none;color:#c0bbb3;font-size:12px;letter-spacing:0;font-weight:400}
+#openStudio .i:last-child{width:16px}
+#studio{margin:auto;max-width:535px;padding:0 0 102px}
+.studioHead{height:60px}
+.studioHead h2 .i{color:var(--gold)}
+#studioBack,#restoreDraft,#tryReply,#copyBatch{color:var(--gold);font-size:13px}
+#studio #restoreDraft{min-height:30px}
+#studio .devices{margin:8px 0 0}
+.devices button{justify-content:center;gap:6px}
+.devices button .i{width:18px;height:18px}
+.devices button[aria-pressed=true] .i{color:var(--gold)}
+#studio textarea,#studio pre{width:100%;border:1px solid #383f43;border-radius:13px;background:var(--card);color:var(--text);font:16px/1.45 Roboto,Arial,sans-serif;padding:12px;display:block;resize:vertical}
+#studio textarea:focus{outline:1px solid var(--gold)}
+#studio label{margin:16px 0 7px}
+#studio label[for=aiReply]{margin:0}
+#studio #aiReply,#studio pre{font:13px/1.5 var(--mono);color:var(--mint)}
+#studio pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+#studio summary{font-size:13px;color:var(--gold);padding:11px 1px;cursor:pointer}
+#studio .primary{margin-top:12px;min-height:48px}
+#examples{display:flex;gap:6px;margin:8px 0 13px;overflow-x:auto;scrollbar-width:none}
+#examples button{border:1px solid #393c3d;border-radius:20px;white-space:nowrap;font-size:12px;color:#cecac2;padding:0 11px;min-height:36px;font-weight:500}
+#aiError:not(:empty){padding-top:12px}
+#aiResult{scroll-margin-top:10px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+#aiGoals{margin-top:5px;font-size:13px}
+#aiResult .stats{margin:12px 0 16px}
+#draftCard{background:linear-gradient(150deg,#232526,#171b20)}
+#aiResult .inspect{justify-content:space-between}
+#aiNotice{margin-top:11px}
+#aiSource{white-space:nowrap}
+#studio .checkButtons button{font-size:13px}
+@media(max-width:360px){nav button{font-size:10px;padding-inline:1px}#studio .pair button{font-size:12px}#studio .stats strong{font-size:15px}}

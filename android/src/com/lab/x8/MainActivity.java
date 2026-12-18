@@ -49,11 +49,30 @@ public final class MainActivity extends AssetActivity {
         }
 
         @JavascriptInterface public boolean copyReport(String text) {
-            if (!foreground || !X8Protocol.safeReport(text)) return false;
+            return X8Protocol.safeReport(text) && copy("X8 connection check", text);
+        }
+
+        @JavascriptInterface public boolean copyDesign(String text) {
+            return X8Protocol.designText(text) && copy("X8 EQ draft", text);
+        }
+
+        @JavascriptInterface public boolean saveRecipe(String device, String text) {
+            if (!foreground || !X8Protocol.recipeFor(device, text)) return false;
+            return prefs.edit().putString("draft." + device, text).commit();
+        }
+
+        @JavascriptInterface public String getRecipe(String device) {
+            if (!"t5".equals(device) && !"lyd5".equals(device)) return "";
+            String text = prefs.getString("draft." + device, "");
+            return X8Protocol.recipeFor(device, text) ? text : "";
+        }
+
+        private boolean copy(String label, String text) {
+            if (!foreground) return false;
             try {
                 ClipboardManager manager = getSystemService(ClipboardManager.class);
                 if (manager == null) return false;
-                manager.setPrimaryClip(ClipData.newPlainText("X8 connection check", text));
+                manager.setPrimaryClip(ClipData.newPlainText(label, text));
                 return true;
             } catch (RuntimeException unavailable) {
                 return false;

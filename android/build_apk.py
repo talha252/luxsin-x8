@@ -103,7 +103,7 @@ def build(args):
         stage(project / "res", res, RESOURCE_EXTENSIONS)
         stage(project / "assets", assets, ASSET_EXTENSIONS)
         if package == "com.lab.x8":
-            for entry in ("index.html", "simulator.html", "screen.js", "monitor.js", "app.css", "profiles.js", "eq.js"):
+            for entry in ("index.html", "simulator.html", "screen.js", "monitor.js", "app.css", "profiles.js", "eq.js", "intent.js", "designer.js", "studio.js", "studio.css"):
                 if not (assets / entry).is_file() or not (assets / entry).stat().st_size:
                     raise SystemExit("Missing dashboard or simulator entry point: " + entry)
         link = [tools / "aapt2", "link", "-I", android, "--manifest", manifest,
@@ -162,6 +162,6 @@ if __name__ == "__main__":
     parser.add_argument("--signing-dir", type=Path, default=DEFAULT_KEYS)
     parser.add_argument("--project", type=Path, default=HERE)
     parser.add_argument("--output", type=Path,
-                        default=HERE.parent / "build" / "X8-Monitor-v0.7.0.apk")
+                        default=HERE.parent / "build" / "X8-Monitor-v0.8.0.apk")
     os.umask(0o077)
     build(parser.parse_args())

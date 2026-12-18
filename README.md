@@ -1,10 +1,29 @@
-# Luxsin X8 · Monitor and firmware lab 0.7.0
+# Luxsin X8 · Monitor 0.8.0 and firmware lab 0.7.0
 
 18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
 
 Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. The app has no device setting or update actions. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
 
-## What changed in 0.7
+## AI EQ in 0.8
+
+Open **AI EQ** from the welcome screen or the bottom bar. No device connection is needed to design a curve. Choose **T5 · 3rd gen** or **LYD 5** yourself. The monitor cannot identify which model is plugged in.
+
+1. **ChatGPT / MCP** is the default. Describe a change, choose the strength and tap **Copy request**. Review the prompt before sharing. Send it to your assistant, then paste just the reply line into **Paste reply → Preview curve**. The assistant can select goals directly, or use the [MCP server](mcp/README.md). This APK has no AI service account, credentials or automatic upload.
+2. **Try example** supplies the vocal clarity example without contacting an assistant. On the T5, Standard should produce three peaks and a −5 dB preamp. On LYD 5, expect two peaks and −2 dB. For automatic interpretation on the phone, choose **On device** and type “Daha net vokal, daha az bas”. The [local classifier](docs/intent-model.md) recognizes ten tonal goals in short English and Turkish requests.
+3. **Compare with X8** adds the draft to the local profile selector and opens the existing comparison against the X8. An X8 read or demo is required for comparison. The graph omits the preamp by default. Select **With preamp** in comparison to include digital trims.
+4. **Save on phone** replaces one local recipe for the chosen model. **Load saved** restores it. **Copy EQ** copies the manual preamp and ten Batch Edit lines. The export describes a standalone preset, so use a new blank slot if transferring it with Luxsin’s own editor. Device writes remain outside the app.
+
+| Request on the phone | T5 example preview |
+| --- | --- |
+| ![Request and import screen](reports/ai-request.png) | ![Three-band preview](reports/ai-preview.png) |
+
+### Assistant setup and limits
+
+The [MCP guide](mcp/README.md) covers local stdio clients. The [ChatGPT setup guide](mcp/REMOTE.md) covers Streamable HTTP and a private tunnel. Both transports use the same [filter designer](android/assets/designer.js). Running either server requires a separate host. A direct ChatGPT connection requires setup on the web. The phone can exchange plain text immediately. This project has no integration with Luxsin’s cloud AI.
+
+A reply selects up to four tonal goals. The app rejects unknown goals, opposing pairs and mismatched devices. Numeric gains, commands and arbitrary URLs are outside the recipe format. The selected goals map to broad preference filters. The T5 and LYD 5 vocal settings reuse the existing project profiles. The 48 kHz margin is a modeled steady-state value with manual preamp. It cannot predict room response, intersample peaks, hardware behavior or listening level. The [test report](reports/ai-tests.txt) covers 1,302 distinct device, intensity and goal combinations at four rates, plus invalid inputs.
+
+## Connection and startup tools from 0.7
 
 - **Activity → Run check** reads status, the change counter and presets in sequence. **Copy report** puts the result on the Android clipboard. If the initial status read fails, the same copy button appears below the connection error. The app never sends a report. It omits the IP, preset names, settings, playback metadata and raw replies.
 - A network failure during a preset read now marks the dashboard stale. The app checks status again and retries presets once if that view is still open. Leaving the foreground cancels outstanding reads.
@@ -24,7 +43,7 @@ These are software test results. Android installation, the stock 1.0.31.0 respon
 
 ## First session on the phone
 
-1. Install the separately supplied test-signed **X8-Monitor-v0.7.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
+1. Install the separately supplied test-signed **X8-Monitor-v0.8.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect read-only**. No connection starts on launch.
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
@@ -54,7 +73,7 @@ The readout estimates a digital response. Automatic gain compensation, channel-s
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers only the local IP. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP and one explicitly saved EQ recipe per model. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Offline firmware lab
 
@@ -82,7 +101,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 
 | Target or file | Purpose |
 | --- | --- |
-| `make check` | Run the local C, Python, Node, embedded WebAssembly and profile consistency checks without an Android SDK. |
+| `make check` | Run the C, Python, Node, WebAssembly, profile, AI model and MCP tests. The HTTP tests use temporary loopback listeners. No Android SDK is needed. |
 | `make test` | Run nine native C binaries and the Python test suite. Use Make, C11 and Python 3.9 or newer. |
 | `make arm` | Run eight policy and integration test entries plus twelve display timestamps on generic ARM926EJ-S under Unicorn. Use Zig 0.14.1, Unicorn 2.1.4 and pyelftools 0.32. |
 | `make simulator` | Compile the same C policies to a freestanding WebAssembly module. Generate the HTML in build and update the Android asset. |

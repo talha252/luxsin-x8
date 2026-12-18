@@ -25,6 +25,9 @@ FAKE = """
       saveAddress(host) {s.saved.push(host);return host===s.host;},
       stop(){},
       copyReport(text) {s.copy=text;return !s.blocked;},
+      copyDesign(text) {s.design=text;return !s.blocked;},
+      saveRecipe(k,v) {s[k]=v;return true;},
+      getRecipe(k) {return s[k]||'';},
       openSimulator(){s.lab++;},
       read(host, kind, id) {
         s.reads.push({host,kind,id});
@@ -91,6 +94,47 @@ def run_width(browser, width, height, shots):
         expect(ui('#connect')).to_be_enabled()
         assert not page.evaluate('fixture.reads.length')
         capture('welcome')
+        ui('#openStudio').click()
+        expect(ui('#chatMode')).to_have_attribute('aria-pressed','true')
+        capture('ai')
+        ui('#copyWish').click()
+        prompt=page.evaluate("fixture.design")
+        assert 'x8_design_eq' in prompt and 'X8EQ1 t5 2' in prompt and '192.168.' not in prompt
+        ui('#aiReply').fill('X8EQ1 lyd5 2 vocal_up')
+        ui('#previewReply').click()
+        expect(ui('#aiError')).to_contain_text('different device')
+        ui('#aiReply').fill('X8EQ1 t5 2 vocal_up <b data-probe="label">')
+        ui('#previewReply').click()
+        expect(ui('#aiResult')).to_be_hidden()
+        assert not ui('[data-probe]').count()
+        ui('#tryReply').click()
+        ui('#previewReply').click()
+        expect(ui('#aiStats')).to_contain_text('-5 dB')
+        expect(ui('#aiGoals')).to_contain_text('Less bass masking')
+        expect(ui('#compareAI')).to_be_hidden()
+        capture('ai-preview')
+        ui('#copyBatch').click()
+        assert len(page.evaluate("fixture.design").splitlines())==11
+        ui('#saveDraft').click()
+        assert page.evaluate("fixture.t5")=='X8EQ1 t5 2 vocal_up bass_down'
+        ui('#adjust [data-scale="1"]').click()
+        expect(ui('#aiSource')).to_contain_text('Adjusted')
+        ui('#localMode').click()
+        ui('#aiLyd').click()
+        expect(ui('#restoreDraft')).to_be_hidden()
+        ui('#wish').fill('Daha net vokal, daha az bas')
+        ui('#predict').click()
+        expect(ui('#aiGoals')).to_contain_text('Clearer vocals')
+        expect(ui('#draftTitle')).to_contain_text('LYD 5')
+        ui('#wish').fill('turn the sound up to maximum')
+        expect(ui('#aiResult')).to_be_hidden()
+        ui('#predict').click()
+        expect(ui('#aiResult')).to_be_hidden()
+        ui('#aiT5').click()
+        ui('#restoreDraft').click()
+        expect(ui('#aiStats')).to_contain_text('-5 dB')
+        ui('#studioBack').click()
+        assert not page.evaluate('fixture.reads.length')
         ui('#openLab').click()
         assert page.evaluate('fixture.lab') == 1
         ui('#demo').click()
@@ -178,6 +222,15 @@ def run_width(browser, width, height, shots):
         assert page.evaluate('fixture.reads[0].kind') == 'state'
         assert not page.evaluate("fixture.reads.some(r=>r.kind==='peq')")
         capture('fixture')
+        ui('[data-tab=studio]').click()
+        ui('#restoreDraft').click()
+        ui('#compareAI').click()
+        expect(ui('#localPreset')).to_have_value('6')
+        expect(ui('#reference')).to_have_count(1)
+        expect(ui('#equalizer')).to_contain_text('T5 · AI EQ')
+        expect(ui('svg.chart')).to_have_count(1)
+        ui('#localPreset').select_option('0')
+        ui('#bankTab').click()
         ui('[data-tab=events]').click()
         expect(ui('#events')).to_contain_text('199')
         page.evaluate('fixture.state.msgCount++; fixture.state.screenLight=2;')
@@ -265,7 +318,8 @@ def run_width(browser, width, height, shots):
         assert all(u.startswith(ASSETS.as_uri() + '/') for u in requests), requests
         assert not errors, errors
         print(f'PASS  {width}×{height} setup, demo, EQ cursor, six profiles, A/B, revised pins, unreadable preset, activity, stale, resume, '
-              'escape, disconnect, lab handoff, read-only check, first failure, redacted copy and fallback, only local files')
+              'escape, disconnect, lab handoff, read-only check, first failure, redacted copy, AI reply, invalid targets, '
+              'draft save and recall, Turkish offline request, AI comparison, only local files')
     finally:
         context.close()
 

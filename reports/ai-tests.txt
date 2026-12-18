@@ -1,0 +1,13 @@
+node tools/train_intent.mjs --check
+2940 labeled prototypes, 2756 features, 107562 bytes
+node tests/check_intent.mjs
+PASS  18 directed bilingual EQ requests and 42 refusal/ambiguity checks
+Independent small bilingual evaluation [exact, abstained, incorrect] {"single":[18,2,0],"multi":[8,0,0]}
+21 of 23 exact after removing normalized whole-request training matches
+node tests/check_designer.mjs
+PASS  1302 EQ drafts at four rates, 1008 rejected combinations, minimum modeled margin 1.00 dB
+node tests/check_mcp.mjs
+PASS  MCP stdio handshake, three local tools, six profiles, T5/LYD 5 recipes, English/Turkish parity, input validation and framing
+node tests/check_http.mjs
+PASS  Loopback MCP HTTP, 3 read-only tools, draft, proxy origin, framing, size and method checks.
+PASS  Python MCP client, 2025-11-25, stdio, ping, discovery, three tools, conflict rejection
