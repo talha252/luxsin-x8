@@ -1,4 +1,4 @@
-# Luxsin X8 · Monitor 0.14.0 and firmware lab 0.8.0
+# Luxsin X8 · Monitor 0.14.0 and firmware lab 0.9.0
 
 18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
 
@@ -26,9 +26,9 @@ Open **Soundware → LYD 5 → Listening level**. Select XLR or RCA, enter the X
 | --- | --- |
 | ![Enable the selected preset](reports/peq-enable.png) | ![Dynaudio rear panel](reports/lyd5-rear.png) |
 
-## Display lab 0.8
+## Display lab 0.9
 
-Open [X8-Display-Lab-v0.8.0.html](X8-Display-Lab-v0.8.0.html) locally in a WebAssembly-capable browser. Select **90° → Start**, wait for **Frame ready**, then choose **Upright**. Select **Step → Inhibit loss** to see a partial frame withheld. The lab uses synthetic signals. It cannot access the X8.
+Open [X8-Display-Lab-v0.9.0.html](X8-Display-Lab-v0.9.0.html) in a browser with WebAssembly enabled. Select **B failed once → Step → Cut power → Restore power**. Build A should restart muted with B excluded and the saved settings intact. **Both failed** leads to rescue. **Bad journal** keeps startup locked. [Power-loss behavior and tests](docs/power-loss.md).
 
 The [display implementation](docs/display-port.md) checks the same 960 × 480 artwork across 48 possible panel layouts. A separate [exterior evidence check](docs/hardware.md#identifying-the-unit-without-moving-it) compares the model and version with any available revision markings. There is no need to open, move, update or reset the unit. The Android APK retains its 0.7 recovery simulator.
 
@@ -167,8 +167,8 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | Target or file | Purpose |
 | --- | --- |
 | `make check` | Run the C, Python, Node, WebAssembly, profile, AI model and MCP tests. The HTTP tests use temporary loopback listeners. No Android SDK is needed. |
-| `make test` | Run eleven native C binaries and the Python test suite. Use Make, C11 and Python 3.9 or newer. |
-| `make arm` | Run nine policy and integration test entries plus twelve display timestamps on generic ARM926EJ-S under Unicorn. Use Zig 0.14.1, Unicorn 2.1.4 and pyelftools 0.32. |
+| `make test` | Run twelve native C binaries and the Python test suite. Use Make, C11 and Python 3.9 or newer. |
+| `make arm` | Run ten policy and integration test entries plus twelve display timestamps on generic ARM926EJ-S under Unicorn. Use Zig 0.14.1, Unicorn 2.1.4 and pyelftools 0.32. |
 | `make display` | Rebuild the standalone display lab with Zig 0.14.1 and Python. Run `python3 -B tests/ui_display.py` with Playwright and Chromium to check the packaged page. |
 | `make simulator` | Compile the same C policies to a freestanding WebAssembly module. Generate the HTML in build and update the Android asset. |
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |

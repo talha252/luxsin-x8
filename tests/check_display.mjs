@@ -142,3 +142,111 @@ for(const angle of [0,90,180,270]){
   commit(d,height);
 }
 console.log('PASS  '+injections+' latched failures at first band, halfway and final commit, reset recovery');
+
+if (process.argv[2]?.endsWith('X8-Display-Lab-v0.8.0.html') && !control.power_cut) {
+  console.log('PASS  Archived 0.8 display test has no cold-start controls.');
+  process.exit(0);
+}
+for (const fn of ['scenario','power_cut','restore','generation','journal_ptr','excluded','audio_blocked','settings_ok'])
+  assert.equal(typeof control[fn],'function','Missing cold-start export '+fn);
+
+// The 0.9 lab retains only the simulated journal across a cut. Snapshot bytes
+// into a separate buffer so a later mutation cannot change the reference.
+const OFF=9,RUNNING_A=10,RESCUE=11,LOCKED=12;
+const PAGE=145,LIVE=0xf0;
+function snapshot(d){
+  const ptr=d.journal_ptr();
+  assert(ptr>0&&ptr+2*PAGE<=d.memory.buffer.byteLength,'Journal outside module memory');
+  return Buffer.from(new Uint8Array(d.memory.buffer,ptr,2*PAGE));
+}
+function committed(bytes,serial,context){
+  // Both snapshots are outside a save. Exactly one page must be committed.
+  const pages=[bytes.subarray(0,PAGE),bytes.subarray(PAGE)].filter(p=>p[144]===LIVE);
+  assert.equal(pages.length,1,context);
+  const [page]=pages;
+  assert.equal(page.toString('ascii',0,4),'X8PJ',context);
+  assert.equal(page.readUInt32LE(4),1,context);      // Schema
+  assert.equal(page.readUInt32LE(8),serial,context);
+  assert.equal(page.readUInt32LE(16),0,context);     // No pending handoff
+  // Independent bitwise check of the page's stored CRC, unlike the C nibble table.
+  let crc=-1;
+  for(const byte of page.subarray(0,140)){
+    crc^=byte;
+    for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+  assert.equal(page.readUInt32LE(140),(~crc)>>>0,context);
+  return page;
+}
+function stopped(d,state,context){
+  assert.equal(d.status(),state,context);
+  assert.equal(d.rows(),0,context);
+  assert.equal(d.frame(),0,context);
+  assert.equal(d.audio_blocked(),1,context);
+}
+const scenarios=[
+  // fixture, expected restart, excluded identities, additional journal saves
+  [0,RUNNING_A,0,2], [1,RUNNING_A,2,2], [2,RESCUE,3,1], [3,LOCKED,255,0]
+];
+let cuts=0,unchanged=0;
+const device=await fresh();
+for(const [fixture,result,mask,saves] of scenarios){
+  assert.equal(device.scenario(fixture),fixture);
+  for(const angle of [0,90,180,270])for(const format of [0,1,2,3])for(const pad of [0,16,64]){
+    const height=angle%180?W:H;
+    for(const [rows,publish] of [[0,false],[height/2,false],[height,false],[height,true]]){
+      const context='fixture='+fixture+' angle='+angle+' format='+format+' padding='+pad+
+                    ' rows='+rows+' published='+publish;
+      begin(device,angle,format,pad,59);
+      assert.equal(device.audio_blocked(),1,context);
+      const original=snapshot(device),serial=device.generation();
+      assert(serial>0,context);
+      const before=committed(original,serial,context);
+      for(let row=0;row<rows;row+=band){
+        assert.equal(device.step(0),STAGING,context);
+        assert.equal(device.frame(),0,context);
+        assert.equal(device.audio_blocked(),1,context);
+      }
+      assert.equal(device.rows(),rows,context);
+      if(publish)commit(device,height);
+      assert.equal(device.audio_blocked(),1,context);
+      assert.deepEqual(snapshot(device),original,context);
+      assert.equal(device.power_cut(),OFF,context);
+      stopped(device,OFF,context);
+      device.step(0);
+      stopped(device,OFF,context);
+      device.power_cut();
+      stopped(device,OFF,context);
+      if(result!==LOCKED){
+        assert.deepEqual(snapshot(device),original,context);
+        ++unchanged;
+      }
+
+      assert.equal(device.restore(),result,context);
+      stopped(device,result,context);
+      assert.equal(device.excluded(),mask,context);
+      assert.equal(device.settings_ok(),Number(result!==LOCKED),context);
+      assert.equal(device.generation(),result===LOCKED?0:serial+saves,context);
+      const restored=snapshot(device);
+      if(result!==LOCKED){
+        const after=committed(restored,serial+saves,context);
+        assert.equal(after.readUInt32LE(12),before.readUInt32LE(12)+1,context); // Boot epoch
+        // Both refused IDs, both image records, route and all 6 level/cap pairs.
+        assert.deepEqual(after.subarray(28,140),before.subarray(28,140),context);
+      }
+      for(const action of [()=>device.step(0),device.restore,device.power_cut]){
+        action();
+        stopped(device,result,context);
+        assert.deepEqual(snapshot(device),restored,context);
+      }
+      ++cuts;
+    }
+  }
+}
+// Only an explicit new fixture may replace the last locked session.
+assert.equal(device.scenario(0),0);
+begin(device,0,0,0,60);
+stage(device,H);
+commit(device,H);
+assert.equal(device.audio_blocked(),1);
+console.log('PASS  '+cuts+' power cuts across '+layouts+' layouts, four points and four histories. No stale frames or audio grants.');
+console.log('PASS  '+unchanged+' intact journals retained exclusions and all settings. '+(cuts-unchanged)+' corrupt histories stayed locked.');

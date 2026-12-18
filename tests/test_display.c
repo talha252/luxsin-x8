@@ -3,6 +3,13 @@
 uint32_t reset(uint32_t degrees, uint32_t format, uint32_t pad, uint32_t seconds);
 uint32_t step(uint32_t fault);
 uint32_t status(void);
+uint32_t scenario(uint32_t history);
+uint32_t power_cut(void);
+uint32_t restore(void);
+uint32_t generation(void);
+uint32_t excluded(void);
+uint32_t audio_blocked(void);
+uint32_t settings_ok(void);
 uint32_t rows(void);
 uint32_t pitch(void);
 const uint8_t *frame(void);
@@ -22,6 +29,24 @@ int display_selftest(void)
     for (uint32_t i = 0; i < X8_WIDTH * X8_HEIGHT * 2; i += 2)
         hash = (hash ^ ((uint32_t)p[i] | (uint32_t)p[i+1] << 8)) * 16777619u;
     OK(hash == 0x8341bdd5u);
+    OK(power_cut() == 9 && !frame() && !rows() && audio_blocked());
+    OK(restore() == 10 && settings_ok() && !excluded() && audio_blocked());
+    OK(scenario(4) == UINT32_MAX);
+    for (uint32_t history = 0; history < 4; history++) {
+        OK(scenario(history) == history);
+        OK(reset(270, RGB565_BE, 16, 59) == DISPLAY_STAGING);
+        uint32_t before = generation();
+        OK(step(0) == DISPLAY_STAGING && rows() == 8);
+        OK(scenario(0) == 0); /* next run only */
+        OK(power_cut() == 9 && step(0) == 9 && !frame() && !rows() && audio_blocked());
+        uint32_t result = restore();
+        OK(result == (history < 2 ? 10u : history + 9u));
+        OK(restore() == result && power_cut() == result && step(0) == result);
+        OK(!rows() && !frame() && audio_blocked());
+        OK(settings_ok() == (history != 3));
+        OK(excluded() == (history == 3 ? 255u : history == 2 ? 3u : history * 2u));
+        OK(generation() == (history == 3 ? 0 : before + (history == 2 ? 1u : 2u)));
+    }
     OK(reset(360, 0, 0, 1) == DISPLAY_LAYOUT && !frame());
     for (uint32_t fault = 1; fault <= 4; fault++) {
         OK(reset(90, BGR565_BE, 64, 60) == DISPLAY_STAGING && pitch() == 1024);

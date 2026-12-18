@@ -102,3 +102,15 @@ const uint8_t *display_frame(const DisplayJob *j)
 {
     return j && j->status == DISPLAY_READY ? j->buffer : 0;
 }
+
+void display_discard(DisplayJob *j)
+{
+    if (!j) return;
+    /* Revoke the borrow even after a frame was published. The caller owns
+     * the backing RAM. No claim of secure erasure is made. */
+    j->status = DISPLAY_IDLE;
+    j->rows = j->width = j->height = j->layout.pitch = 0;
+    j->session = 0;
+    j->buffer = 0;
+    j->capacity = 0;
+}

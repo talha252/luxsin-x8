@@ -1,0 +1,42 @@
+X8 Display Lab 0.9.0  |  18 December 2026
+Host memory only. Synthetic feedback and simulated power changes.
+No stock device, app release, firmware installation or electrical measurement.
+
+SHA-256
+7fc40225bae0d1e08fc6eb526b92ce980154ad32237c321f8e1d9d8ce0020ec2  X8-Display-Lab-v0.9.0.html
+7f16ddd495bd7f2a2176f610d9f98d658e2627e779ff4a55aaa705c38402a0bd  build/display.wasm
+
+C11 host tests
+PASS  590 restart save boundaries, stale identities, missing mute, rollover and damaged journal
+PASS  Display staging, proof, clock rollover, deadline, odd pitch, canaries and final commit
+PASS  295 save boundaries across 6 transitions, 86436 paired cuts, 2320 bit flips
+PASS  Atomic profiles, trial isolation, stale generations, exclusion and muted restart
+
+Freestanding ARM926 under Unicorn (sampled cold-start interruption boundaries)
+PASS  Arm926 recovery_cases (simulated)
+PASS  Arm926 test_detect (simulated)
+PASS  Arm926 test_audio_guard (simulated)
+PASS  Arm926 test_supervisor (simulated)
+PASS  Arm926 test_persist (simulated)
+PASS  Arm926 test_ram_probe (simulated)
+PASS  Arm926 test_bench (simulated)
+PASS  Arm926 test_cold (simulated)
+PASS  Arm926 test_display (simulated)
+PASS  Arm926 test_console (simulated)
+PASS  12 Arm926 ticks match native frames, 960x480 RGB565 LE.
+
+WebAssembly in packaged HTML
+PASS  Zero imports, idle, 26 invalid resets, latched errors and explicit restart
+PASS  48 layouts, 288 whole frames match ARM hashes, zero padding, separate commit
+PASS  48 latched failures at first band, halfway and final commit, reset recovery
+PASS  768 power cuts across 48 layouts, four points and four histories. No stale frames or audio grants.
+PASS  576 intact journals retained exclusions and all settings. 192 corrupt histories stayed locked.
+
+Playwright + Chromium, network disabled
+PASS  320×640 animation, commit, orientation, 565 packing, stride, clock, four faults and five power cuts
+PASS  390×844 animation, commit, orientation, 565 packing, stride, clock, four faults and five power cuts
+PASS  1140×790 animation, commit, orientation, 565 packing, stride, clock, four faults and five power cuts
+
+AddressSanitizer and UndefinedBehaviorSanitizer, leak detection off in traced environment
+PASS  Display staging, proof, clock rollover, deadline, odd pitch, canaries and final commit
+PASS  590 restart save boundaries, stale identities, missing mute, rollover and damaged journal

@@ -137,7 +137,8 @@ def main():
                 ("persist", ["supervisor","recovery","audio_guard","persist"], "test_persist"),
                 ("ram", ["supervisor","recovery","audio_guard","persist","ram_probe"], "test_ram_probe"),
                 ("bench", ["supervisor","recovery","audio_guard","persist","ram_probe","panel"], "test_bench"),
-                ("display", ["supervisor","recovery","audio_guard","persist","ram_probe","panel","display_port"], "test_display"),
+                ("cold", ["supervisor","recovery","audio_guard","persist","cold_start"], "test_cold"),
+                ("display", ["supervisor","recovery","audio_guard","persist","ram_probe","panel","display_port","cold_start"], "test_display"),
                 ("console", ["supervisor","recovery","audio_guard"], "test_console")]:
             policy_check(Path(tmp), args.zig, name, modules, test)
         render = host_reference(Path(tmp))
