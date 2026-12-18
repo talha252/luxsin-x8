@@ -30,12 +30,23 @@ def check_dashboard(browser, width, height, shots):
         if shots:
             page.screenshot(path=shots / f'dashboard-{width}-{label}.png', animations='disabled')
 
+    def sweep(index, number, lit, angle):
+        # The dial emphasizes indices 120–170, but keeps raw X8 steps for input.
+        knob = ui('#volumeDial')
+        expect(knob).to_have_attribute('aria-valuenow', str(index))
+        expect(knob.locator('.dialFace')).to_have_attribute('data-unit', 'db')
+        expect(knob.locator('.dialFace strong')).to_have_text(number)
+        assert number + ' dB' in knob.get_attribute('aria-valuetext')
+        expect(knob.locator('.lit')).to_have_count(lit)
+        actual = knob.locator('.notch').evaluate('e=>parseFloat(e.style.transform.slice(7))')
+        assert abs(actual-angle) < .01, (index, angle, actual)
+
     try:
         page.goto(START)
         ui('#connect').click()
         expect(ui('#loadCurve')).to_be_visible()
         assert not page.evaluate("fixture.reads.some(r=>r.kind==='peq')")
-        expect(ui('.meter .lit')).to_have_count(30)
+        sweep(75, '−62.5', 10, -101.25)
         expect(ui('#peqLink')).to_contain_text('Preset index 0')
         inspect('status')
 
@@ -103,10 +114,18 @@ def check_dashboard(browser, width, height, shots):
         expect(ui('#loadCurve')).to_have_count(0)
         expect(ui('.meta')).not_to_contain_text('Preamp')
         page.evaluate("fixture.fail=''; fixture.state.volume=0; Monitor.refresh()")
-        expect(ui('.meter')).to_contain_text('VOLUME')
+        expect(ui('#volumeDial')).to_have_attribute('aria-valuenow', '0')
         expect(ui('.meter .lit')).to_have_count(0)
+        expect(ui('.meter .notch')).to_be_hidden()
+        expect(ui('.dialFace strong')).to_have_text('—')
+        expect(ui('.dialFace span')).to_have_text('Minimum')
+        expect(ui('.dialFace')).not_to_contain_text('SPL')
+        for index, number, lit, angle in [(120, '−40', 16, -81), (136, '−32', 33, -24.84),
+                                          (170, '−15', 68, 94.5)]:
+            page.evaluate('n=>{fixture.state.volume=n; Monitor.refresh()}', index)
+            sweep(index, number, lit, angle)
         page.evaluate("fixture.state.volume=200; fixture.state.audioFormat='DSD128'; Monitor.refresh()")
-        expect(ui('.meter .lit')).to_have_count(80)
+        sweep(200, '0', 80, 135)
         expect(ui('#peqLink')).to_contain_text('Check bypass')
         expect(ui('.meta')).to_contain_text('48 kHz ref.')
         assert not errors, errors

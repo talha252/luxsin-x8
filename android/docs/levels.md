@@ -1,30 +1,39 @@
 # Listening level
 
-Open **Soundware → LYD 5 → Listening level** or tap **Listening level** on the dashboard. All computations run on the phone. The estimator has no X8 write path. It cannot detect silence in the current stream, mute, analog switch positions, the acoustic level at the seat or the sound reaching an ear. No estimate here establishes hearing safety or noise dose.
+The large number on the dial is the X8 volume setting. Look for **≈** and **dB SPL** on the second line for a calculated speaker level. At the former 68% setting the X8 reads **−32 dB**. With the defaults below that works out to about **54 dB SPL** at the seat. Actual level depends on the recording, equipment and room.
+
+| Reported output | Automatic display |
+| --- | --- |
+| Variable XLR | LYD 5. Overview and the widget apply the speaker model to the reported X8 setting. A matching linked estimate takes priority in Overview. |
+| Headphones | T5 and the gain setting when reported. For a per-ear estimate, open **Listening level → T5** and enter known average power or RMS voltage for one channel. |
+| RCA | No automatic speaker or headphone estimate. Select RCA in the LYD 5 calculator for manual use. |
+
+Open **Listening level** on the dashboard or **Soundware → LYD 5 → Listening level** to check the assumptions. The phone chooses a profile from the reported output. It cannot identify the connected equipment or read the switches on your speakers. This feature never changes the X8 output, volume, gain or EQ. Neither silence, mute nor the level reaching your ears can be inferred from the dial. These estimates cannot establish hearing safety or noise dose.
 
 ## Changes to processing
 
-While following the X8, the app compares the reported signal path and processing against the linked setup. From v0.19.0 this includes bass, mid and treble tone gains, loudness gains and threshold, and the scene value when provided. A changed setup suspends the linked estimate. Check the settings, clear the link and match the display again if needed. A saved setup from before those extra fields were available may need a fresh match.
+A linked measurement depends on the input, output, gain, audio format and processing. Checks include bass, mid and treble, loudness gains and threshold, and the scene value when available. With PEQ enabled the app needs a fresh read of the selected bank, including the filters, preamp and Auto setting. This helps catch edits within a preset slot. **Load curve** and **Check EQ** request the same read.
 
-Edits within a single preset slot can be recognized after the app has seen a reference bank for that setup and then reads the bank again. **Load curve** requests a read. The reference stays in memory and uses filters, preamp and Auto. The app cannot detect a physical speaker switch or a change of listening position on its own.
+When the setup no longer matches, the app stops using the measurement. Open **Units** to check whether the result comes from a seat reference, a file average or an assumed music level. A saved reading can return once fresh data matches again. While the reading is unavailable, the dial can still show the [speaker model](#getting-an-estimate). A model estimate uses the assumed music level and cannot account for the actual effect of a processing change.
 
 ## Link a measured LYD 5 level
 
-1. On the X8, check that you are using the intended variable speaker output with passthrough off. In **Overview → Units**, match the X8 display using the scale check or two readings below. Open **Listening level → LYD 5 → At seat**.
-2. Enter the distance from your listening position to one speaker. Select the actual sensitivity setting shared by both monitors. **Unsure** keeps the linked measurement unavailable. Tap **Check EQ** if shown. This uses the same read as **Load curve**.
-3. Play a repeatable passage at your usual level. Enter the SPL reading from your meter and tap **Use reading** while the displayed X8 level still matches. The app records the linked X8 dB value for this session. It leaves the X8 settings alone.
-4. Keep **At seat** selected and choose **Done**. In Auto mode the dial estimates the level for that same passage. For example, a measured 65 dB SPL at −30 dB on the X8 gives an estimated 63 dB SPL at −32 dB. Distance and sensitivity identify the setup. The calculation already includes their effects through your measurement.
+1. Use variable XLR with passthrough off. Open **Overview → Units → Check X8 display**. Choose **Yes, follow** only if the value matches the X8 front panel.
+2. In **Listening level → LYD 5 → At seat**, check the distance to one speaker and the sensitivity shared by both monitors. **Unsure** prevents linking. If requested, tap **Check EQ** and wait for the read.
+3. Play a repeatable passage at your usual setting. Enter the SPL meter reading while the X8 still shows that setting. Tick **Remember on this phone** before tapping **Use reading** to keep the reference for this setup. Leave it unchecked for this session only.
+4. Keep **At seat** selected and choose **Done**. If you measured 65 dB SPL at −30 dB on the X8, the same passage at −32 dB gives an estimate of 63 dB SPL. The measurement already accounts for distance and speaker sensitivity.
 
-When PEQ is enabled, the linked measurement requires a current, matching preset bank. During a refresh the estimate may briefly disappear. Use **Check EQ** if needed. A detected change to position, sensitivity, input, output, processing, format, selected filters or preamp clears the measurement, even if you subsequently restore the previous setting. Match the X8 again if prompted and take a fresh reading.
+When there is no manual link, the app checks the saved setup against fresh X8 readings before reusing it. With PEQ enabled, it requests the EQ bank if needed. **Clear reading** removes the active reading and its saved copy, if any. Clearing a temporary reading preserves an older saved reference. Choose **Forget saved reading** to delete that reference. The widget continues to use the speaker model.
 
-**Clear reading** removes the reference. It also clears on disconnect or when you clear the volume link. The measured level stays out of saved speaker profiles and exports. The T5 calculator, file analysis and phone playback meters cannot supply a seat measurement. Without a link, **At seat** remains a manual calculator and never supplies dial readings.
+Check the physical switches, seat, music passage and source volume yourself. The X8 cannot detect changes to these conditions. Take a new reading after a change. Without a link, **At seat** remains a manual calculator. Phone playback meters and file analysis cannot measure the sound at the seat.
 
 ## Getting an estimate
 
-1. Keep the X8 at the current listening level. Choose **XLR** for balanced line outputs. Confirm that the X8 is controlling volume and passthrough is off. Use the **dB value** on the X8, with the minus sign already supplied in the entry field. A unitless volume index is insufficient.
-2. Enter the distance from a speaker to the listening position. The default of 3.5 m is the midpoint of 3–4 m. Choose the actual sensitivity on both monitors. **Unsure** shows the spread across switch positions, without assuming one of them. This spread is not a statistical error bound.
-3. The initial −18 dB music setting is an example. To replace it, choose **Analyze file** for the same local recording. Under **Source & output**, enter any known extra attenuation and check the reference voltage. The X8 pre-out mode, player volume, normalization, EQ and additional DSP can all affect playback.
-4. **Voltage** accepts known music RMS in millivolts per speaker. **At seat** uses a measured SPL and the matching X8 dB setting instead. Neither option requires playing a calibration tone.
+1. For the automatic model, confirm that the X8 is on variable XLR with passthrough off. Open **Listening level → LYD 5 → Settings**. For a manual comparison, select the output and enter the dB value shown on the X8. The field already supplies the minus sign.
+2. Check the defaults of **3.5 m** to one speaker and **−6 dB** sensitivity on both monitors. **Unsure** shows the spread across switch positions in the calculator and prevents an automatic estimate. The spread describes the switch choices only.
+3. Under **Source & output**, check the **4.2 V** XLR reference and enter any extra attenuation. The initial **−18 dB** music level is an assumption. Choose **Analyze file** to check a local recording. Player volume, normalization and DSP can all change the level during playback.
+4. Tap **Done** with the matching variable XLR output active to keep the model settings on this phone. During file analysis only the distance and sensitivity are saved. The [widget](../../GUIDE.md#home-screen-widget) uses these assumptions on its next reading. A manual calculation or linked seat reference in Overview can differ.
+5. For a known music RMS level in millivolts per speaker, select **Voltage**. To follow a meter reading use [At seat](#link-a-measured-lyd-5-level). Neither option requires a calibration tone.
 
 For a useful room reference, use a calibrated sound level meter at ear height in the listening position. Record the unweighted equivalent level over a repeatable passage of music at your usual level. Keep the same passage, time interval, source volume, X8 output mode, DSP, speaker switches, placement and seat for comparisons. Substantial background noise or limiting reduces accuracy. Re-measure after changes. At 3–4 m a room measurement can differ substantially from the direct-sound calculation.
 
@@ -46,24 +55,29 @@ With a 4.2 V XLR reference, music at −18 dB relative to a full-scale sine and 
 | X8 display | −6 dB switch | 0 dB switch | +6 dB switch |
 | --- | --- | --- | --- |
 | −35 dB | 51 dB SPL | 57 dB SPL | 63 dB SPL |
+| −32 dB | 54 dB SPL | 60 dB SPL | 66 dB SPL |
 | −30 dB | 56 dB SPL | 62 dB SPL | 68 dB SPL |
 | −25 dB | 61 dB SPL | 67 dB SPL | 73 dB SPL |
 
 ## Following the volume setting
 
-The X8 reports an index from 0 to 200. The status response has no calibrated signal RMS or acoustic reading. [Luxsin’s X8 web controller](https://am.luxsinaudio.com/x8/v2/modern/assets/i-Bfb23Zp7.js) formats the display as `index / 2 − 100` dB, consistent with the [community X8 schema](https://github.com/allen2fuc/luxsin-mcp/blob/0d7676e3cb1b1f501d4cb888c842adeb3e768759/luxsin-common/static/schemas/Luxsin-X8.json#L59-L64). Check the displayed value against your unit. Acoustic level requires a separate measurement or model.
+The X8 reports an index from 0 to 200. The status response has no calibrated signal RMS or acoustic reading. [Luxsin’s X8 web controller](https://am.luxsinaudio.com/x8/v2/modern/assets/i-Bfb23Zp7.js) formats the display as `index / 2 − 100` dB, consistent with the [community X8 schema](https://github.com/allen2fuc/luxsin-mcp/blob/0d7676e3cb1b1f501d4cb888c842adeb3e768759/luxsin-common/static/schemas/Luxsin-X8.json#L59-L64). At index 136, this gives −32 dB. The model above uses 4.2 × 10^((−32 − 18) / 20) V, about 13.3 mV RMS per speaker. Index zero shows **Minimum** with a dash. Fixed speaker passthrough shows **Fixed**. Neither provides an acoustic estimate.
 
-For a fresh nonzero XLR or RCA setting with explicit passthrough off, **Units → Check X8 display** offers a quick comparison. Tap **Yes, follow** only if the X8 displays exactly that value. This session-only option saves no calibration points. If you notice a difference, clear the link and use the two-reading method.
+For a fresh nonzero XLR or RCA setting with explicit passthrough off, **Units → Check X8 display** offers a quick comparison. Tap **Yes, follow** only if the X8 displays exactly that value. The display check itself saves no calibration points. Only an explicit [saved seat reading](#link-a-measured-lyd-5-level) retains a measured reference. If you notice a difference, clear the link and use the two-reading method.
 
 For two readings, enter the displayed dB and tap **Follow the X8 volume → Match this level**. Repeat at a different ordinary setting when convenient. The matching process never changes the volume. Only increasing pairs at nonzero indices are accepted. Linear interpolation between these points is an assumption. The music level remains fixed until updated manually.
 
-A stale reading, pause, different route or other mismatch in tracked settings, or an index outside the bracket in two-reading mode hides the linked result. Match again when changing the playback chain. **Clear** discards the points. Reconnecting drops the active mapping. Manual entries stay in page memory unless you choose the save action below.
+A stale reading, pause, different route or other mismatch in tracked settings, or an index outside the bracket in two-reading mode hides the linked result. Match again when changing the playback chain. **Clear** discards the points. Reconnecting ends the session link. A remembered seat reading and a saved two-point setup have separate reuse rules.
 
 ## Dial display and reuse
 
-[Overview → Units](../../GUIDE.md#dial-units) sets the dial presentation without accessing the audio controls. Auto starts with the first confirmed setting for this route. **Mark usual** stores a reference on this phone for the saved X8, firmware, input, output, gain and direct mode. A mint tick marks it. The comparison shows **Softer**, **Usual** or **Louder** relative to that setting. A valid linked LYD 5 estimate takes precedence on Overview. Percentage and index remain optional. The estimate uses fixed music assumptions between changes. Numeric precision helps show small steps and does not imply acoustic accuracy. The T5 calculator and manual voltage mode never drive the knob. Stale, missing, mismatched and out-of-range readings hide SPL. The raw slider coordinate stays in the X8 scale for every mode.
+[Overview → Units](../../GUIDE.md#dial-units) defaults to **X8 dB**. On upgrade the dial starts in dB even if you previously used percentages. You can still choose **Percentage** or **X8 index** in Overview. The widget and lock screen use X8 dB. The lock screen omits acoustic estimates.
 
-**Save speaker setup** is optional in Settings mode. It saves a single pair of matched levels with the reported route and processing values, distance, sensitivity, voltage reference, trim and assumed music setting in private Android preferences. It excludes file analyses, microphone data, seat measurements, EQ exports and credentials. Switching to another X8 clears the profile. A new IP for the same recognized device keeps it. **Forget saved setup** removes the saved copy. Use **Clear** under the link icon to remove the active pair.
+**Mark usual** saves a reference on the phone for the paired X8, firmware, input, output, gain and direct mode. A mint tick marks it. The comparison in Units shows **Softer**, **Usual** or **Louder** relative to the mark. Without a mark, **Start** is the first confirmed setting on that route. The volume commands still use the full 0–200 scale.
+
+### Advanced two-point setup
+
+For a two-reading match, **Save speaker setup** is optional in Settings mode. It saves a single pair of matched levels with the reported route and processing values, distance, sensitivity, voltage reference, trim and assumed music setting in private Android preferences. It excludes file analyses, microphone data, seat measurements, EQ exports and credentials. Switching to another X8 clears the profile. A new IP for the same recognized device keeps it. **Forget saved setup** removes the saved copy. Use **Clear** under the link icon to remove the active pair.
 
 **Same setup · Reuse** appears on a new matching connection. Confirm the physical switches and playback conditions before reusing the profile. The X8 cannot identify the attached speakers or validate their settings. Never infer listening safety from these estimates.
 

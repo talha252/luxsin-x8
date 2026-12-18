@@ -70,12 +70,14 @@ window.X8LevelModel=(()=>{
     return JSON.stringify(route);
   }
 
-  // Room measurements are session-only. Distance and sensitivity identify
-  // the measured setup and must not also be added to its acoustic reading.
+  // A saved or session-only measurement already includes the effects of the
+  // seat and rear switches. Check them for equality without adding gain again.
   function seatSetup(a,metres,switchDb){
     if(!a||a.dacVolumeDirect!==0||![0,1].includes(a.output)||![0,1].includes(a.peqEnable)||
        !within(metres,.5,15)||!switches.includes(switchDb))return null;
-    return JSON.stringify([processingKey(a),a.audioFormat,a.pcm,a.uac_ver,metres,switchDb]);
+    return JSON.stringify([processingKey(a),a.audioFormat,a.pcm,a.uac_ver,metres,switchDb,
+      a.xlr,a.hearing_enable,a.hearing_select,a.crossfeed_custom_fc,a.crossfeed_custom_gain,
+      a.hdmiType,a.hdmimutepolar]);
   }
   function seatCurve(v,now){
     const a=v.state,b=v.peq;

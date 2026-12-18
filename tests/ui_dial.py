@@ -36,6 +36,8 @@ def run(browser):
     knob=q('#volumeDial')
     def index(val):
         expect(knob).to_have_attribute('aria-valuenow',str(val))
+        number=f'{val/2-100:g}'.replace('-', '−') if val else '—'
+        expect(knob.locator('.dialFace strong')).to_have_text(number)
     def ready(enabled=True):
         expect(knob).to_have_attribute('aria-disabled','false' if enabled else 'true')
         expect(knob).to_have_attribute('tabindex','0' if enabled else '-1')
@@ -76,6 +78,7 @@ def run(browser):
         raise AssertionError("No updated state")
     p.click('#demo')
     index(82)
+    expect(knob.locator('.dialFace span')).to_have_text('Demo')
     expect(q('#volMinus,#volPlus')).to_have_count(0)
     rotate()
     index(83)
@@ -364,6 +367,9 @@ def run(browser):
     assert p.evaluate('fixture.steps.at(-1).soundStep')==2
     update(dict(dacVolumeDirect=1))
     expect(q('#volState')).to_have_text('Pre-out passthrough')
+    expect(knob.locator('.dialFace strong')).to_have_text('Fixed')
+    expect(knob.locator('.notch')).to_be_hidden()
+    expect(knob.locator('.lit')).to_have_count(0)
     ready(False)
     advance()
     rotate()
@@ -388,6 +394,15 @@ def run(browser):
     assert not p.evaluate("X8.isVolumeLocked()")
     ready()
     count(0)
+    # Stretching the arc around −32 dB does not multiply a gesture's steps.
+    update(dict(volume=136, dacVolumeDirect=0))
+    index(136)
+    ready()
+    advance()
+    rotate()
+    index(137)
+    count(1)
+    assert p.evaluate('fixture.steps[0].direction')==1
     assert not errors,errors
     print('PASS  Continuous turns, eight-raise limit, unlimited reversal, no backlog, center drag, keyboard, unlock, demo, readback, throttle, multitouch, route, external changes, bounds, errors, manual lock, idle, route change and lifecycle')
     p.close()

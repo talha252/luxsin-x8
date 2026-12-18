@@ -44,8 +44,8 @@
     $('output').textContent=valid?routes[a.output]:'—';
     $('remoteProblem').hidden=!failed||ended;
     $('remoteProblem').textContent=failed?(v.connected?'Check the connection on your X8.':'Return to X8 Monitor to reconnect.'):'';
-    display.paintGauge(valid?step:null,!valid);
-    relative.render(knob,valid?v:{},true);
+    display.paintGauge(valid?step:null,!valid,valid?window.X8Db.read(v).value:-1);
+    relative.render(knob,valid?v:{},{lockedScreen:true});
     dial.sync();
     if(!valid){
       $('volLock').disabled=true;

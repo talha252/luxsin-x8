@@ -17,7 +17,7 @@ The build tools supply AAPT2, AAPT, D8, zipalign, apksigner and the Java lambda 
 
 From the root of the source bundle, run `python3 android/build_apk.py --sdk /absolute/path/to/Android/Sdk`. Replace the path with the installed SDK root. The SDK path may instead come from `ANDROID_HOME` or `ANDROID_SDK_ROOT`. Use `--output` to select a different APK location.
 
-The default output is `build/X8-Monitor-v0.23.2.apk`. The builder compiles Java 8 source against API 35, packages the manifest and runtime assets, emits DEX for API 26 and above, aligns the archive and signs it. It verifies the signature, alignment, manifest, launch activity and asset bytes before replacing the output. Review the printed package name, permission list, signer fingerprint and SHA-256 digest for the exact file built.
+The default output is `build/X8-Monitor-v0.23.3.apk`. The builder compiles Java 8 source against API 35, packages the manifest and runtime assets, emits DEX for API 26 and above, aligns the archive and signs it. It verifies the signature, alignment, manifest, launch activity and asset bytes before replacing the output. Review the printed package name, permission list, signer fingerprint and SHA-256 digest for the exact file built.
 
 These checks establish package integrity. Real-device installation, connectivity and screen behavior need separate tests.
 

@@ -18,10 +18,11 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
   }
   // The same slider element must retain pointer capture through every refresh.
   // Only the reported position moves the golden notch and changes the index.
-  function paintGauge(value,stale){
+  function paintGauge(value,stale,sweep=value){
     const knob=$('volumeDial');
     const valid=Number.isInteger(value)&&value>=0&&value<=200;
-    const state=String(stale)+(valid?value:'?');
+    const visible=valid&&sweep>=0;
+    const state=String(stale)+(valid?value:'?')+'/'+visible;
     if(knob.dataset.state===state)return;
     knob.dataset.state=state;
     if(valid){
@@ -31,14 +32,17 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
       knob.removeAttribute('aria-valuenow');
       knob.setAttribute('aria-valuetext','Unknown');
     }
-    const segments=valid?Math.round(value*80/200):0;
+    // Stretch the everyday range without changing the gesture or step size.
+    // The standalone visualizer demo has no device profile or unit settings.
+    const position=visible?(actions.units?window.X8Db.fraction(sweep):sweep/200):0;
+    const segments=Math.round(position*80);
     knob.querySelectorAll('svg path').forEach((bar,i)=>{
       const key=i<segments?'lit':'unlit';
       if(!bar.classList.contains(key))bar.setAttribute('class',key);
     });
     const notch=knob.querySelector('.notch');
-    notch.hidden=!valid;
-    if(valid)notch.style.transform='rotate('+(value*1.35-135)+'deg)';
+    notch.hidden=!visible;
+    if(visible)notch.style.transform='rotate('+(position*270-135)+'deg)';
     // The standalone visualizer preview has no settings or level estimator.
     if(!actions.units){
       knob.querySelector('small').textContent='VOLUME';
@@ -82,7 +86,7 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
         (processing?'<div id="overviewProcessing" translate="no"></div>':'')+'</div>';
       dashboard.scrollTop=0;
     }
-    paintGauge(a.volume,stale);
+    paintGauge(a.volume,stale,actions.units?window.X8Db.read(v).value:a.volume);
     const lang=window.X8Locale?.get();
     // A tone or loudness change can leave every curve and dial key unchanged.
     if(processing)processing(v);

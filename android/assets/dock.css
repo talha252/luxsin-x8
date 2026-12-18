@@ -225,7 +225,8 @@ body[data-screen=events] #banner{grid-row:1}
  #connected #checkHelp,#connected #copyMessage{font-size:12px}
 }
 
-/* Fit half-percent steps, decimals and speaker ranges inside the same cap. */
+/* Fit dB and half steps inside the cap. The suffix remains with the number
+   as a centered pair. The slider's spoken label contains the full unit. */
 #dashboard .dialFace{white-space:nowrap;font-variant-numeric:tabular-nums;max-width:54cqw}
 #dashboard .dialFace small{font-size:clamp(8px,4.45cqw,12px);letter-spacing:.09em}
 #dashboard .dialFace span{font-size:clamp(9px,5.35cqw,13px);line-height:1.25;color:#c2c6c9}
@@ -233,13 +234,23 @@ body[data-screen=events] #banner{grid-row:1}
 #dashboard .dialFace[data-length="4"] strong{font-size:min(15cqw,45px)}
 #dashboard .dialFace[data-length="5"] strong{font-size:min(13cqw,39px)}
 #dashboard .dialFace[data-length="6"] strong{font-size:min(11cqw,33px)}
-#dashboard .dialFace[data-unit=relative] strong{font-size:min(13cqw,36px);font-weight:550;letter-spacing:-.035em}
-#dashboard .dialFace[data-unit=relative][data-length="9"] strong{font-size:min(10cqw,28px)}
-#dashboard .dialFace[data-unit=relative] span{font-size:min(6cqw,13px)}
+#dashboard .dialFace[data-unit=db]{gap:min(1.25cqw,5px)}
+#dashboard .dialFace[data-unit=db] small{font-size:min(4.65cqw,15px);letter-spacing:.11em}
+#dashboard .dialFace[data-unit=db] strong{font-size:min(13cqw,40px);font-weight:550;letter-spacing:-.035em;line-height:1.1}
+#dashboard .dialFace[data-unit=db][data-length="6"] strong{font-size:min(11cqw,33px)}
+#dashboard .dialFace[data-db] strong{font-size:min(20cqw,67px);letter-spacing:-.05em}
+#dashboard .dialFace[data-db][data-length="4"] strong{font-size:min(17cqw,57px)}
+#dashboard .dialFace[data-db][data-length="5"] strong{font-size:min(15cqw,50px)}
+#dashboard .dialFace[data-db] strong::after{
+ content:'dB';font-size:min(5.9cqw,20px);letter-spacing:-.015em;
+ font-weight:500;margin-left:1.75cqw;color:#d1d4d5
+}
+#dashboard .dialFace[data-unit=db] span{font-size:min(5.35cqw,17px);font-weight:500}
+#dashboard .dialFace[data-long] span{font-size:min(4.3cqw,14px)}
+#dashboard .dialFace[data-estimate] span{color:var(--mint)}
 #volumeDial[data-usual]::after{content:"";position:absolute;inset:0;pointer-events:none;
  background:radial-gradient(circle at 50% 4%,var(--mint) 0 1.8cqw,#142725 2cqw 2.5cqw,transparent 2.8cqw);
  transform:rotate(var(--usual-angle))}
-#dashboard .dialFace[data-unit=spl] small,#dashboard .dialFace[data-unit=spl] span{color:var(--mint)}
 #dashboard .formatLine #quickUnits{flex:none;display:flex;align-items:center;gap:4px;margin:-10px -6px -10px 0;padding:0 6px;color:var(--gold);font-size:12px}
 #dashboard .formatLine #quickUnits .i{width:16px;height:16px}
 @media(max-height:739px){#dashboard .formatLine #quickUnits{min-height:44px;margin-block:-10px}}

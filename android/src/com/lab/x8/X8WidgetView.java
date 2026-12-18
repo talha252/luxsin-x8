@@ -128,22 +128,16 @@ final class X8WidgetView {
     }
 
     private void dial() {
-        int v = state.value("volume");
-        boolean fixed = state.value("output") != 2 && state.value("dacVolumeDirect") > 0;
-        boolean valid = v >= 0 && v <= 200;
-        String readout = pair ? "X8" : fixed ? t(state, "Fixed", "Sabit") : valid ? String.valueOf(v) : "—";
-        String heading = pair ? t(state, "SETUP", "KURULUM") : fresh || !valid ?
-                t(state, "VOLUME", "SES") : t(state, "LAST KNOWN", "SON DEĞER");
-        String unit = pair ? t(state, "Connect", "Bağlan") : fixed ? t(state, "Bypass", "Doğrudan") :
-                fresh && X8WidgetProvider.volumeLocked(context) ? t(state, "Locked", "Kilitli") :
-                t(state, "X8 index", "X8 kademesi");
-        views.setImageViewBitmap(R.id.widget_dial, knob(valid && fresh && !fixed ? v : -1, heading, readout, unit));
-        tap(R.id.widget_dial, pair ? "open" : "dial", (pair ? unit :
-                t(state, "Open dial", "Ses düğmesini aç") + "  " + heading + "  " + readout + "  " + unit));
+        DialReading reading = DialReading.of(state, context.getSharedPreferences("local", Context.MODE_PRIVATE)
+                .getString("listeningProfile", ""), X8WidgetProvider.volumeLocked(context));
+        views.setImageViewBitmap(R.id.widget_dial, knob(reading));
+        tap(R.id.widget_dial, pair ? "open" : "dial", pair ? reading.caption :
+                t(state, "Open dial", "Ses düğmesini aç") + "  " + reading.heading + "  "
+                        + reading.number + (reading.showDb ? " dB" : "") + "  " + reading.caption);
     }
 
     // Keep graphics comfortably below the launcher bitmap quota even at high DPI.
-    private Bitmap knob(int value, String heading, String readout, String unit) {
+    private Bitmap knob(DialReading reading) {
         // The arc is open below the knob, so its canvas can be shorter than
         // its width. FitCenter scales the whole instrument without distortion.
         int side = Math.min(512, Math.round(256 * density));
@@ -158,7 +152,8 @@ final class X8WidgetView {
                 new float[]{0,.78f,1}, Shader.TileMode.CLAMP));
         c.drawCircle(0, 6, 116, p);
         p.setShader(null);
-        int bars = Math.round(value * 80f / 200f);
+        float fraction = reading.value < 0 ? -1 : (float) DialReading.fraction(reading.value);
+        int bars = Math.round(fraction * 80);
         for (int i = 0; i < 80; i++) {
             boolean major = i % 10 == 0 || i == 79;
             c.save();
@@ -186,9 +181,9 @@ final class X8WidgetView {
         p.setShader(new LinearGradient(0, -88, 0, 88, 0xFF363B40, 0xFF181B1F, Shader.TileMode.CLAMP));
         c.drawCircle(0, 0, 87, p);
         p.setShader(null);
-        if (value >= 0) {
+        if (fraction >= 0) {
             c.save();
-            c.rotate(value * 1.35f - 135);
+            c.rotate(fraction * 270 - 135);
             p.setColor(0x9908090A);
             p.setStrokeWidth(9);
             c.drawLine(0, -99, 0, -80, p);
@@ -200,18 +195,37 @@ final class X8WidgetView {
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         p.setColor(fresh ? GOLD : SILVER);
-        p.setTextSize(13);
         p.setLetterSpacing(.1f);
-        c.drawText(heading, 0, -34, p);
-        p.setLetterSpacing(-.025f);
-        p.setTextSize(readout.length() > 3 ? 38 : 58);
-        p.setColor(WHITE);
-        c.drawText(readout, 0, 21, p);
-        p.setTextSize(16);
+        fit(p, reading.heading, 14, 134);
+        c.drawText(reading.heading, 0, -36, p);
+
+        // Center the whole reading, including its smaller dB suffix. Half steps
+        // and translated status text must fit inside the circular dial.
+        final float gap = 5;
         p.setLetterSpacing(0);
-        p.setColor(SILVER);
-        c.drawText(unit, 0, 48, p);
+        p.setTextSize(19);
+        float suffix = reading.showDb ? gap + p.measureText("dB") : 0;
+        p.setLetterSpacing(-.025f);
+        fit(p, reading.number, 56, 154 - suffix);
+        float baseline = p.getTextSize() * .36f;
+        float width = p.measureText(reading.number);
+        p.setColor(WHITE);
+        c.drawText(reading.number, -suffix / 2, baseline, p);
+        p.setLetterSpacing(0);
+        if (reading.showDb) {
+            p.setTextSize(19);
+            c.drawText("dB", (width + gap) / 2, baseline, p);
+        }
+        fit(p, reading.caption, 16, 132);
+        p.setColor(fresh && reading.caption.startsWith("≈") ? MINT : SILVER);
+        c.drawText(reading.caption, 0, 48, p);
         return bitmap;
+    }
+
+    private static void fit(Paint paint, String text, float size, float available) {
+        paint.setTextSize(size);
+        float width = paint.measureText(text);
+        if (width > available) paint.setTextSize(size * available / width);
     }
 
     private static void stroke(Canvas c, Paint paint, float... points) {

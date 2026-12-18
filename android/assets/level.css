@@ -91,6 +91,9 @@
 .distanceRow>.i,.seatPath{align-self:flex-end;margin-bottom:12px}
 .seatPath{flex:1;border-bottom:1px dashed #69ad99;margin-bottom:22px}
 .atSeat .gainGroup strong{display:none}
+#seatSaveLabel,#seatForget{display:flex;align-items:center;gap:8px;color:var(--mint);font-size:13px;min-height:44px;margin:0}
+#seatSaveLabel input{width:18px;height:18px;min-height:0;flex:none;accent-color:var(--mint)}
+#seatForget{color:var(--gold);padding:0}
 #seatActions{display:flex;gap:8px;margin-top:8px}
 #seatActions button{flex:1;min-height:44px;padding:4px 8px;color:var(--mint);border-radius:10px;background:#172e28;border:1px solid #395e54;font-size:13px}
 #seatActions button:disabled{color:#9ba2aa;background:#24292e;border-color:#373f46}

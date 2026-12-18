@@ -10,6 +10,10 @@ Reopen X8 Monitor with **Automatic updates** on. Since v0.15 the app checks GitH
 
 Since v0.17.1, the app also checks every 15 minutes while open. You get one quiet notice per verified upgrade and the dashboard stays clear. Android may ask you to allow installation. The [private stable feed](distribution/android/stable.json) shows exactly what the phone can find. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
 
+## Read the dial
+
+With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **−32 dB** corresponds to the old **68%** setting. The [Overview and widget](GUIDE.md#home-screen-widget) follow the reported output. Variable XLR shows the LYD 5 speaker estimate when available. Headphones show the T5 profile and the X8 gain setting. Switching profiles leaves playback settings unchanged.
+
 ## Find a feature
 
 | I want to | Start here |
@@ -35,11 +39,11 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 | Preview Speech, Stadium or Music | [AI EQ → Listening presets](profiles/Listening.md) |
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
 | Try the continuous dial offline | [Explore demo → Volume](GUIDE.md#volume) |
-| Mark my usual volume | [Overview → Units → Auto → Mark usual](GUIDE.md#dial-units) |
+| Mark my usual volume | [Overview → Units → Mark usual](GUIDE.md#dial-units) |
 | See the 3D spectrum and stereo meters | [Gold waves → Use phone audio](android/docs/visualizer.md) |
 | Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
 | Design an EQ curve on the phone | [AI EQ → Local model](GUIDE.md#custom-requests) · [Optional MCP tools](mcp/README.md) |
-| Estimate level at the listening seat | [Soundware → LYD 5 → Listening level](GUIDE.md#listening-level) |
+| Set LYD 5 sensitivity and distance or estimate T5 level per ear | [Overview → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
 The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. A command labeled **Sent** still needs a device check. **Apply on X8** reuses a matching preset or saves a new one, then verifies the selection. Existing presets stay intact. **Save on phone** keeps a local version. The visualizer reads eligible phone playback. It cannot measure acoustic output.

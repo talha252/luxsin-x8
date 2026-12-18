@@ -19,7 +19,7 @@ final class WidgetState {
     static final long MAX_AGE = 31 * 60_000L;
     private static final List<String> ACTIONS = Arrays.asList("peqEnable",
             "color_enable", "loudness_enable", "width_enable", "crossfeed_enable", "effect_enable");
-    private static final String[] DISPLAY = {"volume", "input", "output", "dacVolumeDirect",
+    private static final String[] DISPLAY = {"volume", "input", "output", "dacVolumeDirect", "dacGain",
             "dsp_enable", "audio_enable", "peqEnable", "color_enable", "loudness_enable",
             "width_enable", "crossfeed_enable", "effect_enable"};
     final String status, revision;

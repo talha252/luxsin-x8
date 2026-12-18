@@ -75,7 +75,7 @@ The [stock interface](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md) 
 
 | X8 field | How the app uses it |
 | --- | --- |
-| `volume` | Reads the 0–200 setting, changes one position at a time and checks the result. The [display check](levels.md#following-the-volume-setting) can link it to a speaker estimate. |
+| `volume` | Reads the 0–200 setting, changes one position at a time and checks the result. Converts nonzero settings to [X8 dB](levels.md#following-the-volume-setting) for display. |
 | `soundStep` | Shows the X8 knob preference in Activity and checks for changes during a turn. |
 | `input`, `output`, `dacGain`, `dacVolumeDirect` | Detects changes in the audio path. Fixed speaker passthrough blocks the dial. |
 | `vu`, `vuSensor` | The API describes meter appearance and offset. Neither supplies program levels. The phone visualizer needs a separate audio source. |
@@ -89,11 +89,13 @@ The central knob accepts deliberate adjustments when live and adjustable. **Lock
 - The sole volume setting is `/dev/info.cgi?action=setting&volume=N`. Even if its acknowledgement is lost, the app attempts readback within the remaining foreground deadline. The app makes no automatic write retry. Only matching status on the same route confirms a step. Unknown outcomes relock the control and trigger a status refresh.
 - Losing focus, leaving Overview, detecting an external volume or route change, or losing the live connection cancels the gesture. No idle timer locks the knob. A manual lock or an uncertain write requires an explicit unlock. A command already received by the X8 cannot be recalled. The stock protocol has no atomic conditional update. Avoid using another controller or the physical knob during a step.
 
-The index does not establish attenuation in dB, acoustic level, hardware mute or a maximum listening level. Try the demo first. To verify a real device, use the current listening setting, confirm the output and decrease by one step if above zero. Check the front panel before continuing. This build was tested with a simulated bridge and in-memory HTTP responses. Device testing remains pending.
+[Overview and the lock screen](../assets/db.js) and the [widget](../src/com/lab/x8/DialReading.java) format adjustable indices 1–200 as `index / 2 − 100` dB. Zero shows a dash at minimum. Fixed speaker passthrough shows **Fixed**. The arc interpolates between indices 0, 120, 170 and 200 at 0%, 20%, 85% and 100% respectively. This gives −40 to −15 dB 65% of the sweep. These display coordinates never enter a volume request.
+
+The index cannot establish acoustic level, hardware mute or a maximum listening level. Try the demo first. To verify a real device, use the current listening setting, confirm the output and decrease by one step if above zero. Check the front panel before continuing. This build was tested with a simulated bridge and in-memory HTTP responses. Device testing remains pending.
 
 ## Home screen widget
 
-The [non-exported provider](../src/com/lab/x8/X8WidgetProvider.java) shares one paired X8 across launcher instances. [RemoteViews](../src/com/lab/x8/X8WidgetView.java) shows the last check time, route, raw volume index and six switches. Tapping the dial opens the app for continuous movement. Resizing only repaints. Foreground status results update the widget. Android can request a read about every 30 minutes when reconnect is enabled. Explicit refresh works independently of that preference. Network requests require an unlocked, interactive phone and an active local Wi-Fi or Ethernet network without VPN or cellular transport.
+The [non-exported provider](../src/com/lab/x8/X8WidgetProvider.java) shares one paired X8 across launcher instances. [RemoteViews](../src/com/lab/x8/X8WidgetView.java) shows the last check time, route, X8 dB and six switches. A variable XLR reading (`output=0`, `dacVolumeDirect=0`) uses the local [LYD 5 model](levels.md#getting-an-estimate). Headphones (`output=2`) show T5 and the reported gain. RCA has no automatic model. The widget does not use the saved seat reading or the Overview unit preference. Tapping the dial opens the app for continuous movement. Resizing only repaints. Foreground status results update the widget. Android can request a read about every 30 minutes when reconnect is enabled. Explicit refresh works independently of that preference. Network requests require an unlocked, interactive phone and an active local Wi-Fi or Ethernet network without VPN or cellular transport.
 
 The widget displays Overview’s saved **Lock volume** preference. A manual lock or an unconfirmed dashboard step blocks volume changes until explicit unlock in the app. Tapping the widget dial only opens Overview. The separate [lock screen session](#lock-screen-dial) uses its own authorization.
 
@@ -105,7 +107,7 @@ The widget displays Overview’s saved **Lock volume** preference. A manual lock
 
 The foreground dashboard issues a single-use in-memory ticket after confirmation on the unlocked phone. Only the non-exported LockDialActivity can claim it, within ten seconds. The controller requests display over the keyguard only after a valid claim. It never requests dismissal of the keyguard or a wake lock. The 30-minute lifetime uses elapsed realtime and includes sleep. There is no automatic restart.
 
-The isolated page has a volume-only bridge. It can read sanitized state, the counter and the current route’s saved reference, request a single signed step, cancel work, check time and language, and end the session. It receives no host, preset bank, credentials or clipboard access. Native code binds the saved host, firmware ID, input, output, gain, knob step and direct mode. Each step consumes the observation and needs a new one before the next step. Screen off, pause and loss of focus invalidate pending replies and require fresh status and a new gesture. Anyone holding the phone during an active session can adjust the volume. Route changes seen on a status read end the session. A request already received by the X8 can still complete.
+The isolated page shows X8 dB with gain for the T5 when reported. It omits speaker estimates and has a volume-only bridge. It can read sanitized state, the counter and the current route’s saved reference, request a single signed step, cancel work, check time and language, and end the session. It receives no host, preset bank, credentials or clipboard access. Native code binds the saved host, firmware ID, input, output, gain, knob step and direct mode. Each step consumes the observation and needs a new one before the next step. Screen off, pause and loss of focus invalidate pending replies and require fresh status and a new gesture. Anyone holding the phone during an active session can adjust the volume. Route changes seen on a status read end the session. A request already received by the X8 can still complete.
 
 ## Applying a draft on the X8
 
@@ -154,6 +156,10 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | `X8.findX8(id)` | Resolve local announcements. The callback returns verified addresses and a match flag. |
 | `X8.read(host, kind, id)` | Sends only an approved read for the saved host. The callback is `window.x8Reply(id, ok, data)`. A failure contains only a fixed error code. |
 | `X8.deviceTool(host, id, expected)` | One fresh status check followed by an identity comparison, a bounded native download, or a confirmed counter notification with readback. |
+| `X8.getDialUnit()`, `X8.setDialUnit(unit)` | Read or save the Overview display mode on the phone. `auto` means X8 dB. The other choices are `percent` and `index`. |
+| `X8.getListeningProfile()`, `X8.setListeningProfile(json)` | Read or save LYD 5 distance, sensitivity, reference voltage, music level and trim for Overview and the widget. |
+| `X8.getSeatReference()`, `X8.setSeatReference(json)` | Read, save or forget a local [seat reference](../assets/seat-memory.js). The record contains a schema version, measured SPL, reference X8 dB and a consistency check for the setup and EQ. |
+| `X8.getSpeakerSetup()`, `X8.setSpeakerSetup(text)` | Read, save or forget a separate two-point speaker setup for manual reuse. |
 | `X8.getUsual(key)`, `X8.setUsual(key, volume)` | Read, save or clear a local marker for the selected route. No X8 request. |
 | `X8.liveEq(host, id, expected)` | One foreground audition, restoration, creation, selection, rename, move or deletion with native checks. |
 | `X8.previewPending(output)`, `X8.eqBackup(output, manual)`, `X8.saveEqBackup(output, bank)` | App-private state for the current X8 and output. No network requests. |

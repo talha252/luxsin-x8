@@ -37,17 +37,36 @@ def run(browser, width, height, lang):
     def setting(n):
         return '%' + str(n).replace('.', ',') if tr else str(n) + '%'
 
-    def reading(mode, value=None):
+    def reading(mode, value):
         expect(face).to_have_attribute('data-unit', mode)
-        if value is not None:
-            expect(q('.dialFace strong')).to_have_text(value)
+        expect(q('.dialFace strong')).to_have_text(value)
+        if mode != 'db':
             expect(dial).to_have_attribute('aria-valuetext',
-                ('Bilinmiyor' if tr else 'Unknown') if value=='—' else
                 ' · '.join(face.locator('small,strong,span').all_text_contents()))
         assert dial.evaluate("""e=>{
             const v=e.querySelector('strong').getBoundingClientRect();
             return v.width <= e.getBoundingClientRect().width*.55;
         }"""), (width, lang, face.inner_text())
+
+    def db(index, estimate=None):
+        """Primary attenuation follows the X8 even with a custom SPL calibration."""
+        number = f'{index / 2 - 100:g}'.replace('-', '−')
+        if tr:
+            number = number.replace('.', ',')
+        expect(dial).to_have_attribute('aria-valuenow', str(index))
+        reading('db', number)
+        assert face.locator('strong').evaluate("e=>getComputedStyle(e,'::after').content") == '"dB"'
+        label = dial.get_attribute('aria-valuetext')
+        assert number + ' dB' in label, label
+        if estimate is None:
+            expect(face).not_to_contain_text('SPL')
+            assert 'SPL' not in label
+        else:
+            expect(face.locator('span')).to_contain_text(f'{estimate} dB SPL')
+            assert f'{estimate} dB SPL' in label, label
+
+    def comparison(text):
+        expect(q('button[data-unit=auto] em')).to_contain_text(text)
 
     def connect():
         p.goto(START)
@@ -80,52 +99,63 @@ def run(browser, width, height, lang):
     softer='Düşük' if tr else 'Softer'
     try:
         connect()
-        reading('relative',start)
-        change(volume=78)
-        reading('relative',louder)
+        db(75)
         p.click('#quickUnits')
+        comparison(start)
+        change(volume=78)
+        db(78)
+        comparison(louder)
         panel_fits()
         p.evaluate("document.getElementById('markUsual').click()")
-        reading('relative',louder)
+        comparison(louder)
         p.evaluate('fixture.refuse=true')
         p.click('#markUsual')
         expect(q('#unitNotice')).not_to_be_empty()
-        reading('relative',louder)
+        comparison(louder)
         p.evaluate('fixture.refuse=false')
         p.click('#markUsual')
         expect(q('#unitNotice')).to_be_empty()
         assert p.evaluate('saved["31/1/0/-/-"]')==78
-        reading('relative',usual)
+        db(78)
+        comparison(usual)
         expect(dial).to_have_attribute('data-usual','')
+        # The saved tick and the pointer follow the same expanded arc.
+        marker = dial.evaluate("e=>parseFloat(e.style.getPropertyValue('--usual-angle'))")
+        assert abs(marker + 99.9) < .01, marker
         panel_fits()
-        p.click('#toolsDone')
         change(volume=79)
-        reading('relative',louder)
+        db(79)
+        comparison(louder)
         change(volume=74)
-        reading('relative',softer)
+        db(74)
+        comparison(softer)
+        p.click('#toolsDone')
         connect()
-        reading('relative',softer)
+        db(75)
         p.click('#quickUnits')
+        comparison(softer)
         panel_fits()
         for variant in [dict(output=2),dict(input=3),dict(version=33),
                         dict(dacGain=2),dict(dacVolumeDirect=1),dict(dacVolumeDirect=2)]:
             change(**variant)
             if 'dacVolumeDirect' in variant:
-                reading('relative','Sabit' if tr else 'Fixed')
+                reading('db','Sabit' if tr else 'Fixed')
+                expect(face).not_to_contain_text('SPL')
                 expect(q('#markUsual')).to_be_disabled()
             else:
-                reading('relative',start)
+                db(75)
+                comparison(start)
             expect(q('#clearUsual')).to_be_hidden()
             expect(dial).not_to_have_attribute('data-usual','')
             p.evaluate("delete fixture.state.dacGain; delete fixture.state.dacVolumeDirect")
             change(output=0,input=1,version=31)
-            reading('relative',softer)
+            comparison(softer)
         p.evaluate('x8Lifecycle(false)')
         expect(q('#markUsual')).to_be_disabled()
         p.evaluate('x8Lifecycle(true)')
-        reading('relative',softer)
+        comparison(softer)
         p.click('#clearUsual')
-        reading('relative',start)
+        comparison(start)
         expect(dial).not_to_have_attribute('data-usual','')
         assert not p.evaluate('fixture.steps.length')
         p.click('#toolsDone')
@@ -145,14 +175,16 @@ def run(browser, width, height, lang):
         expect(q('#linkSave')).to_be_visible()
         p.fill('#splDb','40')
         p.click('#linkSave')
-        reading('relative',start)
+        db(75)
         change(volume=95)
         p.fill('#splDb','30')
         p.click('#linkSave')
         change(volume=85)
-        reading('spl','51–63')
+        db(85,51)
+        p.click('#gainUnknown')
+        db(85,'51–63')
         p.click('#gain1')
-        reading('spl','56,6' if tr else '56.6')
+        db(85,57)
         p.click('#levelClose')
         p.click('#unitRemember')
         profile = p.evaluate('saved.setup')
@@ -162,23 +194,30 @@ def run(browser, width, height, lang):
         reading('percent',setting(42.5))
         p.click('button[data-unit=auto]')
         p.click('#toolsDone')
-        reading('spl')
+        db(85,57)
         for patch in [dict(volume=96),dict(volume=0),dict(output=2),dict(input=3),
                       dict(peqEnable=0),dict(dacGain=2),dict(dacVolumeDirect=1),dict(loudness_enable=1)]:
             change(**patch)
-            reading('relative')
+            expect(face).to_have_attribute('data-unit', 'db')
+            expect(face).not_to_contain_text('SPL')
+            expect(q('#levelBadge')).to_be_empty()
+            if patch.get('output') == 2:
+                expect(face.locator('small')).to_contain_text('T5')
+            if patch.get('volume') == 0:
+                expect(face.locator('strong')).to_have_text('—')
             p.evaluate("""() => {
                 for(const k of ['dacGain','dacVolumeDirect','loudness_enable'])delete fixture.state[k];
             }""")
             change(volume=85,output=0,input=1,peqEnable=1)
-            reading('spl')
+            db(85,57)
         p.evaluate('x8Lifecycle(false)')
-        reading('relative','—')
+        db(85)
         expect(face).to_contain_text('SON DEĞER' if tr else 'LAST KNOWN')
+        expect(face.locator('span')).to_contain_text('kontrol et' if tr else 'Check X8')
         p.evaluate('x8Lifecycle(true)')
-        reading('spl')
+        db(85,57)
         connect()
-        reading('relative',start)
+        db(75)
         change(output=1)
         p.click('#quickUnits')
         expect(q('#unitReuse')).to_be_hidden()
@@ -186,20 +225,20 @@ def run(browser, width, height, lang):
         expect(q('#unitReuse')).to_be_visible()
         panel_fits()
         p.click('#unitReuse')
-        reading('spl')
+        db(75,52)
         p.click('#unitForget')
         assert p.evaluate('saved.setup')==''
         p.click('#toolsDone')
         assert p.evaluate('fixture.steps.length')==0
         # A delayed readback leaves both the index and estimated output unchanged.
+        change(volume=76)
+        db(76,52)
         p.evaluate('fixture.hold=true')
         dial.press('ArrowUp')
-        expect(dial).to_have_attribute('aria-valuenow','75')
-        reading('spl','51,6' if tr else '51.6')
+        db(76,52)
         p.evaluate("""fixture.state.volume++;fixture.state.msgCount++;
                       x8Reply(fixture.id,true,{...fixture.state})""")
-        expect(dial).to_have_attribute('aria-valuenow','76')
-        reading('spl','52,1' if tr else '52.1')
+        db(77,53)
         assert p.evaluate('fixture.steps.length')==1
         connect()
         p.click('#quickUnits')

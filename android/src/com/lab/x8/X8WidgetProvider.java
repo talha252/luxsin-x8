@@ -84,7 +84,7 @@ public final class X8WidgetProvider extends AppWidgetProvider {
         return app.getSharedPreferences("local", Context.MODE_PRIVATE).getBoolean("volumeLocked", false);
     }
 
-    static void lockChanged(Context app) {
+    static void preferencesChanged(Context app) {
         if (active == null && installed(app, 0)) render(app, cached(app, link(app)));
     }
 

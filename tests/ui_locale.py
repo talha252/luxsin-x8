@@ -86,29 +86,24 @@ def run(browser, width, height, shots):
         capture('t5')
         el('#updatesTab').click()
         expect(el('#feedSetup')).to_contain_text('anahtar')
-        expect(el('#updates .history strong').first).to_have_text('0.23.2 · Ana ekran düğmesi')
-        expect(el('#updates .history p').first).to_contain_text('widget')
-        expect(el('#updates .history strong').nth(1)).to_have_text('0.23.1 · Doğrudan EQ')
-        expect(el('#updates .history p').nth(1)).to_contain_text('tek ekrana')
-        expect(el('#updates .history strong').nth(2)).to_have_text('0.23.0 · Ses işleme ve ayarlar')
-        expect(el('#updates .history p').nth(2)).to_contain_text('Ses işleme')
-        expect(el('#updates .history strong').nth(3)).to_have_text('0.22.0 · X8’imi hatırla')
-        expect(el('#updates .history p').nth(3)).to_contain_text('adresi kaydeder')
-        expect(el('#updates .history strong').nth(4)).to_have_text('0.21.0 · Canlı EQ')
-        expect(el('#updates .history p').nth(4)).to_contain_text('Canlı A/B')
-        expect(el('#updates .history strong').nth(5)).to_have_text('0.20.0 · X8 ayarları')
-        expect(el('#updates .history p').nth(5)).to_contain_text('Ayarlar')
-        expect(el('#updates .history strong').nth(6)).to_have_text('0.19.0 · Dinleme modları')
-        expect(el('#updates .history p').nth(6)).to_contain_text('Modlar')
-        expect(el('#updates .history strong').nth(7)).to_have_text('0.18.1 · Ses düğmesi')
-        expect(el('#updates .history p').nth(7)).to_contain_text('kilit açmadan')
-        expect(el('#updates .history strong').nth(8)).to_have_text('0.18.0 · Dinleme kontrolleri')
-        expect(el('#updates .history p').nth(8)).to_contain_text('kilit ekranı')
-        expect(el('#updates .history strong').nth(9)).to_have_text('0.17.3 · Ses ve EQ')
-        expect(el('#updates .history p').nth(9)).to_contain_text('başlangıç ayarını')
-        expect(el('#updates .history strong').nth(10)).to_have_text('0.17.2 · Dinleme profilleri')
-        expect(el('#updates .history p').nth(10)).to_contain_text('Konuşma, Stadyum veya Müzik')
-        expect(el('#updates .history p').nth(11)).to_contain_text('tek bildirim')
+        history = [
+            ('0.23.3 · X8 dB ve profiller', 'T5 kazancını'),
+            ('0.23.2 · Ana ekran düğmesi', 'widget'),
+            ('0.23.1 · Doğrudan EQ', 'tek ekrana'),
+            ('0.23.0 · Ses işleme ve ayarlar', 'Ses işleme'),
+            ('0.22.0 · X8’imi hatırla', 'adresi kaydeder'),
+            ('0.21.0 · Canlı EQ', 'Canlı A/B'),
+            ('0.20.0 · X8 ayarları', 'Ayarlar'),
+            ('0.19.0 · Dinleme modları', 'Modlar'),
+            ('0.18.1 · Ses düğmesi', 'kilit açmadan'),
+            ('0.18.0 · Dinleme kontrolleri', 'kilit ekranı'),
+            ('0.17.3 · Ses ve EQ', 'başlangıç ayarını'),
+            ('0.17.2 · Dinleme profilleri', 'Konuşma, Stadyum veya Müzik'),
+        ]
+        for i, (title, excerpt) in enumerate(history):
+            expect(el('#updates .history strong').nth(i)).to_have_text(title)
+            expect(el('#updates .history p').nth(i)).to_contain_text(excerpt)
+        expect(el('#updates .history p').nth(len(history))).to_contain_text('tek bildirim')
         capture('updates')
         page.evaluate("""() => {
           Object.assign(feed,{configured:1,auto:1,scheduled:1,result:'current',published:'0.17.0',success:1797541200000,checked:1797541200000});

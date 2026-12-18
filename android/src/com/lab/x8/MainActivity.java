@@ -212,7 +212,7 @@ public final class MainActivity extends AssetActivity {
             edit.putString("eqAlias." + pin, host);
         if (!old.ip.isEmpty() && !old.same(host, pin)) {
             volumeTiming = new VolumeTiming();
-            edit.remove("speakerSetup");
+            edit.remove("speakerSetup").remove("listeningProfile").remove("seatReference");
             for (String key : prefs.getAll().keySet())
                 if (key.startsWith("usual.")) edit.remove(key);
         }
@@ -232,7 +232,9 @@ public final class MainActivity extends AssetActivity {
 
         // A local presentation preference. No change to the transport or volume.
         @JavascriptInterface public String getDialUnit() {
-            return prefs.getString("dialUnit", "auto");
+            // Upgrade existing percentage users to the X8 scale once. An explicit
+            // selection after the upgrade still persists across restarts.
+            return prefs.getString("dialUnitDb", "auto");
         }
 
         @JavascriptInterface public boolean isVolumeLocked() {
@@ -241,7 +243,7 @@ public final class MainActivity extends AssetActivity {
 
         @JavascriptInterface public void setVolumeLocked(boolean locked) {
             prefs.edit().putBoolean("volumeLocked", locked).apply();
-            ui.post(() -> X8WidgetProvider.lockChanged(MainActivity.this));
+            ui.post(() -> X8WidgetProvider.preferencesChanged(MainActivity.this));
         }
 
         @JavascriptInterface public String getVolumeTiming() {
@@ -250,7 +252,7 @@ public final class MainActivity extends AssetActivity {
 
         @JavascriptInterface public boolean setDialUnit(String unit) {
             if (!"auto".equals(unit) && !"percent".equals(unit) && !"index".equals(unit)) return false;
-            prefs.edit().putString("dialUnit", unit).apply();
+            prefs.edit().putString("dialUnitDb", unit).apply();
             return true;
         }
 
@@ -293,6 +295,30 @@ public final class MainActivity extends AssetActivity {
             if (text == null || text.length() > 1024) return false;
             if (text.isEmpty()) prefs.edit().remove("speakerSetup").apply();
             else prefs.edit().putString("speakerSetup", text).apply();
+            return true;
+        }
+
+        @JavascriptInterface public String getListeningProfile() {
+            return prefs.getString("listeningProfile", "");
+        }
+
+        @JavascriptInterface public boolean setListeningProfile(String json) {
+            if (!foreground || !saved().paired() || !DialReading.validProfile(json)) return false;
+            prefs.edit().putString("listeningProfile", json).apply();
+            ui.post(() -> X8WidgetProvider.preferencesChanged(MainActivity.this));
+            return true;
+        }
+
+        @JavascriptInterface public String getSeatReference() {
+            return prefs.getString("seatReference", "");
+        }
+
+        @JavascriptInterface public boolean setSeatReference(String json) {
+            if (!foreground || json == null) return false;
+            if (json.isEmpty()) prefs.edit().remove("seatReference").apply();
+            else if (saved().paired() && DialReading.validSeat(json))
+                prefs.edit().putString("seatReference", json).apply();
+            else return false;
             return true;
         }
 

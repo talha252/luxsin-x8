@@ -234,6 +234,8 @@ window.X8Locale=(()=>{
     'Modes':'Modlar','Listening modes':'Dinleme modları',
     'Live A/B':'Canlı A/B',
     'A preview may be active. EQ presets → Live A/B → Hear A':'Önizleme açık olabilir. EQ profilleri → Canlı A/B → A’yı dinle',
+    '0.23.3 · X8 dB and profiles':'0.23.3 · X8 dB ve profiller',
+    'The dial and widget now show X8 dB. XLR shows the LYD 5 estimate and headphones show T5 gain. Adjust the speaker model in Listening level.':'Ses düğmesi ve widget artık X8 seviyesini dB olarak gösterir. XLR çıkışında LYD 5 tahminini, kulaklıkta T5 kazancını görürsün. Hoparlör modelini Dinleme seviyesi ekranından ayarla.',
     '0.23.2 · Home screen dial':'0.23.2 · Ana ekran düğmesi',
     'Add X8 Monitor from Android Widgets. Tap the dial for Overview, use the larger knob and tap a processing icon to switch it on or off. Green shows a confirmed setting.':'Android widget menüsünden X8 Monitor’ü ekle. Genel bakış için düğmeye dokun. Büyük düğmeyle sesi ayarla. İşlem simgelerine dokunarak aç veya kapat. Yeşil, ayarın doğrulandığını gösterir.',
     '0.23.1 · Direct EQ':'0.23.1 · Doğrudan EQ',

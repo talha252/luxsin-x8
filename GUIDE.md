@@ -34,13 +34,15 @@ Open **EQ presets → Live A/B**, or start from a draft in **AI EQ → Live A/B*
 
 1. [Connect to the X8](#remember-your-x8) in X8 Monitor once. The widget needs a saved device ID. If **Pair X8** appears, tap it to open the app.
 2. On the Android home screen, press and hold an empty area, open **Widgets** and add **X8 · Volume dial** (**X8 · Ses düğmesi** in Turkish). Start with a 4 × 4 space. Resize it to suit your launcher.
-3. With the phone unlocked on the same Wi-Fi or Ethernet network, tap the circular arrow. Check the input, output and last reading time. Use headphones or variable XLR. Tap the center of the widget to open the [rotary dial](#volume) in the app. Turn its rim or drag vertically from the center to change the volume. The widget displays the raw 0–200 index regardless of the app’s **Units** choice.
+3. With the phone unlocked on the same Wi-Fi or Ethernet network, tap the circular arrow. Check the input, output and last reading time. Use headphones or variable XLR. Tap the center of the widget to open the [rotary dial](#volume) in the app. Turn its rim or drag vertically from the center to change the volume. The widget always shows the X8 setting in dB when volume is adjustable. Your **Units** choice applies to Overview.
 
-| Overview in v0.23.2 | Android home screen widget |
+| Overview in v0.23.3 | Android home screen widget |
 | --- | --- |
-| ![Overview with the large centered volume dial, EQ curve and processing icons](reports/overview-0232.png) | ![Widget with a centered X8 dial and six processing switches](android/res/drawable-nodpi/x8_widget_preview.png) |
+| ![Overview with the X8 setting in dB above the estimated speaker level](reports/overview-0233.png) | ![Widget with the X8 setting in dB and six processing switches](android/res/drawable-nodpi/x8_widget_preview.png) |
 
-Both images use simulated readings. The widget shows the last check. X8 Monitor shares new readings while open. With **Reconnect on launch** enabled, Android can also refresh the widget about every 30 minutes while unlocked. If the IP changes, reopen the app to [find the X8](#remember-your-x8).
+Both images use simulated readings. **−32 dB** is the X8 setting. **≈54 dB SPL** is the calculated sound level at a 3.5 m seat with the LYD 5 defaults. The [speaker model](android/docs/levels.md#getting-an-estimate) supplies the widget estimate. A file analysis or seat reading in the app can give a different estimate.
+
+The widget shows the last check. X8 Monitor shares new readings while open. With **Reconnect on launch** enabled, Android can also refresh the widget about every 30 minutes while unlocked. If the IP changes, reopen the app to [find the X8](#remember-your-x8).
 
 - **Changed** or an expired reading means the tap only refreshed the display. Review the new values before tapping again.
 - **Recheck** means a command may have reached the X8. Check the front panel and refresh before another tap. **Preview** means a temporary EQ audition needs attention in [Live A/B](#live-eq).
@@ -91,16 +93,11 @@ The panel also shows reported processing, including tone, loudness, width, cross
 
 ## Direct volume control
 
-Once **Live** appears, turn the rim or slide the center. For your own reference, tap **Units** in the lower right of the volume card. The examples below use simulated USB-C and XLR readings from v0.18.1.
-
-| [Turn the dial](#volume) | [Mark a familiar setting](#dial-units) | [Check the X8 display](android/docs/levels.md#following-the-volume-setting) |
-| --- | --- | --- |
-| ![Overview with the usual level marked in mint](reports/dial-usual.png) | ![Auto with Mark usual and Check X8 display](reports/dial-units.png) | ![LYD 5 with a suggested X8 setting for comparison](reports/dial-scale.png) |
-| The dot stays at the saved level. | Tap **Auto → Mark usual** once. | Tap **Yes, follow** only if the dB value matches. |
+Once **Live** appears, [turn the rim or slide the center](#volume). The [current previews](#home-screen-widget) show how to read the dial. Use [Units](#dial-units) in the lower right of the volume card to mark a familiar setting or match the X8 display.
 
 ## Listening controls in v0.18.0
 
-The images below show v0.18.0. Since v0.18.1, a deliberate turn works as soon as the dial is live. **Units → Auto** can show how the current setting compares with your usual one.
+The images below show v0.18.0. Current builds accept a deliberate turn as soon as the dial is live. The [lock screen dial](#lock-screen-dial) now shows dB.
 
 | [Lock screen dial](#lock-screen-dial) | [Stereo meters](#visualizer) |
 | --- | --- |
@@ -127,7 +124,7 @@ After a successful connection, X8 Monitor saves the address on this phone. A fai
 
 If the router changes the IP, the app tries the saved address first on launch. If that fails, it looks for X8 announcements and follows a single matching device after another status check. To find it yourself, disconnect and tap **Find X8**. If no device appears, check Wi-Fi and VPN routing, then copy the new address from **About → Mobile Control**. You can paste the local HTTP address or enter just the IP. An optional DHCP reservation on your router can keep the IP stable. No port forwarding or router UPnP setting is required.
 
-An address change for the same recognized X8 keeps your EQ backups, speaker setup and usual volume markers. Confirm **Use this X8** only to replace the saved unit. Switching units clears the speaker setup and volume markers, and keeps paired devices’ EQ backups separate. Connecting and finding devices make no changes to the X8.
+An address change for the same recognized X8 keeps your EQ backups, speaker setup and usual volume markers. Confirm **Use this X8** only to replace the saved unit. Replacing the saved X8 clears local speaker settings, the saved seat reading and volume markers. The two devices keep separate EQ backups. Connecting and finding devices make no changes to the X8.
 
 [Saved connection](reports/reconnect-saved-022.png) · [Choosing a device](reports/reconnect-found-022.png) · [Offline reconnect tests](tests/ui_reconnect.py). These examples use simulated addresses.
 
@@ -141,7 +138,7 @@ With v0.17.1 installed, the app checks every 15 minutes while open. You can keep
 
 ## Overview
 
-**Explore demo** opens the dashboard with sample data. When connected, the first read shows the volume dial, input and output, format, DSP and EQ status. The X8 index cannot establish mute, gain in dB or listening level. After a lost connection, **Last known** marks the retained reading and the preset curve disappears.
+**Explore demo** opens the dashboard with sample data. When connected, the first read shows the volume dial, input and output, format, DSP and EQ status. The [dial](#dial-units) converts the X8 setting to dB. The X8 does not report the acoustic level or confirm mute through this reading. After a lost connection, **Last known** marks the retained reading and the preset curve disappears.
 
 Tap **Load curve** to read the preset bank and model the selected preset. The amber curve shows the filters alone. The reported preamp is listed separately. Tap the plot for the full response, choose **Compare EQ** to compare a profile, or open **AI EQ** to draft a change. Drafts stay on the phone until you choose [Apply on X8](#listening-presets) and confirm, or start a [live audition](#live-eq).
 
@@ -156,26 +153,29 @@ Each touch allows **eight increases**. Lift and start again to raise further. Lo
 ### Lock screen dial
 
 1. With the phone unlocked and the X8 connected, tap **Live → Lock screen dial → Open dial**. Check the input and output, leave the dial on screen, then lock the phone.
-2. On wake, wait for **Live** and turn directly. Start with a small downward step and confirm it on the X8. The dial compares the current setting with your saved mark or the session start. Sleep or loss of focus stops an active gesture. Start a new one to continue.
+2. On wake, wait for **Live** and turn directly. Start with a small downward step and confirm it on the X8. The lock screen shows X8 dB and the saved mark when available. Headphones show gain. Speaker SPL stays in the app and widget. Sleep or loss of focus stops an active gesture. Start a new one to continue.
 3. Tap **End session** to close it early. The session expires after 30 minutes including time asleep. **Anyone holding the phone can adjust volume during this session.** Opening the dial gives no access to the rest of X8 Monitor. A change of audio route ends the session when detected.
 
 ## Dial units
 
-Tap **Units** beside the DSP indicator or use **… → Dial units**. Your choice stays on this phone. Changing it sends no volume commands.
+The **large number** follows the X8 display. The old 68% reading corresponds to index 136 and **−32 dB**. Turning up one index changes the displayed setting by 0.5 dB. The dial gives **65% of the arc** to −40 through −15 dB, the former 60–85% range. The full adjustment range remains available.
 
-| Mode | Dial display |
+The display follows the output that the X8 reports. Check the equipment that is actually connected. The app cannot identify a speaker or headphone model from the cable. Changing the displayed profile sends no commands to the X8.
+
+| X8 output | What to expect in Overview and the widget |
 | --- | --- |
-| **Auto** (default) | Estimated LYD 5 level when linked. Otherwise compares your setting with the start of this connection or your usual level. |
-| **Percentage** | Position on the X8 scale. Index 75 is 37.5%. This does not describe perceived loudness. |
-| **X8 index** | The original 0–200 setting. |
+| Variable XLR | **LYD 5** with an estimated listening level below the X8 setting when available. |
+| Headphones | **T5** with the reported gain. Use [Listening level](#listening-level) for a manual estimate per ear. |
+| RCA or combined line outputs | The X8 setting. These outputs do not activate the automatic XLR speaker estimate. |
+| Fixed speaker output | **Fixed**. The X8 bypasses the volume control. |
 
-**Save a familiar setting.** With your usual source and output selected, choose **Units → Auto → Mark usual**. A mint tick marks your reference. **Softer**, **Usual** and **Louder** compare X8 settings. Different recordings can sound different at the same setting. **Clear** removes the mark.
+At index zero the dial shows a dash and **Minimum**. Check mute on the X8 itself. If **Last known** appears, reconnect or refresh before relying on the reading.
 
-**Estimate the LYD 5 level over XLR.** With passthrough off, choose **Units → Check X8 display**. Compare the suggested dB value with the X8. Tap **Yes, follow** only if they agree. This lasts for the current connection. Check the distance, speaker sensitivity and music level in **Listening level**.
+**Choose a display.** Tap **Units** beside the DSP indicator or open **… → Dial units**. After upgrading, **X8 dB** is the default. **Percentage** and **X8 index** are still available on Overview. Changing the display leaves the volume alone.
 
-**If the display differs or you want a reusable setup**, enter the digits shown on the X8 at a familiar listening setting and tap **Match this level**. The minus sign is supplied. Set a second, quieter level on the X8, wait for the index to change, then enter its digits and match again. Check the distance and both rear sensitivity switches. If unsure, the dial shows the range across switch positions.
+**Mark a familiar setting.** With your usual source and output selected, choose **Units → Mark usual**. A mint tick marks the saved setting for this route. The **X8 dB** row compares the current setting with the mark or the start of the connection. **Clear** removes the mark.
 
-Tap **Done → Save speaker setup** to keep the two readings and speaker settings for later. On a new connection, choose **Units → Same setup · Reuse** only if the playback chain still matches. Replacing the saved X8 clears the profile. The estimate uses the selected music level or file average. It cannot detect silence or measure room SPL. [Model and limits](android/docs/levels.md)
+**Check the X8 scale.** For a measured speaker reference, choose **Units → Check X8 display** with passthrough off. Tap **Yes, follow** only if the suggested dB value matches the X8. If it differs, use [two matched readings](android/docs/levels.md#following-the-volume-setting). **Save speaker setup** and **Same setup · Reuse** keep this optional two-point calibration separate from the automatic speaker model.
 
 The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. In **EQ presets** and **Compare EQ**, tap **Filter bank** for details and **Response model** to restore the plot. Long details, generated results and enlarged text may still scroll.
 
@@ -185,9 +185,11 @@ Tap the gold waves at the top for a [rotatable spectrum, EQ models and dual VU m
 
 ## Listening level
 
-To follow your own meter reading, confirm the X8 display in **Units**. In **LYD 5 → At seat**, set speaker sensitivity and distance, check EQ if prompted and tap **Use reading** after entering the measured SPL. This session-only estimate applies to the same seat, passage and source level. [Measurement and invalidation rules](android/docs/levels.md#link-a-measured-lyd-5-level)
+Open **Overview → Listening level**. The calculator follows the active X8 output. Select a different calculator here to try values locally. This leaves the actual output, EQ, gain and volume alone.
 
-Open **Soundware → LYD 5 → Listening level**. Select XLR or RCA, enter the X8’s displayed attenuation and check the listening distance. Compare the three sensitivity positions. **Analyze file** averages up to the first 30 seconds of a chosen track locally. **At seat** uses a measured reference for the same passage. The calculation never changes the X8 or plays audio. The [level model](android/docs/levels.md) explains assumptions, optional volume following and the T5 per-ear calculation.
+- **LYD 5 → Settings** starts at −6 dB rear sensitivity, 3.5 m, 4.2 V over XLR and −18 dB music level. Check both speakers and adjust the assumptions. Tap **Done** with the matching variable XLR output active to keep the settings on this phone. **Analyze file** uses up to the first 30 seconds of a local recording.
+- **LYD 5 → At seat** uses an SPL meter reading for the same seat, passage and source level. [Check the X8 display](#dial-units), check EQ if prompted and enter the measured level. Select **Remember on this phone** for automatic reuse with the same setup, then tap **Use reading**. Leave it unchecked for this session only. [Measurement and reuse](android/docs/levels.md#link-a-measured-lyd-5-level)
+- **T5** accepts a known average power or RMS voltage for one channel. The gain label alone cannot tell you the level at your ears. [Model and limits](android/docs/levels.md#electrical-and-acoustic-model)
 
 ## Soundware
 

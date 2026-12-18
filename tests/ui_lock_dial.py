@@ -124,6 +124,14 @@ def remote(browser, assets, lang, width, height, shots):
 
     def level(n):
         expect(knob).to_have_attribute('aria-valuenow', str(n))
+        number = f'{n / 2 - 100:g}'.replace('-', '−')
+        if lang == 'tr':
+            number = number.replace('.', ',')
+        expect(el('.dialFace')).to_have_attribute('data-unit', 'db')
+        expect(el('.dialFace strong')).to_have_text(number)
+        expect(el('.dialFace')).not_to_contain_text('SPL')
+        assert el('.dialFace strong').evaluate("e=>getComputedStyle(e,'::after').content") == '"dB"'
+        assert number + ' dB' in knob.get_attribute('aria-valuetext')
 
     hidden()
     assert not p.evaluate('fixture.requested.length')
@@ -134,7 +142,7 @@ def remote(browser, assets, lang, width, height, shots):
     expect(el('#remaining')).to_have_text('29:59')
     expect(el('#output')).to_have_text('XLR')
     expect(el('#source')).to_have_text('USB-C')
-    expect(el('.dialFace strong')).to_have_text('Start' if lang == 'en' else 'Başlangıç')
+    expect(el('.dialFace small')).to_contain_text('LYD 5')
     expect(el('#end')).to_have_text('End session' if lang == 'en' else 'Oturumu bitir')
     check('ready')
     assert p.evaluate("Object.keys(X8).sort()")==['read','saveAddress','stepVolume','stop']
@@ -228,6 +236,9 @@ def remote(browser, assets, lang, width, height, shots):
         p.evaluate('x8Lifecycle(false);fixture.waitRead=false;x8Lifecycle(true)')
         level(75)
         expect(knob).to_have_attribute('aria-disabled', 'false')
+        p.evaluate('fixture.state.output=2;fixture.state.volume=136;fixture.state.msgCount++;Monitor.refresh()')
+        level(136)
+        expect(el('.dialFace small')).to_have_text('T5')
         assert not p.evaluate('fixture.steps.length')
     if not p.evaluate('fixture.closed'):
         p.tap('#end')
