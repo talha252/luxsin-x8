@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1100,
-  "versionName": "0.11.0",
-  "size": 215096,
-  "sha256": "1f3811c439f3cac249c3b73f4e77e95df15598d1919a3f26a8b308b817eaa4bd",
-  "notes": "Save and compare named EQ versions, undo changes, keep listening notes, resume manual A/B tests, import LYD 5 room measurements, export backups and switch between Turkish and English."
+  "versionCode": 1400,
+  "versionName": "0.14.0",
+  "size": 260713,
+  "sha256": "3f4a1ffec4059575b4c22879c613fb69824c42d8cc8077d0b858094fc3886636",
+  "notes": "Unlock the volume knob for verified one-step X8 adjustments. Compact screens fit more controls. Includes LYD 5 and T5 level estimates, local track analysis, the LYD 5 rear panel and one-tap PEQ activation."
 }
