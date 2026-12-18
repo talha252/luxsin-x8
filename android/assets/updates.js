@@ -39,6 +39,7 @@ window.X8Updates=function({$,icon}){
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.19.0 · Listening modes</strong><p>Switch saved presets in Overview → Modes. The dial waits until you lift to reload curves. See processing and dial timing in Activity → Audio.</p>'+
     '<strong>0.18.1 · Direct dial</strong><p>Turn the dial without unlocking each time. Mark your usual setting in Units or check the X8 display to estimate LYD 5 listening level.</p>'+
     '<strong>0.18.0 · Listening controls</strong><p>Start a 30-minute lock screen dial from Live. AI EQ opens Luxsin and checks your saved preset. Pin stereo meters to Overview from Visuals.</p>'+
     '<strong>0.17.3 · Volume and EQ</strong><p>Turn the rim or slide the center. Small movements are filtered and sustained motion changes volume faster. AI EQ marks the starting strength and explains the preamp.</p>'+
@@ -76,7 +77,7 @@ window.X8Updates=function({$,icon}){
     const known=linked&&!!s.published&&s.success>0;
     const ready=known&&!s.installing&&!!s.ready&&s.published===s.ready&&(s.result==='ready'||retry);
     const stale=known&&(!!error&&!retry&&s.result!=='older'||!!s.busy&&!s.installing);
-    put('installed','v'+(s.version||'0.18.1'));
+    put('installed','v'+(s.version||'0.19.0'));
     put('publishedLabel',stale?'Last known on GitHub':'On GitHub');
     put('published',known?'v'+s.published:'—');
     $('published').classList.toggle('historyValue',!!stale);

@@ -194,3 +194,69 @@ test('Fixed pre-out blocks the dial but does not disable headphone volume',()=>{
     assert(y.m.canStepVolume(1));
   }
 });
+
+test('A visible curve is discarded on change but only reloaded once after a turn',()=>{
+  const r=rig();r.live();r.m.eq(true);r.answer(preset);
+  // Let the normal bank refresh throttle expire before touching the knob.
+  for(let i=0;i<4;i++){r.tick(1000);r.answer(11);}
+  const banks=()=>r.reads.filter(x=>x.kind==='peq').length;
+  r.m.volumeGesture(true,r.v());
+  for(let step=1;step<=3;step++){
+    assert(r.m.stepVolume(-1));
+    r.done(state({volume:75-step,msgCount:11+step}));
+    assert.equal(r.v().peq,null);
+    r.tick(1000);
+    // A held finger must not stop normal checks or make stale data live.
+    assert.equal(r.reads.at(-1).kind,'counter');
+    r.answer(11+step);assert.equal(banks(),1);
+  }
+  r.m.volumeGesture(false,r.v());r.tick();
+  assert.equal(banks(),2);assert.equal(r.reads.at(-1).kind,'peq');
+  r.tick(800);assert.equal(r.writes.length,3);
+  r.answer({...preset,msgCount:14});r.tick(500);
+  assert.equal(r.v().peq.msgCount,14);assert.equal(banks(),2);
+  assert.equal(r.writes.length,3);
+});
+
+test('Release before a volume reply waits for confirmation, then refreshes exactly once',()=>{
+  const r=rig();r.live();r.m.eq(true);r.answer(preset);
+  r.m.volumeGesture(true,r.v());assert(r.m.stepVolume(-1));
+  r.m.volumeGesture(false,r.v());r.tick(300);
+  assert.equal(r.reads.length,2);
+  r.done(state({volume:74,msgCount:12}));r.tick();
+  assert.equal(r.reads.length,3);assert.equal(r.reads.at(-1).kind,'peq');
+  r.answer({...preset,msgCount:12});
+  r.m.volumeGesture(true,r.v());r.m.volumeGesture(false,r.v());
+  r.tick(500);assert.equal(r.reads.length,3);assert.equal(r.writes.length,1);
+});
+
+test('A new turn can interrupt only an automatic preset read and ignores its late reply',()=>{
+  const r=rig();r.live();r.m.eq(true);blocked(r,-1);r.answer(preset);
+  r.m.volumeGesture(true,r.v());assert(r.m.stepVolume(-1));
+  r.done(state({volume:74,msgCount:12}));
+  r.m.volumeGesture(false,r.v());r.tick();
+  const pending=r.reads.at(-1);assert.equal(pending.kind,'peq');
+  r.m.volumeGesture(true,r.v());assert(r.m.stepVolume(-1));
+  assert.equal(r.stops.length,1);
+  r.reply(pending.id,true,{...preset,msgCount:12});
+  assert.equal(r.v().peq,null);
+  r.done(state({volume:73,msgCount:13}));
+  r.m.volumeGesture(false,r.v());r.tick();
+  assert.equal(r.reads.length,4);assert.equal(r.reads.at(-1).kind,'peq');
+  r.answer({...preset,msgCount:13});
+  assert.equal(r.v().peq.msgCount,13);assert.equal(r.writes.length,2);
+});
+
+test('A lost gesture on pause cannot hold bank reads after resume or reconnect',()=>{
+  const r=rig();r.live();r.m.eq(true);r.answer(preset);
+  const original=r.v();
+  r.m.volumeGesture(true,original);
+  r.hide(true);r.hide(false);r.answer(state());r.tick();
+  assert.equal(r.reads.at(-1).kind,'peq');r.answer(preset);
+  r.live();r.m.eq(true);r.answer(preset);
+  r.m.volumeGesture(true,original); // Stale pointer event from another session.
+  assert(!r.v().turning);
+  r.m.volumeGesture(true,r.v());r.m.volumeGesture(false,original);
+  assert(r.v().turning);
+  r.m.volumeGesture(false,r.v());assert.equal(r.writes.length,0);
+});

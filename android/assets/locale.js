@@ -237,6 +237,9 @@ window.X8Locale=(()=>{
     'Clear narration':'Net anlatım','Fuller chants and claps':'Canlı tezahürat ve alkış','Vocals with natural warmth':'Doğal ve net vokaller',
     'Modeled response. Drag to inspect.':'Tahmini frekans yanıtı. İncelemek için sürükleyin.',
     'Details':'Ayrıntılar','Custom EQ':'Özel EQ','Fewer details':'Ayrıntıları gizle',
+    'Modes':'Modlar','Listening modes':'Dinleme modları',
+    '0.19.0 · Listening modes':'0.19.0 · Dinleme modları',
+    'Switch saved presets in Overview → Modes. The dial waits until you lift to reload curves. See processing and dial timing in Activity → Audio.':'Genel → Modlar’dan kayıtlı profili değiştir. Eğri, parmağını kaldırınca yenilenir. Ses işlemeyi ve düğme gecikmesini Etkinlik → Ses’te gör.',
     '0.18.1 · Direct dial':'0.18.1 · Ses düğmesi',
     'Turn the dial without unlocking each time. Mark your usual setting in Units or check the X8 display to estimate LYD 5 listening level.':'Her seferinde kilit açmadan düğmeyi çevir. Birimler’de normal seviyeni kaydet veya LYD 5 seviye tahmini için X8 ekranını kontrol et.',
     '0.18.0 · Listening controls':'0.18.0 · Dinleme kontrolleri',
@@ -298,7 +301,7 @@ window.X8Locale=(()=>{
     if(/^Filter \d+ · /.test(s))return s.split('. ').map(line=>line.replace(/^Filter (\d+) · (.+)$/,(_,n,detail)=>'Filtre '+n+' · '+lookup(detail))).join('. ');
     if(el.closest('#checkRows'))return s.replace(/^(.*) · (\d+ ms)$/,(_,a,b)=>lookup(a)+' · '+b)
       .replace(/^(\d+) presets? · (\d+) unreadable · (\d+) reconnects?$/,'$1 profil · $2 okunamadı · $3 yeniden bağlantı');
-    if(el.id==='detail')return s.replace(/Last snapshot (\d+) s ago/,'Son durum $1 sn önce').replace('Use only on trusted networks. Volume and Enable PEQ control the X8.','Güvenilir ağlarda kullanın. Ses ve “PEQ’yu aç” X8’i kontrol eder.');
+    if(el.id==='detail')return s.replace(/Last snapshot (\d+) s ago/,'Son durum $1 sn önce').replace('Use only on trusted networks. Volume, modes and Enable PEQ control the X8.','Güvenilir ağlarda kullanın. Ses, modlar ve “PEQ’yu aç” X8’i kontrol eder.');
     if(el.id==='banner')return s.replace(/^Last known state · (\d+) s ago\. (.*)$/,(_,n,err)=>'Son durum · '+n+' sn önce. '+lookup(err));
     if(el.closest('#sessionLink,.event'))return s.replace(/^Counter changed · /,'Sayaç değişti · ').replace(/^([^·]+) · /,(_,label)=>lookup(label)+' · ');
     if(el.id==='releaseHash')return s.replace('Same package and signing certificate','Aynı paket ve imzalama sertifikası');

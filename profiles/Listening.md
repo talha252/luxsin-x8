@@ -2,6 +2,8 @@
 
 [LYD 5 over XLR](#lyd-5-over-xlr) · [T5 3rd generation](#t5-3rd-generation) · [How to listen](#how-to-listen)
 
+In **v0.19.0**, open [Overview → Modes](../GUIDE.md#listening-modes). **Switch** selects one saved match for the connected output. **Set up** opens the guided transfer if the recommended curve is missing. Selecting a slot leaves PEQ on or off as it was.
+
 Choose **AI EQ → LYD 5** or **T5**, then tap a preset. The app selects its starting strength. For everyday listening on the LYD 5, start with **Music · Gentle**. If bass still covers the words, try Standard and copy the updated curve.
 
 | Listen to | Preset | LYD 5 over XLR | T5 3rd generation |

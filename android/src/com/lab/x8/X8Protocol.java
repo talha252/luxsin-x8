@@ -14,7 +14,7 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.18\\.1 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.19\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
@@ -72,6 +72,16 @@ final class X8Protocol {
             number(src, out, "effect_value", 0, 15);
             number(src, out, "crossfeed_value", 0, 2);
             number(src, out, "width_value", 0, 100);
+            // The five gain fields are raw tenths of a dB.
+            for (String key : new String[]{"color_bass_gain", "color_mid_gain", "color_treble_gain"})
+                number(src, out, key, -100, 100);
+            number(src, out, "loudness_bass_gain", 0, 100);
+            number(src, out, "loudness_treble_gain", 0, 100);
+            // The threshold range is documented without a unit conversion.
+            number(src, out, "loudness_threshold_gain", -40, 0);
+            // The reference names no scene enum. Keep a numeric ID only, never arbitrary labels.
+            if (src.get("scene_value") instanceof Long)
+                number(src, out, "scene_value", 0, UINT_MAX);
             for (String key : new String[]{"uac_ver", "dsp_enable", "audio_enable", "dreMode",
                     "dacImpedance", "crossfeed_enable", "effect_enable", "loudness_enable",
                     "width_enable", "color_enable", "scene_enable"}) number(src, out, key, 0, 1);

@@ -32,10 +32,12 @@ public final class MainActivity extends AssetActivity {
     private SharedPreferences prefs;
     private volatile boolean foreground;
     private final AtomicInteger session = new AtomicInteger();
-    private enum Operation { READ, ENABLE_PEQ, STEP_VOLUME }
+    private enum Operation { READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME }
+    private volatile int focusLosses;
     private int lastWriteId;
     private boolean openingChild, loadedDashboard, showUpdates;
     private final LockDialSession.Observation observed = new LockDialSession.Observation();
+    private volatile VolumeTiming volumeTiming = new VolumeTiming();
     private AlertDialog dialConsent;
 
     @Override void loaded() {
@@ -118,6 +120,21 @@ public final class MainActivity extends AssetActivity {
         return foreground && !openingChild && !isFinishing() && !isDestroyed();
     }
 
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        // Losing focus even briefly invalidates an outstanding selection.
+        if (!focused) ++focusLosses;
+    }
+
+    private boolean unlocked() {
+        try {
+            KeyguardManager keyguard = getSystemService(KeyguardManager.class);
+            PowerManager power = getSystemService(PowerManager.class);
+            return keyguard != null && !keyguard.isKeyguardLocked() && !keyguard.isDeviceLocked()
+                    && power != null && power.isInteractive();
+        } catch (RuntimeException unavailable) { return false; }
+    }
+
     private void requestBack() {
         if (!canGoBack() || pendingBack != null) return;
         // One navigation decision at a time. A paused page cannot later close a
@@ -156,6 +173,10 @@ public final class MainActivity extends AssetActivity {
         // A local presentation preference. No change to the transport or volume.
         @JavascriptInterface public String getDialUnit() {
             return prefs.getString("dialUnit", "auto");
+        }
+
+        @JavascriptInterface public String getVolumeTiming() {
+            return volumeTiming.snapshot();
         }
 
         @JavascriptInterface public boolean setDialUnit(String unit) {
@@ -211,6 +232,7 @@ public final class MainActivity extends AssetActivity {
             stop();
             SharedPreferences.Editor edit = prefs.edit();
             if (!host.equals(prefs.getString("ip", INITIAL_IP))) {
+                volumeTiming = new VolumeTiming();
                 edit.remove("speakerSetup");
                 for (String key : prefs.getAll().keySet()) {
                     if (key.startsWith("usual.")) edit.remove(key);
@@ -261,6 +283,10 @@ public final class MainActivity extends AssetActivity {
 
         @JavascriptInterface public void enablePeq(String host, int id, String expected) {
             dispatch(host, null, id, Operation.ENABLE_PEQ, expected);
+        }
+
+        @JavascriptInterface public void selectPeq(String host, int id, String expected) {
+            dispatch(host, null, id, Operation.SELECT_PEQ, expected);
         }
 
         @JavascriptInterface public void stepVolume(String host, int id, String expected) {
@@ -329,13 +355,6 @@ public final class MainActivity extends AssetActivity {
             });
         }
 
-        private boolean unlocked() {
-            KeyguardManager keyguard = getSystemService(KeyguardManager.class);
-            PowerManager power = getSystemService(PowerManager.class);
-            return keyguard != null && !keyguard.isKeyguardLocked() && !keyguard.isDeviceLocked()
-                    && power != null && power.isInteractive();
-        }
-
         private boolean canOfferDial(String host, String expected, int token) {
             if (!canGoBack() || !loadedDashboard || !unlocked()) return false;
             long now = SystemClock.elapsedRealtime();
@@ -354,10 +373,14 @@ public final class MainActivity extends AssetActivity {
 
         private void dispatch(String host, String kind, int id, Operation operation, String expected) {
             int token = session.get();
+            int focusToken = focusLosses;
             long expires = SystemClock.elapsedRealtime() + 8000L;
             ui.post(() -> {
                 if (page == null) return;
                 if (!foreground || openingChild || token != session.get()) reply(id, false, "\"paused\"");
+                else if (operation == Operation.SELECT_PEQ && (!loadedDashboard || !hasWindowFocus()
+                        || focusToken != focusLosses || dialConsent != null || !unlocked()))
+                    reply(id, false, "\"paused\"");
                 else if (!getAddress().equals(host)) reply(id, false, "\"invalid_host\"");
                 else if (active != null || (operation != Operation.READ && InstallSession.active()))
                     reply(id, false, "\"busy\"");
@@ -383,6 +406,9 @@ public final class MainActivity extends AssetActivity {
     private void begin(String host, String kind, int id, Operation operation,
                        String expected, int token, long expires) {
         final X8Client job = new X8Client(host, kind);
+        // A host change replaces the window, so no prior job can contribute
+        // a late sample to the newly selected X8.
+        final VolumeTiming timings = volumeTiming;
         active = job;
         writing = operation != Operation.READ;
         if (writing) observed.clear();
@@ -394,6 +420,7 @@ public final class MainActivity extends AssetActivity {
             }
         };
         ui.postDelayed(deadline, Math.max(0, expires - SystemClock.elapsedRealtime()));
+        final int focusToken = focusLosses;
         task = worker.submit(() -> {
             java.util.function.BooleanSupplier current = () -> foreground && session.get() == token
                     && SystemClock.elapsedRealtime() < expires;
@@ -401,7 +428,11 @@ public final class MainActivity extends AssetActivity {
             switch (operation) {
                 case READ: result = job.read(); break;
                 case ENABLE_PEQ: result = job.enablePeq(expected, current); break;
-                case STEP_VOLUME: result = job.stepVolume(expected, current); break;
+                case SELECT_PEQ:
+                    result = job.selectPeq(expected, () -> current.getAsBoolean()
+                            && focusToken == focusLosses && unlocked());
+                    break;
+                case STEP_VOLUME: result = job.stepVolume(expected, current, System::nanoTime); break;
                 default: throw new AssertionError();
             }
             ui.post(() -> {
@@ -416,6 +447,7 @@ public final class MainActivity extends AssetActivity {
                     reply(id, false, "\"timeout\"");
                     return;
                 }
+                if (operation == Operation.STEP_VOLUME && result.ok) timings.add(job.stepTimes());
                 if (operation == Operation.STEP_VOLUME || "state".equals(kind) || "counter".equals(kind)) {
                     if (!result.ok) observed.clear();
                     else if ("counter".equals(kind)) observed.counter(result.json, now);

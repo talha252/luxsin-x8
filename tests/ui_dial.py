@@ -203,7 +203,7 @@ def run(browser):
     expect(knob).to_have_attribute('data-turn','')
     # An unrelated status refresh cannot discard capture or move the control.
     update(dict(audioFormat='PCM 48 kHz'))
-    p.wait_for_function('Monitor.canStepVolume(1)')
+    expect(q('#volPlus')).to_be_enabled()
     assert knob.evaluate('el=>fixture.before===el') and xy()==before
     move(18)
     count(6)  # An initial movement of 18 degrees no longer sends a step.
@@ -343,6 +343,7 @@ def run(browser):
     count(30)
     # No manual unlock after a route change or idle. Manual locks persist.
     advance(120000)
+    expect(q('#volPlus')).to_be_enabled()
     rotate()
     index(61)
     count(31)

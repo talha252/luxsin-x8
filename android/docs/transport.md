@@ -22,6 +22,21 @@ The client bypasses proxies, disables redirects and caching, requires HTTP 200 a
 
 Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. The number remains opaque. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The read bridge rejects setting operations.
 
+## Choosing an existing preset
+
+**Overview → Modes** reads the preset bank on demand. XLR uses LYD 5 targets and the headphone output uses T5 targets. The dashboard compares each recommended curve with manual-preamp slots. It sorts active peaking filters, preserves multiplicity and ignores bypass and valid zero-gain peak padding. Names alone never select a slot. An absent match opens guided setup. Duplicate matches disable switching. Only a trusted tap in an unlocked, focused dashboard can initiate selection.
+
+1. The dashboard requires fresh state and bank readings with matching counter, selection and PEQ flag. It snapshots the two slots, including names, Auto flags, preamps and all normalized filter fields.
+2. Native code checks status, bank and status again. It checks the expected firmware ID, input, output, volume, reported gain and direct mode, PEQ flag, selected slot and counter. It verifies the original and destination slot contents. Fixed XLR output, unsupported routes and conflicting readings block the write.
+3. A single GET to `/dev/info.cgi?action=setting&peqSelect=N` carries the zero-based slot. No automatic write retry. The dashboard reads status and bank again before claiming success. If confirmation fails, check the X8 before trying again. Another controller can still intervene between calls.
+4. **Undo** uses the same checks in reverse and expires if the observed counter, route, audio state or either preset no longer matches. Selection does not edit presets, enable PEQ, change the volume setting or exit bypass. The resulting sound can still change.
+
+## Measuring dial response
+
+The dashboard defers background preset reads during a turn and coalesces pending curve refreshes on release. It continues checking state. Explicit setup and diagnostic reads retain priority. A turn can interrupt a background curve read. No new volume writes are issued after lift.
+
+**Activity → Audio** summarizes up to 64 confirmed dashboard steps in memory using a monotonic clock. It shows the median and nearest-rank P95 of total request time and separate medians for preflight, setting and readback. These medians need not sum to the total median. UI scheduling, failures, lock screen steps and physical audio latency are excluded. Activity recreation or a host change clears the samples. This view sends no diagnostic network requests.
+
 ## Changing volume
 
 The [stock interface](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md) accepts an absolute volume setting. It documents no continuous turn command. A turn in X8 Monitor therefore needs repeated checks, and network latency limits how quickly the X8 can follow.
@@ -91,6 +106,8 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | `X8.saveAddress(host)` | Validates and stores the local address, cancels a prior read and returns a boolean. |
 | `X8.read(host, kind, id)` | Sends only an approved read for the saved host. The callback is `window.x8Reply(id, ok, data)`. A failure contains only a fixed error code. |
 | `X8.getUsual(key)`, `X8.setUsual(key, volume)` | Read, save or clear a local marker for the selected route. No X8 request. |
+| `X8.selectPeq(host, id, expected)` | Checks the expected state and both saved slots and requests one selection. The dashboard verifies the result separately. |
+| `X8.getVolumeTiming()` | Returns aggregate counts and durations in milliseconds for the current dashboard session. |
 | `X8.stepVolume(host, id, expected)` | Validates a signed step and the expected route and volume, performs one preflighted change and returns verified status or a fixed error. |
 | `X8.enablePeq(host, id, expected)` | Checks the expected version, output, preset slot, name and optional counter. Returns an acknowledgement or a fixed error through the read callback. Fresh observations determine the displayed state. |
 | `X8.copyReport(text)` | Copies a strictly formatted report in the foreground, returning false if validation or clipboard access fails. |
@@ -107,12 +124,14 @@ When defined, `window.x8Lifecycle(false)` and `window.x8Lifecycle(true)` inform 
 
 ## Tests
 
+[PeqSelectTest](../tests/com/lab/x8/PeqSelectTest.java) exercises 114 offline selection cases. [VolumeTimingTest](../tests/com/lab/x8/VolumeTimingTest.java) checks timing samples and aggregation in 80 assertions. [Mode tests](../../tests/ui_modes.py) and [audio panel tests](../../tests/ui_processing.py) use simulated devices in English and Turkish.
+
 [Native session checks](../tests/com/lab/x8/LockDialSessionTest.java) exercise ticket lifetime, stale data and route checks. The [dial UI](../../tests/ui_lock_dial.py), [EQ matching](../../tests/check_eq_match.mjs) and [guided transfer](../../tests/ui_eq_setup.py) checks use simulated inputs. Verify screen off and wake on the Honor, a single downward step on the X8, and actual HP-EQ readback before relying on the result.
 
 [VolumeStepTest](../tests/com/lab/x8/VolumeStepTest.java) covers 545 offline cases including range limits, route changes and lost acknowledgements. [Queue tests](../../tests/check_volume.mjs) check serialization. [Gesture tests](../../tests/ui_dial.py) cover direct turning, manual locking, pointer and keyboard controls, pause and interrupted changes. [Motion tests](../../tests/ui_dial_motion.py) replay jitter, sustained turns, slides and pauses against a simulated bridge. [Layout tests](../../tests/ui_compact.py) check viewport fit in English and Turkish.
 
 The host suite uses an in-memory fake HTTP connection whose `connect()` fails if called. For a repeat run, start in the source bundle root with a JDK and an empty output directory. Compile the three platform-independent classes and the test using `javac -encoding UTF-8 -d build/test-transport android/src/com/lab/x8/Json.java android/src/com/lab/x8/X8Client.java android/src/com/lab/x8/X8Protocol.java android/tests/com/lab/x8/TransportTest.java`. Then invoke `java -cp build/test-transport com.lab.x8.TransportTest` to run the fixtures without a device.
 
-The suite passed 313 assertions, including synthetic counters, response parsing, filtering, redirect rejection, malformed data, timeouts, cancellation, private address validation and clipboard filtering. The Android classes compiled against API 35. Installation, physical-device lifecycle, actual response schemas and LAN reachability from Android still require a device test.
+The suite passed 363 assertions, including synthetic counters, response parsing, filtering, redirect rejection, malformed data, timeouts, cancellation, private address validation and clipboard filtering. The Android classes compiled against API 35. Installation, physical-device lifecycle, actual response schemas and LAN reachability from Android still require a device test.
 
 [PeqEnableTest](../tests/com/lab/x8/PeqEnableTest.java) runs a separate set of 71 offline checks against scripted connections. [Queue tests](../../tests/check_monitor.mjs) and [touch tests](../../tests/ui_peq.py) cover acknowledgement without a change, delayed effects, loss of focus, a changed output and pinned references. The [rear panel tests](../../tests/ui_soundware.py) exercise all 13 switch positions with no device requests.

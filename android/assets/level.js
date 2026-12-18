@@ -58,18 +58,20 @@ window.X8Level=function({$,ui,icon}){
       '<details class="levelDetails"><summary>'+t('How it works','Hesaplama')+'</summary><p id="levelMath"></p><p>'+t('Room, fit and processing affect SPL.','Oda, kulaklık oturuşu ve ses işleme sonucu etkiler.')+'</p></details></div></div>';
   }
   function select(id,on){$(id).setAttribute('aria-pressed',String(on));}
-  function resetLink(){points=[];context='';typedAt=offer=pressed=null;linked=scale=false;warning='';}
+  let samePreset=M.presetWatch();
+  function resetLink(){
+    points=[];context='';typedAt=offer=pressed=null;linked=scale=false;warning='';
+    samePreset=M.presetWatch();
+  }
+  function sameSetup(p){return !!p&&context===p.key&&!p.changed;}
   function readIndex(v,output=port){
     const a=v?.state,age=Date.now()-v.checked;
     if(!v.live||v.demo||!v.connected||!a||a.device!=='Luxsin-X8'||a.output!==output||![0,1].includes(output)||
        (a.dacVolumeDirect!==undefined&&a.dacVolumeDirect!==0)||
        !Number.isInteger(a.input)||!Number.isInteger(a.version)||!Number.isFinite(v.checked)||!Number.isFinite(v.observed)||Date.now()<v.observed||!Number.isInteger(a.volume)||a.volume<1||a.volume>200||age<0||age>=4500||
        Date.now()-v.observed>=30000||v.peqAction==='sending'||v.peqAction==='verifying')return null;
-    const signal=JSON.stringify([a.version,a.input,a.output,a.dacVolumeDirect,a.dacGain,
-      a.balance,a.peqEnable,a.peqSelect,a.dsp_enable,a.audio_enable,a.effect_enable,a.effect_value,
-      a.loudness_enable,a.dreMode,a.crossfeed_enable,a.crossfeed_value,a.width_enable,a.width_value,
-      a.color_enable,a.scene_enable]);
-    return {index:a.volume,signal,key:v.ip+'|'+signal};
+    const signal=M.processingKey(a),key=v.ip+'|'+signal;
+    return {index:a.volume,signal,key,changed:key===context&&!samePreset(v)};
   }
   // Confirm only the displayed value the user saw when the touch started.
   // One visual check is not two calibration points and is never persisted.
@@ -86,13 +88,13 @@ window.X8Level=function({$,ui,icon}){
     update();
   }
   function linkedDb(p){
-    if(!linked||!p||context!==p.key)return null;
+    if(!linked||!sameSetup(p))return null;
     return scale?M.scaleDb(p.index):M.interpolate(points,p.index);
   }
   function match(){
     const p=readIndex(ui.view()),db=cut('splDb');
     if(vBusy(ui.view())||!p||!Number.isFinite(db)||db< -120||typedAt!==p.key+':'+p.index||linked)return;
-    if(points.length&&context!==p.key)resetLink();
+    if(points.length&&!sameSetup(p))resetLink();
     context=p.key;
     const next=[...points.filter(x=>x.index!==p.index),{index:p.index,db}].sort((a,b)=>a.index-b.index);
     if(next.length===2&&M.interpolate(next,p.index)===null){
@@ -170,11 +172,12 @@ window.X8Level=function({$,ui,icon}){
     const candidate=quick?fmt(M.scaleDb(p.index)).replace('.',t('.',','))+' dB':'';
     $('scalePrompt').textContent=quick?t('X8 shows '+candidate+'?', 'X8’de '+candidate+' mi?'):'';
     $('linkGuide').textContent=quick?t('Different? Enter two X8 readings manually.','Farklıysa iki X8 değerini elle eşleştir.'):
+      linked&&p&&!sameSetup(p)?t('Clear to check the new setup.','Yeni ayarı kontrol etmek için temizle.'):
       scale?t('X8 scale · SPL depends on the music and speaker settings.','X8 ölçeği · SPL, müziğe ve hoparlör ayarlarına bağlıdır.'):
       linked?'':t('Copy the digits on the X8. Tap Match, then repeat at a quieter setting. Keep passthrough off.','X8 ekranındaki sayıyı gir ve eşleştir. Sesi kısıp tekrarla. Doğrudan geçiş kapalı olmalı.');
     $('linkHint').textContent=linked?(current!==null?
       (scale?t('Following X8 scale','X8 ölçeği izleniyor'):t('Linked · ','Bağlı · ')+p.index+' → '+fmt(current)+' dB'):
-      t('Outside linked range or output changed','Bağlı aralık dışında ya da çıkış değişti')):quick?
+      !sameSetup(p)?t('Check setup or EQ','Ayarı veya EQ’yu kontrol et'):t('Outside linked range','Bağlı aralık dışında')):quick?
       t('Below full output','Tam çıkıştan fark'):p?
       t('Manual · X8 index ','Elle · X8 kademesi ')+p.index:t('Manual estimate','Elle tahmin');
     $('splDb').disabled=linked;
@@ -208,7 +211,7 @@ window.X8Level=function({$,ui,icon}){
   // The host is already tracked by the native address preference. Omit it from
   // the speaker profile. Never save a filename, file analysis or a seat measurement.
   function snapshot(p){
-    if(!p||p.key!==context||!linked||scale||mode!=='settings'||model!=='lyd5'||track||waiting)return null;
+    if(!sameSetup(p)||!linked||scale||mode!=='settings'||model!=='lyd5'||track||waiting)return null;
     return {route:p.signal,anchors:points,metres:value('seatDist'),trim:cut('sourceTrim'),
       full:value('lineRef'),signal:value('songRms'),switchDb:gain};
   }
@@ -233,7 +236,7 @@ window.X8Level=function({$,ui,icon}){
     if([0,1].includes(a?.output))choosePort(a.output);
     if(mode==='signal')mode='settings';
     apply();
-    $('linkBox').open=!linked&&!$('linkBox').hidden;
+    $('linkBox').open=!$('linkBox').hidden&&(!linked||!sameSetup(readIndex(ui.view())));
   }
   function reuse(){
     const v=ui.view(),a=v.state;
@@ -251,7 +254,7 @@ window.X8Level=function({$,ui,icon}){
     apply();return true;
   }
   function refreshBadge(v){
-    const a=v.state,p=readIndex(v),current=p&&context===p.key;
+    const a=v.state,p=readIndex(v),current=sameSetup(p);
     const matched=linkedDb(p)!==null;
     const r=matched&&model==='lyd5'&&mode!=='signal'?result(v):null;
     const estimate=r&&!r.error?r:null;

@@ -40,7 +40,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.18.1 | Read-only check'];
+    const lines=['X8 Monitor 0.19.0 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
@@ -52,7 +52,7 @@
   }
   function resetData(){
     return {connected:false, demo:false, ip:'', live:false, busy:false, state:null,peq:null,
-      diagnostic:null,recovered:0,peqAction:'',volumeAction:'',
+      diagnostic:null,recovered:0,peqAction:'',volumeAction:'',turning:false,
       reason:'',eqError:'',eqLoading:false,eqAt:0,events:[],checks:0,latency:null,observed:0,checked:0};
   }
   let v=resetData(), timer, serial=0, active=null, nativeActive=true, queued=false;
@@ -68,6 +68,7 @@
   function cancel(){
     clearTimeout(timer);
     if(active)clearTimeout(active.deadline);
+    if(change?.selection)v.modeResult='unconfirmed';
     if(change){change=null;v.peqAction='unconfirmed';}
     if(active?.kind==='volume')v.volumeAction='unconfirmed';
     active=null; queued=false;
@@ -121,11 +122,21 @@
       (a.dacGain===undefined||inRange(a.dacGain,0,3))&&
       (a.dacVolumeDirect===undefined||inRange(a.dacVolumeDirect,0,2));
   }
+  // Hold only background bank reads. Status and change-counter checks continue
+  // to run so a stopped finger cannot keep stale volume controls alive.
+  function volumeGesture(held,owner){
+    if(owner!==v||v.demo||!v.connected||v.turning===held)return;
+    v.turning=held;
+    if(held||change||v.diagnostic?.running||!eqDue())return;
+    if(!active)schedule(0);
+    else if(active.kind==='counter')queued=true;
+  }
   function canStepVolume(direction){
     const a=v.state,time=now();
     return !!((direction===-1||direction===1)&&v.connected&&v.live&&!v.demo&&visible()&&
       typeof w.X8?.stepVolume==='function'&&!change&&!v.diagnostic?.running&&
-      (!active||active.kind==='counter')&&!wantState&&!wantEq&&!queued&&
+      (!active||active.kind==='counter'||active.backgroundBank)&&
+      !wantState&&!wantEq&&!queued&&
       v.checked&&time>=v.checked&&time-v.checked<4500&&
       v.observed&&time>=v.observed&&time-v.observed<30000&&
       volumeState(a)&&(a.output===2||!a.dacVolumeDirect)&&inRange(a.volume+direction,0,200));
@@ -134,10 +145,14 @@
   // Keep the reported index unchanged until native returns a verified snapshot.
   function stepVolume(direction){
     if(!canStepVolume(direction))return false;
+    // A re-grip can interrupt an automatic refresh from the previous turn.
+    // Explicit reads, diagnostics and write verification retain priority.
+    if(active?.backgroundBank)lastEqTry=0;
     if(active)cancelNative();
     cancel();
     const {version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}=v.state;
     const id=begin('volume');
+    active.turn=v.turning;
     active.expected={version,input,output,volume,direction,msgCount,soundStep,dacGain,dacVolumeDirect};
     v.volumeAction='sending';
     try{w.X8.stepVolume(v.ip,id,JSON.stringify(active.expected));}
@@ -156,7 +171,12 @@
        data.version===e.version&&data.input===e.input&&data.output===e.output&&
        data.soundStep===e.soundStep&&data.dacGain===e.dacGain&&data.dacVolumeDirect===e.dacVolumeDirect){
       v.volumeAction='';
+      const hadBank=!!v.peq;
       installState(data);
+      // A changed counter invalidates the preview immediately. A successful
+      // turn can replace it once on release, even if the last reply arrives
+      // after lift. Preserve the normal backoff for failed bank requests.
+      if(job.turn&&hadBank&&!v.peq)lastEqTry=0;
       schedule(immediate||wantState||eqDue()?0:1000);repaint('state');return;
     }
     // An ACK, timeout or ambiguous state can never authorize a second write.
@@ -182,6 +202,83 @@
     repaint('action');
     return true;
   }
+  // A mode switch has a single absolute slot write. Snapshot both presets.
+  // No timer can retry a write. Only state and bank verification may repeat.
+  function cleanPreset(p){
+    if(!p||p.invalid||typeof p.name!=='string'||!Number.isFinite(p.preamp)||
+       !inRange(p.autoPre,0,1)||!Array.isArray(p.filters))return null;
+    return {name:p.name,preamp:p.preamp,autoPre:p.autoPre,filters:p.filters};
+  }
+  const samePreset=(p,snapshot)=>!!snapshot&&JSON.stringify(cleanPreset(p))===JSON.stringify(snapshot);
+  const sameAudio=(a,e)=>['version','input','output','volume','peqEnable','dacGain','dacVolumeDirect']
+    .every(k=>a[k]===e[k]);
+  function canChoose(){
+    const a=v.state,b=v.peq,time=now();
+    return !!(v.connected&&v.live&&visible()&&!v.demo&&!v.turning&&!change&&eqVisible&&
+      typeof w.X8?.selectPeq==='function'&&!v.diagnostic?.running&&
+      (!active||active.kind==='counter')&&!wantState&&!wantEq&&!queued&&!v.eqError&&
+      v.observed&&time>=v.observed&&time-v.observed<30000&&v.checked&&time>=v.checked&&time-v.checked<4500&&
+      v.eqAt&&time>=v.eqAt&&time-v.eqAt<30000&&volumeState(a)&&
+      (a.output===2||(a.output===0&&!a.dacVolumeDirect))&&inRange(a.msgCount,-2147483648,4294967295)&&
+      inRange(a.peqEnable,0,1)&&inRange(a.peqSelect,0,511)&&b&&
+      b.msgCount===a.msgCount&&b.peqEnable===a.peqEnable&&b.peqSelect===a.peqSelect&&
+      cleanPreset(b.peq[a.peqSelect]));
+  }
+  function canUndo(){
+    const u=v.undoMode,a=v.state;
+    return !!(u&&canChoose()&&sameAudio(a,u)&&a.msgCount===u.msgCount&&a.peqSelect===u.slot&&
+      samePreset(v.peq.peq[u.slot],u.preset)&&samePreset(v.peq.peq[u.peqSelect],u.prior));
+  }
+  function chooseMode(key){
+    if(!canChoose())return false;
+    const {version,input,output,volume,peqSelect,peqEnable,msgCount,dacGain,dacVolumeDirect}=v.state;
+    const rows=v.peq.peq,undo=key==='undo';
+    let slot;
+    if(undo){
+      if(!canUndo())return false;
+      slot=v.undoMode.peqSelect;
+    }else{
+      if(!['speech','stadium','music'].includes(key))return false;
+      const d=w.X8Designer,device=output===0?'lyd5':'t5';
+      const hits=w.X8ModeSlots(d.parse(d.listening[key][device]).preset,rows);
+      if(hits.length!==1)return false;
+      slot=hits[0];
+    }
+    const prior=cleanPreset(rows[peqSelect]),preset=cleanPreset(rows[slot]);
+    if(slot===peqSelect||!preset||!prior)return false;
+    const expected={version,input,output,volume,peqSelect,peqEnable,msgCount,dacGain,dacVolumeDirect,
+      slot,prior,preset};
+    const json=JSON.stringify(expected);
+    if(json.length>65536)return false;
+    if(active)cancelNative();
+    cancel();
+    change={selection:true,undo,expected:JSON.parse(json),attempts:0,status:null,due:0};
+    v.undoMode=null;v.modeResult='pending';v.peqAction='sending';
+    const id=begin('select');
+    try{w.X8.selectPeq(v.ip,id,json);}catch(_){w.x8Reply(id,false,'no_bridge');}
+    repaint('action');
+    return true;
+  }
+  function confirmMode(data){
+    const {expected:e,status:a,undo}=change;
+    const bank=reconcileEq(data,a,a.msgCount);
+    if(!bank||!Number.isInteger(a.msgCount)||data.msgCount!==a.msgCount||
+       data.peqEnable!==e.peqEnable||data.peqSelect!==a.peqSelect||a.peqSelect===e.peqSelect){
+      if(++change.attempts<3)verifyAfter(350);
+      else reloadAfterChange('unconfirmed');
+      return;
+    }
+    if(a.peqSelect!==e.slot||!samePreset(bank.peq[e.slot],e.preset)||
+        !samePreset(bank.peq[e.peqSelect],e.prior)){
+      reloadAfterChange('changed');return;
+    }
+    change=null;v.peqAction='';
+    installState(a);
+    v.peq=bank;v.eqAt=now();v.eqError='';mismatch=retriedEq=false;
+    v.modeResult=undo?'restored':'selected';
+    v.undoMode=undo?null:{...e,msgCount:a.msgCount};
+    schedule(wantState||eqDue()?0:1000);repaint('peq');
+  }
   function verifyAfter(delay){
     change.status=null;
     change.due=now()+delay;
@@ -189,6 +286,7 @@
     schedule(delay);repaint('action');
   }
   function reloadAfterChange(result){
+    if(change?.selection)v.modeResult=result;
     change=null;v.peqAction=result;
     invalidateEq();
     wantState=true;wantEq=eqVisible;
@@ -222,7 +320,7 @@
   function eqDue(){
     // Explicit requests may retry. After a failed read, don't keep retrying
     // an unsupported endpoint just because the user is viewing that tab.
-    return eqVisible&&v.live&&(wantEq||(!v.eqError&&
+    return eqVisible&&v.live&&(wantEq||(!v.turning&&!v.eqError&&
       (!v.peq||now()-v.eqAt>=30000)&&now()-lastEqTry>=4000));
   }
   function schedule(delay){
@@ -237,17 +335,23 @@
     const kind=change?(change.status?'peq':'state'):
       diagnostic?steps[v.diagnostic.rows.length]:(wantState||!v.state||now()-v.observed>=30000)?'state':
       eqDue()?'peq':'counter';
+    const backgroundBank=kind==='peq'&&!diagnostic&&!change&&!wantEq;
     if(kind==='state')wantState=false;
     if(kind==='peq'){
       if(wantEq)mismatch=false;
       wantEq=false;v.eqLoading=true;lastEqTry=now();
     }
     const id=begin(kind,diagnostic);
+    active.backgroundBank=backgroundBank;
     if(diagnostic||kind!=='counter')repaint('busy');
     try {w.X8.read(v.ip,kind,id);} catch(e){w.x8Reply(id,false,'no_bridge');}
   }
   function installState(data,check,elapsed){
     const old=v.state;
+    if(old&&(old.msgCount!==data.msgCount||old.peqSelect!==data.peqSelect||!sameAudio(old,data))){
+      v.undoMode=null;
+      if(v.modeResult==='selected'||v.modeResult==='restored')v.modeResult='';
+    }
     if(lost){v.recovered=Math.min(99999,v.recovered+1);lost=false;}
     if(check){
       check.version=data.version;check.recovered=v.recovered;
@@ -286,7 +390,7 @@
       (k==='peq'&&(!data||!Array.isArray(data.peq)||data.peq.length>512)))) {ok=false;data='invalid_data';}
     const elapsed=Math.max(0,now()-job.start);
     const check=job.diagnostic?v.diagnostic:null;
-    if(k==='enable'){
+    if(k==='enable'||k==='select'){
       // The device might have handled a request whose acknowledgment was lost.
       if(!ok&&(data==='wrong_device'||data==='invalid_host')){
         cancel();v=resetData();v.reason=failures[data];wantState=wantEq=eqVisible=false;
@@ -298,6 +402,7 @@
     }
     if(!ok){
       if(change){
+        if(change.selection)v.modeResult='unconfirmed';
         change=null;v.peqAction='unconfirmed';wantState=true;
         if(k==='state')wantEq=eqVisible;
       }
@@ -327,6 +432,16 @@
       schedule(k==='peq'&&!network?1000:Math.min(15000,1000*Math.pow(2,Math.min(failuresInRow,4))));return;
     }
     v.checks++;v.latency=elapsed;
+    if(change?.selection){
+      if(k==='state'){
+        const e=change.expected;
+        if(!sameAudio(data,e)||![e.slot,e.peqSelect].includes(data.peqSelect)){
+          reloadAfterChange('changed');return;
+        }
+        change.status=data;schedule(0);
+      }else confirmMode(data);
+      return;
+    }
     if(change){
       if(k==='state'){
         const e=change.expected;
@@ -398,8 +513,11 @@
     ready=next;
     if(!v.connected||v.demo)return;
     if(!next){
+      v.turning=false;
       const d=v.diagnostic;
       if(d?.running)result(d,steps[d.rows.length],'paused',active?now()-active.start:0);
+      v.undoMode=null;
+      if(v.modeResult==='selected'||v.modeResult==='restored')v.modeResult='';
       cancel();cancelNative();v.live=false;v.reason=failures.paused;invalidateEq();repaint('pause');
     }else{
       wantState=true;wantEq=eqVisible;pump();
@@ -409,12 +527,14 @@
   w.x8Lifecycle=on=>{nativeActive=on;resume();};
   document.addEventListener('visibilitychange',resume);
   w.Monitor={
+    volumeGesture,
     demoStep(direction){
       if(!v.demo||!v.state||!visible()||(direction!==1&&direction!==-1))return;
       const volume=v.state.volume+direction;
       if(!inRange(volume,0,200))return;
       v.state={...v.state,volume};repaint('demoVolume');
     },
+    canChoose,canUndo,chooseMode,
     view:()=>v,connect,runCheck,report,canEnablePeq,enablePeq,canStepVolume,stepVolume,
     stop(){cancel();cancelNative();v=resetData();wantEq=eqVisible=false;repaint('stop');},
     refresh(){wantState=true;wantEq=eqVisible;retriedEq=false;if(active)queued=true;else pump();},

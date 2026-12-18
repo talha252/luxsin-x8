@@ -32,6 +32,7 @@
     compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
     studio(){switchTab('studio');},
 
+    modes(e){if(e.isTrusted){dial.lock();modes.open();}},
     load(){ui.eq(true);}
   }});
   let probeHz=1000;
@@ -338,13 +339,78 @@
   };
   $('newer').onclick=()=>{eventOffset=Math.max(0,eventOffset-batch);activity(ui.view());};
   $('older').onclick=()=>{eventOffset+=batch;activity(ui.view());};
+  // Read only process-local timing summaries. Drop partial or unexpected data.
+  function dialTiming(v){
+    if(v.demo)return null;
+    try{
+      const m=JSON.parse(window.X8?.getVolumeTiming?.());
+      if(Number.isInteger(m?.count)&&m.count>=1&&m.count<=64&&
+        ['median','p95','preflight','write','confirm'].every(k=>Number.isInteger(m[k])&&m[k]>=0&&m[k]<=99999)&&
+        m.median<=m.p95)return m;
+    }catch(_){}
+    return null;
+  }
+  function audioReport(v){
+    const tr=window.X8Locale.get()==='tr',t=(en,turkish)=>tr?turkish:en;
+    const a=v.state, timing=dialTiming(v);
+    const card=(id,glyph,title,tag,content)=>'<div class="panel pad audioCard" id="'+id+'" translate="no">'+
+      '<div class="row"><h3>'+icon(glyph)+title+'</h3>'+tag+'</div>'+content+'</div>';
+    const dim=text=>'<p class="audioEmpty">'+text+'</p>';
+    let times=dim(v.demo?t('Available on a connected X8.','X8 bağlandığında gösterilir.'):
+      t('Turn the dial on Overview to measure each confirmed step.','Onaylanan adımları ölçmek için Genel ekranında ses düğmesini çevir.'));
+    if(timing){
+      const ms=n=>n+' ms';
+      const stages=[[t('Read','Oku'),timing.preflight],[t('Write','Yaz'),timing.write],[t('Verify','Doğrula'),timing.confirm]];
+      times='<div class="audioTotals"><span>'+t('Median','Medyan')+' <b>'+ms(timing.median)+'</b></span>'+
+        '<span>P95 <b>'+ms(timing.p95)+'</b></span></div>'+
+        '<div class="audioRail" aria-hidden="true">'+stages.map(([,n])=>'<i style="flex:'+n+'"></i>').join('')+'</div>'+
+        '<div class="audioStages">'+stages.map(([label,n])=>'<div><span>'+label+'</span><b>'+ms(n)+'</b></div>').join('')+'</div>';
+    }
+    const dialCard=card('dialTiming','dial',t('Dial timing','Düğme gecikmesi'),
+      timing?'<span class="chip">'+timing.count+t(timing.count===1?' step':' steps',' adım')+'</span>':'',times);
+    const title=t('Processing','Ses işleme');
+    if(!v.demo&&!v.live)return dialCard+card('dspSummary','mix',title,'',
+      dim(t('Waiting for the X8.','X8 bekleniyor.')));
+    const unknown='—',on=t('On','Açık'),off=t('Off','Kapalı');
+    const db=n=>Number.isInteger(n)?(n<0?'−':n>0?'+':'')+String(Math.abs(n)/10).replace('.',tr?',':'.')+' dB':unknown;
+    // Luxsin specifies −40…0 without a unit for the loudness threshold.
+    const threshold=Number.isInteger(a.loudness_threshold_gain)?String(a.loudness_threshold_gain).replace('-','−'):unknown;
+    const state=(flag,n)=>flag===0?off:flag!==1?unknown:Number.isInteger(n)?String(n):on;
+    const bypass=format(a.audioFormat).direct||a.dsp_enable===0||a.audio_enable===0;
+    const badge=bypass?t('Check bypass','Bypass kontrolü'):
+      'PEQ '+state(a.peqEnable);
+    const tag='<span class="chip '+(bypass?'warning':a.peqEnable===1?'ok':'')+'">'+badge+'</span>';
+    const band=(name,enabled,labels,levels)=>'<div class="audioBand'+(enabled===1?'':' mutedBand')+'"><div class="row"><b>'+name+'</b>'+
+      '<span class="'+(enabled===1?'bandOn':'')+'">'+state(enabled)+'</span></div>'+
+      labels.map((label,i)=>'<div class="row"><span>'+label+'</span><b>'+levels[i]+'</b></div>').join('')+'</div>';
+    const bass=t('Bass','Bas'),treble=t('Treble','Tiz');
+    const controls=[
+      [t('Width','Genişlik'),state(a.width_enable,a.width_value)],
+      ['Crossfeed',state(a.crossfeed_enable,a.crossfeed_value)],
+      [t('Effect','Efekt'),state(a.effect_enable,a.effect_value)],
+      [t('Scene','Sahne'),state(a.scene_enable,a.scene_value)]
+    ];
+    const dsp='<div class="audioBands">'+
+      band(t('Tone','Ton'),a.color_enable,[bass,t('Mid','Orta'),treble],
+        [db(a.color_bass_gain),db(a.color_mid_gain),db(a.color_treble_gain)])+
+      band('Loudness',a.loudness_enable,[bass,t('Threshold','Eşik'),treble],
+        [db(a.loudness_bass_gain),threshold,db(a.loudness_treble_gain)])+
+      '</div><div class="audioUnits"><span>'+t('Threshold · raw','Eşik · ham değer')+'</span><span>'+
+      t('Balance','Denge')+' '+db(a.balance)+'</span></div>'+
+      '<div class="audioFX">'+controls.map(([label,value])=>'<div><span>'+label+'</span><b'+(value.length>7?' class="longIndex"':'')+'>'+value+'</b></div>').join('')+'</div>';
+    return dialCard+card('dspSummary','mix',title,tag,dsp);
+  }
   function activity(v){
     const a=v.state;
     for(const b of switches){
       b.hidden=v.demo&&b.dataset.eventView==='check';
+      if(b.dataset.eventView==='audio')b.textContent=window.X8Locale.get()==='tr'?'Ses':'Audio';
       b.setAttribute('aria-pressed',String(eventView===b.dataset.eventView));
     }
     $('historyPages').hidden=eventView!=='history';
+    if(eventView==='audio'){
+      $('events').innerHTML=audioReport(v);return;
+    }
     const count=v.events.length;
     const hardwareStep=['0.5 dB','1 dB','2 dB','3 dB'][a.soundStep];
     const passthrough=['Off','0 dB','−12 dB'][a.dacVolumeDirect];
@@ -377,6 +443,7 @@
     ui.eq(tab==='equalizer');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
+    modes.update(v,kind);
     setupEQ.update(v,kind);
     if(!v.state||kind==='pause')visualizer.undock();
     levels.sync(v);
@@ -396,7 +463,7 @@
     $('banner').textContent=v.demo?'Sample data · No X8 connected':!v.live?
       'Last known state · '+age(v.observed)+'. '+v.reason:'';
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
-      'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume and Enable PEQ control the X8.';
+      'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume, modes and Enable PEQ control the X8.';
     $('retry').hidden=v.demo;
     $('openLockDial').hidden=v.demo||!v.connected||typeof window.X8?.openLockDial!=='function';
     $('openLockDial').disabled=!(ui.canStepVolume(-1)||ui.canStepVolume(1));
@@ -414,7 +481,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
+    if(modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
@@ -439,6 +506,13 @@
     }
   });
   const setupEQ=window.X8EqSetup({$,ui,icon});
+  const modes=window.X8Modes({$,ui,icon,format,
+    guide(draft){
+      switchTab('studio');
+      setupEQ.open(draft,()=>{if(ui.view().state){switchTab('dashboard');modes.open();}});
+    },
+    bank(){choice=null;compare.open=false;switchTab('equalizer');}
+  });
   const studio=window.X8Studio({
     setup:setupEQ.open,
     chart,filterTable,stats,collection,

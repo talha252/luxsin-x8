@@ -21,6 +21,7 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
     delete mount.dataset.rim;
     $('dashboard').style.removeProperty('--preset-height');
     drag=null;
+    ui.volumeGesture(false,session);
   }
   // A deliberate turn is the authorization. A user-selected lock survives
   // navigation. Lost contact cancels a gesture, never resumes it on a poll.
@@ -161,6 +162,7 @@ window.X8Dial=function({$,ui,icon,visiblePanel}){
       drag={id:e.pointerId,confirmed:v.state.volume,x,y,cx,cy,radius,angle:0,travel:0,raises:0,start:Math.atan2(y-cy,x-cx),
         linear:Math.hypot(x-cx,y-cy)<radius*.5,startRadius:Math.hypot(x-cx,y-cy),
         direction:0,lastMove:now(),across:0,visual:0,path:route(v)};
+      ui.volumeGesture(true,v);
       // An invalidated EQ preview may shrink during readback. Keep the knob
       // under the finger until the user lets go.
       const card=$('dashboard').querySelector('.presetCard');

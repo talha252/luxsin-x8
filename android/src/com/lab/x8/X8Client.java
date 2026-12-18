@@ -17,6 +17,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
 /** One foreground job for a preselected private IPv4 address. No caller-supplied URL. */
@@ -24,6 +26,10 @@ final class X8Client {
     private static final String CUSTOM = "KLMPQRSTUVWXYZABCGHdefIJjkNOlmnopqrstuvwxyzabcghiDEF34501289+67/";
     private static final String NORMAL = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     private static final String ENABLE_PEQ = "/dev/info.cgi?action=setting&peqEnable=1";
+    private static final String SELECT_PEQ = "/dev/info.cgi?action=setting&peqSelect=";
+    private static final Pattern FILTER_KIND = Pattern.compile(
+            "[0-9]|10|LOW_PASS|HIGH_PASS|BAND_PASS|NOTCH|PEAKING|LOW_SHELF|HIGH_SHELF|"
+            + "ALL_PASS|LPF_1ST|HPF_1ST|BYPASS", Pattern.CASE_INSENSITIVE);
     private static final String SET_VOLUME = "/dev/info.cgi?action=setting&volume=";
     interface Connections { HttpURLConnection open(URL url) throws IOException; }
     final String host;
@@ -166,6 +172,128 @@ final class X8Client {
         return value instanceof Long && (Long) value >= min && (Long) value <= max;
     }
 
+    // Only the slot number reaches the wire. Bind both ends of the switch to
+    // the user's snapshot, including Undo. An unchanged name, index or counter
+    // alone cannot establish that the selected filters are still the same.
+    Result selectPeq(String expected, BooleanSupplier stillCurrent) {
+        if (!attempted.compareAndSet(false, true)) return Result.failure("busy");
+        if (cancelled || !stillCurrent.getAsBoolean()) return Result.failure("paused");
+        if (expected == null || expected.length() > 65536) return Result.failure("invalid_data");
+        try {
+            Object parsed = Json.parse(expected);
+            if (!(parsed instanceof Map)) return Result.failure("invalid_data");
+            Map<?,?> intent = (Map<?,?>) parsed;
+            if (!validSelection(intent)) return Result.failure("invalid_data");
+            Result first = read("state", stillCurrent);
+            if (!first.ok) return first;
+            if (!selectionState((Map<?,?>) Json.parse(first.json), intent)) return Result.failure("changed");
+            Result presets = read("peq", stillCurrent);
+            if (!presets.ok) return presets;
+            Map<?,?> bank = (Map<?,?>) Json.parse(presets.json);
+            List<?> rows = (List<?>) bank.get("peq");
+            int prior = ((Long) intent.get("peqSelect")).intValue();
+            int slot = ((Long) intent.get("slot")).intValue();
+            if (!selectorsMatch(bank, intent) || prior >= rows.size() || slot >= rows.size()
+                    || !samePreset((Map<?,?>) rows.get(prior), (Map<?,?>) intent.get("prior"))
+                    || !samePreset((Map<?,?>) rows.get(slot), (Map<?,?>) intent.get("preset")))
+                return Result.failure("changed");
+            Result last = read("state", stillCurrent);
+            if (!last.ok) return last;
+            if (!selectionState((Map<?,?>) Json.parse(last.json), intent)) return Result.failure("changed");
+            // Acknowledgment only. The dashboard must read both state and bank
+            // again before it can claim success or offer Undo.
+            return request(SELECT_PEQ + slot, "ack", stillCurrent);
+        } catch (IllegalArgumentException e) {
+            return Result.failure("invalid_data");
+        }
+    }
+
+    private static boolean validSelection(Map<?,?> a) {
+        int count = 10;
+        if (a.containsKey("dacGain")) {
+            if (!within(a.get("dacGain"), 0, 3)) return false;
+            count++;
+        }
+        if (a.containsKey("dacVolumeDirect")) {
+            if (!within(a.get("dacVolumeDirect"), 0, 2)) return false;
+            if (Long.valueOf(0).equals(a.get("output")) && !Long.valueOf(0).equals(a.get("dacVolumeDirect")))
+                return false;
+            count++;
+        }
+        return a.size() == count && within(a.get("version"), 0, 4294967295L)
+                && within(a.get("input"), 0, 5)
+                && (Long.valueOf(0).equals(a.get("output")) || Long.valueOf(2).equals(a.get("output")))
+                && within(a.get("volume"), 0, 200)
+                && within(a.get("msgCount"), Integer.MIN_VALUE, 4294967295L)
+                && within(a.get("peqEnable"), 0, 1) && within(a.get("peqSelect"), 0, 511)
+                && within(a.get("slot"), 0, 511) && !a.get("slot").equals(a.get("peqSelect"))
+                && validPreset(a.get("prior")) && validPreset(a.get("preset"));
+    }
+
+    private static boolean selectorsMatch(Map<?,?> live, Map<?,?> a) {
+        return a.get("msgCount").equals(live.get("msgCount"))
+                && a.get("peqSelect").equals(live.get("peqSelect"))
+                && a.get("peqEnable").equals(live.get("peqEnable"));
+    }
+
+    private static boolean selectionState(Map<?,?> live, Map<?,?> a) {
+        return matchesOutput(live, a) && selectorsMatch(live, a)
+                && a.get("input").equals(live.get("input")) && a.get("volume").equals(live.get("volume"))
+                && Objects.equals(a.get("dacGain"), live.get("dacGain"))
+                && Objects.equals(a.get("dacVolumeDirect"), live.get("dacVolumeDirect"));
+    }
+
+    private static boolean validPreset(Object raw) {
+        if (!(raw instanceof Map)) return false;
+        Map<?,?> p = (Map<?,?>) raw;
+        if (p.size() != 4 || !(p.get("name") instanceof String) || ((String) p.get("name")).length() > 192
+                || !within(p.get("autoPre"), 0, 1) || !(p.get("preamp") instanceof Number)
+                || Math.abs(((Number) p.get("preamp")).doubleValue()) > 120
+                || !(p.get("filters") instanceof List)) return false;
+        List<?> filters = (List<?>) p.get("filters");
+        if (filters.size() > 128) return false;
+        for (Object item : filters) {
+            if (!(item instanceof Map)) return false;
+            Map<?,?> f = (Map<?,?>) item;
+            Object type = f.get("type");
+            String label = type instanceof String ? ((String) type).trim() : "";
+            if (!within(type, 0, 10) && !FILTER_KIND.matcher(label).matches()) return false;
+            boolean bypass = Long.valueOf(10).equals(type) || "BYPASS".equalsIgnoreCase(label) || "10".equals(label);
+            int fields = 1;
+            for (String key : new String[]{"fc","gain","q"}) {
+                if (bypass && !f.containsKey(key)) continue;
+                if (!(f.get(key) instanceof Number)) return false;
+                double n = ((Number) f.get(key)).doubleValue();
+                if (!bypass && ("gain".equals(key) ? Math.abs(n) > 120 : n <= 0)) return false;
+                fields++;
+            }
+            if (f.size() != fields) return false;
+        }
+        return true;
+    }
+
+    // Sanitized filter numbers are doubles. JS serializes integral values as
+    // integers. Compare their values exactly without rounding or an epsilon.
+    private static boolean sameNumber(Object a, Object b) {
+        return a instanceof Number && b instanceof Number
+                && ((Number) a).doubleValue() == ((Number) b).doubleValue();
+    }
+
+    private static boolean samePreset(Map<?,?> live, Map<?,?> wanted) {
+        if (live.containsKey("invalid") || !wanted.get("name").equals(live.get("name"))
+                || !wanted.get("autoPre").equals(live.get("autoPre"))
+                || !sameNumber(wanted.get("preamp"), live.get("preamp"))) return false;
+        List<?> actual = (List<?>) live.get("filters"), expected = (List<?>) wanted.get("filters");
+        if (actual.size() != expected.size()) return false;
+        for (int i = 0; i < expected.size(); ++i) {
+            Map<?,?> a = (Map<?,?>) actual.get(i), b = (Map<?,?>) expected.get(i);
+            if (!a.keySet().equals(b.keySet()) || !a.get("type").equals(b.get("type"))) return false;
+            for (Object key : b.keySet())
+                if (!"type".equals(key) && !sameNumber(a.get(key), b.get(key))) return false;
+        }
+        return true;
+    }
+
     // The bridge accepts an observed snapshot and a direction. Never accept a
     // destination volume, query fragment or dB value from the page.
     private static boolean validStep(Map<?,?> expected) {
@@ -204,10 +332,27 @@ final class X8Client {
                 && Objects.equals(expected.get("dacVolumeDirect"), state.get("dacVolumeDirect"));
     }
 
+    // Only the dashboard supplies a monotonic clock. Durations are available
+    // after readback succeeds and never form part of the X8 status payload.
+    static final class StepTimes {
+        final long preflightNs, writeNs, confirmNs;
+        StepTimes(long preflightNs, long writeNs, long confirmNs) {
+            this.preflightNs = preflightNs;
+            this.writeNs = writeNs;
+            this.confirmNs = confirmNs;
+        }
+    }
+    private StepTimes stepTimes;
+    StepTimes stepTimes() { return stepTimes; }
+
+    Result stepVolume(String expected, BooleanSupplier stillCurrent) {
+        return stepVolume(expected, stillCurrent, null);
+    }
+
     // An absolute volume GET is the only operation provided by the X8. There
     // is no atomic compare-and-swap. Minimize the interval after syncData and
     // never replay a write, including on a timeout or malformed acknowledgement.
-    Result stepVolume(String expected, BooleanSupplier stillCurrent) {
+    Result stepVolume(String expected, BooleanSupplier stillCurrent, LongSupplier clock) {
         if (!attempted.compareAndSet(false, true)) return Result.failure("busy");
         if (cancelled || !stillCurrent.getAsBoolean()) return Result.failure("paused");
         if (expected == null || expected.length() > 512) return Result.failure("invalid_data");
@@ -216,6 +361,7 @@ final class X8Client {
             if (!(parsed instanceof Map)) return Result.failure("invalid_data");
             Map<?,?> intent = (Map<?,?>) parsed;
             if (!validStep(intent)) return Result.failure("invalid_data");
+            long start = clock == null ? 0 : clock.getAsLong();
             Result initial = read("state", stillCurrent);
             if (!initial.ok) return initial;
             Map<?,?> before = (Map<?,?>) Json.parse(initial.json);
@@ -227,9 +373,11 @@ final class X8Client {
 
             // A response may be lost after the X8 accepted the setting. Only a
             // matching, independently fetched state can be sent back as success.
+            long writing = clock == null ? 0 : clock.getAsLong();
             request(SET_VOLUME + next, "ack", stillCurrent);
             if (cancelled || Thread.currentThread().isInterrupted() || !stillCurrent.getAsBoolean())
                 return Result.failure("paused");
+            long confirming = clock == null ? 0 : clock.getAsLong();
             Result check = read("state", stillCurrent);
             if (cancelled || Thread.currentThread().isInterrupted() || !stillCurrent.getAsBoolean())
                 return Result.failure("paused");
@@ -240,6 +388,8 @@ final class X8Client {
             Map<?,?> after = (Map<?,?>) Json.parse(check.json);
             if (!samePath(after, intent)) return Result.failure("changed");
             if (!Long.valueOf(next).equals(after.get("volume"))) return Result.failure("unconfirmed");
+            if (clock != null) stepTimes = new StepTimes(writing - start, confirming - writing,
+                    clock.getAsLong() - confirming);
             return check;
         } catch (IllegalArgumentException e) {
             return Result.failure("invalid_data");

@@ -79,7 +79,7 @@ The following names belong to our proposed interface. The device continues to us
 - Initial tuning proposal — Poll the counter once per second while visible. Refresh status on a change, reconnect, return to foreground or every 30 seconds as a cross-check. Pause polling in the background. Allow one request in flight and back off after errors. Adjust these values using observed latency and load.
 - Reject malformed or oversized responses. Reject duplicate keys and invalid ranges. If a new firmware adds fields, keep known fields usable and hide unverified controls. Treat an unrecognized model as disconnected.
 - A knob change between reading a state and sending a command must cancel any pending operation if detected. The stock interface cannot eliminate that race. Show the observed value and let the user decide again.
-- Allow only explicit PEQ enable and unlocked one-step volume changes. Check state before the request and verify the result by reading it back. Keep route changes, gain, passthrough, unmute, power, preset editing and firmware installation outside the adapter.
+- Allow only explicit PEQ enable, selection of an existing verified preset (including Undo) and unlocked one-step volume changes. Check state before the request and verify the result by reading it back. Keep route changes, gain, passthrough, unmute, power, preset editing and firmware installation outside the adapter.
 
 **First live demonstration** — Change screen brightness by one step on the front panel. The dashboard follows it. Restore the original brightness on the panel. Disconnect the phone from Wi-Fi, observe the stale indicator, reconnect and verify that the phone sends no settings changes. This checks the integration without adjusting the audio path.
 

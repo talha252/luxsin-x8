@@ -29,6 +29,19 @@
     return result.sort();
   }
 
+  // Compare actual active bands, preserving duplicates. A name or remembered
+  // slot alone cannot identify a listening mode after a bank edit.
+  host.X8ModeSlots=function(wanted,bank){
+    const target=peaks(wanted?.filters),hits=[];
+    if(!target?.length||!db(wanted.preamp)||!Array.isArray(bank))return hits;
+    bank.forEach((p,i)=>{
+      if(!p||p.invalid||p.autoPre!==0||p.preamp!==wanted.preamp)return;
+      const actual=peaks(p.filters);
+      if(actual?.length===target.length&&target.every((f,j)=>actual[j]===f))hits.push(i);
+    });
+    return hits;
+  };
+
   function processing(a,wanted){
     const fmt=typeof a.audioFormat==='string'?a.audioFormat.trim():'';
     if(a.audio_enable===0||a.dsp_enable===0||/\bDSD/i.test(fmt))return 'bypass';

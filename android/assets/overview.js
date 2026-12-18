@@ -116,10 +116,13 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
       '<div class="meta"><span>'+esc(presetData)+'</span>'+
       (load?'<button id="loadCurve" '+(disabled?'disabled':'')+'>'+icon('refresh')+(v.eqError?'Retry':'Load curve')+'</button>':
       model&&Number.isFinite(gain)?'<span>'+(preset.autoPre===1?'Auto preamp ':'Preamp ')+(gain>0?'+':'')+gain+' dB</span>':'')+'</div>'+
-      '<div class="eqActions"><button id="quickCompare">'+icon('layers')+'Compare EQ</button>'+
+      '<div class="eqActions'+(actions.modes&&!v.demo?' withModes':'')+'">'+
+      (actions.modes&&!v.demo?'<button id="quickModes" aria-haspopup="dialog">'+icon('waves')+'Modes</button>':'')+
+      '<button id="quickCompare">'+icon('layers')+'Compare EQ</button>'+
       '<button id="quickStudio">'+icon('spark')+'AI EQ</button></div>';
     $('peqLink').onclick=actions.bank;
     if($('openCurve'))$('openCurve').onclick=actions.bank;
+    if($('quickModes'))$('quickModes').onclick=actions.modes;
     $('quickCompare').onclick=actions.compare;
     $('quickStudio').onclick=actions.studio;
     if($('loadCurve'))$('loadCurve').onclick=actions.load;

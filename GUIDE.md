@@ -9,6 +9,25 @@
 | [Open the visualizer](#visualizer) | [EQ library](#eq-library) | [Reproduce checks](#reproducing-the-checks) |
 | [Troubleshoot a connection](#connection-diagnostics) | [AI EQ](#ai-eq) | [Evidence](#evidence) |
 
+## Listening modes
+
+With the X8 connected, open **Overview → Modes**. Use **Speech** for YouTube narration, **Stadium** for more crowd energy during football or **Music** for balanced vocals. XLR uses the LYD 5 profiles and headphones use the T5 profiles. Check the actual equipment plugged in before switching. These examples use simulated readings from v0.19.0.
+
+| Overview → Modes | Activity → Audio |
+| --- | --- |
+| ![Speech selected, Stadium needs setup, Music is ready to switch](reports/modes-v019.png) | ![Audio view with sample timing and processing values](reports/audio-v019.png) |
+
+- **Switch** selects a saved X8 preset with the matching filters and manual preamp. Loudness can change. The app checks the result. **Undo** returns to the previous preset while the relevant readings and slots still match.
+- **Set up** opens the [guided transfer](#listening-presets). Use a new blank HP-EQ slot in Luxsin, paste the Batch Edit text, turn Auto off, then save and select. Return to the app to verify it. The [starting choices](profiles/Listening.md) include strength and preamp.
+- **Multiple** means several slots match. Check them in Luxsin. **Check** means the app cannot safely confirm a switch from the available readings. Check the output, active slot and preamp, then refresh.
+- **Selected** identifies the chosen slot. If PEQ is off, tap **EQ presets → Enable PEQ** separately. Check bypass on the X8 if the sound has not changed. The app cannot detect what you hear.
+
+## Dial timing
+
+With **Load curve** active, try two slow movements toward quieter volume in one turn, then lift. The curve refresh waits until you finish. Compare the confirmed change with the X8. Open **Activity → Audio** to see the typical time per confirmed step (median) and how long slower steps took (95th percentile). The bar breaks down the time to read, write and verify. A longer segment shows which part contributes the most delay.
+
+The panel also shows reported processing, including tone, loudness, width, crossfeed, effect, scene and balance. Stored values can remain visible for an effect labeled Off. The loudness threshold is shown as a raw value. These are read-only settings here.
+
 ## Direct volume control
 
 Once **Live** appears, turn the rim or slide the center. For your own reference, tap **Units** in the lower right of the volume card. The examples below use simulated USB-C and XLR readings from v0.18.1.
@@ -192,7 +211,7 @@ A reply selects up to four tonal goals. The app rejects unknown goals, opposing 
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) restricts the X8 client to three fixed reads, an explicit PEQ enable action and verified volume steps. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, during guided EQ setup or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) restricts the X8 client to three fixed reads, an explicit PEQ enable action, verified preset selection in Modes and verified volume steps. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, in Modes, during guided EQ setup or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Checking a connection
 
@@ -248,6 +267,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
 | `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
+| `tests/ui_modes.py`, `tests/ui_processing.py`, `tests/ui_dial_motion.py` | Exercise mode selection and Undo, timing and processing, and turns with an active curve. Use Python Playwright and `--chromium` with a Chromium executable. |
 | [Android build](android/BUILD.md) and [transport tests](android/docs/transport.md) | Rebuild and verify the APK and run the Java fixtures. A locally generated signing key differs from the supplied test key. |
 | `make console` and `make sample` | Rebuild the older [0.4 console fixture](X8-Recovery-Lab.html) and the RGB565 display diagnostic. |
 

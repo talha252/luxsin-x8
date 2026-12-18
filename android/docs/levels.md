@@ -2,6 +2,12 @@
 
 Open **Soundware → LYD 5 → Listening level** or tap **Listening level** on the dashboard. All computations run on the phone. The estimator has no X8 write path. It cannot detect silence in the current stream, mute, analog switch positions, the acoustic level at the seat or the sound reaching an ear. No estimate here establishes hearing safety or noise dose.
 
+## Changes to processing
+
+While following the X8, the app compares the reported signal path and processing against the linked setup. From v0.19.0 this includes bass, mid and treble tone gains, loudness gains and threshold, and the scene value when provided. A changed setup suspends the linked estimate. Check the settings, clear the link and match the display again if needed. A saved setup from before those extra fields were available may need a fresh match.
+
+Edits within a single preset slot can only be recognized after the app has seen a reference bank for that setup and then reads the bank again. **Load curve** requests a read. The reference stays in memory and uses filters, preamp and Auto. The estimator makes no extra requests and cannot detect speaker switches or room changes.
+
 ## Getting an estimate
 
 1. Keep the X8 at the current listening level. Choose **XLR** for balanced line outputs. Confirm that the X8 is controlling volume and passthrough is off. Use the **dB value** on the X8, with the minus sign already supplied in the entry field. A unitless volume index is insufficient.

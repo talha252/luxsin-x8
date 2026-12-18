@@ -75,3 +75,43 @@ test('Follow strictly inside two increasing observed points, never extrapolate',
     assert.equal(interpolate(points,70),null);
   }
 });
+
+test('Setup comparison preserves absent values and follows each reported processing change',()=>{
+  const {processingKey}=window.X8LevelModel;
+  const state={version:31,input:0,output:1,volume:20,peqEnable:1,peqSelect:0};
+  const details=['color_bass_gain','color_mid_gain','color_treble_gain','loudness_bass_gain',
+    'loudness_treble_gain','loudness_threshold_gain','scene_value'];
+  assert.equal(JSON.parse(processingKey(state)).length,20);
+  const reported={...state,...Object.fromEntries(details.map(k=>[k,0]))};
+  for(const key of details){
+    assert.notEqual(processingKey({...state,[key]:0}),processingKey(state));
+    assert.notEqual(processingKey({...reported,[key]:key==='loudness_threshold_gain'?-1:1}),processingKey(reported));
+    assert.notEqual(processingKey({...reported,[key]:undefined}),processingKey(reported));
+  }
+  assert.equal(processingKey({...reported,volume:65,msgCount:40}),processingKey(reported));
+});
+test('Active preset comparison survives volume refreshes and ignores labels and unrelated slots',()=>{
+  const watch=window.X8LevelModel.presetWatch();
+  const band={type:4,fc:250,gain:-1,q:1};
+  const row={name:'Morning',filters:[band],preamp:-3,autoPre:0};
+  const state={peqEnable:1,peqSelect:0};
+  const check=(update={},other=row)=>watch({state,peq:{...state,peq:[{...row,...update},other]}});
+  assert.equal(watch({state}),true);
+  assert.equal(check(),true);
+  assert.equal(watch({state,peq:null}),true);
+  assert.equal(check({name:'renamed'},{...row,preamp:-2}),true);
+  for(const update of [{preamp:-4},{autoPre:1},{filters:[]},{invalid:1},
+      ...['type','fc','gain','q'].map(key=>({filters:[{...band,[key]:band[key]+1}]}))]){
+    assert.equal(check(update),false);
+    assert.equal(watch({state,peq:null}),false);
+    assert.equal(check(),true);
+  }
+  assert.equal(watch({state,eqError:'unavailable'}),false);
+  assert.equal(check(),true);
+  assert.equal(window.X8LevelModel.presetWatch()({state,peq:{peq:[{invalid:1}]}}),false);
+  const onlyBank=window.X8LevelModel.presetWatch();
+  const bank=peqEnable=>onlyBank({state:{},peq:{peqEnable,peqSelect:0,peq:[row]}});
+  assert.equal(bank(0),true);
+  assert.equal(bank(1),false);
+  assert.equal(bank(0),true);
+});

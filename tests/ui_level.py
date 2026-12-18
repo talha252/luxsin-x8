@@ -270,6 +270,36 @@ def run_scale(browser, width, height, lang):
             change(volume=151)
             expect(ui('#splDb')).to_have_value('24.5')
             expect(ui('#levelValue')).to_have_text('61–73')
+            # A changed trim can alter the sound without changing its enable flag.
+            for field in ['color_bass_gain', 'color_mid_gain', 'color_treble_gain', 'loudness_bass_gain',
+                          'loudness_treble_gain', 'loudness_threshold_gain', 'scene_value']:
+                change(**{field: -1 if field=='loudness_threshold_gain' else 1})
+                expect(ui('#levelBadge')).to_be_empty()
+                expect(ui('#levelValue')).to_have_text('—')
+                page.evaluate('field => delete fixture.state[field]', field)
+                change()
+                expect(ui('#levelValue')).to_have_text('61–73')
+            # Watch the selected preset only when a requested bank is read. A
+            # volume-only read drops the bank but keeps the last comparison.
+            assert page.evaluate("fixture.reads.every(x=>x.kind!=='peq')")
+            def read_bank():
+                page.evaluate('Monitor.eq(true)')
+                page.wait_for_function('() => Monitor.view().peq && !Monitor.view().busy')
+                page.evaluate('Monitor.eq(false)')
+            read_bank()
+            expect(ui('#levelValue')).to_have_text('61–73')
+            page.evaluate('fixture.presets[0].filters[0].gain=-4')
+            change(volume=149)
+            expect(ui('#levelValue')).to_have_text('60–72')
+            read_bank()
+            expect(ui('#levelValue')).to_have_text('—')
+            expect(ui('#levelBadge')).to_be_empty()
+            change(volume=151)
+            expect(ui('#levelValue')).to_have_text('—')
+            page.evaluate('fixture.presets[0].filters[0].gain=-3')
+            read_bank()
+            expect(ui('#levelValue')).to_have_text('61–73')
+            assert page.evaluate("fixture.reads.filter(x=>x.kind==='peq').length===3")
             for patch in [dict(input=0), dict(input=1, peqEnable=0),
                           dict(peqEnable=1, dacVolumeDirect=1), dict(dacVolumeDirect=0, output=1)]:
                 change(**patch)

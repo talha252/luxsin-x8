@@ -7,6 +7,16 @@ from ui_monitor import START, FAKE
 from ui_dial import BRIDGE
 
 
+def settled(p):
+    # Poll without the string eval used by wait_for_function. The signed
+    # dashboard rejects unsafe-eval in its Content Security Policy.
+    for _ in range(100):
+        if p.evaluate("Monitor.view().volumeAction!=='sending'"):
+            return
+        p.wait_for_timeout(10)
+    raise AssertionError("Volume readback timed out")
+
+
 def measure(browser, url=START):
     p=browser.new_page(viewport={'width':390, 'height':844}, is_mobile=True, has_touch=True,offline=True)
     # Simulate successful readback between input samples. ui_dial.py separately holds responses.
@@ -31,11 +41,11 @@ def measure(browser, url=START):
         for dt,travel in samples:
             p.evaluate('dt=>fixture.tick+=dt',dt)
             p.mouse.move(*point(travel))
-            p.wait_for_function("Monitor.view().volumeAction!=='sending'")
+            settled(p)
         before=p.evaluate('fixture.steps.length')
         p.mouse.up()
         p.evaluate('fixture.tick+=600')
-        p.wait_for_function("Monitor.view().volumeAction!=='sending'")
+        settled(p)
         moves=p.evaluate('fixture.steps.map(x=>x.direction)')[start:]
         if not vertical:
             assert before==start+len(moves), 'Step arrived on lift'
@@ -112,6 +122,63 @@ def delayed(browser, url=START, old=False):
         p.close()
 
 
+def curve_during_turn(browser, url=START):
+    """Repeat the two-step audit trace with a slow preset read waiting to run."""
+    p=browser.new_page(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True,offline=True)
+    p.add_init_script(FAKE+BRIDGE+"""
+        const read=X8.read;
+        fixture.wall=Date.now();
+        Date.now=()=>fixture.wall;
+        fixture.bankRequests=[];
+        X8.read=(host,kind,id)=>{
+          if(kind==='peq'&&fixture.delayBank){
+            fixture.bankRequests.push(id);
+            return;
+          }
+          read(host,kind,id);
+        };
+    """)
+    try:
+        p.goto(url)
+        p.click('#connect')
+        p.tap('#loadCurve')
+        curve=p.locator('.miniCurve')
+        expect(curve).to_be_visible()
+        knob=p.locator('#volumeDial')
+        r=knob.bounding_box()
+        def move(deg):
+            a=math.radians(deg)
+            p.mouse.move(r['x']+r['width']*(.5+.42*math.sin(a)),
+                         r['y']+r['height']*(.5-.42*math.cos(a)))
+        # Simulate expiration of the four-second bank interval while the
+        # latest change-counter response remains fresh.
+        p.evaluate('fixture.delayBank=true; fixture.wall+=4100')
+        move(0)
+        p.mouse.down()
+        for angle,n in [(-34,74),(-62,73)]:
+            p.evaluate("fixture.tick+=175")
+            move(angle)
+            expect(knob).to_have_attribute('aria-valuenow',str(n))
+            expect(curve).to_have_count(0)
+            p.wait_for_timeout(80)
+            assert p.evaluate("fixture.bankRequests.length")==0, 'Bank poll during turn'
+        p.mouse.up()
+        for _ in range(100):
+            if p.evaluate("fixture.bankRequests.length"):
+                break
+            p.wait_for_timeout(10)
+        assert p.evaluate("fixture.bankRequests.length")==1
+        p.evaluate("""x8Reply(fixture.bankRequests[0],true,{
+            peq:fixture.presets,msgCount:fixture.state.msgCount,
+            peqSelect:fixture.state.peqSelect,peqEnable:fixture.state.peqEnable})""")
+        expect(curve).to_be_visible()
+        assert p.evaluate("fixture.steps.map(s=>s.direction)")==[-1,-1]
+        assert p.evaluate("fixture.bankRequests.length")==1
+        print('PASS  Two confirmed steps, no bank read during turn, one refresh on release')
+    finally:
+        p.close()
+
+
 def check(result):
     assert not result['short'] and not result['short_center'], result
     for key,d in [('up',1),('down',-1),('slide_up',1),('slide_down',-1)]:
@@ -132,6 +199,7 @@ if __name__=='__main__':
             check(result)
             times=delayed(browser)
             assert times==[125,300,475,650,825,1000], times
+            curve_during_turn(browser)
             print('PASS',result,'dispatch times with 150 ms reply',times)
         finally:
             browser.close()

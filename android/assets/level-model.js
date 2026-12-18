@@ -57,5 +57,46 @@ window.X8LevelModel=(()=>{
        a.index>=b.index||a.db>=b.db||idx<a.index||idx>b.index)return null;
     return a.db+(idx-a.index)*(b.db-a.db)/(b.index-a.index);
   }
-  return Object.freeze({decimal,pair,settings,seat,t5,interpolate,scaleDb});
+  // Keep the original setup key on older firmware that reports none of the
+  // additional fields. A missing value and a reported zero remain distinct.
+  function processingKey(a){
+    const route=[a.version,a.input,a.output,a.dacVolumeDirect,a.dacGain,
+      a.balance,a.peqEnable,a.peqSelect,a.dsp_enable,a.audio_enable,a.effect_enable,a.effect_value,
+      a.loudness_enable,a.dreMode,a.crossfeed_enable,a.crossfeed_value,a.width_enable,a.width_value,
+      a.color_enable,a.scene_enable];
+    const details=[a.color_bass_gain,a.color_mid_gain,a.color_treble_gain,a.loudness_bass_gain,
+      a.loudness_treble_gain,a.loudness_threshold_gain,a.scene_value];
+    if(details.some(Number.isInteger))route.push(...details);
+    return JSON.stringify(route);
+  }
+
+  // One watcher per confirmed setup. The first readable bank on the same
+  // route establishes the reference. Keep the last comparison across volume
+  // counter changes, which temporarily drop the bank. Never persist filters.
+  function presetWatch(){
+    let reference=null,lastBank=null,unchanged=true;
+    return v=>{
+      const b=v.peq;
+      if(!b){
+        lastBank=null;
+        if(v.eqError)unchanged=false;
+        return unchanged;
+      }
+      if(lastBank===b)return unchanged;
+      lastBank=b;
+      const a=v.state,slot=b.peqSelect??a.peqSelect;
+      const enabled=b.peqEnable??a.peqEnable;
+      if(enabled===0){
+        if(reference===null)reference='off';
+        return unchanged=reference==='off';
+      }
+      const row=b.peq?.[slot];
+      if(!Number.isInteger(slot)||!row||row.invalid||!Array.isArray(row.filters))return unchanged=false;
+      const current=JSON.stringify([enabled,slot,row.preamp,row.autoPre,
+        row.filters.map(f=>[f.type,f.fc,f.gain,f.q])]);
+      if(reference===null)reference=current;
+      return unchanged=reference===current;
+    };
+  }
+  return Object.freeze({decimal,pair,settings,seat,t5,interpolate,scaleDb,processingKey,presetWatch});
 })();

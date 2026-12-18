@@ -252,3 +252,77 @@ body[data-screen=events] #banner{grid-row:1}
   #dashboard .formatLine strong{font-size:12px}
   #dashboard .formatLine #quickUnits .i{display:none}
 }
+
+/* Activity → Audio. Timing and the reported DSP settings occupy separate cards. */
+#eventChooser button{min-width:0}
+#events .audioCard{font-size:13px;font-variant-numeric:tabular-nums;color:var(--muted)}
+.audioCard h3{display:flex;align-items:center;gap:7px;color:var(--text)}
+.audioCard h3 .i{color:var(--gold);width:19px;height:19px}
+.audioCard b{font-weight:550;color:var(--text)}
+.audioCard .chip{padding:3px 7px}
+.audioCard .audioEmpty{margin-top:13px;font-size:13px}
+#dialTiming{grid-row:3;--read:#82bff3;--write:var(--gold);--verify:var(--mint)}
+.audioTotals,.audioUnits{display:flex;align-items:baseline;justify-content:space-between}
+.audioTotals{margin:16px 0 9px}
+.audioTotals b{font-size:18px;margin-left:4px}
+.audioTotals span:first-child b{color:var(--mint);font-size:25px;letter-spacing:-.5px}
+.audioRail{display:flex;gap:2px;border-radius:4px;height:7px;background:#2c3138;overflow:hidden}
+.audioRail i:nth-child(1),.audioStages div:nth-child(1) span::before{background:var(--read)}
+.audioRail i:nth-child(2),.audioStages div:nth-child(2) span::before{background:var(--write)}
+.audioRail i:nth-child(3),.audioStages div:nth-child(3) span::before{background:var(--verify)}
+.audioStages,.audioFX{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin-top:14px;font-size:12px}
+.audioStages span::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 1px 0}
+.audioStages b,.audioFX b{display:block;font-size:15px;margin-top:3px}
+#dspSummary{grid-row:4}
+.audioBands{margin-top:15px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.audioBand{border-radius:10px;background:#22282d;padding:9px 11px;display:grid;gap:5px}
+.audioBand .row{gap:2px}
+.audioBand .row:first-child{border-bottom:1px solid #353a40;padding-bottom:7px;margin-bottom:2px}
+.audioBand .row:first-child span{font-size:11px}
+.audioBand .bandOn{color:var(--mint)}
+.audioUnits{font-size:12px;margin:8px 1px 0}
+.audioFX{grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--line);padding-top:13px}
+.audioFX b{white-space:nowrap}
+.audioFX b.longIndex{font-size:11px;letter-spacing:-.3px}
+@media(max-width:610px){.audioFX b.longIndex{font-size:10px}}
+.audioFX div+div{border-left:1px solid var(--line)}
+body[data-screen=events] #connected:has(#dialTiming) #banner{margin:0;font-size:11px;line-height:1.25;padding:4px 8px}
+@media(max-height:730px),(max-width:360px){
+ #events .audioCard{font-size:12px}
+ .audioCard h3{font-size:15px}
+ .audioCard .chip{font-size:10px}
+ .audioTotals{margin:7px 0 5px}
+ .audioTotals span:first-child b{font-size:20px}
+ .audioTotals b{font-size:15px}
+ .audioStages,.audioFX{margin-top:8px;font-size:11px}
+ .audioStages b,.audioFX b{font-size:13px;margin-top:1px}
+ .audioBands{margin-top:9px;gap:6px}
+ .audioBand{padding:7px 9px;gap:2px}
+ .audioBand .row:first-child{padding-bottom:4px}
+ .audioUnits{font-size:11px;margin-top:4px}
+ .audioFX{padding-top:7px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ body[data-screen=events] main:has(#dialTiming){max-width:1100px}
+ body[data-screen=events] #connected:has(#dialTiming){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;gap:6px 10px;align-items:start}
+ body[data-screen=events] #connected:has(#dialTiming) #banner,#connected:has(#dialTiming) #eventChooser,#dialTiming{grid-column:1}
+ #dspSummary{grid-column:2;grid-row:1/4}
+}
+@media(orientation:landscape) and (min-height:571px) and (min-width:660px){
+ #dialTiming{grid-column:1}
+ #dspSummary{grid-column:2;grid-row:1/5;align-self:start}
+}
+@media(orientation:landscape) and (max-width:760px){
+ #eventChooser{gap:0}
+ #eventChooser button{font-size:12px}
+}
+.audioBand.mutedBand .row:not(:first-child) b{color:var(--muted)}
+@media(orientation:landscape) and (max-height:350px){
+ #events .audioCard{padding:7px 10px}
+ .audioBands,.audioStages{margin-top:5px}
+ .audioFX{margin-top:5px;padding-top:5px}
+ body[data-screen=events] #connected:has(#dialTiming) #banner{padding:1px 5px;line-height:1.15}
+ .audioTotals{margin:3px 0}
+ .audioTotals span:first-child b{font-size:17px}
+ .audioCard .audioEmpty{margin-top:5px}
+}

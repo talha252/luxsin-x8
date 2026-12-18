@@ -3,7 +3,7 @@
 // browser. Only the X8's selected slot can satisfy the read-only check.
 window.X8EqSetup=function({$,ui,icon}){
   let draft=null,connection=null,reading=false,seenState=false,seenBank=false;
-  let copied=false,timer=null;
+  let copied=false,timer=null,returnToModes=null;
   const sheet=document.createElement('dialog');
   sheet.id='eqSetup';
   sheet.setAttribute('translate','no');
@@ -17,7 +17,9 @@ window.X8EqSetup=function({$,ui,icon}){
     clearInterval(timer);draft=connection=null;
     ui.eq(false);
     sheet.close();sheet.textContent='';
-    if(!$('studio').hidden)$('setupEQ').focus({preventScroll:true});
+    const done=returnToModes;returnToModes=null;
+    if(done)done();
+    else if(!$('studio').hidden)$('setupEQ').focus({preventScroll:true});
     return true;
   }
   function current(v){
@@ -94,10 +96,10 @@ window.X8EqSetup=function({$,ui,icon}){
     try{bridge.openEqEditor(output());}
     catch(_){say('setupHint',t('Copied. Open Luxsin’s editor to paste.','Kopyalandı. Yapıştırmak için Luxsin’i aç.'));}
   }
-  function open(value){
+  function open(value,done){
     const v=ui.view();
     if(draft||!value||!v.connected||v.demo||!v.state||$('studio').hidden||document.hidden)return;
-    connection=v;draft=value;copied=reading=seenState=seenBank=false;
+    returnToModes=done;connection=v;draft=value;copied=reading=seenState=seenBank=false;
     sheet.lang=window.X8Locale.get();
     const strength=[null,t('Gentle','Hafif'),t('Standard','Standart'),t('Strong','Güçlü')][draft.intensity];
     const route=output()===0?'XLR':t('Headphones','Kulaklık');

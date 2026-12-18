@@ -82,10 +82,10 @@ public final class TransportTest {
             block.append("\nFilter ").append(i).append(": ON PEAK Fc 150 Hz Gain -2.5 dB Q 0.8");
         check(X8Protocol.designText(block.toString()));
         check(!X8Protocol.designText(block + "\nextra data"));
-        String report = "X8 Monitor 0.18.1 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
+        String report = "X8 Monitor 0.19.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
                 + "syncPeq ok 120 ms\nFirmware ID 4294967295\nPresets 512 | Unreadable 1\nReconnects 2";
         check(X8Protocol.safeReport(report));
-        check(X8Protocol.safeReport("X8 Monitor 0.18.1 | Read-only check\nsyncData timeout 9000 ms\n"
+        check(X8Protocol.safeReport("X8 Monitor 0.19.0 | Read-only check\nsyncData timeout 9000 ms\n"
                 + "msgCount skipped\nsyncPeq skipped\nReconnects 0"));
         check(X8Protocol.safeReport(report.replace("ok 120", "conflict 120")));
         check(!X8Protocol.safeReport(null));
@@ -137,6 +137,24 @@ public final class TransportTest {
         String redacted = result("state","{\"device\":\"Luxsin-X8\",\"version\":1,\"mac\":\"sensitive\","
                 + "\"bt_artist\":\"sensitive\",\"input\":6,\"output\":3,\"volume\":201,\"dsp_enable\":true}",null);
         check(redacted.equals("{\"device\":\"Luxsin-X8\",\"version\":1,\"output\":3,\"dsp_enable\":1}"));
+        // The seven processing details are optional. Zero is a real value.
+        String[] extras = {"color_bass_gain","color_mid_gain","color_treble_gain",
+                           "loudness_bass_gain","loudness_treble_gain","loudness_threshold_gain","scene_value"};
+        long[] mins = {-100,-100,-100,0,0,-40,0};
+        long[] maxes = {100,100,100,100,100,0,4294967295L};
+        for (int i=0; i<extras.length; i++) {
+            String field = extras[i];
+            String start = SAMPLE.substring(0,SAMPLE.length()-1) + ",\"" + field + "\":";
+            for (long n : new long[]{mins[i],0,maxes[i]}) {
+                String state = X8Protocol.sanitize("state",start+n+"}",true);
+                check(Long.valueOf(n).equals(((Map<?,?>)Json.parse(state)).get(field)));
+            }
+            for (String n : new String[]{"null",Long.toString(maxes[i]+1),Long.toString(mins[i]-1)})
+                check(X8Protocol.sanitize("state",start+n+"}").equals(SAMPLE));
+        }
+        for (String unknown : new String[]{"true","\"opaque\"","1.5"})
+            check(X8Protocol.sanitize("state", SAMPLE.replace("199}", "199,\"scene_value\":"+unknown+"}")).equals(SAMPLE));
+        result("state",SAMPLE.replace("199}", "199,\"color_bass_gain\":\"12\"}"),"invalid_data");
         String filters = "[{\"type\":\"PEAKING\",\"fc\":80,\"q\":0.7,\"gain\":-1.5,\"other\":\"secret\"}]";
         String presetName = "Ölçüm 🎧 </script> \"quoted\" \u2028";
         for (String value : new String[]{Json.encode(filters),filters}) {
