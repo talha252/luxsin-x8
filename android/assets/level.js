@@ -77,7 +77,7 @@ window.X8Level=function({$,ui,icon}){
     if(!v.live||v.demo||!v.connected||!a||a.device!=='Luxsin-X8'||a.output!==output||![0,1].includes(output)||
        (a.dacVolumeDirect!==undefined&&a.dacVolumeDirect!==0)||
        !Number.isInteger(a.input)||!Number.isInteger(a.version)||!Number.isFinite(v.checked)||!Number.isFinite(v.observed)||Date.now()<v.observed||!Number.isInteger(a.volume)||a.volume<1||a.volume>200||age<0||age>=4500||
-       Date.now()-v.observed>=30000||v.peqAction==='sending'||v.peqAction==='verifying'||v.controlAction==='sending')return null;
+       Date.now()-v.observed>=30000||v.peqAction==='sending'||v.peqAction==='verifying'||v?.previewActive||v?.liveEqAction==='sending'||v.controlAction==='sending')return null;
     const signal=M.processingKey(a),key=v.ip+'|'+signal;
     return {index:a.volume,signal,key,changed:key===context&&!samePreset(v)};
   }

@@ -1,0 +1,43 @@
+.pmPanel{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere;color:var(--text);text-align:start}
+.pmPanel button,.pmPanel input{min-width:0;min-height:44px;color:inherit;background:#24292e;border:1px solid #383e44;border-radius:12px;line-height:1.28;font-size:14px;padding:8px}
+.pmPanel button:focus-visible,.pmPanel input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.pmPanel .pmWide{width:100%}
+.pmPanel .pmGold{background:var(--gold);color:#211b13;border-color:transparent}
+.pmPanel .pmMint{background:#203831;border-color:#36554a;color:var(--mint)}
+.pmPanel .pmDanger{color:var(--red)}
+.pmPanel button.pmDanger{background:transparent;border-color:#65453e}
+.pmPanel .pmRemove{background:var(--red);color:#29130e;border-color:transparent}
+.pmPanel .pmGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.pmPanel .pmGrid button:last-child:nth-child(odd){grid-column:1/-1}
+.pmPanel .pmBar{display:flex;align-items:center;gap:12px;min-height:30px}
+.pmPanel .pmBar h3{font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.3px;margin:0;outline:none}
+.pmPanel #pmBack{background:none;border:none;padding:0 4px 0 0;flex:none;color:var(--gold)}
+.pmPanel .pmCount{font:13px var(--mono);color:var(--muted);margin-inline-start:auto;white-space:nowrap}
+.pmPanel p{font-size:13px;line-height:1.45;margin:0}
+.pmPanel p:empty{display:none}
+.pmPanel .pmCard{background:#101418;border:1px solid var(--line);border-radius:14px;display:grid;gap:5px;padding:14px}
+.pmPanel .pmName{font-weight:600;font-size:15px;line-height:1.4;color:var(--text)}
+.pmPanel .pmCard .pmName{font-size:17px}
+.pmPanel .pmField{margin:4px 0 0;font-size:13px;letter-spacing:0;color:var(--text)}
+.pmPanel input{display:block;width:100%;height:46px;letter-spacing:0;font-family:inherit;font-size:16px;font-weight:400;padding:8px 12px;background:#101418}
+.pmPanel .pmField input{margin-top:7px}
+.pmPanel input::placeholder{color:var(--muted)}
+.pmPanel .pmList{border:1px solid var(--line);border-radius:14px;background:#15191d}
+.pmPanel .pmRow{display:flex;align-items:center;width:100%;gap:11px;min-height:62px;text-align:start;padding:10px 12px;border:none;border-radius:0;background:none}
+.pmPanel .pmRow:first-child{border-radius:13px 13px 0 0}
+.pmPanel .pmRow:last-child{border-radius:0 0 13px 13px}
+.pmPanel .pmRow:only-child{border-radius:13px}
+.pmPanel .pmRow+.pmRow{border-top:1px solid var(--line)}
+.pmPanel .pmNumber{font:12px var(--mono);color:var(--muted)}
+.pmPanel .pmText{display:grid;gap:3px;min-width:0;flex:1;color:var(--muted);font-size:12px;font-weight:400}
+.pmPanel .pmText .pmName{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pmPanel .pmTag{font-size:11px;line-height:1.5;padding:2px 6px;border-radius:8px;color:#c7cdd2;background:#2a3035}
+.pmPanel .pmArrow{font-size:21px;font-weight:400;color:var(--muted)}
+.pmPanel .pmRow[aria-current] .pmTag{color:var(--mint);background:#213833}
+.pmPanel .pmRow.pmSaved{background:#342b21}
+.pmPanel .pmSaved .pmName,.pmPanel .pmSaved .pmNumber{color:var(--gold)}
+@media(max-width:355px){
+  .pmPanel .pmRow{padding-inline:9px;gap:7px}
+  .pmPanel .pmArrow{display:none}
+  .pmPanel .pmText .pmName{font-size:14px}
+}

@@ -5,9 +5,30 @@
 | On your phone | Sound and EQ | Development |
 | --- | --- | --- |
 | [Connect](#first-session) | [Listening level](#listening-level) | [Recovery simulator](#offline-firmware-lab) |
-| [Control volume](#volume) | [Compare presets](#comparing-presets) | [Display lab](#display-lab) |
+| [Control volume](#volume) | [Live EQ](#live-eq) · [Compare presets](#comparing-presets) | [Display lab](#display-lab) |
 | [Open the visualizer](#visualizer) | [EQ library](#eq-library) | [Reproduce checks](#reproducing-the-checks) |
 | [Troubleshoot a connection](#connection-diagnostics) | [AI EQ](#ai-eq) | [Evidence](#evidence) |
+
+## Live EQ
+
+Open **EQ presets → Live A/B**, or start from a draft in **AI EQ → Live A/B**. Choose **Explore demo** for a silent practice session. The examples here use the signed app’s interface with simulated readings.
+
+| Compare | Edit a copy | Check the saved row |
+| --- | --- | --- |
+| ![A and B curves for two sample presets](reports/live-eq-021.png) | ![One peaking band and a matched preamp](reports/edit-eq-021.png) | ![A third preset saved separately](reports/presets-021.png) |
+
+1. Start at a comfortable low level. Use headphones for the T5 or variable XLR for the LYD 5. Confirm the actual connected equipment. Listening needs active DSP, audio processing and PEQ with PCM from 8 to 192 kHz. Use **EQ presets → Enable PEQ** if needed. The app leaves the volume, input, gain and processing switches alone.
+2. **A** is the selected X8 preset. Choose **B** from the other X8 presets, phone profiles, saved designs or a new flat curve. An AI draft needs the matching output. Choosing B and dragging points only change the comparison on the phone. The graph includes the listed preamps. Actual loudness can differ, especially with automatic preamp.
+3. Play the same passage and tap **Hear B** and **Hear A** to alternate. Each tap sends one temporary curve. The app checks that the saved list is unchanged. The X8 cannot report which temporary curve you hear, so check by listening. After both taps, you can record **A**, **Tie** or **B** in the current model’s listening history. This is a sighted comparison with no automatic loudness matching.
+4. For a manual peaking curve choose **Edit B**. Drag a point or enter frequency, gain and Q. Add or remove bands, up to ten. **Set to** lowers preamp when needed to cover the sum of positive gains. **Hear edit** auditions the validated curve without leaving the editor. **Use as B** brings it back to the comparison. Cancel discards local edits and sends no command.
+5. After a temporary preview tap **Hear A** before saving or leaving. **Done** offers **Restore A & exit** if a preview may still be active. After a lost connection, reconnect to the same output, check the selected preset name and send A explicitly. If another controller changed the selection, A now refers to the newly selected preset. A reconnect cannot prove what is playing.
+
+### Manage X8 presets
+
+- **Save B as new → Review → Create preset** checks for a unique name. Both the phone and Android client reject collisions, including case and common Unicode variants. There is no overwrite action. A full list of 50 needs a free slot first. The firmware may select the new preset, so check the selection after saving.
+- **Presets → Back up** keeps a phone copy for this X8 address and output. **View backup → [preset] → Recover as new** restores an individual copy. **Before last change** holds a separate automatic snapshot from before the most recent attempted create, rename, reorder or deletion. Save a manual backup before making several edits. These copies are in app-private storage, separate from the exported EQ library. Removing the app clears them.
+- Tap a row to use it as B, duplicate it or select it on the X8. **Edit a copy** requires manual preamp and supported peaking bands. A locked preset cannot be renamed, moved directly or deleted. Deletion requires an unselected user preset and a separate confirmation. Rename and reorder require a firmware ID of 29 or later.
+- If the app cannot verify a change, refresh and check the X8 before trying again. Avoid simultaneous edits in another controller. The X8 offers no atomic check-and-save operation. The [transport notes](android/docs/transport.md#live-eq) describe the exact checks.
 
 ## X8 controls
 
@@ -188,6 +209,8 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 
 ## AI EQ
 
+Choose [Live A/B](#live-eq) for a temporary audition and direct save as a new preset. The guided transfer through Luxsin remains available.
+
 In a preview, check **Suggested** for the strength, the matching A/B results and the preamp calculation. **Preview** tries that strength locally. The comparison shows how the draft differs from the current preset at three frequencies. [How local preferences work](android/docs/ai-recommendations.md)
 
 ### Listening presets
@@ -294,6 +317,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
 | `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
 | `tests/ui_modes.py`, `tests/ui_processing.py`, `tests/ui_dial_motion.py` | Exercise mode selection and Undo, timing and processing, and turns with an active curve. Use Python Playwright and `--chromium` with a Chromium executable. |
+| `tests/ui_live_eq.py`, `tests/ui_curve_editor.py`, `tests/ui_preset_manager.py` and `node tests/check_live_model.mjs` | Check one-tap auditions, recovery, copy-only saving, UI guards and readback against synthetic presets. |
 | `tests/ui_controls.py`, `tests/ui_recommend.py`, `tests/ui_level.py` | Check input review, confirmed edits, local suggestions and measured references in English and Turkish. Use Python Playwright with `--chromium`. |
 | [Android build](android/BUILD.md) and [transport tests](android/docs/transport.md) | Rebuild and verify the APK and run the Java fixtures. A locally generated signing key differs from the supplied test key. |
 | `make console` and `make sample` | Rebuild the older [0.4 console fixture](X8-Recovery-Lab.html) and the RGB565 display diagnostic. |

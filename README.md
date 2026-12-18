@@ -14,6 +14,8 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 
 | I want to | Start here |
 | --- | --- |
+| Audition an AI draft or switch between A and B | [EQ presets → Live A/B](GUIDE.md#live-eq) |
+| Save a new copy, organize presets or recover a backup | [Live A/B → Presets](GUIDE.md#manage-x8-presets) |
 | Review an input switch or check Bluetooth | [Overview → Controls → Input](GUIDE.md#x8-controls) |
 | Adjust tone, loudness, width, crossfeed or lighting | [Overview → Controls](GUIDE.md#x8-controls) |
 | Compare a draft with the X8 and prior A/B choices | [AI EQ recommendations](android/docs/ai-recommendations.md) |
@@ -33,7 +35,7 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 | Estimate level at the listening seat | [Soundware → LYD 5 → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
-The app checks the X8 before and after each deliberate volume step, **Enable PEQ**, **Switch** or **Undo** in Modes, and **Apply** in Controls. Saving a new preset still uses Luxsin’s editor. The visualizer reads eligible phone playback. It cannot measure acoustic output.
+The app checks the X8 before and after each deliberate volume step, **Enable PEQ**, **Switch** or **Undo** in Modes, and **Apply** in Controls. Live EQ checks the saved presets before and after each change. Saving an edited curve always creates a new preset. The original Luxsin editor remains available for guided setup. The visualizer reads eligible phone playback. It cannot measure acoustic output.
 
 ## Development
 

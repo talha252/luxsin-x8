@@ -2,6 +2,8 @@
 
 Use **EQ library** from the start screen, Overview or AI EQ. Everything in this library works without an X8 connection. It cannot apply a filter, play a track, change an output or switch an X8 preset.
 
+For connected listening, open [Live A/B](../../GUIDE.md#live-eq) from **EQ presets** or **AI EQ**. Its votes join the same model’s history. Live EQ has separate app-private copies of the X8 preset list. Library exports exclude these device copies.
+
 ## First comparison
 
 1. Open **AI EQ → Try example → Preview curve**. Name the version “Vocal focus” and add a listening note. Tap **Save version**. Change the strength to Gentle and save again as “Vocal focus, gentle”.

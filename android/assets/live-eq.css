@@ -1,0 +1,66 @@
+#openLiveEq{background:#1f3a34;color:var(--mint);border:1px solid #356359;border-radius:12px;font-size:13px;padding:0 10px}
+#equalizer .eqHead .pair{min-width:0}
+#equalizer .eqHead .pair button{min-width:0;line-height:1.15}
+#x8Actions #auditionAI{background:#a5e6cd;color:#10231d}
+#x8Actions #compareAI{color:var(--text);background:#282f35}
+#liveEq{width:min(94vw,500px);max-width:96vw;max-height:94vh;max-height:94dvh;padding:12px 16px 15px;background:linear-gradient(150deg,#22292e,#12171c 58%);color:var(--text);border:1px solid #3e484d;border-radius:22px;box-shadow:0 15px 80px #000b;overflow:auto;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
+#liveEq::backdrop{background:#05090dd9}
+#liveEq button{min-width:0;line-height:1.25;overflow-wrap:anywhere}
+#liveEq :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#liveEq .liveHeader,.liveTabs,.liveButtons,.liveCaption{display:flex;align-items:center;gap:7px}
+#liveEq .liveHeader h2{font-size:20px}
+#liveEq .liveHeader span{margin-right:auto;color:var(--muted);font-size:12px;white-space:nowrap}
+#liveRefresh,#liveDone{color:var(--gold);font-size:14px;padding:0 4px;min-width:44px}
+#liveRefresh .i{width:18px;vertical-align:middle}
+.liveTabs{background:#101419;border-radius:13px;padding:3px;margin:5px 0 12px}
+.liveTabs button,.liveButtons button{flex:1;font-size:14px;border-radius:10px}
+.liveTabs button{color:#bac5cf}
+.liveTabs [aria-pressed=true]{background:#31393f;color:var(--text)}
+#liveHint,#liveNotice,.liveInfo,.liveExit{font-size:13px;line-height:1.4;margin:8px 0;overflow-wrap:anywhere}
+#liveHint,.liveExit{color:var(--gold)}
+#liveNotice{color:var(--mint)}
+#chooseB{width:100%;display:block;border:1px solid #3f494f;background:#151b21;border-radius:10px;font-weight:500;font-size:14px;text-overflow:ellipsis;min-height:44px;padding:0 10px;margin:5px 0 10px}
+.liveSides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.liveSides button{display:flex;align-items:flex-start;flex-direction:column;justify-content:flex-start;text-align:left;padding:12px;border-radius:14px;border:1px solid #544632;background:#292522;gap:5px}
+.liveSides #hearB{border-color:#2e574e;background:#182f2c}
+.liveSides strong{font-size:20px;font-weight:600;color:var(--gold)}
+.liveSides #hearB strong,.liveCaption em{color:var(--mint)}
+.liveSides bdi{font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.liveSides span{font-weight:400;font-size:12px;color:#bbc4c9;margin-top:auto}
+.liveSides button[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.liveSides #hearB[aria-pressed=true]{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
+.livePlot{margin:9px auto 0;width:100%;display:block;max-height:185px;background:#101519;border-radius:12px}
+.livePlot text{fill:#aab6be;font-size:11px}
+.livePlot path{stroke:#2b343b;fill:none;stroke-width:.8}
+.livePlot .lineA,.livePlot .lineB{stroke:var(--gold);stroke-linejoin:round;stroke-width:2}
+.livePlot .lineA{stroke-dasharray:5 3}
+.livePlot .lineB{stroke:var(--mint)}
+.liveCaption{justify-content:space-between;font-size:11px;margin:6px 1px 10px;color:#b6bfc4;flex-wrap:wrap}
+.liveCaption b{font-weight:600;color:var(--gold)}
+.liveCaption em{font-style:normal;font-weight:600}
+.liveButtons{align-items:stretch}
+.liveButtons button,#liveLeave{border-radius:11px;background:#2a3239;color:#f0f1ed;display:flex;align-items:center;justify-content:center;gap:6px}
+.liveButtons #saveB{background:var(--mint);color:#0e2921}
+.liveButtons .i{width:17px}
+#liveLeave{color:var(--red)}
+#liveEq #liveBody[inert]{opacity:.66;pointer-events:none}
+@media(max-width:380px),(max-height:620px){
+ #liveEq{padding:7px 10px 10px}
+ #openLiveEq{font-size:12px;line-height:1.15;padding:0 6px;max-width:65px}
+ #liveEq .liveHeader{gap:4px}
+ #liveEq .liveHeader h2{font-size:17px}
+ #liveEq .liveHeader span{font-size:11px}
+ #liveEq .liveTabs{margin:1px 0 6px}
+ #liveEq .liveSides button{padding:9px}
+ #liveEq .liveSides strong{font-size:17px}
+ #liveEq .liveButtons button,#x8Actions .primary{font-size:13px}
+ .livePlot{max-height:127px}
+ #liveHint,#liveNotice,.liveInfo,.liveExit{font-size:12px;margin:5px 0}
+}
+@media(max-height:450px) and (orientation:landscape){
+ #liveEq{width:min(95vw,655px)}
+ #liveEq .liveHeader{float:left;width:48%}
+ #liveEq .liveTabs{margin-left:50%}
+ #liveEq #liveBody{clear:both}
+ #liveEq .livePlot{max-height:113px}
+}

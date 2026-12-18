@@ -206,9 +206,15 @@
   }
   function equalizer(v){
     const data=v.peq,el=$('equalizer'),presets=data?.peq||[];
-    const id=JSON.stringify([data,v.live,v.eqError,v.eqLoading,v.eqAt,v.state.audioFormat,v.state.peqEnable,v.state.output,
-      v.state.version,v.state.dsp_enable,v.state.audio_enable,v.peqAction,ui.canEnablePeq(),choice,compare]);
-    if(id===lastRender)return;
+    const id=JSON.stringify([data,v.live,v.eqError,!!v.eqAt,v.state.audioFormat,v.state.peqEnable,v.state.output,
+      v.state.version,v.state.dsp_enable,v.state.audio_enable,v.peqAction,choice,compare]);
+    // A background refresh must not replace the focused frequency field
+    // when the plotted bank is unchanged. Update only the action guards.
+    if(id===lastRender){
+      if($('readEq'))$('readEq').disabled=!v.live||v.eqLoading||changing(v);
+      if($('enablePeq'))$('enablePeq').disabled=!ui.canEnablePeq();
+      return;
+    }
     lastRender=id;
     let graph;
     // Keep details in the same footprint as the graph, including across status refreshes.
@@ -224,6 +230,7 @@
     };
     let html='<div class="eqControls"><h2>Parametric EQ</h2><div class="eqHead">'+
       '<div class="pair views"><button id="bankTab" aria-pressed="'+(!compare.open)+'">'+(v.demo?'Demo':'X8')+' presets</button><button id="compareTab" aria-pressed="'+compare.open+'">Compare EQ</button></div>'+
+      '<button id="openLiveEq" aria-haspopup="dialog">Live A/B</button>'+
       (v.demo?'':'<button id="readEq" class="gold" aria-label="Refresh presets" '+(!v.live||v.eqLoading||changing(v)?'disabled':'')+'>'+icon('refresh')+'</button>')+'</div>';
     if(compare.open){
       renderCompare(v,el,html,detailView);
@@ -273,6 +280,11 @@
     if($('enablePeq'))$('enablePeq').onclick=e=>{
       if(!e.isTrusted||tab!=='equalizer'||!$('tools').hidden||!$('shade').hidden)return;
       if(!ui.enablePeq())ui.refresh();
+    };
+    $('openLiveEq').onclick=e=>{
+      if(!e.isTrusted)return;
+      const p=compare.open&&(local[compare.profile]||draftPreset);
+      liveEq.open(p?{preset:p,device:p.name.startsWith('T5 ')?'t5':'lyd5'}:null,compare.open?null:choice);
     };
     if($('readEq'))$('readEq').onclick=ui.refreshEq;
   }
@@ -444,6 +456,7 @@
     ui.eq(tab==='equalizer'||tab==='studio');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
+    liveEq.update(v,kind);
     controls.update(v,kind);
     modes.update(v,kind);
     setupEQ.update(v,kind);
@@ -463,7 +476,8 @@
     if(wasWelcome){switchTab('dashboard');return;}
     $('banner').classList.toggle('demoStrip',v.demo);
     $('banner').textContent=v.demo?'Sample data · No X8 connected':!v.live?
-      'Last known state · '+age(v.observed)+'. '+v.reason:'';
+      'Last known state · '+age(v.observed)+'. '+v.reason:
+      v.previewActive?'A preview may be active. EQ presets → Live A/B → Hear A':'';
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
       'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume, modes, PEQ and Controls can change X8 settings.';
     $('retry').hidden=v.demo;
@@ -484,7 +498,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(controls.close()||modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
+    if(liveEq.back()||controls.close()||modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
@@ -509,6 +523,7 @@
     }
   });
   const controls=window.X8Controls({$,ui,icon,format});
+  const liveEq=window.X8LiveEq({$,ui,icon,esc,collection});
   const setupEQ=window.X8EqSetup({$,ui,icon});
   const modes=window.X8Modes({$,ui,icon,format,
     guide(draft){
@@ -518,7 +533,7 @@
     bank(){choice=null;compare.open=false;switchTab('equalizer');}
   });
   const studio=window.X8Studio({
-    setup:setupEQ.open,
+    setup:setupEQ.open,audition:liveEq.open,
     chart,filterTable,stats,collection,
     compare(preset){
       draftPreset=preset;

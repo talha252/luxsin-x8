@@ -14,7 +14,7 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.20\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.21\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
@@ -53,6 +53,16 @@ final class X8Protocol {
 
     static String sanitize(String kind, String body, boolean preflight) {
         Map<?,?> src = object(Json.parse(body));
+        if ("sync".equals(kind)) {
+            // Combined sync is private to live EQ transactions. Project the same
+            // document twice without copying any unrelated device fields.
+            return "{\"state\":" + sanitize("state", src, true)
+                    + ",\"bank\":" + sanitize("peq", src, true) + "}";
+        }
+        return sanitize(kind, src, preflight);
+    }
+
+    static String sanitize(String kind, Map<?,?> src, boolean preflight) {
         Map<String,Object> out = new LinkedHashMap<>();
         if ("state".equals(kind)) {
             if (!"Luxsin-X8".equals(src.get("device"))) throw new WrongDevice();
@@ -133,6 +143,8 @@ final class X8Protocol {
     private static Map<String,Object> preset(Map<?,?> src) {
         Map<String,Object> out = new LinkedHashMap<>();
         out.put("name", label(src.get("name"), 192));
+        for (String key : new String[]{"brand", "model", "form", "target"})
+            if (src.get(key) != null) out.put(key, label(src.get(key), 192));
         if (src.get("preamp") != null) out.put("preamp", decimal(src.get("preamp")));
         number(src, out, "canDel", 0, 1);
         number(src, out, "autoPre", 0, 1);
@@ -147,10 +159,11 @@ final class X8Protocol {
                 if (!TYPE.matcher((String)type).matches()) throw new IllegalArgumentException();
                 normalized.put("type", type);
             } else normalized.put("type", integer(type, 0, 65535));
+            String label = type instanceof String ? ((String) type).trim() : "";
+            boolean bypass = Long.valueOf(10).equals(type) || "10".equals(label) || "BYPASS".equalsIgnoreCase(label);
             for (String key : new String[]{"fc","gain","q"}) {
                 if (filter.get(key) != null) normalized.put(key, decimal(filter.get(key)));
-                else if (!"BYPASS".equals(type) && !Long.valueOf(10).equals(type))
-                    throw new IllegalArgumentException();
+                else if (!bypass) throw new IllegalArgumentException();
             }
             filters.add(normalized);
         }

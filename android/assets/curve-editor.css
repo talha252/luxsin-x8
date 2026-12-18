@@ -1,0 +1,73 @@
+/* Inline curve editor inside the comparison dialog. */
+.curveEditor{min-width:0;color:var(--text);font-size:14px;text-align:left}
+.curveEditor h2{font-size:20px;line-height:1.3;margin:0 0 4px}
+.curveEditor p{font-size:13px;line-height:1.4;margin:0;color:var(--muted)}
+.curveEditor .ceChart{margin:10px 0;background:#111619;border-radius:13px;border:1px solid var(--line);padding:8px 4px 5px}
+.curveEditor .ceLegend{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:0 6px 3px;color:var(--muted);font-size:12px}
+.ceLegend span:first-child{color:var(--gold)}
+.curveEditor svg{display:block;width:100%;height:auto;margin:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.ceGrid path{fill:none;stroke:#2b3237}
+.ceGrid .ceZero{stroke:#586063}
+.curveEditor svg text{text-anchor:middle;font:12px var(--mono);fill:var(--muted)}
+.curveEditor .ceLine{stroke:var(--gold);stroke-width:2.5;stroke-linecap:round;fill:none}
+.cePoints{cursor:grab}
+.cePoints circle{fill:#1c2829;stroke:var(--mint);stroke-width:1.8}
+.curveEditor .cePoints text{fill:var(--mint);font-weight:700}
+.cePoints .ceSelected circle{fill:var(--mint);stroke:#132424;stroke-width:1.4}
+.curveEditor .ceSelected text{fill:#132424}
+.curveEditor select,.curveEditor input,.curveEditor button{display:block;min-height:44px;min-width:0;border:1px solid #3a4145;border-radius:11px;color:var(--text);padding:4px 7px;font-size:14px;letter-spacing:0;background:var(--card);margin:0}
+.curveEditor select,.curveEditor input{width:100%;background:#121619}
+.curveEditor input{height:44px;font:16px var(--mono)}
+.curveEditor input:focus,.curveEditor select:focus{outline:1px solid var(--gold)}
+.curveEditor input[aria-invalid=true]{border-color:var(--red)}
+.curveEditor label,.curveEditor .cePeak{font-size:12px;letter-spacing:0;line-height:1.3;color:var(--muted);margin:0;min-width:0;font-weight:500}
+.curveEditor .cePeak{display:block;margin-bottom:4px;overflow-wrap:anywhere}
+.curveEditor label input{margin-top:4px}
+.ceTools,.ceFields,.ceTrim,.ceActions{display:grid;gap:7px;align-items:end;margin-top:10px}
+.ceTools{grid-template-columns:minmax(0,1fr) auto auto}
+.curveEditor .ceTools select{color:var(--mint);font-weight:600}
+.curveEditor .ceTools button{min-width:48px}
+.ceFields{grid-template-columns:1.15fr 1fr .78fr}
+.ceTrim{grid-template-columns:1.15fr 1.78fr;padding-top:10px;border-top:1px solid var(--line)}
+.curveEditor .ceTrim button{width:100%;color:var(--gold);border-color:#665137;background:#32291f}
+.curveEditor .ceTrim button:disabled{color:var(--muted);background:transparent;opacity:1;border-color:transparent;text-align:left;font-weight:500;padding-left:0}
+.curveEditor p.ceHint{color:var(--mint);font-size:12px;line-height:1.4;margin-top:7px}
+.curveEditor .ceHint.ceWarn{color:var(--red)}
+.ceActions{grid-template-columns:1fr 1.35fr}
+.ceActions:has([data-ce=hear]){grid-template-columns:.9fr 1fr 1fr;align-items:stretch}
+.ceActions:has([data-ce=hear]) button{font-size:13px;padding:3px}
+.curveEditor [data-ce=hear]{color:var(--mint);border-color:#39685b;background:#19332d}
+.curveEditor [data-ce=done]{background:var(--gold);border-color:var(--gold);color:#251807}
+@media(max-width:370px){
+  .curveEditor .ceTools button,.curveEditor select{font-size:13px;padding-inline:5px}
+  .curveEditor label,.curveEditor .cePeak{font-size:11px}
+  .curveEditor input{padding-inline:5px}
+}
+@media(max-height:410px){.curveEditor svg{max-width:340px}}
+@media(max-width:370px),(max-height:410px){
+  .curveEditor svg text{font-size:15px}
+  .curveEditor .ceMinor{display:none}
+  .curveEditor .cePoints circle{r:12px}
+  .curveEditor h2{font-size:18px;margin-bottom:0}
+  .curveEditor p{font-size:12px}
+  .curveEditor .ceChart{margin:6px 0;padding:5px 4px 3px}
+  .ceTools,.ceFields,.ceTrim,.ceActions{margin-top:6px}
+  .ceTrim{padding-top:6px}
+  .curveEditor p.ceHint{margin-top:5px}
+}
+@media(min-width:540px) and (max-height:410px){
+  .curveEditor.ceReady{display:grid;column-gap:12px;align-items:center;grid-template-columns:48fr 52fr;
+    grid-template-areas:"title fields" "intro fields" "chart trim" "chart hint" "tools actions"}
+  .curveEditor h2{grid-area:title}
+  .curveEditor h2+p{grid-area:intro}
+  .curveEditor .ceChart{grid-area:chart;min-width:0}
+  .curveEditor .ceTools{grid-area:tools}
+  .curveEditor .ceFields{grid-area:fields}
+  .curveEditor .ceTrim{grid-area:trim}
+  .curveEditor .ceHint{grid-area:hint}
+  .curveEditor .ceActions{grid-area:actions}
+  .curveEditor .ceTools,.curveEditor .ceFields,.curveEditor .ceTrim,.curveEditor .ceActions{gap:4px;margin-top:0}
+  .curveEditor .ceTools button,.curveEditor select,.curveEditor .ceTrim button{font-size:12px;padding-inline:4px}
+  .curveEditor .ceLegend,.curveEditor label,.curveEditor .cePeak{font-size:11px}
+  .curveEditor input{padding-inline:5px}
+}

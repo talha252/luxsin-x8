@@ -41,7 +41,7 @@ window.X8Recommend=(()=>{
     if(v.demo)return 'demo';
     const fresh=(at,max)=>Number.isFinite(at)&&at>0&&now>=at&&now-at<max;
     if(!v.live||!fresh(v.checked,4500)||!fresh(v.observed,30000)||a.device!=='Luxsin-X8'||
-        v.controlAction==='sending'||v.volumeAction==='sending'||['sending','verifying'].includes(v.peqAction))return 'waiting';
+        v?.previewActive||v?.liveEqAction==='sending'||v.controlAction==='sending'||v.volumeAction==='sending'||['sending','verifying'].includes(v.peqAction))return 'waiting';
     if(a.output!==(draft.device==='lyd5'?0:2))return 'route';
     if(v.eqError)return 'missing';
     if(!b||!fresh(v.eqAt,30000)||v.eqLoading)return 'waiting';

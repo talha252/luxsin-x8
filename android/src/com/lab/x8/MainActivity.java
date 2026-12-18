@@ -32,7 +32,10 @@ public final class MainActivity extends AssetActivity {
     private SharedPreferences prefs;
     private volatile boolean foreground;
     private final AtomicInteger session = new AtomicInteger();
-    private enum Operation { READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME, CHANGE_CONTROL }
+    private enum Operation { READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME, CHANGE_CONTROL, LIVE_EQ }
+    private PeqVault vault;
+    private volatile String lastBank;
+    private volatile int bankOutput = -1;
     private volatile int focusLosses;
     private int lastWriteId;
     private boolean openingChild, loadedDashboard, showUpdates;
@@ -73,6 +76,7 @@ public final class MainActivity extends AssetActivity {
     @Override void initialize() {
         showUpdates = UpdateAlerts.OPEN.equals(getIntent().getAction());
         prefs = getSharedPreferences("local", MODE_PRIVATE);
+        vault = new PeqVault(getFilesDir());
         page.addJavascriptInterface(new Dashboard(), "X8");
         updatePanel = new UpdatePanel(this);
         page.addJavascriptInterface(updatePanel, "AppUpdates");
@@ -232,6 +236,8 @@ public final class MainActivity extends AssetActivity {
             stop();
             SharedPreferences.Editor edit = prefs.edit();
             if (!host.equals(prefs.getString("ip", INITIAL_IP))) {
+                lastBank = null;
+                bankOutput = -1;
                 volumeTiming = new VolumeTiming();
                 edit.remove("speakerSetup");
                 for (String key : prefs.getAll().keySet()) {
@@ -291,6 +297,32 @@ public final class MainActivity extends AssetActivity {
 
         @JavascriptInterface public void changeControl(String host, int id, String expected) {
             dispatch(host, "control", id, Operation.CHANGE_CONTROL, expected);
+        }
+
+        @JavascriptInterface public void liveEq(String host, int id, String expected) {
+            dispatch(host, "liveEq", id, Operation.LIVE_EQ, expected);
+        }
+
+        @JavascriptInterface public boolean previewPending(int output) {
+            return prefs.getBoolean(previewKey(getAddress(), output), false);
+        }
+
+        @JavascriptInterface public String eqBackup(int output, boolean manual) {
+            return foreground ? vault.load(getAddress(), output, manual) : "";
+        }
+
+        @JavascriptInterface public boolean saveEqBackup(int output, String bankJson) {
+            // Only native readbacks may enter the archive. A page cannot insert
+            // arbitrary filter shapes and later submit them as a recovered preset.
+            String host = getAddress(), bank = lastBank;
+            if (!foreground || writing || output != bankOutput || bank == null
+                    || bankJson == null || bankJson.length() > 750000) return false;
+            try {
+                return X8Protocol.sanitize("peq", bank, true).equals(X8Protocol.sanitize("peq", bankJson, true))
+                        && vault.save(host, output, true, bank);
+            } catch (RuntimeException invalid) {
+                return false;
+            }
         }
 
         @JavascriptInterface public void stepVolume(String host, int id, String expected) {
@@ -382,7 +414,8 @@ public final class MainActivity extends AssetActivity {
             ui.post(() -> {
                 if (page == null) return;
                 if (!foreground || openingChild || token != session.get()) reply(id, false, "\"paused\"");
-                else if ((operation == Operation.SELECT_PEQ || operation == Operation.CHANGE_CONTROL)
+                else if ((operation == Operation.SELECT_PEQ || operation == Operation.CHANGE_CONTROL
+                        || operation == Operation.LIVE_EQ)
                         && (!loadedDashboard || !hasWindowFocus()
                         || focusToken != focusLosses || dialConsent != null || !unlocked()))
                     reply(id, false, "\"paused\"");
@@ -408,6 +441,35 @@ public final class MainActivity extends AssetActivity {
         }
     }
 
+    private static String previewKey(String host, int output) {
+        return "preview." + host + "." + output;
+    }
+
+    // A temporary curve has no readback. Remember a possible audition across
+    // process death, and never infer a restoration from an ordinary poll.
+    private X8Client.Result applyEq(X8Client job, String host, String expected,
+                                    java.util.function.BooleanSupplier current) {
+        if (expected == null || expected.length() > 1048576) return X8Client.Result.failure("invalid_data");
+        try {
+            Map<?,?> request = (Map<?,?>) Json.parse(expected);
+            Map<?,?> state = (Map<?,?>) request.get("state");
+            int output = ((Number) state.get("output")).intValue();
+            String op = (String) request.get("op");
+            String key = previewKey(host, output);
+            boolean temporary = "audition".equals(op) || "restore".equals(op);
+            if (!temporary && prefs.getBoolean(key, false)) return X8Client.Result.failure("changed");
+            X8Client.Result result = job.liveEq(expected, current, () -> {
+                if ("audition".equals(op)) return prefs.edit().putBoolean(key, true).commit();
+                if (temporary || "select".equals(op)) return true;
+                return vault.save(host, output, false, Json.encode(request.get("bank")));
+            }, () -> new String[]{vault.load(host, output, true), vault.load(host, output, false)});
+            if (result.ok && "restore".equals(op)) prefs.edit().remove(key).commit();
+            return result;
+        } catch (RuntimeException invalid) {
+            return X8Client.Result.failure("invalid_data");
+        }
+    }
+
     private void begin(String host, String kind, int id, Operation operation,
                        String expected, int token, long expires) {
         final X8Client job = new X8Client(host, kind);
@@ -416,7 +478,7 @@ public final class MainActivity extends AssetActivity {
         final VolumeTiming timings = volumeTiming;
         active = job;
         writing = operation != Operation.READ;
-        if (writing) observed.clear();
+        if (writing) { observed.clear(); lastBank = null; }
         deadline = () -> {
             if (job == active) {
                 observed.clear();
@@ -441,6 +503,10 @@ public final class MainActivity extends AssetActivity {
                     result = job.changeControl(expected, () -> current.getAsBoolean()
                             && focusToken == focusLosses && unlocked());
                     break;
+                case LIVE_EQ:
+                    result = applyEq(job, host, expected, () -> current.getAsBoolean()
+                            && focusToken == focusLosses && unlocked());
+                    break;
                 case STEP_VOLUME: result = job.stepVolume(expected, current, System::nanoTime); break;
                 default: throw new AssertionError();
             }
@@ -456,13 +522,26 @@ public final class MainActivity extends AssetActivity {
                     reply(id, false, "\"timeout\"");
                     return;
                 }
-                if (operation == Operation.CHANGE_CONTROL
+                if ((operation == Operation.CHANGE_CONTROL || operation == Operation.LIVE_EQ)
                         && (focusToken != focusLosses || !hasWindowFocus() || !unlocked())) {
                     observed.clear();
                     reply(id, false, "\"paused\"");
                     return;
                 }
                 if (operation == Operation.STEP_VOLUME && result.ok) timings.add(job.stepTimes());
+                if (result.ok && operation == Operation.LIVE_EQ) {
+                    Map<?,?> pair = (Map<?,?>) Json.parse(result.json);
+                    bankOutput = ((Number) ((Map<?,?>) pair.get("state")).get("output")).intValue();
+                    lastBank = Json.encode(pair.get("bank"));
+                    observed.update(host, Json.encode(pair.get("state")), now);
+                } else if (result.ok && "state".equals(kind)) {
+                    Object output = ((Map<?,?>) Json.parse(result.json)).get("output");
+                    int route = output instanceof Number ? ((Number) output).intValue() : -1;
+                    if (route != bankOutput) lastBank = null;
+                    bankOutput = route;
+                } else if ("peq".equals(kind)) {
+                    lastBank = result.ok ? result.json : null;
+                }
                 if (operation == Operation.STEP_VOLUME || operation == Operation.CHANGE_CONTROL
                         || "state".equals(kind) || "counter".equals(kind)) {
                     if (!result.ok) observed.clear();

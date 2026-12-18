@@ -22,6 +22,21 @@ The client bypasses proxies, disables redirects and caching, requires HTTP 200 a
 
 Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. The number remains opaque. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The read bridge rejects setting operations.
 
+## Live EQ
+
+The [dashboard](../assets/live-eq.js) uses a fresh, matching status and bank for variable XLR or headphones. Its counter check must be less than 4.5 seconds old, status and bank less than 30 seconds old. The [native transaction](../src/com/lab/x8/PeqLive.java) reads the combined `GET /dev/info.cgi?action=sync` before and after a single operation, with a 2 MiB response cap. It compares the complete sanitized status except transient Bluetooth status. The counter may advance after the operation. Invalid or ambiguous banks, stale snapshots and conflicting writes block the change. Losing foreground, focus or unlock invalidates the operation. There is no command retry.
+
+| Gesture | X8 request | Evidence returned |
+| --- | --- | --- |
+| Hear B, Hear edit, Hear A | `peqApply` under the currently selected name, with B or the current saved A | HTTP success and unchanged saved bank. The audible curve remains unobservable. |
+| Create, duplicate or recover | `peqChange` with a fresh, normalized name | All prior rows in their original order plus exactly one new record. The selected row must be either the previous row or the new one. |
+| Rename, move or delete | `peqRename`, `peqSoft` with updated selection, or `peqRemove` | Exact expected rows, order, contents and selection. Only user rows can be targeted. |
+| Select | Fixed `GET /dev/info.cgi?action=setting&peqSelect=N` | The requested slot and unchanged preset contents. |
+
+The first three rows use fixed-length form POST to `/dev/info.cgi`, with a single URL-encoded `json` field in Luxsin’s custom Base64 alphabet. The bridge cannot supply a URL, arbitrary command or raw HTTP body. Temporary commands require PCM at a single explicit rate of 8–192 kHz, PEQ, active processing and all active frequencies below Nyquist. New manual curves allow one to ten peaking bands, integer 20–20000 Hz, ±15 dB gain in tenths, Q 0.10–10 and a manual preamp from −15 to 0 dB covering all boosts. Exact stored and archived curves can retain other supported types.
+
+The client saves a possible-preview marker before audition, scoped to host and output. A successful explicit restore clears it. It never replays on resume. For bank mutations, a matching preflight is followed by an atomic [pre-edit snapshot](../src/com/lab/x8/PeqVault.java). If the backup fails the mutation stops. Manual snapshots must match a native readback. The phone retains up to 32 separate snapshots across routes, with one manual and one pre-edit copy per route. At capacity a new route is refused. Restoring creates a new row. The check and POST are separate on stock firmware, so concurrent clients can still race.
+
 ## Single-setting controls
 
 [Overview → Controls](../../GUIDE.md#x8-controls) edits one value at a time. A separate Apply tap with the dashboard focused submits one reviewed snapshot. Both the dashboard and [native client](../src/com/lab/x8/X8Client.java) check limits, current value, route and processing. Only the native enum can supply the parameter name.
@@ -124,6 +139,8 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | `X8.saveAddress(host)` | Validates and stores the local address, cancels a prior read and returns a boolean. |
 | `X8.read(host, kind, id)` | Sends only an approved read for the saved host. The callback is `window.x8Reply(id, ok, data)`. A failure contains only a fixed error code. |
 | `X8.getUsual(key)`, `X8.setUsual(key, volume)` | Read, save or clear a local marker for the selected route. No X8 request. |
+| `X8.liveEq(host, id, expected)` | One foreground audition, restoration, creation, selection, rename, move or deletion with native checks. |
+| `X8.previewPending(output)`, `X8.eqBackup(output, manual)`, `X8.saveEqBackup(output, bank)` | App-private state for the current address and output. No network requests. |
 | `X8.selectPeq(host, id, expected)` | Checks the expected state and both saved slots and requests one selection. The dashboard verifies the result separately. |
 | `X8.getVolumeTiming()` | Returns aggregate counts and durations in milliseconds for the current dashboard session. |
 | `X8.changeControl(host, id, expected)` | Checks the selected control and the full sanitized snapshot, then returns a verified state or a fixed error. Available only on the dashboard. |
@@ -143,13 +160,15 @@ When defined, `window.x8Lifecycle(false)` and `window.x8Lifecycle(true)` inform 
 
 ## Tests
 
+[Live EQ transport](../tests/com/lab/x8/PeqLiveTest.java) exercises 173 simulated cases, including encoded POSTs, lifecycle interruption, name collisions, archived curves and state conflicts. [Backup tests](../tests/com/lab/x8/PeqVaultTest.java) check 125 storage and validation cases. [Mobile integration](../../tests/ui_live_eq.py) checks real UI gestures with a simulated Android bridge in English and Turkish.
+
 [PeqSelectTest](../tests/com/lab/x8/PeqSelectTest.java) exercises 114 offline selection cases. [VolumeTimingTest](../tests/com/lab/x8/VolumeTimingTest.java) checks timing samples and aggregation in 80 assertions. [Mode tests](../../tests/ui_modes.py) and [audio panel tests](../../tests/ui_processing.py) use simulated devices in English and Turkish.
 
 [Native session checks](../tests/com/lab/x8/LockDialSessionTest.java) exercise ticket lifetime, stale data and route checks. The [dial UI](../../tests/ui_lock_dial.py), [EQ matching](../../tests/check_eq_match.mjs) and [guided transfer](../../tests/ui_eq_setup.py) checks use simulated inputs. Verify screen off and wake on the Honor, a single downward step on the X8, and actual HP-EQ readback before relying on the result.
 
 [VolumeStepTest](../tests/com/lab/x8/VolumeStepTest.java) covers 545 offline cases including range limits, route changes and lost acknowledgements. [Queue tests](../../tests/check_volume.mjs) check serialization. [Gesture tests](../../tests/ui_dial.py) cover direct turning, manual locking, pointer and keyboard controls, pause and interrupted changes. [Motion tests](../../tests/ui_dial_motion.py) replay jitter, sustained turns, slides and pauses against a simulated bridge. [Layout tests](../../tests/ui_compact.py) check viewport fit in English and Turkish.
 
-The host suite uses an in-memory fake HTTP connection whose `connect()` fails if called. For a repeat run, start in the source bundle root with a JDK and an empty output directory. Compile the three platform-independent classes and the test using `javac -encoding UTF-8 -d build/test-transport android/src/com/lab/x8/Json.java android/src/com/lab/x8/X8Client.java android/src/com/lab/x8/X8Protocol.java android/tests/com/lab/x8/TransportTest.java`. Then invoke `java -cp build/test-transport com.lab.x8.TransportTest` to run the fixtures without a device.
+The host suite uses an in-memory fake HTTP connection whose `connect()` fails if called. For a repeat run, start in the source bundle root with a JDK and an empty output directory. Compile the platform-independent classes and the test using `javac -encoding UTF-8 -d build/test-transport android/src/com/lab/x8/Json.java android/src/com/lab/x8/X8Client.java android/src/com/lab/x8/PeqLive.java android/src/com/lab/x8/X8Protocol.java android/tests/com/lab/x8/TransportTest.java`. Then invoke `java -cp build/test-transport com.lab.x8.TransportTest` to run the fixtures without a device.
 
 The suite passed 363 assertions, including synthetic counters, response parsing, filtering, redirect rejection, malformed data, timeouts, cancellation, private address validation and clipboard filtering. The Android classes compiled against API 35. Installation, physical-device lifecycle, actual response schemas and LAN reachability from Android still require a device test.
 

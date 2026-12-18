@@ -58,7 +58,7 @@
   host.X8Match=function(draft,v,now=Date.now()){
     const fresh=(t,limit)=>Number.isFinite(t)&&t>0&&now>=t&&now-t<limit;
     const a=v?.state,b=v?.peq,wanted=draft?.preset;
-    if(!v?.connected||v.demo||v.live!==true||a?.device!=='Luxsin-X8'||
+    if(v?.previewActive||v?.liveEqAction==='sending'||!v?.connected||v.demo||v.live!==true||a?.device!=='Luxsin-X8'||
        !fresh(v.observed,30000)||!fresh(v.checked,4500))return {status:'offline'};
     const output=draft?.device==='lyd5'?0:draft?.device==='t5'?2:null;
     if(output===null||!integer(a.output,0,3)||!integer(a.version,0,4294967295))return {status:'unknown'};

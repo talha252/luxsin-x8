@@ -39,6 +39,7 @@ window.X8Updates=function({$,icon}){
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.21.0 · Live EQ</strong><p>Open Live A/B in EQ or AI EQ. Compare your draft with the selected preset, edit the curve and save a new copy. Presets includes phone backups and recovery.</p>'+
     '<strong>0.20.0 · X8 controls</strong><p>Tap Controls above the dial for audio, input and lights. Review each change before applying it. AI EQ now compares your draft with the selected preset and your A/B choices.</p>'+
     '<strong>0.19.0 · Listening modes</strong><p>Switch saved presets in Overview → Modes. The dial waits until you lift to reload curves. See processing and dial timing in Activity → Audio.</p>'+
     '<strong>0.18.1 · Direct dial</strong><p>Turn the dial without unlocking each time. Mark your usual setting in Units or check the X8 display to estimate LYD 5 listening level.</p>'+
@@ -78,7 +79,7 @@ window.X8Updates=function({$,icon}){
     const known=linked&&!!s.published&&s.success>0;
     const ready=known&&!s.installing&&!!s.ready&&s.published===s.ready&&(s.result==='ready'||retry);
     const stale=known&&(!!error&&!retry&&s.result!=='older'||!!s.busy&&!s.installing);
-    put('installed','v'+(s.version||'0.20.0'));
+    put('installed','v'+(s.version||'0.21.0'));
     put('publishedLabel',stale?'Last known on GitHub':'On GitHub');
     put('published',known?'v'+s.published:'—');
     $('published').classList.toggle('historyValue',!!stale);
