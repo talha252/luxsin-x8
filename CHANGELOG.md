@@ -4,6 +4,17 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.19.0 · 18 December 2026
+
+**Published** · version code 1900 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/12274b49dd51344c4603b6172af5efabcd97ca63) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)
+
+- [Overview → Modes](GUIDE.md#listening-modes) matches Speech, Stadium and Music to saved filters and manual preamp on XLR or headphones. Tap **Switch** to select a unique match and verify the result. **Undo** is available while the relevant device state still matches. PEQ activation remains separate.
+- Missing modes open [guided setup](GUIDE.md#listening-presets). Save a new slot in Luxsin and return for verification. Duplicate matches require review.
+- The dial defers automatic EQ refreshes while turning. In a simulated two-movement turn with a curve loaded, both steps completed, with no bank read during the turn and one refresh on release. Each step still needs X8 confirmation. The limit stays at eight increases per touch.
+- [Activity → Audio](GUIDE.md#dial-timing) shows processing and the duration of confirmed dashboard steps. Linked LYD 5 estimates now check seven additional processing fields when available. Detecting a change inside a preset slot requires a reference bank and a later read.
+
+All three GitHub jobs passed. The downloaded feed and 367,979-byte package matched the [signed build report](https://github.com/talha252/luxsin-x8/blob/cf30d789170ee8db247bce23705eaa044dfde11a/reports/apk.txt). The v0.18.1 updater staged those bytes in a simulated launch with one download, one notice and cache reuse. The v0.19.0 reader reported current. Offline checks included 114 preset selection scenarios, 545 volume cases, 80 timing checks and English and Turkish screens. Installation on the Honor, latency on the home network, switching on stock 1.0.31.0 and room SPL remain unverified.
+
 ## v0.18.1 · 18 December 2026
 
 **Published** · version code 1801 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/64e3c29f31e3beff385ba4a521b9ef55ac88bba3) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50253409975)

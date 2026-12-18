@@ -31,8 +31,8 @@ Luxsin documents the developer API over Wi-Fi. USB can continue to carry music. 
 | `GET /msgCount` | Plain integer that indicates some change notifications. | Lightweight refresh hint. A reset or wrap invalidates the previous view. |
 | `GET /dev/info.cgi?action=syncData` | Common state including input, output, volume, audio format and effect flags. | Confirm model, keep the raw version, display reported settings. |
 | `GET /dev/info.cgi?action=syncPeq` | Preset list, selection, enable flag and counter. | Read and compare presets. Parse the embedded filter string separately. |
-| `GET /dev/info.cgi?action=sync` | Common state and PEQ in one response. | Optional reconciliation after reconnect or inconsistent separate reads. |
-| Settings operation | The vendor exposes input, output, absolute volume, display controls, EQ selection, crossfeed and other controls. | Only explicit PEQ enable and unlocked single-step volume changes are implemented. Both require fresh state and readback. |
+| `GET /dev/info.cgi?action=sync` | Common state and PEQ in one response. | Possible future reconciliation. The app currently uses separate state and bank reads. |
+| Settings operation | The vendor exposes input, output, absolute volume, display controls, EQ selection, crossfeed and other controls. | Explicit PEQ enable, [selection and Undo](../android/docs/transport.md#choosing-an-existing-preset) of verified slots and deliberate one-step volume changes require fresh state and readback. |
 | PEQ editing by POST | The vendor describes a possible message shape but explicitly leaves the handler firmware-dependent. | Keep the first EQ editor local. Require a verified round trip before ever writing a preset. |
 
 The sync responses use gzip and a custom Base64 alphabet. A browser may already have removed gzip. Decode at most once, translate the alphabet, decode UTF-8 JSON and validate each field. An encoded string in the browser is expected for these sync operations. Keep raw responses private because they can contain a MAC address, Bluetooth device name and track details.

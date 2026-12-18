@@ -180,6 +180,12 @@ With a live X8, choose **Set up on X8**. For the LYD 5 over XLR, try **Music →
 2. Open **HP-EQ** on the matching output. Create a blank preset, paste into **Batch Edit**, leave **Auto** off and check the preamp once. Save and select the preset. Turn HP-EQ on and Bypass off.
 3. Return to X8 Monitor. It checks the selected preset and processing status. Follow the displayed correction or tap **Check again** after saving. A match confirms reported settings only.
 
+For a football match on the LYD 5, choose **Overview → Modes → Stadium → Set up** if Stadium is missing. The first example below shows the original preset still selected. The second shows a successful check after saving. Tap **Done** to return to Modes. Both examples use simulated readings.
+
+| Stadium · Standard · −4 dB | After saving and selecting |
+| --- | --- |
+| ![Stadium setup with Copy and open Luxsin](reports/stadium-guide-v019.png) | ![Successful verification of the saved Stadium preset](reports/stadium-verified-v019.png) |
+
 **Copy EQ** also works offline. **Save version** keeps a local copy. **Custom EQ** returns to the previous request. [Settings for both models](profiles/Listening.md)
 
 ### Custom requests

@@ -2,20 +2,29 @@
 
 [Project home](README.md) · [Release history](CHANGELOG.md) · [Live Android feed](distribution/android/stable.json) · [Engineering design](docs/Luxsin-X8-Development-Plan.md)
 
-Updated 18 December 2026. The next versions below are proposals. Android and firmware have separate version numbers and release decisions.
+Updated 18 December 2026. The next release is a proposal. Android and firmware have separate version numbers and release decisions.
 
 ## Android · X8 Monitor
 
-**Live on GitHub · v0.18.1** adds a [direct dial and a familiar listening reference](GUIDE.md#direct-volume-control). The [private feed](distribution/android/stable.json) passed [all three GitHub jobs](https://github.com/talha252/luxsin-x8/actions/runs/50253409975). The v0.18.0 updater staged the release from the GitHub files in a simulated startup.
+The five planned Android updates now fit into two releases.
 
-**Device checks** · Confirm v0.18.1 on the Honor Magic8 Pro. With XLR selected and passthrough off, mark a usual level. Turn down slightly and compare the X8 display. Check that lifting ends the turn, returning to Overview needs no unlock, and waking the optional lock screen dial requires fresh data. End the session. Compare the suggested dB reading with the X8 before linking the LYD 5 estimate.
-
-**Next dial test** · Measure how long the X8 takes to confirm steps on the home network. Compare movement and confirmed changes over a slow turn and a quicker turn. Check the [API fields](android/docs/transport.md#changing-volume) before adjusting the timing again.
-
-| Priority | Change | Acceptance test |
+| Release | What it covers | How to check it |
 | --- | --- | --- |
-| 1 · v0.19 | Calibrate the LYD 5 over XLR | Store the measured reference with the exact listening position, sensitivity and X8 attenuation. Mark it invalid when the setup changes. Show the T5 estimate separately. Keep phone signal levels distinct from measured sound pressure. |
-| 2 · EQ comparison | Compare AI drafts with the current X8 preset and saved A/B preferences | Keep preset switching on the X8. Verify preview and comparison issue no device writes. |
+| **v0.19.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)** | [Dial and audio timing](GUIDE.md#dial-timing), processing status, [Speech, Stadium and Music](GUIDE.md#listening-modes), guided setup and Undo. | The v0.18.1 updater recognized the signed [feed](distribution/android/stable.json) in a simulated launch. Check installation and response on the Honor and X8 below. |
+| **v0.20 · Planned** | Audio controls, source and display shortcuts, Bluetooth status, and AI EQ recommendations informed by listening preferences. | Expose only controls the X8 reports reliably. Show the expected effect before changes. Verify each explicit action, preserve preview-only AI behavior and test stale state and interrupted connections. |
+
+### Check v0.19.0 on the Honor
+
+1. Reopen the linked app with automatic updates on. Confirm **0.19.0** in **App updates**.
+2. With XLR selected and passthrough off, choose **Load curve**. Make two movements toward quieter volume without lifting between them. Compare the X8 display with the dial. Lift and check that new steps stop. **Activity → Audio** shows what took time.
+3. At a comfortable low level, try **Overview → Modes**. Use **Set up** for missing presets. For an existing match, try **Switch** and check the selected slot on the X8. Try **Undo** before changing anything else. Selection leaves the PEQ switch as it was.
+
+### Scope for v0.20
+
+- **Audio** · Start with tone, loudness, crossfeed and width. Show current values and bypass state. Require live readback for changes. Keep output, gain, passthrough and unmute outside automation.
+- **Device** · Group input and display shortcuts with Bluetooth status. An input change needs a deliberate tap. Leave unverified operations in Luxsin’s editor.
+- **Recommendations** · Compare AI previews with the live preset and local A/B preferences. Explain the suggested strength and preamp. Keep drafts local unless the user shares a request. Avoid silent changes to saved slots.
+- **Listening level** · Use a measured LYD 5 reference with position, sensitivity and X8 attenuation. Invalidate it on setup changes. Keep T5 estimates and phone signal levels separate from room SPL.
 
 **Release rule** · Publish each signed Android release automatically to private GitHub after validation. The owner has authorized future releases without a separate approval request. Verify the live feed with the previous reader and record publication in the [release history](CHANGELOG.md). Track on-phone installation separately. [Update procedure](android/docs/updates.md#approved-builds)
 
