@@ -16,17 +16,18 @@ The stock [Luxsin API](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md)
 
 The dashboard, lock screen dial and simulator load separate packaged assets. All three WebViews disable network loads, access to general local files, content providers, secondary windows and external navigation. The dashboard has a native bridge and no DOM storage. The non-exported simulator has DOM storage for its local lab state and no native bridge. Opening the simulator cancels an active dashboard read. Android 30 and newer apply system-bar, keyboard and cutout insets to the content area. The manifest targets API 35. The X8 client uses INTERNET. The separate [Android app updater](updates.md) uses a fixed GitHub endpoint, Android scheduling and system installation approval. Its native bridge accepts only named actions and returns a status snapshot. The simulator has no access to this bridge.
 
-The dashboard passes a kind and the selected private IPv4 address. The native read client builds one of three fixed URLs using port 80. The dedicated PEQ, volume and Controls actions use the same host restrictions. Hostnames, schemes, ports, paths, suffixes, leading zeros and final octets 0 or 255 are rejected. Only literal addresses in 10/8, 172.16/12 or 192.168/16 are accepted. Delivery still depends on the active Android network route. A VPN or client isolation may prevent local connectivity.
+The dashboard passes a kind and the selected private IPv4 address. The native client constructs requests on port 80 from fixed operations. The only variable file path is a single validated filename under the public directory. The dedicated PEQ, volume and Controls actions use the same host restrictions. Hostnames, schemes, ports, paths, suffixes, leading zeros and final octets 0 or 255 are rejected. Only literal addresses in 10/8, 172.16/12 or 192.168/16 are accepted. Delivery still depends on the active Android network route. A VPN or client isolation may prevent local connectivity.
 
 | Bridge kind | Only allowed GET | Result | Maximum body size |
 | --- | --- | --- | --- |
 | counter | `/msgCount` | Integer | 256 bytes |
 | state | `/dev/info.cgi?action=syncData` | Allowlisted status fields | 256 KiB |
+| bluetooth | `/dev/info.cgi?action=syncData` | Transient connected Bluetooth details on explicit request | 256 KiB |
 | peq | `/dev/info.cgi?action=syncPeq` | Normalized preset list and selected index | 2 MiB |
 
-The client bypasses proxies, disables redirects and caching, requires HTTP 200 and accepts a single in-flight read. Connect and socket read timeouts are 2.0 and 3.2 seconds. A separate 8-second foreground deadline invalidates the pending callback and schedules disconnection. Each activity pause invalidates outstanding work. Delayed completions cannot revalidate a later session. Opening another address cancels the previous request. Private preferences store the selected IP, [dial units and optional speaker setup](levels.md#dial-display-and-reuse). Named EQ versions, notes, listening history and room traces use a separate [app-private library](library.md). Raw AI requests are never stored as preferences. No raw responses, MAC, Bluetooth name, track or artist are passed to JavaScript or logged by the transport.
+The client bypasses proxies, disables redirects and caching, requires HTTP 200 and accepts a single in-flight read. Connect and socket read timeouts are 2.0 and 3.2 seconds. A separate 8-second foreground deadline invalidates the pending callback and schedules disconnection. Each activity pause invalidates outstanding work. Delayed completions cannot revalidate a later session. Opening another address cancels the previous request. Private preferences store the selected IP, [dial units and optional speaker setup](levels.md#dial-display-and-reuse). Named EQ versions, notes, listening history and room traces use a separate [app-private library](library.md). Raw AI requests are never stored as preferences. Raw responses, file contents and MAC addresses stay outside JavaScript. A separate, explicit Bluetooth request can return three bounded plain-text fields. They are excluded from status snapshots, logs, saved state and reports.
 
-Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. The number remains opaque. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The read bridge rejects setting operations.
+Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. Firmware IDs gate optional fields and startup volume ranges. The UI keeps the reported numeric ID. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The read bridge rejects setting operations.
 
 ## Live EQ
 
@@ -45,21 +46,11 @@ The client saves a possible-preview marker before audition, scoped to the saved 
 
 ## Single-setting controls
 
-[Overview → Controls](../../GUIDE.md#x8-controls) edits one value at a time. A separate Apply tap with the dashboard focused submits one reviewed snapshot. Both the dashboard and [native client](../src/com/lab/x8/X8Client.java) check limits, current value, route and processing. Only the native enum can supply the parameter name.
+[Controls](../../GUIDE.md#x8-controls) reviews one value at a time. [API coverage](api-coverage.md) maps all 50 settings, 57 common fields and the diagnostic endpoints to their interface and verification rules. Both the dashboard and [native client](../src/com/lab/x8/X8Client.java) enforce bounds. Parameter names come from the native enum or dedicated volume and preset paths.
 
-| Group | Allowed settings and raw ranges |
-| --- | --- |
-| Source | `input` 0–5, the six named inputs |
-| Lights | `screenLight` 0–2, `buttonLight` 0–3, `knob_breathlight` 0–1 |
-| Tone | `color_enable` 0–1, bass, mid and treble gain −100–100 in tenths of a dB |
-| Loudness | `loudness_enable` 0–1, bass and treble gain 0–100 in tenths of a dB, threshold −40–0 |
-| Stereo | `width_enable` and `crossfeed_enable` 0–1, `width_value` 0–100, headphone `crossfeed_value` 0–2 |
+Routing, digital inputs, power and startup settings require an extra confirmation. The reviewed request must carry the matching confirmation flag. The device is queried again under the foreground deadline, with focus, session, identity and state checked before dispatch. The native comparison ignores transient Bluetooth status except for Bluetooth commands. A value with readback must match the target, with an updated counter permitted. A change of input, output or digital interface can also change the reported format. A missing ACK on an action without readback remains unconfirmed.
 
-The [API table](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md) supplies names and bounds. The [stock X8 web UI](https://am.luxsinaudio.com/x8/v2/modern/assets/i-Bfb23Zp7.js) maps Bluetooth 0/1/2 to disconnected, playing and paused. Other integer codes remain numeric. No track data or device name is retained. Screen brightness runs from brightest to dimmest. Knob lighting adds Off at 0. The screen-off pulse is inverted, with 0 on and 1 off.
-
-Native code reads status, checks every sanitized field except transient Bluetooth status against the submitted snapshot, sends one setting and reads status again. Confirmation requires the target and all other fields to match, allowing a new counter and a new stream format after input selection. Losing focus invalidates an action. A missing acknowledgement can still be resolved by readback. Ambiguous replies trigger a read refresh only. Another client can intervene between requests, and reported state cannot establish persistence or audible behavior.
-
-The [native fixtures](../tests/com/lab/x8/ControlTest.java) exercise the boundaries, conflicts, interrupted requests and invalid settings. [Dashboard tests](../../tests/ui_controls.py) also exercise the separate review, stale Apply and Undo. Neither suite contacts an X8.
+[Control fixtures](../tests/com/lab/x8/ControlTest.java) · [Interface guards](../../tests/ui_advanced.py) · [Device tools](../../tests/ui_device_tools.py)
 
 ## Choosing an existing preset
 
@@ -146,6 +137,7 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | `X8.connectAddress(host, id, mode)` | Verify a manual, saved or confirmed replacement connection before committing it. |
 | `X8.findX8(id)` | Resolve local announcements. The callback returns verified addresses and a match flag. |
 | `X8.read(host, kind, id)` | Sends only an approved read for the saved host. The callback is `window.x8Reply(id, ok, data)`. A failure contains only a fixed error code. |
+| `X8.deviceTool(host, id, expected)` | One fresh status check followed by an identity comparison, a bounded native download, or a confirmed counter notification with readback. |
 | `X8.getUsual(key)`, `X8.setUsual(key, volume)` | Read, save or clear a local marker for the selected route. No X8 request. |
 | `X8.liveEq(host, id, expected)` | One foreground audition, restoration, creation, selection, rename, move or deletion with native checks. |
 | `X8.previewPending(output)`, `X8.eqBackup(output, manual)`, `X8.saveEqBackup(output, bank)` | App-private state for the current X8 and output. No network requests. |

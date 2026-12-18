@@ -18,7 +18,10 @@
       audio_enable:1,peqEnable:1,peqSelect:0,pcm:2,dacGain:0,dreMode:0,dacVolumeDirect:0,
       buttonLight:2,knob_breathlight:1,color_enable:1,color_bass_gain:-10,color_mid_gain:5,
       color_treble_gain:0,loudness_enable:0,loudness_bass_gain:20,loudness_treble_gain:10,
-      loudness_threshold_gain:-25,crossfeed_enable:0,crossfeed_value:1,width_enable:0,width_value:50},
+      loudness_threshold_gain:-25,crossfeed_enable:0,crossfeed_value:1,width_enable:0,width_value:50,
+      language:0,screenOff:1,autoHome:1,sleep:0,vu:0,vu_count:16,vuSensor:0,buttonShort:0,bootSound:6,
+      xlr:0,hdmimutepolar:0,hdmiType:0,dacImpedance:0,soundStep:1,balance:0,bt_status:0,
+      effect_enable:0,effect_value:1,scene_enable:0,scene_value:0,led_enable:1,led_red:246,led_green:192,led_blue:116},
     peq:{peqEnable:1,peqSelect:0,msgCount:23,peq:[
       {name:'Studio contour',preamp:-3,autoPre:0,canDel:0,filters:[
         {type:'LOW_SHELF',fc:96,gain:2.4,q:.71},{type:'PEAKING',fc:310,gain:-2,q:1},
@@ -43,7 +46,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.22.0 | Read-only check'];
+    const lines=['X8 Monitor 0.23.0 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
@@ -56,7 +59,7 @@
   function resetData(){
     return {connected:false, demo:false, ip:'', live:false, busy:false, state:null,peq:null,
       diagnostic:null,recovered:0,peqAction:'',volumeAction:'',controlAction:'',turning:false,
-      liveEqAction:'',previewActive:false,
+      liveEqAction:'',previewActive:false,bluetooth:null,bluetoothError:false,utility:null,
       reason:'',eqError:'',eqLoading:false,eqAt:0,events:[],checks:0,latency:null,observed:0,checked:0};
   }
   let v=resetData(), timer, serial=0, active=null, nativeActive=true, queued=false;
@@ -70,12 +73,14 @@
     v.events.length=Math.min(v.events.length,30);
   }
   function cancel(){
+    clearBluetooth();
     clearTimeout(timer);
     if(active)clearTimeout(active.deadline);
     if(change?.selection)v.modeResult='unconfirmed';
     if(change){change=null;v.peqAction='unconfirmed';}
     if(active?.kind==='volume')v.volumeAction='unconfirmed';
     if(active?.kind==='control')v.controlAction='unconfirmed';
+    if(active?.kind==='utility')v.utility={task:active.tool,ok:false,result:'paused'};
     if(active?.kind==='liveEq')v.liveEqAction='unconfirmed';
     active=null; queued=false;
     v.busy=false; v.eqLoading=false;
@@ -203,13 +208,15 @@
       time>=v.observed&&time-v.observed<30000&&volumeState(a)&&
       inRange(a.msgCount,-2147483648,4294967295));
   }
-  function changeControl(key,value,before){
+  function changeControl(key,value,before,confirmed=false){
     if(!canControl()||!w.X8Controls.allowed(v.state,key,value)||
+       !!w.X8Controls.advanced?.(key)!==confirmed||
        !w.X8Controls.matches(before,v.state))return false;
     if(active)cancelNative();
     cancel();
     const id=begin('control');
     active.expected={key,value,before:v.state};
+    if(confirmed)active.expected.confirmed=true;
     v.controlAction='sending';v.undoMode=null;v.modeResult='';
     invalidateEq();
     try{w.X8.changeControl(v.ip,id,JSON.stringify(active.expected));}
@@ -218,6 +225,11 @@
   }
   function finishControl(job,ok,data,immediate){
     const {before,key,value}=job.expected;
+    if(!ok&&data==='sent'&&key==='power'){
+      cancel();cancelNative();v=resetData();wantState=wantEq=eqVisible=false;
+      v.reason=w.X8Locale.get()==='tr'?'Kapatma komutu gönderildi. X8’i kontrol et.':'Power off sent. Check the X8.';
+      repaint('stop');return;
+    }
     if((ok&&data?.device!==undefined&&data.device!=='Luxsin-X8')||
        (!ok&&(data==='wrong_device'||data==='invalid_host'))){
       cancel();v=resetData();v.reason=data==='invalid_host'?failures.invalid_host:failures.wrong_device;
@@ -230,9 +242,67 @@
       schedule(immediate||wantState||eqDue()?0:1000);repaint('state');return;
     }
     if(!ok&&data==='timeout')cancelNative();
-    v.controlAction=!ok&&data==='changed'?'changed':'unconfirmed';
+    v.controlAction=!ok&&data==='sent'?'sent':!ok&&data==='changed'?'changed':'unconfirmed';
     v.live=false;v.reason='Waiting for X8';wantState=true;wantEq=eqVisible;
     schedule(0);repaint('action');
+  }
+  // Optional device details use the same queue as the dial and settings.
+  // Only an explicit tap can initiate them. Drop late replies after closing.
+  function clearBluetooth(){
+    if(active?.kind==='bluetooth')active.ignore=true;
+    v.bluetooth=null;v.bluetoothError=false;
+  }
+  function clearUtility(){
+    if(active?.kind==='utility'){cancelNative();cancel();wantState=true;schedule(0);}
+    v.utility=null;
+  }
+  function availableForDetails(){
+    return v.connected&&v.live&&!v.demo&&visible()&&!v.turning&&!change&&!v.diagnostic?.running&&
+      (!active||active.kind==='counter')&&!wantState&&v.checked&&now()>=v.checked&&now()-v.checked<4500;
+  }
+  function loadBluetooth(){
+    if(!availableForDetails()||v.state.input!==4||![1,2].includes(v.state.bt_status))return false;
+    if(active)cancelNative();
+    cancel();
+    const id=begin('bluetooth');
+    try{w.X8.read(v.ip,'bluetooth',id);}catch(_){w.x8Reply(id,false,'no_bridge');}
+    repaint('busy');return true;
+  }
+  function deviceTool(task,filename='',confirmed=false){
+    if(!availableForDetails()||typeof w.X8?.deviceTool!=='function'||
+       !['identity','public','increment'].includes(task)||confirmed!==(task==='increment')||
+       (task==='increment'&&!Number.isInteger(v.state.msgCount)))return false;
+    if(active)cancelNative();
+    cancel();
+    const id=begin('utility');
+    active.tool=task;
+    const target={task,version:v.state.version};
+    if(task==='public')target.filename=filename;
+    if(task==='increment')Object.assign(target,{confirmed:true,counter:v.state.msgCount});
+    v.utility={task,waiting:true};
+    try{w.X8.deviceTool(v.ip,id,JSON.stringify(target));}catch(_){w.x8Reply(id,false,'no_bridge');}
+    repaint('busy');return true;
+  }
+  function finishDetails(job,ok,data,immediate){
+    if(!ok&&data==='timeout')cancelNative();
+    if(!ok&&(data==='wrong_device'||data==='invalid_host')){
+      cancel();v=resetData();v.reason=failures[data];
+      wantState=wantEq=eqVisible=false;repaint('error');return;
+    }
+    if(job.kind==='bluetooth'&&!job.ignore){
+      const a=v.state;
+      if(ok&&data?.device==='Luxsin-X8'&&data.version===a.version&&data.input===4&&a.input===4&&
+        [1,2].includes(data.bt_status)&&data.bt_status===a.bt_status&&data.msgCount===a.msgCount){
+        v.bluetooth={};
+        for(const key of ['bt_srcname','bt_title','bt_artist'])
+          if(typeof data[key]==='string')v.bluetooth[key]=data[key].slice(0,256);
+      }else{v.bluetoothError=true;wantState=true;}
+    }
+    if(job.kind==='utility'){
+      if(!job.ignore)v.utility={task:job.tool,ok:ok===true,result:data};
+      if(job.tool==='increment'){invalidateEq();wantState=true;wantEq=eqVisible;v.undoMode=null;}
+    }
+    schedule(immediate||wantState||eqDue()?0:1000);repaint(job.kind);
   }
   function canLiveEq(){
     if(v.demo)return visible()&&eqVisible&&!!v.peq;
@@ -455,6 +525,8 @@
   }
   function installState(data,check,elapsed){
     const old=v.state;
+    if(old&&(old.input!==data.input||old.bt_status!==data.bt_status||old.msgCount!==data.msgCount||
+       old.version!==data.version))clearBluetooth();
     if(!old||old.output!==data.output||typeof w.X8?.previewPending==='function'){
       try{v.previewActive=!!w.X8?.previewPending?.(data.output);}
       catch(_){v.previewActive=true;}
@@ -509,6 +581,7 @@
     }
     if(k==='volume'){finishVolume(job,ok,data,immediate);return;}
     if(k==='control'){finishControl(job,ok,data,immediate);return;}
+    if(k==='bluetooth'||k==='utility'){finishDetails(job,ok,data,immediate);return;}
     if(k==='liveEq'){finishLiveEq(job,ok,data,immediate);return;}
     if(ok&&(k==='state'||k==='peq')&&data&&data.device!==undefined&&data.device!=='Luxsin-X8'){
       ok=false;data='wrong_device';
@@ -529,6 +602,7 @@
       return;
     }
     if(!ok){
+      clearBluetooth();
       if(change){
         if(change.selection)v.modeResult='unconfirmed';
         change=null;v.peqAction='unconfirmed';wantState=true;
@@ -585,6 +659,7 @@
       v.checked=now();
       if(check)result(check,k,v.state.msgCount!==undefined&&v.state.msgCount!==data?'changed':'ok',elapsed);
       if(data!==lastCounter){
+        clearBluetooth();
         lastCounter=data;
         invalidateEq();wantState=!check?.running;immediate=true;
       }
@@ -678,6 +753,7 @@
       v.state={...v.state,volume};repaint('demoVolume');
     },
     canChoose,canUndo,chooseMode,canControl,changeControl,canLiveEq,liveEq,
+    loadBluetooth,clearBluetooth,deviceTool,clearUtility,availableForDetails,
     view:()=>v,connect,runCheck,report,canEnablePeq,enablePeq,canStepVolume,stepVolume,
     stop(){cancel();cancelNative();v=resetData();wantEq=eqVisible=false;repaint('stop');},
     refresh(){wantState=true;wantEq=eqVisible;retriedEq=false;if(active)queued=true;else pump();},

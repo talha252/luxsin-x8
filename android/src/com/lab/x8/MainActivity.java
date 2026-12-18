@@ -36,7 +36,7 @@ public final class MainActivity extends AssetActivity {
     private SharedPreferences prefs;
     private volatile boolean foreground;
     private final AtomicInteger session = new AtomicInteger();
-    private enum Operation { LINK, READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME, CHANGE_CONTROL, LIVE_EQ }
+    private enum Operation { LINK, READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME, CHANGE_CONTROL, LIVE_EQ, DEVICE_TOOL }
     private X8Finder finder;
     private X8Link.Review review;
     private String linkedHost = "";
@@ -362,6 +362,10 @@ public final class MainActivity extends AssetActivity {
             dispatch(host, "control", id, Operation.CHANGE_CONTROL, expected);
         }
 
+        @JavascriptInterface public void deviceTool(String host, int id, String expected) {
+            dispatch(host, "utility", id, Operation.DEVICE_TOOL, expected);
+        }
+
         @JavascriptInterface public void liveEq(String host, int id, String expected) {
             dispatch(host, "liveEq", id, Operation.LIVE_EQ, expected);
         }
@@ -478,6 +482,7 @@ public final class MainActivity extends AssetActivity {
                 if (page == null) return;
                 if (!foreground || openingChild || token != session.get()) reply(id, false, "\"paused\"");
                 else if ((operation == Operation.SELECT_PEQ || operation == Operation.CHANGE_CONTROL
+                        || operation == Operation.DEVICE_TOOL || "bluetooth".equals(kind)
                         || operation == Operation.LIVE_EQ)
                         && (!loadedDashboard || !hasWindowFocus()
                         || focusToken != focusLosses || dialConsent != null || !unlocked()))
@@ -593,6 +598,10 @@ public final class MainActivity extends AssetActivity {
                     result = job.changeControl(expected, () -> current.getAsBoolean()
                             && focusToken == focusLosses && unlocked());
                     break;
+                case DEVICE_TOOL:
+                    result = job.deviceTool(expected, () -> current.getAsBoolean()
+                            && focusToken == focusLosses && unlocked());
+                    break;
                 case LIVE_EQ:
                     result = applyEq(job, archiveKey(), expected, () -> current.getAsBoolean()
                             && focusToken == focusLosses && unlocked());
@@ -612,7 +621,8 @@ public final class MainActivity extends AssetActivity {
                     reply(id, false, "\"timeout\"");
                     return;
                 }
-                if ((operation == Operation.CHANGE_CONTROL || operation == Operation.LIVE_EQ)
+                if ((operation == Operation.CHANGE_CONTROL || operation == Operation.LIVE_EQ
+                        || operation == Operation.DEVICE_TOOL || "bluetooth".equals(kind))
                         && (focusToken != focusLosses || !hasWindowFocus() || !unlocked())) {
                     observed.clear();
                     reply(id, false, "\"paused\"");
@@ -650,6 +660,8 @@ public final class MainActivity extends AssetActivity {
                     else observed.update(host, result.json, now);
                 }
                 reply(id, result.ok, result.json);
+                if (result.ok && operation == Operation.DEVICE_TOOL && job.fileName() != null)
+                    files.saveDeviceFile(job.fileName(), job.takeFile());
             });
         });
     }

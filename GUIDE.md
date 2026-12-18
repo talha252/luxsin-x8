@@ -32,19 +32,31 @@ Open **EQ presets → Live A/B**, or start from a draft in **AI EQ → Live A/B*
 
 ## X8 controls
 
-Tap **Controls** above the dial or tap the input name to open **Input** directly. In **Explore demo** you can try the same controls offline. The examples below use simulated X8 readings.
+The **Processing** card on **Overview** shows live tone and loudness gains, the raw threshold, balance, width, crossfeed, effect, scene and PEQ status. It shares readings with **Activity → Audio**. Scroll within Overview on a short screen. Unpin the VU meter if it occupies the card area. The example below uses simulated readings.
 
-| Audio controls on XLR | Review a source change |
+| Overview | Controls → Advanced |
 | --- | --- |
-| ![Tone, loudness and stereo width on XLR](reports/controls-audio-v020.png) | ![USB-C is current and Bluetooth awaits Apply](reports/controls-input-v020.png) |
+| ![Live Processing card beneath EQ shortcuts](reports/overview-023.png) | ![Advanced settings and available output controls](reports/advanced-023.png) |
 
-- **Input** shows the current source in green. Choosing a target in amber opens a review. The new source may already be playing, so check its level first. Tap **Apply** to switch or **Cancel** to keep the current input. Bluetooth status excludes the source name, artist and title.
-- **Lights** changes screen brightness, knob brightness or the pulse when the screen is off. Try a brightness change first to check the connection without affecting the sound.
-- **Audio** shows the active switches and stored values. Tap a heading to review a switch, or a value to adjust it. The slider and ± buttons edit the preview. Each **Apply** sends one setting. Editing a stored amount leaves its switch alone. Check the displayed gains before enabling tone or loudness. The threshold and width use X8 values. Crossfeed requires the headphone output.
+Tap **Controls** above the dial. Tap the input name to go directly to **Input**. **Explore demo** uses synthetic data and sends no commands.
 
-Input and audio changes require a reported gain and either headphones or variable XLR with passthrough off. Audio changes also require active processing. Missing readings, a changed setup or a stale connection can block a change. The app never switches output, gain or bypass for you.
+- **Audio** includes DSP, audio processing, PEQ off, tone, loudness, balance, width, crossfeed and effect presets. Turn PEQ back on using **EQ presets → Enable PEQ**. Scene is a status reading. Use the slider or ± to preview one value, then tap **Apply**.
+- **Input** shows both the current and target sources. Check the new source’s playback level before tapping **Apply**. A connected Bluetooth source offers previous, play/pause, next and [track details](reports/bluetooth-023.png). Track information appears on request and clears when you leave the view.
+- **Display** includes brightness, button lighting, RGB channels, VU style and offset, timers and the X8 display language. Try a brightness change first. **Undo** opens a new review for an eligible verified change.
+- **Advanced** includes the PCM filter, dynamic range, physical knob step, analog outputs, headphone gain and impedance, XLR polarity, USB class, I²S, startup settings and power off. For routing, digital input and power changes, tap **Review**, read the [second confirmation](reports/confirm-023.png), then confirm or cancel. If a label is only a code, check its function on your firmware first.
 
-Wait for **Verified on X8**. While that same state is current, **Undo** opens a reverse preview that also needs **Apply**. Leaving Controls clears this shortcut. If a result is unconfirmed, check the front panel and refresh before deciding whether to try again. The app never repeats an uncertain change automatically.
+**Fixed output bypasses the X8 volume dial.** Pause playback and mute the LYD 5 monitors before changing a fixed level or switching routes. Lower the level and remove headphones before changing gain. Leave fixed output off if you want to control speaker volume from the phone.
+
+For most input and processing changes use headphones or variable XLR. Missing readings, bypass, incompatible signal formats or an unexpected change can block Apply. **Verified on X8** requires matching readback. **Command sent** means the device acknowledged a command whose result cannot be read reliably. Check the device before trying again if a result is unconfirmed. No setting is automatically resent.
+
+## Device tools
+
+Open **Activity → Device → Tools** while connected. [Example](reports/tools-023.png) · [Full API coverage](android/docs/api-coverage.md)
+
+- **Check identity** compares the device’s two identifier responses locally. The browser shortcut opens Luxsin’s own interface and may forward the local IP address to Luxsin.
+- **Firmware readings** shows available headphone protection, hearing compensation, crossfeed, scene and VU readings. The list varies with the installed firmware.
+- **Public file** retrieves a single known filename up to 8 MiB. Use letters A–Z, digits, spaces, hyphens, underscores or dots. Choose the destination in Android. The app never opens the file.
+- **Change counter** is a separate test for other controllers. **Review test → Send once** deliberately increments the counter. The normal **Run check** stays read-only.
 
 ## Listening modes
 

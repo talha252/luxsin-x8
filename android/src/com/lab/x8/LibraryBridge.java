@@ -39,6 +39,7 @@ public final class LibraryBridge {
     private static final class Request {
         final String kind;
         final byte[] output;
+        String filename;
         boolean waiting = true;
         String reply;
         Request(String kind, byte[] output) { this.kind = kind; this.output = output; }
@@ -155,6 +156,14 @@ public final class LibraryBridge {
         owner.runOnUiThread(() -> begin(new Request("export", bytes)));
     }
 
+    // Only the native device client can hand the picker downloaded bytes.
+    // The dashboard receives the outcome, never the file data or destination.
+    void saveDeviceFile(String filename, byte[] bytes) {
+        Request request = new Request("device", bytes);
+        request.filename = filename;
+        begin(request);
+    }
+
     private void begin(Request request) {
         if (closed || !resumed || owner.isFinishing() || owner.isDestroyed()) return;
         if (current != null) {
@@ -162,14 +171,17 @@ public final class LibraryBridge {
             return;
         }
         current = request;
-        boolean export = "export".equals(request.kind);
+        boolean device = "device".equals(request.kind);
+        boolean export = device || "export".equals(request.kind);
         if (export && request.output == null) {
             finish(request, callback(request, false, "invalid"));
             return;
         }
         Intent picker = new Intent(export ? Intent.ACTION_CREATE_DOCUMENT : Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_LOCAL_ONLY, true);
-        if (export) {
+        if (device) {
+            picker.setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, request.filename);
+        } else if (export) {
             picker.setType("application/json").putExtra(Intent.EXTRA_TITLE, "X8-Monitor-backup.json");
         } else {
             String[] types = "backup".equals(request.kind)
@@ -227,6 +239,8 @@ public final class LibraryBridge {
     }
 
     private static String callback(Request request, boolean ok, String text) {
+        if ("device".equals(request.kind))
+            return "if(window.x8DownloadResult)window.x8DownloadResult(" + ok + "," + Json.encode(text) + ");";
         return "if(typeof window.x8FileResult==='function')window.x8FileResult("
                 + Json.encode(request.kind) + "," + ok + "," + Json.encode(text) + ");";
     }

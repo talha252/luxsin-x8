@@ -14,7 +14,7 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.22\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.23\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
@@ -63,10 +63,15 @@ final class X8Protocol {
                     + ",\"bank\":" + sanitize("peq", src, true) + "}";
         }
         Map<String,Object> out = new LinkedHashMap<>();
-        if ("state".equals(kind)) {
+        if ("state".equals(kind) || "bluetooth".equals(kind)) {
             if (!"Luxsin-X8".equals(src.get("device"))) throw new WrongDevice();
             out.put("device", "Luxsin-X8");
-            out.put("version", integer(src.get("version"), 0, UINT_MAX));
+            long version = integer(src.get("version"), 0, UINT_MAX);
+            out.put("version", version);
+            if ("bluetooth".equals(kind)) {
+                if (preflight) throw new IllegalArgumentException();
+                return bluetooth(src, out);
+            }
             if (src.get("audioFormat") != null) out.put("audioFormat", label(src.get("audioFormat"), 128));
             number(src, out, "input", 0, 5);
             number(src, out, "output", 0, 3);
@@ -74,13 +79,33 @@ final class X8Protocol {
             // The API documents a hardware preference. Keep the raw enum for route checks.
             number(src, out, "soundStep", 0, 3);
             number(src, out, "screenLight", 0, 2);
+            optionalMode(src, out, "language", 0, 2);
+            optionalMode(src, out, "screenOff", 0, 4);
+            optionalMode(src, out, "autoHome", 0, 3);
+            optionalMode(src, out, "sleep", 0, 4);
+            optionalMode(src, out, "vu", 0, 15);
+            optionalMode(src, out, "vu_count", 0, 16);
+            optionalMode(src, out, "vuSensor", -40, 40);
+            optionalMode(src, out, "buttonShort", 0, 2);
+            // Some builds supply the startup setting in lowercase. Treat
+            // conflicting aliases as unknown, never as the default level.
+            Object boot = src.containsKey("bootSound") ? src.get("bootSound") : src.get("bootsound");
+            if (boot instanceof Long && (Long) boot >= 0 && (Long) boot <= 10
+                    && (!src.containsKey("bootsound") || boot.equals(src.get("bootsound"))))
+                out.put("bootSound", boot);
+            optionalMode(src, out, "hdmiType", 0, 7);
+            for (String key : new String[]{"xlr", "hdmimutepolar", "led_enable"})
+                if (src.get(key) instanceof Long || src.get(key) instanceof Boolean)
+                    number(src, out, key, 0, 1);
+            for (String key : new String[]{"led_red", "led_green", "led_blue"})
+                optionalMode(src, out, key, 0, 255);
             // Light modes are indices. Never guess a mapping for booleans or labels.
             if (src.get("buttonLight") instanceof Long)
                 number(src, out, "buttonLight", 0, 3);
             if (src.get("knob_breathlight") instanceof Long)
                 number(src, out, "knob_breathlight", 0, 1);
             // Keep the Bluetooth status code, including unknown integer values.
-            // Name, title and artist remain outside the dashboard bridge.
+            // Name, title and artist never enter state or command snapshots.
             if (src.get("bt_status") instanceof Long)
                 number(src, out, "bt_status", 0, UINT_MAX);
             number(src, out, "dacGain", 0, 3);
@@ -88,7 +113,19 @@ final class X8Protocol {
             number(src, out, "pcm", 0, 5);
             number(src, out, "balance", -150, 150);
             number(src, out, "effect_value", 0, 15);
-            number(src, out, "crossfeed_value", 0, 2);
+            number(src, out, "crossfeed_value", 0, version >= 30 ? 3 : 2);
+            // Optional telemetry exposed by the stock controller. No hearing
+            // profile names or measurements and no inferred defaults.
+            if (version >= 30) {
+                optionalMode(src, out, "crossfeed_custom_fc", 500, 1000);
+                optionalMode(src, out, "crossfeed_custom_gain", 10, 150);
+                optionalMode(src, out, "hearing_enable", 0, 1);
+                optionalMode(src, out, "hearing_select", 0, 255);
+            }
+            if (version >= 31) {
+                optionalMode(src, out, "hpMaxVolume", 0, 10);
+                optionalMode(src, out, "hpStartupVolume", 0, 7);
+            }
             number(src, out, "width_value", 0, 100);
             // The five gain fields are raw tenths of a dB.
             for (String key : new String[]{"color_bass_gain", "color_mid_gain", "color_treble_gain"})
@@ -130,13 +167,55 @@ final class X8Protocol {
         if (preflight) {
             for (String key : new String[]{"peqSelect", "peqEnable", "msgCount"})
                 if (src.containsKey(key) && !out.containsKey(key)) throw new IllegalArgumentException();
-            if ("state".equals(kind))
-                for (String key : new String[]{"input", "output", "volume", "soundStep", "dacGain", "dacVolumeDirect"})
+            if ("state".equals(kind)) {
+                for (String key : new String[]{"input", "output", "volume", "soundStep", "dacGain",
+                        "dacVolumeDirect", "buttonShort", "bootSound", "vu_count"})
                     if (src.containsKey(key) && !out.containsKey(key)) throw new IllegalArgumentException();
+                if (src.containsKey("bootsound") && !out.containsKey("bootSound"))
+                    throw new IllegalArgumentException();
+            }
         }
         String result = Json.encode(out);
         if (result.length() > 750000) throw new IllegalArgumentException();
         return result;
+    }
+
+    private static void optionalMode(Map<?,?> src, Map<String,Object> out, String key, int min, long max) {
+        if (src.get(key) instanceof Long) number(src, out, key, min, max);
+    }
+
+    // A separate, on-demand view. Ignore stale text left by a disconnected
+    // source, even if the firmware continues to include it in syncData.
+    private static String bluetooth(Map<?,?> src, Map<String,Object> out) {
+        optionalMode(src, out, "input", 0, 5);
+        optionalMode(src, out, "bt_status", 0, UINT_MAX);
+        optionalMode(src, out, "msgCount", Integer.MIN_VALUE, UINT_MAX);
+        Object status = out.get("bt_status");
+        if (Long.valueOf(4).equals(out.get("input"))
+                && (Long.valueOf(1).equals(status) || Long.valueOf(2).equals(status))) {
+            for (String key : new String[]{"bt_srcname", "bt_title", "bt_artist"}) {
+                Object raw = src.get(key);
+                if (!(raw instanceof String)) continue;
+                String name = bluetoothLabel((String) raw);
+                if (!name.isEmpty()) out.put(key, name);
+            }
+        }
+        return Json.encode(out);
+    }
+
+    private static String bluetoothLabel(String text) {
+        // Retain Unicode song names, with a bounded, single-line text value.
+        // Disallow markup delimiters, control codes and direction overrides.
+        StringBuilder label = new StringBuilder();
+        for (int pos = 0, count = 0; pos < text.length() && count < 128; count++) {
+            int cp = text.codePointAt(pos);
+            pos += Character.charCount(cp);
+            if (cp == '<' || cp == '>' || Character.isISOControl(cp)
+                    || Character.getType(cp) == Character.FORMAT || cp == 0x2028 || cp == 0x2029)
+                label.append(' ');
+            else label.appendCodePoint(cp);
+        }
+        return label.toString().trim();
     }
 
     private static Map<String,Object> preset(Map<?,?> src) {

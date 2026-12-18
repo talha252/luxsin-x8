@@ -15,9 +15,9 @@
 .controlTabs button[aria-pressed=true],.ctlChoices button[aria-pressed=true]{background:#32393e;color:var(--gold)}
 #controls .ctlTags{color:var(--mint);margin-block:15px;white-space:pre-wrap;text-align:center}
 .ctlSet,#controlReview{border:1px solid #343e47;background:#20272f;border-radius:15px;margin:8px 0}
-.ctlSet .ctlItem{width:100%;padding:4px 12px;text-align:left}
+.ctlSet .ctlItem{width:100%;padding:7px 12px;text-align:left}
 .ctlSet .ctlItem:disabled{opacity:.68}
-.ctlItem b,.ctlSource b{margin-left:auto;font-weight:550;color:var(--gold);white-space:nowrap}
+.ctlItem b,.ctlSource b{margin-left:auto;font-weight:550;color:var(--gold);overflow-wrap:anywhere;text-align:right}
 .ctlItem .i{height:15px;width:15px;color:#b9c0cb;margin-left:-4px}
 .ctlItem:disabled .i{visibility:hidden}
 .ctlItem b.ctlOn,.ctlSource b,#controlUndo{color:var(--mint)}
@@ -55,39 +55,78 @@
  #dashboard .instrument{--dial:clamp(130px,calc(var(--screenH) - 508px),187px)}
 }
 @media(max-height:655px) and (orientation:portrait){
- #controls .ctlCompare{padding:7px 0}
- #controls #controlReview{margin:8px 0;padding:9px}
+ #controls #controlReview{margin:0;padding:9px}
  #controls .controlTabs{margin:3px 0}
- #controls .ctlSource{padding-bottom:6px}
- #controls #ctlInputs button{padding-block:5px}
- #controls .controlBottom,#controls .ctlActions,#controls #controlReview p{margin-top:6px}
 }
+/* Keep controls and confirmation actions visible while only the body scrolls. */
+#controls[open]{display:flex;flex-direction:column;overflow:hidden}
+#controls>.row,.controlTabs,.ctlActions,.controlBottom{flex:none}
+#controlContent{overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;scrollbar-color:#515e65 transparent}
+#controls .controlTabs button{font-size:13px;padding:2px;overflow-wrap:anywhere}
+#controls .controlTabs button:last-child{flex:1.22}
+#controls .ctlActions{margin:8px 0 3px}
+#controls .ctlActions button{padding:9px 4px;background:#2a333b}
+#controls #controlApply{background:var(--gold)}
+#controls #controlConfirm{background:var(--red);color:#270e07}
+#controls #controlConfirm:disabled{opacity:.55}
+#controls .ctlItem[data-edit=power],#controls .ctlItem[data-edit=power] .i{color:var(--red)}
+#controls .ctlSet h3{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.55px;text-transform:uppercase;font-weight:600;color:#afbdca;padding:10px 12px;background:#1b2126;border-radius:14px 14px 0 0;border-bottom:1px solid #34414b}
+#controls .ctlSet:first-child{margin-top:2px}
+.ctlItem span,.ctlItem b,.ctlChoices button,.ctlCompare b,#controlStatus,.ctlReadonly b{overflow-wrap:anywhere;min-width:0}
+#controls .ctlItem span{flex-shrink:1}
+#controls .ctlItem b{max-width:60%;text-align:right}
+#controls .ctlFields .ctlItem b{max-width:100%;text-align:left}
+#controls .ctlItem .i{width:14px}
+#controls .ctlReadonly{display:flex;align-items:center;gap:8px;padding:11px 12px;color:#b4c0cb;border-top:1px solid #35404a;font-size:13px}
+#controls .ctlReadonly b{margin-left:auto;color:#d2dbe2;font-weight:550}
+#controls .ctlChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#controls .ctlChoices:not(.ctlMulti):has(>button:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr))}
+#controls .ctlChoices.ctlDense{grid-template-columns:repeat(4,minmax(0,1fr))}
+#controls .ctlChoices button[aria-pressed=true]{border-color:#947347;color:var(--gold);background:#393127}
+#controls .ctlCompare{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#controls #controlReview{margin:1px 0}
+#controls #controlReview h3{display:flex;align-items:center;gap:7px}
+#controls .ctlFinal{padding:9px 0 0}
+#controls #controlReview.ctlArmed{background:#302525;border-color:#7c544c}
+#controls .ctlArmed h3{color:var(--red)}
+#controls .ctlArmed p{color:#f4d4ca;margin:2px 0 8px}
+.ctlSwatch{height:17px;width:36px;border:1px solid #ffffff48;border-radius:6px;margin-left:auto}
+#controls .ctlTrack{display:flex;align-items:center;gap:5px;padding:8px 9px 8px 12px}
+#controls #controlMetadata{min-width:0;flex:1;overflow-wrap:anywhere;font-size:12px;color:#b7c2ca}
+#controls #controlMetadata bdi{display:block}
+#controls #controlMetadata bdi:first-child{font-size:14px;font-weight:600;color:var(--text)}
+#controls #controlTrack{padding:4px 6px;color:var(--mint);font-size:13px;max-width:40%}
+#controls .ctlTransport{display:flex;border-top:1px solid #35404a}
+#controls .ctlTransport button{flex:1;font-size:13px;color:var(--gold)}
+#controls .ctlTransport button+button{border-left:1px solid #35404a}
+#controls .ctlSource{padding-bottom:5px}
+#controls .ctlInfo{margin-bottom:5px}
 @media(max-width:370px){
  #dashboard #quickControls{padding:0 3px;font-size:10px}
  #dashboard #quickInput{gap:4px}
  #controls{padding-inline:10px}
  #controls .ctlFields button{padding-inline:6px}
- #controls #ctlInputs button,#controls .ctlChoices button{font-size:13px}
- #controls .ctlFields .ctlItem b{font-size:13px}
- #controlReview{padding:11px}
+ #controls #ctlInputs button,#controls .ctlChoices button,#controls .ctlFields .ctlItem b{font-size:13px}
+ #controls .controlTabs button,#controls .ctlTransport button{font-size:12px}
+ #controls .controlTabs{gap:1px}
+ #controls #controlReview{padding:10px}
+ #controls .ctlChoices.ctlDense{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #controls .ctlChoices:not(.ctlMulti):has(>button:nth-child(3)){grid-template-columns:minmax(0,1fr)}
 }
 @media(max-height:490px){
- #controls{width:min(96vw,680px);padding-block:5px}
+ #controls{width:min(96vw,680px);padding-block:4px}
  #controls #ctlInputs{grid-template-columns:repeat(6,minmax(0,1fr))}
  #controls #ctlInputs button{font-size:12px}
  #dashboard #quickControls,#dashboard #quickInput{min-height:35px}
  #dashboard #quickControls{flex-direction:row;gap:5px}
-}
-@media(max-height:490px) and (orientation:landscape){
  #controls .controlTabs{margin:0 0 4px}
- #controls:has(#controlReview) #controlContent:has(#ctlInputs){display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
- #controls:has(#controlReview) #ctlInputs{grid-template-columns:repeat(3,1fr);align-self:start}
- #controls #controlContent:has(#ctlInputs) #controlReview{grid-column:2;grid-row:1/3}
- #controls #controlReview{margin:0;padding:8px 11px}
- #controls .ctlSource{padding:4px 0}
+ #controls #controlReview{padding:8px 11px}
  #controls .ctlCompare{padding:4px 0}
  #controls .ctlCompare b{font-size:16px}
- #controls .ctlActions,#controls #controlReview p{margin-top:5px}
- #controls .ctlActions button,#controls .ctlChoices button,#controls .controlTabs button{min-height:38px}
+ #controls .ctlActions,#controls #controlReview p,#controls .controlBottom{margin-top:4px}
+ #controls .ctlActions button,#controls .ctlChoices button,#controls .controlTabs button,#controlDone{min-height:37px}
  #controls .ctlSet{margin-top:4px}
+ #controls .ctlChoices.ctlMulti{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #controls .ctlChoices.ctlDense{grid-template-columns:repeat(6,minmax(0,1fr))}
+ #controls .ctlFinal{padding-top:4px}
 }

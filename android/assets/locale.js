@@ -242,6 +242,8 @@ window.X8Locale=(()=>{
     'Modes':'Modlar','Listening modes':'Dinleme modları',
     'Live A/B':'Canlı A/B',
     'A preview may be active. EQ presets → Live A/B → Hear A':'Önizleme açık olabilir. EQ profilleri → Canlı A/B → A’yı dinle',
+    '0.23.0 · Processing and controls':'0.23.0 · Ses işleme ve ayarlar',
+    'See live Processing on Overview. Open Controls for Bluetooth, the display, audio and Advanced settings. Activity → Device includes identity checks and file downloads.':'Genel ekranında Ses işleme değerlerini anlık gör. Bluetooth, ekran, ses ve gelişmiş seçenekler için Ayarlar’ı aç. Etkinlik → Cihaz bölümünde kimliği doğrula veya dosya indir.',
     '0.22.0 · Remember my X8':'0.22.0 · X8’imi hatırla',
     'Connect once to verify your X8. The app remembers its address and checks the same device on launch. Find X8 looks for local announcements when the IP changes.':'X8’i doğrulamak için bir kez bağlan. Uygulama adresi kaydeder ve açılışta aynı cihazı kontrol eder. IP değişirse X8’i bul seçeneği yerel ağ duyurularını arar.',
     '0.21.0 · Live EQ':'0.21.0 · Canlı EQ',

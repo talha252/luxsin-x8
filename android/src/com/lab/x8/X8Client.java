@@ -67,6 +67,14 @@ final class X8Client {
 
     String identity() { return verifiedIdentity; }
 
+    // Device files stay on the native side until the Android document picker
+    // hands back a destination. They are never opened in the WebView.
+    private static final int FILE_LIMIT = 8 * 1024 * 1024;
+    private byte[] fileBytes;
+    private String fileName;
+    byte[] takeFile() { byte[] result = fileBytes; fileBytes = null; return result; }
+    String fileName() { return fileName; }
+
     static final class Result {
         final boolean ok;
         final String json;
@@ -96,7 +104,7 @@ final class X8Client {
 
     static String endpoint(String kind) {
         if ("counter".equals(kind)) return "/msgCount";
-        if ("state".equals(kind)) return "/dev/info.cgi?action=syncData";
+        if ("state".equals(kind) || "bluetooth".equals(kind)) return "/dev/info.cgi?action=syncData";
         if ("peq".equals(kind)) return "/dev/info.cgi?action=syncPeq";
         return null;
     }
@@ -109,6 +117,58 @@ final class X8Client {
 
     Result read() {
         return read(kind, null);
+    }
+
+    // Explicit, single-use diagnostic jobs. No endpoint, host, path or query
+    // is accepted from the page. Even the counter test needs fresh state.
+    Result deviceTool(String json, BooleanSupplier current) {
+        if (!attempted.compareAndSet(false, true)) return Result.failure("busy");
+        if (paused(current)) return Result.failure("paused");
+        if (json == null || json.length() > 512) return Result.failure("invalid_data");
+        try {
+            Map<?,?> target = (Map<?,?>) Json.parse(json);
+            if (target == null || !(target.get("version") instanceof Long)) return Result.failure("invalid_data");
+            boolean compare = "identity".equals(target.get("task")) && target.size() == 2;
+            boolean file = "public".equals(target.get("task")) && target.size() == 3;
+            boolean advance = "increment".equals(target.get("task")) && target.size() == 4
+                    && Boolean.TRUE.equals(target.get("confirmed")) && target.get("counter") instanceof Long;
+            if (!(compare || file || advance)) return Result.failure("unsupported");
+            if (file) {
+                String name = (String) target.get("filename");
+                if (name == null || !name.matches("[a-zA-Z0-9][a-zA-Z0-9_. -]{0,95}") ||
+                        name.contains("..") || name.endsWith(".") || name.endsWith(" "))
+                    return Result.failure("invalid_data");
+                fileName = name;
+            }
+            Result before = read("state", current);
+            if (!before.ok) return before;
+            if (paused(current)) return Result.failure("paused");
+            Map<?,?> state = (Map<?,?>) Json.parse(before.json);
+            if (!target.get("version").equals(state.get("version"))) return Result.failure("changed");
+            if (compare) {
+                String observed = identity();
+                Result id = request("/dev/info.cgi?action=getId", "identity", current);
+                if (!id.ok) return id;
+                if (paused(current)) return Result.failure("paused");
+                if (observed.isEmpty()) return Result.failure("unsupported");
+                if (!observed.equals(identity())) return Result.failure("wrong_device");
+                return new Result(true, "true");
+            }
+            if (file) {
+                Result transfer = request("/public/" + fileName.replace(" ", "%20"), "public", current);
+                if (paused(current)) { fileBytes = null; return Result.failure("paused"); }
+                return transfer;
+            }
+            if (!target.get("counter").equals(state.get("msgCount"))) return Result.failure("changed");
+            // One explicit notification only. The firmware doesn't define
+            // an ACK body. Compare counter values without inferring causality.
+            Result sent = request("/msgAdd", "notification", current);
+            if (paused(current)) return Result.failure("paused");
+            if (!sent.ok) return Result.failure("unconfirmed");
+            Result after = read("counter", current);
+            if (!after.ok || paused(current)) return Result.failure("unconfirmed");
+            return new Result(true, "{\"before\":" + state.get("msgCount") + ",\"after\":" + after.json + "}");
+        } catch (RuntimeException malformed) { return Result.failure("invalid_data"); }
     }
 
     private Result read(String operation, BooleanSupplier currentSession) {
@@ -189,32 +249,88 @@ final class X8Client {
         return value instanceof Long && (Long) value >= min && (Long) value <= max;
     }
 
-    // Deliberately narrower than both syncData and the setting endpoint.
-    // No caller-supplied parameter name is interpolated into a request.
+    // Parameter names come only from this enum. Volume, PEQ activation and
+    // preset selection keep their dedicated snapshot and verification paths.
+    // The X8 exposes six named sources even though the wire enum has spare IDs.
     private enum Control {
         input(0,5), screenLight(0,2), buttonLight(0,3), knob_breathlight(0,1),
+        language(0,2), vu(0,15), sleep(0,4), screenOff(0,4), autoHome(0,3),
+        vuSensor(-40,40), soundStep(0,3), led_enable(0,1), led_red(0,255),
+        led_green(0,255), led_blue(0,255), bt_next(0,1), bt_play(1,1),
+        pcm(0,5), dreMode(0,1), balance(-150,150), dsp_enable(0,1),
+        audio_enable(0,1), peqEnable(0,1), effect_enable(0,1), effect_value(0,15),
+        output(0,3,true), dacGain(0,3,true), dacVolumeDirect(0,2,true),
+        dacImpedance(0,1,true), xlr(0,1,true), hdmimutepolar(0,1,true),
+        hdmiType(0,7,true), uac_ver(0,1,true), buttonShort(0,2,true),
+        bootSound(0,10,true), power(0,0,true),
         color_enable(0,1), color_bass_gain(-100,100), color_mid_gain(-100,100),
         color_treble_gain(-100,100), loudness_enable(0,1), loudness_bass_gain(0,100),
         loudness_treble_gain(0,100), loudness_threshold_gain(-40,0),
         crossfeed_enable(0,1), crossfeed_value(0,2), width_enable(0,1), width_value(0,100);
 
         final int min, max;
-        Control(int min, int max) { this.min = min; this.max = max; }
+        final boolean advanced;
+        Control(int min, int max) { this(min, max, false); }
+        Control(int min, int max, boolean advanced) {
+            this.min = min;
+            this.max = max;
+            this.advanced = advanced;
+        }
         boolean accepts(Object n) { return within(n, min, max); }
+        boolean bluetooth() { return this == bt_next || this == bt_play; }
+        boolean writeOnly(Map<?,?> state) {
+            return bluetooth() || this == power ||
+                    ((this == buttonShort || this == bootSound) && !state.containsKey(name()));
+        }
+        boolean mayChangeFormat() {
+            return this == input || this == output || this == hdmiType
+                    || this == hdmimutepolar || this == uac_ver;
+        }
 
         boolean allowed(Map<?,?> state, Long target) {
             if (!"Luxsin-X8".equals(state.get("device")) || !within(state.get("version"), 0, 4294967295L)
                     || !within(state.get("msgCount"), Integer.MIN_VALUE, 4294967295L)
-                    || !input.accepts(state.get("input")) || !within(state.get("output"), 0, 3)
-                    || !within(state.get("volume"), 0, 200) || !accepts(state.get(name()))
-                    || !accepts(target) || target.equals(state.get(name()))) return false;
-            if (this == screenLight || this == buttonLight || this == knob_breathlight) return true;
+                    || !input.accepts(state.get("input")) || !output.accepts(state.get("output"))
+                    || !within(state.get("volume"), 0, 200) || !accepts(target)) return false;
+            if (!writeOnly(state) && (!accepts(state.get(name())) || target.equals(state.get(name()))))
+                return false;
+            switch (this) {
+                case vu:
+                    return !state.containsKey("vu_count") || within(state.get("vu_count"), target + 1, 16);
+                case bootSound:
+                    return (Long) state.get("version") >= 26 || target <= 6;
+                case screenLight: case buttonLight: case knob_breathlight: case language:
+                case sleep: case screenOff: case autoHome: case vuSensor: case soundStep:
+                case led_enable: case led_red: case led_green: case led_blue:
+                case buttonShort: case power: return true;
+                default: break;
+            }
 
             boolean headphones = Long.valueOf(2).equals(state.get("output"));
-            if (!within(state.get("dacGain"), 0, 3)) return false;
-            if (!headphones && (!Long.valueOf(0).equals(state.get("output"))
-                    || !Long.valueOf(0).equals(state.get("dacVolumeDirect")))) return false;
-            if (this == input) return true;
+            boolean variable = Long.valueOf(0).equals(state.get("dacVolumeDirect"));
+            if (!dacGain.accepts(state.get("dacGain"))) return false;
+            if (advanced) {
+                if (!dacVolumeDirect.accepts(state.get("dacVolumeDirect"))) return false;
+                switch (this) {
+                    case output: return variable;
+                    case dacVolumeDirect: return !headphones;
+                    case dacGain: case dacImpedance: return headphones;
+                    case xlr: case hdmimutepolar: case hdmiType: case uac_ver:
+                        return headphones || variable;
+                    default: return false;
+                }
+            }
+            if (!headphones && (!Long.valueOf(0).equals(state.get("output")) || !variable)) return false;
+            switch (this) {
+                case bt_next: case bt_play:
+                    return Long.valueOf(4).equals(state.get("input")) && within(state.get("bt_status"), 1, 2);
+                case pcm:
+                    return !DSD.matcher(String.valueOf(state.get("audioFormat"))).find();
+                case peqEnable: return target == 0L;
+                case audio_enable: return Long.valueOf(1).equals(state.get("dsp_enable"));
+                case input: case balance: case dreMode: case dsp_enable: return true;
+                default: break;
+            }
             if (!headphones && (this == crossfeed_enable || this == crossfeed_value)) return false;
             if (!Long.valueOf(1).equals(state.get("dsp_enable"))
                     || !Long.valueOf(1).equals(state.get("audio_enable"))
@@ -246,18 +362,20 @@ final class X8Client {
     }
 
     // Use the full sanitized snapshot, including settings in the same group.
-    // Bluetooth status may change independently. After a write the counter
-    // may advance or wrap, and an input change can acquire a different format.
+    // Bluetooth transport commands bind the observed playback status so a
+    // stale toggle can't invert the intended action. Other settings ignore it.
     private static boolean controlMatches(Map<?,?> before, Map<?,?> live, Control key, Long target) {
         Map<Object,Object> expected = new LinkedHashMap<>(before);
         Map<Object,Object> actual = new LinkedHashMap<>(live);
-        expected.remove("bt_status");
-        actual.remove("bt_status");
+        if (!key.bluetooth()) {
+            expected.remove("bt_status");
+            actual.remove("bt_status");
+        }
         if (target != null) {
             if (!live.containsKey("msgCount")) return false;
             expected.put("msgCount", live.get("msgCount"));
             expected.put(key.name(), target);
-            if (key == Control.input) {
+            if (key.mayChangeFormat()) {
                 expected.remove("audioFormat");
                 actual.remove("audioFormat");
             }
@@ -273,10 +391,12 @@ final class X8Client {
             Object parsed = Json.parse(expected);
             if (!(parsed instanceof Map)) return Result.failure("invalid_data");
             Map<?,?> intent = (Map<?,?>) parsed;
-            if (intent.size() != 3 || !(intent.get("key") instanceof String)
+            if (!(intent.get("key") instanceof String)
                     || !(intent.get("value") instanceof Long) || !(intent.get("before") instanceof Map))
                 return Result.failure("invalid_data");
             Control key = Control.valueOf((String) intent.get("key"));
+            if (key.advanced ? intent.size() != 4 || !Boolean.TRUE.equals(intent.get("confirmed"))
+                             : intent.size() != 3) return Result.failure("invalid_data");
             Long value = (Long) intent.get("value");
             Map<?,?> before = (Map<?,?>) intent.get("before");
             if (!key.allowed(before, value)) return Result.failure("invalid_data");
@@ -287,12 +407,13 @@ final class X8Client {
 
             // Exactly one attempt. A reply can be lost even after acceptance.
             // Only matching independent readback can establish success.
-            request("/dev/info.cgi?action=setting&" + key.name() + "=" + value, "ack", stillCurrent);
-            if (cancelled || Thread.currentThread().isInterrupted() || !stillCurrent.getAsBoolean())
-                return Result.failure("paused");
+            Result ack = request("/dev/info.cgi?action=setting&" + key.name() + "=" + value, "ack", stillCurrent);
+            if (paused(stillCurrent) || "\"paused\"".equals(ack.json)) return Result.failure("paused");
+            // Commands and settings with no observed value can only be
+            // acknowledged. Never synthesize a state, undo or repeat a toggle.
+            if (key.writeOnly(before)) return Result.failure(ack.ok ? "sent" : "unconfirmed");
             Result check = read("state", stillCurrent);
-            if (cancelled || Thread.currentThread().isInterrupted() || !stillCurrent.getAsBoolean())
-                return Result.failure("paused");
+            if (paused(stillCurrent)) return Result.failure("paused");
             if (!check.ok && "\"wrong_device\"".equals(check.json)) return check;
             if (!check.ok || !controlMatches(before, (Map<?,?>) Json.parse(check.json), key, value))
                 return Result.failure("unconfirmed");
@@ -615,7 +736,9 @@ final class X8Client {
     }
 
     private Result receive(HttpURLConnection c, String operation, BooleanSupplier stillCurrent, byte[] form) {
-        int cap = "counter".equals(operation) ? 256 :
+        boolean file = "public".equals(operation);
+        int cap = file ? FILE_LIMIT : "counter".equals(operation) ? 256 :
+                ("identity".equals(operation) || "notification".equals(operation)) ? 4096 :
                 ("peq".equals(operation) || "sync".equals(operation)) ? 2097152 :
                 ("ack".equals(operation) || "peqAck".equals(operation)) ? 4096 : 262144;
         connection = c;
@@ -632,7 +755,7 @@ final class X8Client {
             }
             c.setConnectTimeout(2000);
             c.setReadTimeout(3200);
-            c.setRequestProperty("Accept-Encoding", "gzip");
+            c.setRequestProperty("Accept-Encoding", file ? "identity" : "gzip");
             c.setRequestProperty("Cache-Control", "no-store");
             c.setRequestProperty("Connection", "close");
             if (paused(stillCurrent)) return Result.failure("paused");
@@ -649,6 +772,17 @@ final class X8Client {
                 bytes = bounded(stream, cap);
             }
             if (cancelled) return Result.failure("paused");
+            if (file) {
+                // Preserve e.g. a real .gz file byte for byte. Refuse transfer
+                // encodings that would make the saved representation ambiguous.
+                String encoding = c.getContentEncoding();
+                if ((encoding != null && !"identity".equalsIgnoreCase(encoding))
+                        || (c.getContentLengthLong() >= 0 && bytes.length != c.getContentLengthLong()))
+                    return Result.failure("invalid_data");
+                fileBytes = bytes;
+                return new Result(true, Integer.toString(bytes.length));
+            }
+            if ("notification".equals(operation)) return new Result(true, "true");
             // The stock PEQ POST contract provides HTTP status only.
             return new Result(true, form != null ? "true" : decode(bytes, cap, operation, stillCurrent != null));
         } catch (TooLarge e) {
@@ -703,6 +837,16 @@ final class X8Client {
             }
         }
         String text = strictText(bytes);
+        if ("identity".equals(operation)) {
+            Object reply = Json.parse(text);
+            if (!(reply instanceof Map)) throw new IllegalArgumentException();
+            String id = X8Identity.digest(((Map<?,?>) reply).get("mac"));
+            if (id.isEmpty()) throw new IllegalArgumentException();
+            if (!"".equals(expectedIdentity) && !id.equals(expectedIdentity))
+                throw new X8Protocol.WrongDevice();
+            verifiedIdentity = id;
+            return "true";
+        }
         if ("ack".equals(operation)) {
             if (!"Settings updated".equals(text.trim())) throw new IllegalArgumentException();
             return "true";
@@ -730,7 +874,7 @@ final class X8Client {
         if (!(parsed instanceof Map)) throw new IllegalArgumentException();
         Map<?,?> raw = (Map<?,?>) parsed;
         String safe = X8Protocol.sanitize(operation, raw, preflight);
-        if ("state".equals(operation) || "sync".equals(operation)) {
+        if ("state".equals(operation) || "sync".equals(operation) || "bluetooth".equals(operation)) {
             // Bind each preflight and readback to the device that was paired,
             // even if DHCP later gives its address to another Luxsin X8.
             String id = X8Identity.digest(raw.get("mac"));

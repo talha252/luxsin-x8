@@ -1,8 +1,19 @@
 // All overview values are observed or explicitly identified as a model.
 // The hardware, physical mute and SPL cannot be inferred from an index.
-window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
+window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,actions}){
   const dashboard=$('dashboard');
-  let last='';
+  let last='',audioState,audioStatus,audioMarkup='';
+  function showProcessing(v,lang,stale){
+    if(!processing)return;
+    const status=lang+stale;
+    if(audioState===v.state&&audioStatus===status)return;
+    audioState=v.state;audioStatus=status;
+    const html=processing(v);
+    if(html!==audioMarkup){
+      $('overviewProcessing').innerHTML=html;
+      audioMarkup=html;
+    }
+  }
   function gauge(){
     let bars='';
     for(let j=0;j<80;j++){
@@ -78,10 +89,16 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     if(!$('volumeDial')){
       dashboard.innerHTML='<div class="panel signalPanel"><div class="ports"></div>'+
         '<div class="instrument">'+gauge()+'<div id="volHint"><button id="volLock" disabled></button><span id="volState" role="status"></span></div></div>'+
-        '<div class="formatLine"></div></div><div class="panel presetCard"></div>';
+        '<div class="formatLine"></div></div><div class="overviewStack"><div class="panel presetCard"></div>'+
+        (processing?'<div class="panel pad audioCard" id="overviewProcessing" translate="no"></div>':'')+'</div>';
+      dashboard.scrollTop=0;
+      audioState=null;audioMarkup='';
     }
     paintGauge(a.volume,stale);
-    const key=JSON.stringify([window.X8Locale?.get(),a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
+    const lang=window.X8Locale?.get();
+    // A tone or loudness change can leave every curve and dial key unchanged.
+    showProcessing(v,lang,stale);
+    const key=JSON.stringify([lang,a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
       a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank]);
     if(key===last){tick(v);return;}
     last=key;
@@ -120,7 +137,9 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
       '</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span>'+
       (actions.units?'<button id="quickUnits" aria-label="Dial units" aria-haspopup="dialog">'+icon('dial')+'Units</button>':'');
     if($('quickUnits'))$('quickUnits').onclick=actions.units;
-    dashboard.querySelector('.presetCard').innerHTML='<button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
+    const card=dashboard.querySelector('.presetCard');
+    card.classList.toggle('pendingCurve',load&&!v.eqError);
+    card.innerHTML='<button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
       '<span class="mark '+(bypass?'warn':!checking&&!stale&&enabled===1?'green':'')+'">'+tag+'</span>'+icon('next')+'</button>'+
       (model?'<button id="openCurve" aria-label="Inspect selected EQ preset">'+model+'</button>':'')+
       '<div class="meta"><span>'+esc(presetData)+'</span>'+

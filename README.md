@@ -14,6 +14,10 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 
 | I want to | Start here |
 | --- | --- |
+| See tone, loudness and effects while listening | [Overview → Processing](GUIDE.md#x8-controls) |
+| Review routing, gain or fixed output | [Controls → Advanced](GUIDE.md#x8-controls) |
+| Check the unit, download a known file or test the counter | [Activity → Device → Tools](GUIDE.md#device-tools) |
+| Find every documented setting and status group | [Luxsin API coverage](android/docs/api-coverage.md) |
 | Remember my X8 or follow a new IP | [Find X8 and reconnect](GUIDE.md#remember-your-x8) |
 | Audition an AI draft or switch between A and B | [EQ presets → Live A/B](GUIDE.md#live-eq) |
 | Save a new copy, organize presets or recover a backup | [Live A/B → Presets](GUIDE.md#manage-x8-presets) |
@@ -36,7 +40,7 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 | Estimate level at the listening seat | [Soundware → LYD 5 → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
-The app checks the X8 before and after each deliberate volume step, **Enable PEQ**, **Switch** or **Undo** in Modes, and **Apply** in Controls. Live EQ checks the saved presets before and after each change. Saving an edited curve always creates a new preset. The original Luxsin editor remains available for guided setup. The visualizer reads eligible phone playback. It cannot measure acoustic output.
+The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. A command labeled **Sent** still needs a device check. Live EQ checks the saved presets before and after each change. Saving an edited curve always creates a new preset. The original Luxsin editor remains available for guided setup. The visualizer reads eligible phone playback. It cannot measure acoustic output.
 
 ## Development
 

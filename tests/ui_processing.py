@@ -1,4 +1,4 @@
-"""Read-only Activity → Audio checks using synthetic local timing and X8 status."""
+"""Read-only Overview and Activity → Audio checks with simulated X8 status."""
 import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -10,10 +10,10 @@ const f=fixture;
 f.timing=JSON.stringify({count:24,median:136,p95:188,preflight:40,write:49,confirm:46});
 f.timings=0;X8.getVolumeTiming=()=>{f.timings++;return f.timing;};
 f.commands=[];X8.stepVolume=X8.selectPeq=X8.enablePeq=()=>f.commands.push(1);
-Object.assign(f.state,{color_enable:1,color_bass_gain:25,color_mid_gain:-5,color_treble_gain:10,
- loudness_enable:0,loudness_bass_gain:40,loudness_threshold_gain:-15,loudness_treble_gain:25,
- width_enable:1,width_value:100,crossfeed_enable:0,crossfeed_value:0,effect_enable:1,effect_value:6,
- scene_enable:1,scene_value:2,balance:0});
+Object.assign(f.state,{color_enable:1,color_bass_gain:22,color_mid_gain:1,color_treble_gain:22,
+ loudness_enable:1,loudness_bass_gain:13,loudness_threshold_gain:-15,loudness_treble_gain:51,
+ width_enable:1,width_value:70,crossfeed_enable:0,crossfeed_value:0,effect_enable:0,effect_value:6,
+ scene_enable:0,scene_value:2,balance:0});
 """
 
 
@@ -26,6 +26,7 @@ def run(browser, width, height, lang, shots=None):
     p.on('pageerror', lambda e: errors.append(str(e)))
     q = p.locator
     timing, summary = q('#dialTiming'), q('#dspSummary')
+    overview = q('#dashboard #overviewProcessing')
     tr = lang == 'tr'
 
     def fit(label):
@@ -52,8 +53,50 @@ def run(browser, width, height, lang, shots=None):
         p.evaluate('lang=>X8Locale.set(lang)', lang)
         p.click('#connect')
         expect(q('#volumeDial')).to_be_visible()
+        # Same readings as the reference image, with device-specific formatting.
+        expect(overview).to_be_visible()
+        expect(overview.locator('h3')).to_have_text('Ses işleme' if tr else 'Processing')
+        expect(overview.locator('.chip')).to_have_text('PEQ Açık' if tr else 'PEQ On')
+        expect(overview.locator('.audioBand .bandOn')).to_have_text(['Açık' if tr else 'On'] * 2)
+        gains = ['+2.2 dB', '+0.1 dB', '+2.2 dB', '+1.3 dB', '−15', '+5.1 dB']
+        expect(overview.locator('.audioBand .row:not(:first-child) b')).to_have_text(
+            [g.replace('.', ',') if tr else g for g in gains])
+        expect(overview.locator('.audioUnits span')).to_have_text(
+            ['Eşik · ham değer', 'Denge 0 dB'] if tr else ['Threshold · raw', 'Balance 0 dB'])
+        expect(overview.locator('.audioFX b')).to_have_text(['70'] + ['Kapalı' if tr else 'Off'] * 3)
+        expect(q('#dialTiming')).to_have_count(0)
+        if height >= 844:
+            # The common portrait layout fits the full card and quick tools at startup.
+            expect(overview).to_be_in_viewport(ratio=.99)
+        # Short screens can scroll to see the whole card without changing tabs.
+        overview.scroll_into_view_if_needed()
+        expect(overview).to_be_in_viewport(ratio=.98)
+        fit('overview')
+        if shots:
+            p.screenshot(path=shots / f'overview-processing-{width}-{height}-{lang}.png')
+        # DSP-only updates must repaint the readings, preserve the dial and
+        # leave preset controls in place even with an unchanged counter.
+        p.evaluate("""()=>{
+          fixture.dial=document.getElementById('volumeDial');
+          fixture.preset=document.getElementById('peqLink');
+          Object.assign(fixture.state,{color_bass_gain:25,color_mid_gain:-5,color_treble_gain:10,
+            loudness_enable:0,loudness_bass_gain:40,loudness_treble_gain:25,
+            width_value:100,effect_enable:1,scene_enable:1});
+          Monitor.refresh();
+        }""")
+        expect(overview).to_contain_text('+2,5 dB' if tr else '+2.5 dB')
+        expect(overview.locator('.audioFX b')).to_have_text(['100', 'Kapalı' if tr else 'Off', '6', '2'])
+        assert p.evaluate('fixture.dial===volumeDial && fixture.preset===peqLink')
+        assert p.evaluate("fixture.reads.every(r=>r.kind==='state'||r.kind==='counter')")
+        p.evaluate('x8Lifecycle(false)')
+        expect(overview.locator('.audioEmpty')).to_be_visible()
+        expect(overview.locator('.audioBands')).to_have_count(0)
+        p.evaluate('x8Lifecycle(true)')
+        expect(overview.locator('.audioBands')).to_be_visible()
+        overview_html = overview.inner_html()
         assert p.evaluate('fixture.timings') == 0
         audio()
+        assert summary.inner_html() == overview_html
         expect(timing).to_contain_text('24 adım' if tr else '24 steps')
         expect(timing.locator('.audioTotals b')).to_have_text(['136 ms', '188 ms'])
         expect(timing.locator('.audioStages b')).to_have_text(['40 ms', '49 ms', '46 ms'])
@@ -102,6 +145,7 @@ def run(browser, width, height, lang, shots=None):
         p.click('#status')
         p.click('#stop')
         p.click('#demo')
+        expect(overview.locator('.audioBands')).to_be_visible()
         before = p.evaluate('fixture.timings')
         audio()
         expect(timing.locator('.audioEmpty')).to_be_visible()
@@ -109,7 +153,7 @@ def run(browser, width, height, lang, shots=None):
         assert p.evaluate('fixture.commands') == []
         fit('demo')
         assert not errors, errors
-        print('PASS', width, height, lang, 'timings, DSP settings, stale status and demo isolation', flush=True)
+        print('PASS', width, height, lang, 'Overview, timings, DSP settings, stale status and demo isolation', flush=True)
     finally:
         p.close()
 

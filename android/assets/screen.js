@@ -26,7 +26,7 @@
   const dial=window.X8Dial({$,ui,icon});
   const levels=window.X8Level({$,ui,icon});
   const visualizer=window.X8Visualizer({$,ui,icon,dial});
-  const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,actions:{
+  const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,processing,actions:{
     units(){dial.lock();tools.units();},
     bank(){choice=null;compare.open=false;switchTab('equalizer');},
     compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
@@ -363,13 +363,14 @@
     }catch(_){}
     return null;
   }
+  function audioHeader(glyph,title,tag){
+    return '<div class="row"><h3>'+icon(glyph)+title+'</h3>'+tag+'</div>';
+  }
+  function audioEmpty(text){return '<p class="audioEmpty">'+text+'</p>';}
   function audioReport(v){
-    const tr=window.X8Locale.get()==='tr',t=(en,turkish)=>tr?turkish:en;
-    const a=v.state, timing=dialTiming(v);
-    const card=(id,glyph,title,tag,content)=>'<div class="panel pad audioCard" id="'+id+'" translate="no">'+
-      '<div class="row"><h3>'+icon(glyph)+title+'</h3>'+tag+'</div>'+content+'</div>';
-    const dim=text=>'<p class="audioEmpty">'+text+'</p>';
-    let times=dim(v.demo?t('Available on a connected X8.','X8 bağlandığında gösterilir.'):
+    const t=(en,turkish)=>window.X8Locale.get()==='tr'?turkish:en;
+    const timing=dialTiming(v);
+    let times=audioEmpty(v.demo?t('Available on a connected X8.','X8 bağlandığında gösterilir.'):
       t('Turn the dial on Overview to measure each confirmed step.','Onaylanan adımları ölçmek için Genel ekranında ses düğmesini çevir.'));
     if(timing){
       const ms=n=>n+' ms';
@@ -379,11 +380,18 @@
         '<div class="audioRail" aria-hidden="true">'+stages.map(([,n])=>'<i style="flex:'+n+'"></i>').join('')+'</div>'+
         '<div class="audioStages">'+stages.map(([label,n])=>'<div><span>'+label+'</span><b>'+ms(n)+'</b></div>').join('')+'</div>';
     }
-    const dialCard=card('dialTiming','dial',t('Dial timing','Düğme gecikmesi'),
-      timing?'<span class="chip">'+timing.count+t(timing.count===1?' step':' steps',' adım')+'</span>':'',times);
+    const tag=timing?'<span class="chip">'+timing.count+t(timing.count===1?' step':' steps',' adım')+'</span>':'';
+    return '<div class="panel pad audioCard" id="dialTiming" translate="no">'+
+      audioHeader('dial',t('Dial timing','Düğme gecikmesi'),tag)+times+'</div>'+
+      '<div class="panel pad audioCard" id="dspSummary" translate="no">'+processing(v)+'</div>';
+  }
+  // Shared by Overview and Activity. Only Activity queries the dial timings.
+  function processing(v){
+    const tr=window.X8Locale.get()==='tr',t=(en,turkish)=>tr?turkish:en;
+    const a=v.state;
     const title=t('Processing','Ses işleme');
-    if(!v.demo&&!v.live)return dialCard+card('dspSummary','mix',title,'',
-      dim(t('Waiting for the X8.','X8 bekleniyor.')));
+    if(!v.demo&&!v.live)return audioHeader('mix',title,'')+
+      audioEmpty(t('Waiting for the X8.','X8 bekleniyor.'));
     const unknown='—',on=t('On','Açık'),off=t('Off','Kapalı');
     const db=n=>Number.isInteger(n)?(n<0?'−':n>0?'+':'')+String(Math.abs(n)/10).replace('.',tr?',':'.')+' dB':unknown;
     // Luxsin specifies −40…0 without a unit for the loudness threshold.
@@ -411,7 +419,7 @@
       '</div><div class="audioUnits"><span>'+t('Threshold · raw','Eşik · ham değer')+'</span><span>'+
       t('Balance','Denge')+' '+db(a.balance)+'</span></div>'+
       '<div class="audioFX">'+controls.map(([label,value])=>'<div><span>'+label+'</span><b'+(value.length>7?' class="longIndex"':'')+'>'+value+'</b></div>').join('')+'</div>';
-    return dialCard+card('dspSummary','mix',title,tag,dsp);
+    return audioHeader('mix',title,tag)+dsp;
   }
   function activity(v){
     const a=v.state;
@@ -430,7 +438,7 @@
     eventOffset=Math.max(0,Math.min(eventOffset,Math.floor((count-1)/batch)*batch));
     $('newer').disabled=!eventOffset;$('older').disabled=eventOffset+batch>=count;
     $('eventPage').textContent=(1+eventOffset/batch)+' / '+Math.max(1,Math.ceil(count/batch));
-    $('events').innerHTML='<div class="eventStats panel pad"><h2>Device activity</h2>'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
+    $('events').innerHTML='<div class="eventStats panel pad"><div class="row deviceTitle"><h2>Device activity</h2>'+(eventView==='values'?deviceTools.button(v):'')+'</div>'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
       '<div class="panel pad eventReport" '+(eventView==='values'?'':'hidden')+'><h3>Reported values</h3>'+list([['Firmware ID',v.demo?'Sample':a.version],['Screen brightness index',a.screenLight],['Headphone gain index',a.dacGain],['Pre-out passthrough',passthrough],['X8 knob step',hardwareStep],['PCM filter index',a.pcm],['Dynamic range mode',yes(a.dreMode)],['Full snapshot',v.demo?'Sample':age(v.observed)]])+'</div>'+
       '<div class="historyCard panel pad" '+(eventView==='history'?'':'hidden')+'><h3>Session history</h3>'+
       v.events.slice(eventOffset,eventOffset+batch).map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('')+'</div>';
@@ -469,6 +477,7 @@
     $('connect').textContent=waiting?'Checking X8…':'Connect';
     $('error').textContent=v.reason;
     links.update(v,kind);
+    deviceTools.update(v,kind);
     $('status').className=v.demo?'demo':v.live?'live':seen?'stale':'';
     $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
@@ -499,7 +508,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(links.back())return true;
+    if(links.back()||deviceTools.close())return true;
     if(liveEq.back()||controls.close()||modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
@@ -524,6 +533,7 @@
       else if(!e.shiftKey&&document.activeElement===last){first.focus();e.preventDefault();}
     }
   });
+  const deviceTools=window.X8DeviceTools({$,ui,icon,esc});
   const controls=window.X8Controls({$,ui,icon,format});
   const liveEq=window.X8LiveEq({$,ui,icon,esc,collection});
   const setupEQ=window.X8EqSetup({$,ui,icon});

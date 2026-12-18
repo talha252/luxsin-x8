@@ -267,3 +267,81 @@ button,input,select,textarea,summary{scroll-margin-block:10px 96px}
 #enablePeq:disabled{background:#35383a;color:#dbdad7}
 .peqControl p{margin-top:7px;font-size:12px}
 @media(max-width:350px){#enablePeq{font-size:13px;padding:0 9px;min-width:94px}}
+
+/* The dial, EQ shortcuts and live processing readings share Overview.
+   Constrain scrolling to that area so the lower tools always remain handy. */
+body[data-screen=dashboard] main #connected{
+  --gap:8px;height:calc(var(--screenH) - var(--headH));grid-template-rows:auto minmax(0,1fr) auto
+}
+#connected #dashboard .overviewStack{display:contents}
+#connected #dashboard:has(#overviewMeters) .overviewStack{display:none}
+#dashboard #overviewProcessing{
+  color:var(--muted);font-size:13px;line-height:1.25;padding:11px 14px;min-width:0
+}
+#overviewProcessing .audioBands{margin-top:9px}
+#overviewProcessing .audioBand{padding:7px 10px;gap:3px}
+#overviewProcessing .audioBand .row:first-child{padding-bottom:4px;margin-bottom:1px}
+#overviewProcessing .audioUnits{margin:6px 1px 0}
+#overviewProcessing .audioFX{margin-top:8px;padding-top:7px}
+#overviewProcessing .audioFX b{margin-top:1px}
+/* Until a curve is loaded, put its action alongside the preset title. */
+#dashboard .presetCard.pendingCurve{display:grid;grid-template-columns:minmax(0,1fr) auto}
+#dashboard .pendingCurve #peqLink{padding:5px 8px 5px 14px}
+#dashboard .pendingCurve .eqActions{grid-column:1/-1}
+#dashboard .pendingCurve .meta{padding:0 10px 0 0}
+#dashboard .pendingCurve .meta span{display:none}
+#dashboard .pendingCurve #loadCurve{font-size:12px;gap:4px}
+@media(orientation:portrait),(max-width:629px){
+  #connected #dashboard{
+    overflow-y:auto;min-height:0;overscroll-behavior-y:contain;
+    grid-template-rows:minmax(min-content,1fr) max-content;grid-auto-rows:max-content;gap:8px
+  }
+  #connected #dashboard .signalPanel{min-height:max-content}
+  #connected #dashboard .ports{padding-top:6px}
+  #connected #dashboard .instrument{padding-bottom:0}
+  #connected #dashboard .formatLine{padding-block:5px}
+  #connected #dashTools button{height:54px}
+}
+@media(orientation:portrait) and (min-height:740px){
+  #connected #dashboard .instrument{--dial:clamp(164px,calc(var(--screenH) - 652px),min(300px,62vw))}
+}
+@media(orientation:landscape) and (min-width:630px){
+  #connected #dashboard .overviewStack{
+    grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:8px;
+    overflow-y:auto;min-height:0;overscroll-behavior-y:contain
+  }
+  #connected #dashboard .overviewStack>.panel{flex:none;grid-area:auto}
+}
+@media(max-height:818px),(max-width:365px),(orientation:landscape) and (max-width:800px){
+  #dashboard #overviewProcessing{padding:8px 11px;font-size:12px}
+  #overviewProcessing .audioBand{padding:6px 8px;gap:2px}
+  #overviewProcessing .audioBands{margin-top:7px;gap:6px}
+  #overviewProcessing .audioUnits{margin-top:4px;font-size:11px}
+  #overviewProcessing .audioFX{padding-top:6px;margin-top:6px;font-size:11px}
+  #overviewProcessing .audioFX b{font-size:13px}
+}
+@media(max-width:365px),(orientation:landscape) and (max-width:740px){
+  #dashboard .pendingCurve #peqLink{gap:5px;padding-inline:9px 5px}
+  #dashboard .pendingCurve .meta{padding-right:5px}
+  #dashboard .pendingCurve #loadCurve .i{display:none}
+  #overviewProcessing .audioBand{padding-inline:6px}
+  #overviewProcessing .audioFX b.longIndex{font-size:10px}
+}
+/* A wide, shallow card puts the four stage values next to the gain rows. */
+@media(orientation:landscape) and (max-height:439px) and (min-width:830px),
+      (orientation:landscape) and (max-height:439px) and (max-width:629px){
+  #dashboard #overviewProcessing{
+    display:grid;grid-template-columns:minmax(0,1fr) 33%;column-gap:6px;
+    padding:6px 9px;line-height:1.2
+  }
+  #overviewProcessing>.row,#overviewProcessing .audioEmpty{grid-column:1/-1}
+  #overviewProcessing .audioBands{margin-top:4px}
+  #overviewProcessing .audioBand{padding:4px 6px}
+  #overviewProcessing .audioUnits{margin-top:3px}
+  #overviewProcessing .audioFX{
+    grid-column:2;grid-row:2/4;grid-template-columns:repeat(2,minmax(0,1fr));
+    margin:4px 0 0;padding:0;border:0;align-items:center
+  }
+  #overviewProcessing .audioFX div:nth-child(3){border-left:none}
+  #overviewProcessing .audioFX b.longIndex{font-size:9px}
+}

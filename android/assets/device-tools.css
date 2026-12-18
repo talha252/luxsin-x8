@@ -1,0 +1,26 @@
+#events .deviceTitle{position:relative}
+#openDeviceTools{font-size:13px;color:var(--mint);display:flex;align-items:center;gap:4px;min-height:44px;margin:-12px 0 -7px;padding:0 2px 0 7px;flex-shrink:0}
+#openDeviceTools .i{width:15px}
+#deviceTools{width:min(94vw,450px);max-width:94vw;max-height:91vh;max-height:91dvh;padding:0;border-radius:21px;border:1px solid #37444b;background:#151a1e;color:var(--text);overflow:auto;overscroll-behavior:contain}
+#deviceTools::backdrop{background:#070a0dd9}
+#deviceTools .toolHead{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#1a2025;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
+#deviceTools h2{font-size:19px}
+#deviceTools .toolHead .i,#deviceTools summary{color:var(--gold)}
+#deviceTools button{color:var(--mint);font-size:14px;line-height:1.3;min-height:44px;border-radius:11px}
+#deviceTools .toolHead button{margin-left:auto;padding:0}
+#deviceTools article{margin:14px;background:#1e262c;border:1px solid #313b42;padding:13px;border-radius:15px}
+#deviceTools article p{margin-top:6px;font-size:13px}
+#deviceTools article button{margin-top:10px;background:#203932;border:1px solid #36564c;width:100%}
+#deviceTools .toolWeb{display:flex;align-items:center;gap:7px;width:100%;justify-content:space-between;background:none;border:0;border-top:1px solid #35434a;border-radius:0;padding:10px 0 0;color:var(--text)}
+#deviceTools small{color:var(--mint);letter-spacing:1px}
+#deviceTools summary{cursor:pointer;font-weight:600;line-height:30px}
+#deviceTools input{background:var(--base);border:1px solid #3f484d;letter-spacing:0;font-size:15px;padding-inline:11px;border-radius:10px;margin-top:12px}
+#deviceTools input:focus{border-color:var(--mint)}
+#deviceTools [role=status]{display:block;color:var(--mint);font-size:13px;margin-top:10px;overflow-wrap:anywhere}
+#deviceTools [role=status]:empty{display:none}
+#deviceTools .reviewLine{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#deviceTools #confirmCounter{background:var(--gold);border-color:var(--gold);color:#261d0d}
+#deviceTools .readout{display:flex;justify-content:space-between;gap:6px;font-size:13px;line-height:1.4;padding:9px 0;border-bottom:1px solid var(--line)}
+#deviceTools .readout span{color:#bdc5cb}
+#deviceTools .readout b{text-align:right}
+@media(max-width:350px){#deviceTools article{margin:10px;padding:11px}#events .deviceTitle h2{font-size:15px}#openDeviceTools{font-size:12px}}
