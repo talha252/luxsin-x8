@@ -4,6 +4,17 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.23.0 · 18 December 2026
+
+**Published** · version code 2300 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/fa9c56d2b4f8e228452ca9604daeecb0b0cbef6e) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)
+
+- [Overview](reports/overview-023.png) now shares the live Processing card with Activity → Audio. It shows tone, loudness, PEQ, balance, width, crossfeed, effects and scene without extra polling.
+- [Controls](GUIDE.md#x8-controls) adds Bluetooth transport and on-demand track details, VU, RGB, timers, DSP, effects, balance, DAC, I²S, USB, output, gain, startup and power. Routing, digital inputs, startup and shutdown require a separate confirmation. Existing preset edits still save a new copy.
+- [Device tools](GUIDE.md#device-tools) checks identity, shows optional firmware readings and retrieves a known public file through Android. The counter notification test requires separate review.
+- The [coverage map](android/docs/api-coverage.md) accounts for 50 writable keys and 57 status fields in the reference. Scene remains read-only. Write-only command acknowledgments are distinguished from verified settings.
+
+All three GitHub jobs passed. The downloaded 475,410-byte release matched the [signed build report](https://github.com/talha252/luxsin-x8/blob/748fc75ac621b88b1b6d81eaf1dac34b0f3a30bb/reports/apk.txt), certificate, manifest, assets and SHA-256 `799ed84b804f78930f71ef93184d3da6ab1e96946dafd486299cf4cd00b084c1`. The v0.22.0 updater staged the published bytes in simulation. All 27 interface suites passed, including a rerun of the saved dial preference suite after one Turkish reload mismatch. Installation and physical device responses still require confirmation on the Honor and X8.
+
 ## v0.22.0 · 18 December 2026
 
 **Published** · version code 2200 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/15375c5aa0f7ffd08bf2440d63f08f721965925e) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)

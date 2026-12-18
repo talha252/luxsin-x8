@@ -6,7 +6,7 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-Saved connection and local discovery are on the private update feed. Check reconnection on the Honor first. The live EQ listening checks still apply to each output.
+The private update feed now includes the live Processing card and expanded X8 controls. Check the displayed values and connection on the Honor before testing audio changes.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
@@ -14,6 +14,15 @@ Saved connection and local discovery are on the private update feed. Check recon
 | **v0.20.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)** | [Reviewed input, DSP and lighting changes](GUIDE.md#x8-controls), Bluetooth status, [local EQ suggestions](android/docs/ai-recommendations.md) and [measured LYD 5 reference](android/docs/levels.md#link-a-measured-lyd-5-level). | The v0.19.0 updater staged the published bytes in a simulated launch. On-device checks are below. |
 | **v0.21.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)** | [Temporary EQ previews, curve editing and A/B preferences](GUIDE.md#live-eq), plus [preset management and recovery](GUIDE.md#manage-x8-presets). | The previous updater staged the verified package in simulation. Physical listening and preset persistence are pending. |
 | **v0.22.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)** | [Saved X8, automatic reconnection and local discovery](GUIDE.md#remember-your-x8). | The v0.21.0 updater staged the published package in simulation. Verify the saved unit and local discovery on the Honor. |
+| **v0.23.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)** | [Overview Processing, expanded Controls](GUIDE.md#x8-controls) and [Device tools](GUIDE.md#device-tools). | [API coverage](android/docs/api-coverage.md) checks all 50 setting names and 57 common fields. The v0.22.0 updater staged the verified bytes in simulation. |
+
+### Check v0.23.0 on the Honor
+
+1. Verify the installed version under **App updates** and connect. Compare **Overview → Processing** with **Activity → Audio**. The same readings should appear in both views. On short screens scroll inside Overview. Unpin the VU meter if it occupies the space.
+2. With Bluetooth active, check **Controls → Input** and request the current track. Leave the view and confirm the track is hidden on return. Try the brightness change below before editing audio.
+3. Check **Activity → Device → Tools → Check identity**. The standard connection check remains read-only.
+4. Try **Advanced** first in demo. On a real connection, cancel at the confirmation screen and verify that the output is unchanged. Do not use fixed output or power off as a connectivity test.
+5. If using a usual volume marker, check that it persists after reopening the app in Turkish. The offline suite passed on rerun after one mismatch during a simulated reload.
 
 ### Check v0.22.0 on the Honor
 
@@ -33,7 +42,7 @@ Saved connection and local discovery are on the private update feed. Check recon
 ### Controls regression check
 
 1. Confirm the app is current and connected to the expected X8.
-2. With the X8 connected, try **Overview → Controls → Lights → Screen brightness**. Choose a different brightness and tap **Apply**. Compare the display with the verified reading. Try **Undo → Apply** before changing anything else.
+2. With the X8 connected, try **Overview → Controls → Display → Screen brightness**. Choose a different brightness and tap **Apply**. Compare the display with the verified reading. Try **Undo → Apply** before changing anything else.
 3. Tap the input name. Choose a different source and confirm that both names are shown. **Cancel** should leave the source unchanged. If you want to switch, first check the target playback level, then review it again and tap **Apply**.
 4. Check the tone, loudness and width readings against Luxsin. Crossfeed edits require headphones. Compare an AI EQ draft with the current selection and verify that previewing does not change it.
 5. For the LYD 5, link the X8 scale and use a meter reading at your seat with a repeatable passage. Check sensitivity and distance first. Confirm a setup change clears the reference.
