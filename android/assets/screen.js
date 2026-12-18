@@ -246,6 +246,9 @@
       const result=window.X8EQ.response(p,rate);
       html+='<select id="pick" aria-label="Preview preset">'+presets.map((p,i)=>'<option value="'+i+'" '+(i===choice?'selected':'')+'>'+esc(p.name||('Preset '+i))+(i===data.peqSelect?(v.demo?' · Demo selection':' · Selected on X8'):'')+'</option>').join('')+'</select>'+
         '<p class="small previewHint">Preview only. Choosing a preset here never applies it.</p>';
+      if(!v.demo&&choice!==data.peqSelect&&p&&!p.invalid&&[0,2].includes(v.state.output)){
+        html+='<button id="selectOnX8" class="primary" aria-haspopup="dialog">Select on X8</button>';
+      }
       html+=peqControl(v);
       if(direct)html+='<p class="warning">The reported format may bypass EQ. The curve is a reference only.</p>';
       if(!v.eqAt)html+='<p class="warning">Last preset snapshot. Refresh to check for changes.</p>';
@@ -277,6 +280,13 @@
     $('compareTab').onclick=()=>{compare.open=true;lastRender='';equalizer(v);};
     if(graph)graph.bind();
     if($('pick'))$('pick').onchange=e=>{choice=Number(e.target.value);lastRender='';equalizer(v);};
+    if($('selectOnX8')){
+      const preset=presets[choice],output=v.state.output;
+      $('selectOnX8').onclick=e=>{
+        if(e.isTrusted&&v===ui.view()&&v.live&&v.state.output===output)
+          setupEQ.open({preset,device:output===0?'lyd5':'t5',saved:true});
+      };
+    }
     if($('enablePeq'))$('enablePeq').onclick=e=>{
       if(!e.isTrusted||tab!=='equalizer'||!$('tools').hidden||!$('shade').hidden)return;
       if(!ui.enablePeq())ui.refresh();
@@ -539,8 +549,7 @@
   const setupEQ=window.X8EqSetup({$,ui,icon});
   const modes=window.X8Modes({$,ui,icon,format,
     guide(draft){
-      switchTab('studio');
-      setupEQ.open(draft,()=>{if(ui.view().state){switchTab('dashboard');modes.open();}});
+      setupEQ.open(draft,()=>modes.open());
     },
     bank(){choice=null;compare.open=false;switchTab('equalizer');}
   });

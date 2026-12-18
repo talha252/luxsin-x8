@@ -4,8 +4,8 @@
 window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,setup,audition}){
   const $=id=>document.getElementById(id);
   const D=window.X8Designer;
-  let device='t5',level=2,chat=true,draft=null,source='',connected=false;
-  let previewing=false,canGuide=false,customized=false;
+  let device='t5',level=2,chat=false,draft=null,source='',connected=false;
+  let previewing=false,canApply=false,customized=false;
   const say=(id,text)=>$(id).textContent=text;
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
   const edit=$('editWish'), presets=Array.from($('listeningPresets').querySelectorAll('button'));
@@ -28,6 +28,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
   const advice=window.X8Recommend.card($('draftCard'),collection,
     scale=>$('adjust').querySelector('[data-scale="'+scale+'"]').click());
   function sync(v){
+    $('setupEQ').disabled=!canApply||!v.live;
     if(!draft||$('studio').hidden){advice.clear();return;}
     const base=quick?Number(D.listening[quick.dataset.preset][device].split(' ')[2]):undefined;
     advice.sync(draft,base,v);
@@ -47,7 +48,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     $('studio').classList.toggle('presetDetails',open);
     $('presetMore').setAttribute('aria-expanded',String(open));
     $('presetGuide').hidden=!open;
-    say('presetMore',open?'Fewer details':'Setup & details');
+    if(!open)$('exportDetails').open=false;
+    say('presetMore',open?'Fewer details':'Details');
   }
   $('presetMore').onclick=()=>{
     const expand=$('presetMore').getAttribute('aria-expanded')!=='true';
@@ -107,7 +109,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
   }
   edit.onclick=editRequest;
   function inspectDraft(){
-    $('draftTitle').focus({preventScroll:true});
+    $(connected?'x8Actions':'draftTitle').focus({preventScroll:true});
     if(quick)scrollTo(0,0);
     else $('aiResult').scrollIntoView({block:'start'});
   }
@@ -132,6 +134,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
   function request(){
     try{return D.prompt(device,$('wish').value,level);}catch(e){return '';}
   }
+  const exampleWish=()=>window.X8Locale.get()==='tr'?'Daha net vokaller ve daha az bas':$('wish').defaultValue;
   function controls(){
     press($('chatMode'),chat);press($('localMode'),!chat);
     press($('aiT5'),device==='t5');press($('aiLyd'),device==='lyd5');
@@ -139,10 +142,11 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     $('handoff').hidden=!chat;$('offlineModel').hidden=chat;
     $('restoreDraft').hidden=!saved();
     $('x8Actions').hidden=$('compareAI').hidden=!connected;
-    $('setupEQ').hidden=!canGuide;
+    $('setupEQ').hidden=!canApply;
+    $('previewBadge').hidden=!connected||(canApply&&!draft);
     $('previewReply').disabled=!$('aiReply').value.trim();
     $('copyWish').disabled=$('predict').disabled=!$('wish').value.trim();
-    say('requestBody',request());
+    say('requestBody',chat?request():'');
     sync(window.Monitor.view());
   }
   function reset(clearReply=true){
@@ -170,7 +174,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     say('aiBatch',draft.batch);
     say('aiExplain','48 kHz model · Margin includes preamp. '+(device==='lyd5'?'No room measurements.':'Actual level unknown.'));
     guidance();
-    say('aiNotice',quick?'Copy EQ includes the manual preamp.':'Preview only. No changes sent to your X8.');
+    say('aiNotice',!connected?'Connect your X8 to apply this EQ.':canApply?'':'Demo preview');
+    say('exportNotice','');
     $('exportDetails').open=false;
     controls();
   }
@@ -235,7 +240,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     else $('promptDetails').scrollIntoView({block:'start'});
   };
   $('tryReply').onclick=()=>{
-    $('wish').value='Clearer vocals and less bass masking';
+    $('wish').value=exampleWish();
     reset();
     $('aiReply').value=D.create(device,['vocal_up','bass_down'],level).recipe;
     controls();say('copyHint','Example only. No assistant was contacted.');
@@ -246,11 +251,11 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     const result=window.X8Intent.predict($('wish').value);
     if(result.error)throw Error(result.error);
     return D.create(device,result.intents,level);
-  },'On device');
+  },'Local model');
   $('saveDraft').onclick=()=>{
     if(!draft)return;
     const ok=collection.add(draft.recipe,$('versionName').value,$('versionNote').value);
-    say('aiNotice',ok?'Saved as a new version.':'Could not save. Check your library or export a backup.');
+    say('aiNotice',ok?'New version saved on this phone.':'Could not save. Check your library or export a backup.');
     $('afterSave').hidden=!ok;
     if(ok&&!quick){$('versionName').value='';$('versionNote').value='';}
     controls();
@@ -274,27 +279,27 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
   };
   $('compareAI').onclick=()=>{if(connected&&draft)compare(draft.preset);};
   $('setupEQ').onclick=e=>{
-    if(e.isTrusted&&canGuide&&draft&&!$('studio').hidden)setup(draft);
+    if(e.isTrusted&&canApply&&draft&&!$('studio').hidden)setup(draft);
   };
   $('copyBatch').onclick=()=>{
-    if(!draft)return;
+    if(!draft||!$('exportDetails').open)return;
     const ok=copy(draft.batch);
-    say('aiNotice',ok?(quick?'Copied · Use a blank Luxsin preset.':'Copied 10 bands and preamp. Use a new blank preset in Luxsin Batch Edit.'):'Select the Batch Edit text below to copy.');
-    $('exportDetails').open=!ok;
-    if(!ok){if(quick)details(true);$('exportDetails').scrollIntoView({block:'nearest'});}
+    say('exportNotice',ok?'Copied 10 bands and preamp. Use a new blank preset in Luxsin Batch Edit.':'Select the Batch Edit text below to copy.');
+    if(!ok)$('exportDetails').scrollIntoView({block:'nearest'});
   };
   return {
     show(v){
       connected=!!v.state;
-      canGuide=!!(connected&&!v.demo&&v.connected&&setup);
-      // Suggest a model only for an untouched editor. A selected model, text or
-      // unsaved draft survives subsequent visits and output changes.
-      if(canGuide&&v.live&&!draft&&!editor&&!$('aiReply').value&&!customized){
-        if(v.state.output===0)device='lyd5';
-        if(v.state.output===2)device='t5';
+      canApply=!!(connected&&!v.demo&&v.connected&&setup);
+      // Only seed an untouched editor. Explicit model choices and typed
+      // requests survive subsequent visits, language and output changes.
+      if(!draft&&!editor&&!$('aiReply').value&&!customized){
+        $('wish').value=exampleWish();
+        if(canApply&&v.live&&v.state.output===0)device='lyd5';
+        if(canApply&&v.live&&v.state.output===2)device='t5';
       }
-      $('studioBack').hidden=connected;$('previewBadge').hidden=!connected;
-      say('previewBadge',v.demo?'Demo preview':'Preview only');
+      $('studioBack').hidden=connected;
+      say('previewBadge',v.demo?'Demo preview':'Draft');
       say('compareAI',v.demo?'Compare with demo':'Compare with X8');
       controls();draw();
       // The shared tab switcher resets scroll position after calling show().

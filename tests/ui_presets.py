@@ -68,11 +68,20 @@ def run(browser, width, height, lang, shots):
 
     def compare(recipe):
         check_presets(page, lang)
+        expect(el('#copyBatch')).to_be_hidden()
+        if page.evaluate('Monitor.view().demo'):
+            expect(el('#setupEQ')).to_be_hidden()
+        else:
+            expect(el('#x8Actions button').first).to_have_text('Apply on X8' if lang=='en' else 'X8’e uygula')
+            expect(el('#setupEQ')).to_be_enabled()
         assert page.evaluate("""() => {
             const max=document.querySelector('#tabs').getBoundingClientRect().top;
-            return ['aiT5','aiLyd','adjust','saveDraft','copyBatch','compareAI'].every(id=>{
-                const r=document.getElementById(id).getBoundingClientRect();
-                return r.height>0 && r.top>=0 && r.bottom<=max+1;
+            const ids=['aiT5','aiLyd','adjust','saveDraft','auditionAI','compareAI'];
+            if(!Monitor.view().demo)ids.push('setupEQ');
+            return ids.every(id=>{
+                const button=document.getElementById(id),r=button.getBoundingClientRect();
+                return r.height>0 && r.top>=0 && r.bottom<=max+1 &&
+                       button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
             });
         }"""), (width, height, lang, 'preview controls below dock')
         el('#compareAI').click()
@@ -112,7 +121,9 @@ def run(browser, width, height, lang, shots):
                 marker = el(f'#adjust [data-scale="{recommended}"] #startHere')
                 expect(marker).to_have_text('Start here' if lang=='en' else 'Buradan başla')
                 expect(marker).to_be_visible()
-                expect(el('#aiNotice')).to_contain_text('manual preamp' if lang=='en' else 'manuel ön kazanç')
+                expect(el('#aiNotice')).to_contain_text('Connect your X8' if lang=='en' else 'X8’e bağlanın')
+                expect(el('#copyBatch')).to_be_hidden()
+                expect(el('#setupEQ')).to_be_hidden()
                 expect(el('#presetGuide')).to_be_hidden()
                 expected_trim = batch(recipe).splitlines()[0].split(':')[1].replace('dB',' dB')
                 expect(el('#guideTrim')).to_have_text(expected_trim)
@@ -121,9 +132,9 @@ def run(browser, width, height, lang, shots):
                     el('#presetMore').click()
                     expect(el('#presetGuide')).to_be_visible()
                     expect(el('#guideTip')).to_contain_text('Standard' if lang=='en' else 'Standart')
-                    expect(el('#presetGuide')).to_contain_text('Auto off' if lang=='en' else 'Auto kapalı')
-                    expect(el('#presetGuide')).to_contain_text('HP-EQ on and Bypass off' if lang=='en' else 'HP-EQ açık, Bypass kapalı')
-                    expect(el('#presetGuide')).to_contain_text('Batch Edit')
+                    expect(el('#presetGuide')).to_contain_text('Manual preamp' if lang=='en' else 'Manuel ön kazanç')
+                    expect(el('#presetGuide')).not_to_contain_text('Batch Edit')
+                    expect(el('#copyBatch')).to_be_hidden()
                     capture(device+'-guide')
                     el('#presetMore').click()
                     expect(el('#presetGuide')).to_be_hidden()
@@ -135,15 +146,19 @@ def run(browser, width, height, lang, shots):
                     el('#aiT5' if other == 't5' else '#aiLyd').tap()
                     assert el('#aiBatch').text_content() == batch(RECIPES[other][key])
                     el(model).tap()
+                el('#presetMore').click()
+                el('#exportDetails summary').click()
+                expect(el('#exportDetails')).to_contain_text('Auto off' if lang=='en' else 'Auto seçeneğini kapalı')
                 if key == 'speech':
                     page.evaluate('fixture.blocked=true')
                     el('#copyBatch').click()
                     expect(el('#aiBatch')).to_be_visible()
                     assert el('#aiBatch').text_content() == batch(recipe)
-                    el('#presetMore').click()
                     page.evaluate('fixture.blocked=false')
                 el('#copyBatch').click()
                 assert page.evaluate('fixture.design') == batch(recipe)
+                el('#presetMore').click()
+                expect(el('#copyBatch')).to_be_hidden()
                 el('#saveDraft').click()
                 saved = page.evaluate('d => JSON.parse(fixture.library).data[d].versions[0]', device)
                 assert (saved['name'], saved['recipe']) == (title, recipe)
@@ -157,8 +172,12 @@ def run(browser, width, height, lang, shots):
                 new_trim = batch(' '.join(parts)).splitlines()[0].split(':')[1].replace('dB', ' dB')
                 expect(el('#guideTrim')).to_have_text(new_trim)
                 expect(el('#aiStats')).to_contain_text(new_trim)
+                el('#presetMore').click()
+                expect(el('#copyBatch')).to_be_hidden()
+                el('#exportDetails summary').click()
                 el('#copyBatch').click()
                 assert page.evaluate('fixture.design') == batch(' '.join(parts))
+                el('#presetMore').click()
                 assert page.evaluate('d => JSON.parse(fixture.library).data[d].versions[0]', device) == saved
             if mode == '#chatMode':
                 assert page.evaluate('x8Back()')

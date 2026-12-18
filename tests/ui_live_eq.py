@@ -67,6 +67,7 @@ def check(browser, assets, size, lang, shots):
         tap("#demo" if demo else "#connect")
         if ai:
             tap("[data-tab=studio]")
+            tap("#chatMode")
             q("#aiReply").fill("X8EQ1 t5 2 vocal_up bass_down")
             tap("#previewReply")
             tap("#auditionAI")

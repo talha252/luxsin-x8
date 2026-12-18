@@ -67,6 +67,8 @@ def check_dashboard(browser, width, height, shots):
         expect(ui('#studio')).to_be_visible()
         assert ui('#studio').bounding_box()['y'] < 140
         expect(ui('#aiLyd')).to_have_attribute('aria-pressed','true')
+        expect(ui('#localMode')).to_have_attribute('aria-pressed','true')
+        ui('#chatMode').click()
         ui('#aiT5').click()
         reply = 'X8EQ1 lyd5 2 vocal_up'
         ui('#aiReply').fill(reply)

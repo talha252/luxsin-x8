@@ -1,6 +1,6 @@
 # AI EQ recommendations
 
-In **AI EQ**, preview a local design or an imported X8EQ1 recipe. The suggestion appears below the strength buttons. For Speech, Stadium or Music, open **Setup & details** first. **Preview** tries the suggested strength in the editor. The existing **Save version** button creates a new local copy. Suggestions never apply EQ, select an X8 slot or overwrite a saved version.
+In **AI EQ**, preview a local design or an imported X8EQ1 recipe. The suggestion appears below the strength buttons. For Speech, Stadium or Music, open **Details** first. **Preview** tries the suggested strength in the editor. The existing **Save on phone** button creates a new local copy. Suggestions never apply EQ, select an X8 slot or overwrite a saved version.
 
 ## Teach the app a preference
 

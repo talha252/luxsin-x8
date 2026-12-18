@@ -151,5 +151,25 @@
     return JSON.parse(JSON.stringify({state:{...e.state,...update},bank:{...e.bank,...update,peq:rows}}));
   }
 
-  window.X8LiveModel=Object.freeze({matches,simulate,rate,playable});
+  // Resolve by curve on every fresh bank. A saved preset chosen explicitly
+  // must still be the same record, even if another slot has the same sound.
+  function target(bank,draft){
+    const seen=names(bank);
+    if(!seen)return null;
+    const rows=bank.peq,p=draft.preset;
+    if(draft.saved){
+      const slot=rows.findIndex(row=>same(row,p));
+      return slot<0?null:{slot,preset:rows[slot]};
+    }
+    const hits=window.X8ModeSlots(p,rows);
+    if(hits.length){
+      const slot=hits.includes(bank.peqSelect)?bank.peqSelect:hits[0];
+      return {slot,preset:rows[slot]};
+    }
+    const preset={...p,autoPre:0,canDel:1};
+    for(let n=2;seen.has(key(preset.name));n++)preset.name=p.name+' ('+n+')';
+    return validPreset(preset)?{slot:-1,preset}:null;
+  }
+
+  window.X8LiveModel=Object.freeze({matches,simulate,rate,playable,target});
 })();

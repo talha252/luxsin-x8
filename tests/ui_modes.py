@@ -3,13 +3,14 @@ import argparse
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 from ui_monitor import FAKE, ASSETS
+from ui_eq_setup import DIRECT
 
 BRIDGE = """
 fixture.picks=[];
-fixture.base={name:'Studio',autoPre:0,preamp:-1,filters:[]};
+fixture.base={name:'Studio',autoPre:0,canDel:1,preamp:-1,filters:[]};
 fixture.curve=(key,model)=>{
   const d=X8Designer.parse(X8Designer.listening[key][model]);
-  return {...d.preset,name:'Saved '+key,autoPre:0,
+  return {...d.preset,name:'Saved '+key,autoPre:0,canDel:1,
     filters:[...d.preset.filters.map(f=>({...f,type:4})).reverse(),
       {type:4,fc:41,q:1,gain:0},{type:10}]};
 };
@@ -38,7 +39,7 @@ X8.openEqEditor=output=>{fixture.editor=output};
 def check(browser, assets, size, tr=False, detailed=False, shots=None):
     page=browser.new_page(viewport=dict(width=size[0],height=size[1]),offline=True,is_mobile=True,has_touch=True)
     page.set_default_timeout(4000)
-    page.add_init_script(FAKE+BRIDGE)
+    page.add_init_script(FAKE+DIRECT+BRIDGE)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     q=page.locator
@@ -77,6 +78,7 @@ def check(browser, assets, size, tr=False, detailed=False, shots=None):
         seed()
         act('speech','switch')
         act('stadium','setup')
+        expect(q('#mode-stadium')).to_contain_text('X8’e uygula' if tr else 'Apply on X8')
         fit()
         capture('setup')
         js("document.getElementById('mode-speech').click()")
@@ -93,11 +95,14 @@ def check(browser, assets, size, tr=False, detailed=False, shots=None):
         page.tap('#mode-stadium')
         expect(q('#setupName')).to_contain_text('Stadyum' if tr else 'Stadium')
         expect(q('#setupOpen')).to_be_enabled()
+        assert js('!fixture.calls.length')
         page.tap('#setupOpen')
-        assert js("fixture.editor===0 && fixture.design.startsWith('Preamp:-4dB')")
-        js("fixture.presets.push(fixture.curve('stadium','lyd5'));fixture.state.peqSelect=3;fixture.state.msgCount++")
-        page.tap('#setupCheck')
         expect(q('#eqSetup')).to_have_attribute('data-result','match')
+        assert js("fixture.calls.map(x=>x.op)") == ['create','select']
+        assert js("""fixture.calls[1].slot===3 && fixture.state.peqSelect===3 &&
+          fixture.presets[3].preamp===-4 &&
+          X8ModeSlots(fixture.curve('stadium','lyd5'),fixture.presets)[0]===3 &&
+          fixture.editor===undefined && !fixture.design && !fixture.bad""")
         page.tap('#setupClose')
         act('stadium','selected')
         count(2)
@@ -111,10 +116,23 @@ def check(browser, assets, size, tr=False, detailed=False, shots=None):
             expect(q('#modeMessage')).to_contain_text('PEQ is off')
             js("fixture.state.volume++;fixture.state.msgCount++;Monitor.refresh()")
             expect(q('#modeUndo')).to_be_hidden()
-            seed(extra="fixture.presets.push(fixture.curve('speech','lyd5'));fixture.presets[1].autoPre=1")
+            seed(extra="""fixture.presets.push({...fixture.curve('speech','lyd5'),name:'Speech copy'});
+                fixture.presets[1].autoPre=1""")
             act('speech','duplicate')
             act('music','setup')
-            expect(q('#mode-speech')).to_be_disabled()
+            page.tap('#mode-speech')
+            expect(q('#eqSetup')).to_have_attribute('data-result','select')
+            expect(q('#setupName')).to_have_text('Saved speech')
+            assert js('!fixture.calls.length')
+            page.tap('#setupOpen')
+            expect(q('#eqSetup')).to_have_attribute('data-result','match')
+            assert js('fixture.calls.length===1 && fixture.calls[0].op==="select" && fixture.calls[0].slot===2')
+            page.tap('#setupClose')
+            act('speech','selected')
+            js('fixture.state.peqSelect=3;fixture.state.msgCount++;Monitor.refresh()')
+            expect(q('#modeCurrent')).to_have_text('Speech copy')
+            act('speech','selected')
+            expect(q('#mode-speech')).to_contain_text('Slot 4')
             count(0)
             seed(extra="fixture.presets[2].preamp--")
             act('speech','setup')
@@ -154,7 +172,7 @@ def check(browser, assets, size, tr=False, detailed=False, shots=None):
             js("x8Back()")
             expect(q('#modePicker')).to_be_hidden()
         assert not errors,errors
-        print("PASS",size,'tr' if tr else 'en','mode switching, verification, undo, guided setup',flush=True)
+        print("PASS",size,'tr' if tr else 'en','mode switching, verification, undo, direct create and select',flush=True)
     finally:
         page.close()
 

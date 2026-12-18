@@ -28,7 +28,7 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 | Switch Speech, Stadium or Music on the X8 | [Overview → Modes](GUIDE.md#listening-modes) |
 | Check dial response time and processing | [Activity → Audio](GUIDE.md#dial-timing) |
 | Use the volume dial while the phone is locked | [Live → Lock screen dial → Open dial](GUIDE.md#lock-screen-dial) |
-| Transfer and check a preset | [AI EQ → Set up on X8](GUIDE.md#listening-presets) |
+| Apply a draft or a missing mode directly | [AI EQ → Apply on X8](GUIDE.md#listening-presets) |
 | Keep stereo meters beside the volume controls | [Visuals → Overview](android/docs/visualizer.md#meters-on-overview) |
 | Preview Speech, Stadium or Music | [AI EQ → Listening presets](profiles/Listening.md) |
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
@@ -36,11 +36,11 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 | Mark my usual volume | [Overview → Units → Auto → Mark usual](GUIDE.md#dial-units) |
 | See the 3D spectrum and stereo meters | [Gold waves → Use phone audio](android/docs/visualizer.md) |
 | Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
-| Draft an EQ curve | [AI EQ](GUIDE.md#ai-eq) · [Optional MCP tools](mcp/README.md) |
+| Design an EQ curve on the phone | [AI EQ → Local model](GUIDE.md#custom-requests) · [Optional MCP tools](mcp/README.md) |
 | Estimate level at the listening seat | [Soundware → LYD 5 → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
-The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. A command labeled **Sent** still needs a device check. Live EQ checks the saved presets before and after each change. Saving an edited curve always creates a new preset. The original Luxsin editor remains available for guided setup. The visualizer reads eligible phone playback. It cannot measure acoustic output.
+The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. A command labeled **Sent** still needs a device check. **Apply on X8** reuses a matching preset or saves a new one, then verifies the selection. Existing presets stay intact. **Save on phone** keeps a local version. The visualizer reads eligible phone playback. It cannot measure acoustic output.
 
 ## Development
 

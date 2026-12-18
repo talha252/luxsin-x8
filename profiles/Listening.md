@@ -2,9 +2,9 @@
 
 [LYD 5 over XLR](#lyd-5-over-xlr) · [T5 3rd generation](#t5-3rd-generation) · [How to listen](#how-to-listen)
 
-In **v0.19.0**, open [Overview → Modes](../GUIDE.md#listening-modes). **Switch** selects one saved match for the connected output. **Set up** opens the guided transfer if the recommended curve is missing. Selecting a slot leaves PEQ on or off as it was.
+Open [Overview → Modes](../GUIDE.md#listening-modes) with headphones or variable XLR selected. **Switch** selects a saved match. For a missing mode, tap **Apply on X8**, review the current and proposed presets, then tap **Create & apply**. The app saves a new preset and verifies the selection through the X8 API. If PEQ is off, enable it separately.
 
-Choose **AI EQ → LYD 5** or **T5**, then tap a preset. The app selects its starting strength. For everyday listening on the LYD 5, start with **Music · Gentle**. If bass still covers the words, try Standard and copy the updated curve.
+For a different strength, open **AI EQ → LYD 5** or **T5**, then choose a preset. **Start here** marks the suggested strength. For everyday listening on the LYD 5, start with **Music · Gentle**. If bass still covers the words, audition Standard in **Live A/B**.
 
 | Listen to | Preset | LYD 5 over XLR | T5 3rd generation |
 | --- | --- | --- | --- |
@@ -12,15 +12,9 @@ Choose **AI EQ → LYD 5** or **T5**, then tap a preset. The app selects its sta
 | YouTube narration, interviews | Speech | Standard · −2 dB | Standard · −5 dB |
 | Football with more crowd energy | Stadium | Standard · −4 dB | Gentle · −3 dB |
 
-In **v0.18.0**, use **Set up on X8 → Copy & open Luxsin** while connected. Paste once in a new HP-EQ slot via Batch Edit, leave Auto off, save and select. Enable HP-EQ and disable Bypass. Return for a [check of the active settings](../GUIDE.md#listening-presets). The app leaves your existing slots untouched.
+**Details** shows the listening tip, manual preamp and filters. Changing strength can also change the preamp. [Apply on X8](../GUIDE.md#listening-presets) includes that preamp and reuses a matching saved curve when available. **Save on phone** stores a local version. **Custom EQ** returns to the previous request.
 
-In **v0.17.3**, **Start here** marks the suggested strength. Open **Setup & details** for the listening tip, manual preamp and filter settings. In **v0.17.2**, the filters are in **Details**. **Custom EQ** returns to your previous request.
-
-Strength changes the filters. The preamp leaves room for boosts. **Copy EQ** includes it once. Keep automatic preamp off for these curves and check the value after pasting. If you change strength, copy again because the preamp can change too. Use the volume dial for listening level.
-
-**X8 Monitor v0.17.1** · Open **AI EQ → ChatGPT / MCP**, select the model and paste one X8EQ1 line into **Paste reply**. Tap **Preview curve** and, optionally, give it a name and tap **Save version**.
-
-**To hear the result** · Tap **Copy EQ** or copy one complete 11-line block below. In Luxsin’s HP-EQ editor, select the output and create a **new blank preset**. Paste with **Batch Edit**, which replaces the selected slot. Check the filters and preamp, then save and select that preset. Enable HP-EQ and turn Bypass off. Preview and **Save version** alone leave the X8 unchanged.
+The recipes and collapsed Batch Edit blocks below are optional references. Batch Edit replaces the selected slot in Luxsin’s editor. Use a new blank slot for any manual transfer and leave automatic preamp off.
 
 ## LYD 5 over XLR
 

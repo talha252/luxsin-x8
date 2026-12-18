@@ -4,6 +4,23 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from ui_monitor import START,FAKE
 
+def check_dashboard(page,label):
+    # The document can fit while an inner grid scrolls. In landscape one of the
+    # wrappers may use display:contents, so check every box that actually exists.
+    overflow=page.evaluate("""()=>{
+        const result=[];
+        for (const selector of ['html','body','main','#connected','#dashboard','.overviewStack']) {
+            const el=document.querySelector(selector);
+            if (!el) {result.push([selector,'missing']);continue;}
+            if (getComputedStyle(el).display==='contents') continue;
+            const dx=el.scrollWidth-el.clientWidth,dy=el.scrollHeight-el.clientHeight;
+            if (!el.clientHeight||!el.clientWidth||dx>1||dy>1||el.scrollTop||el.scrollLeft)
+                result.push([selector,dx,dy,el.scrollLeft,el.scrollTop]);
+        }
+        return result;
+    }""")
+    assert not overflow,(label,page.viewport_size,overflow)
+
 def run(browser,w,h,lang):
     p=browser.new_page(viewport=dict(width=w,height=h),offline=True,is_mobile=True,has_touch=True)
     p.set_default_timeout(4300)
@@ -26,6 +43,8 @@ def run(browser,w,h,lang):
             return [doc.scrollHeight-innerHeight,doc.scrollWidth-innerWidth,scrollY,bad];
         }""")
         assert result[0]<=1 and result[1]<=1 and result[2:]==[0,[]],(w,h,lang,label,result)
+        if label in ('status','loaded','demo'):
+            check_dashboard(p,(lang,label))
     try:
         check('setup')
         p.click('#connect')

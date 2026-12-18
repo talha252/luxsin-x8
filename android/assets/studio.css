@@ -35,7 +35,7 @@
 #aiResult{scroll-margin-top:6px;margin-top:12px;border-top:1px solid var(--line)}
 #editWish{padding:0 4px;color:var(--gold);font-size:14px;min-height:46px}
 #editWish:before{content:'‹';margin-right:7px;font-size:20px;vertical-align:-1px}
-#draftTitle:focus{outline:none}
+#draftTitle:focus,#x8Actions:focus{outline:none}
 #aiReply::placeholder{color:#909a9e}
 #aiGoals{margin-top:5px;font-size:13px}
 #aiResult .stats{margin:8px 0 12px}
@@ -111,7 +111,9 @@ body[data-screen=studio] #connected.studioTab{padding:0}
   #studio #wish{grid-area:4/1/5/4}
   #studio #examples{grid-area:5/1/6/4}
   #studio #amount{grid-area:6/1/7/4}
-  #studio #handoff,#studio #offlineModel{grid-area:2/4/7/5;align-self:start}
+  #studio #handoff{grid-area:2/4/7/5;align-self:start}
+  #studio:has(#localMode[aria-pressed=true]) #amount{grid-area:2/4}
+  #studio #offlineModel{grid-area:3/4/6/5;align-self:start}
 }
 @media(max-height:705px) and (orientation:portrait){
   #studio{row-gap:3px}
@@ -126,7 +128,7 @@ body[data-screen=studio] #connected.studioTab{padding:0}
 #listeningPresets button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#261c0d}
 #listeningPresets button[aria-pressed=true] .i{color:inherit}
 #studio.quickPreset>:is(#aiMode,label[for=wish],#wish,#examples,#amount,#handoff,#offlineModel){display:none}
-#studio.quickPreset:not(.presetDetails) #aiResult>:is(#draftMeta,#aiFilters,#exportDetails,#aiExplain,p:last-child){display:none}
+#studio.quickPreset:not(.presetDetails) #aiResult>:is(#draftMeta,#aiFilters,#exportDetails,#aiExplain){display:none}
 #studio.quickPreset #aiResult{border:0;margin:0}
 #studio.quickPreset #aiError:empty{display:none}
 #presetMore{font-size:14px;color:var(--mint)}
@@ -147,7 +149,7 @@ body[data-screen=studio] #connected.studioTab{padding:0}
 #studio.quickPreset #aiStats{margin:6px 0}
 #studio.quickPreset #aiGraph .chart{margin:5px auto;max-width:min(100%,calc((var(--screenH) - 575px) * 1.916))}
 #studio.quickPreset #aiResult .inspect{margin:0;padding:0 0 5px}
-#studio.quickPreset .checkButtons,#studio.quickPreset #compareAI{margin:7px 0 0}
+#studio.quickPreset .checkButtons{margin:7px 0 0}
 #studio.quickPreset #aiNotice{font-size:12px;text-align:center;margin:4px 0 0;line-height:1.15}
 #studio.quickPreset #aiNotice:empty{display:none}
 #studio.quickPreset #afterSave{display:none}
@@ -185,13 +187,12 @@ body[data-screen=studio] #connected.studioTab{padding:0}
   #studio.quickPreset #aiResult{display:contents}
   #studio.quickPreset #draftActions{grid-area:1/4}
   #studio.quickPreset #x8Actions{grid-area:4/1/5/4;margin:0}
-  #studio.quickPreset #x8Actions .primary{margin:0}
   #studio.quickPreset .checkButtons{grid-area:5/1/6/4;margin:0}
   #studio.quickPreset #aiNotice{grid-area:6/1/7/4;margin:0}
-  #studio.quickPreset #aiGraph .chart{max-width:190px;margin:1px auto}
+  #studio.quickPreset #aiGraph .chart{max-width:clamp(148px,calc((var(--screenH) - 279px) * 1.916),190px);margin:1px auto}
   #studio.quickPreset #draftCard{grid-area:2/4/7/5;padding:6px 11px}
   #studio.quickPreset #aiStats{margin:0 0 3px}
-  #studio.quickPreset #aiResult>:is(#aiFilters,#draftMeta,#exportDetails,#aiExplain,p:last-child){grid-column:1/-1}
+  #studio.quickPreset #aiResult>:is(#aiFilters,#draftMeta,#exportDetails,#aiExplain){grid-column:1/-1}
 }
 
 /* The recommended strength stays marked as users explore alternatives. */
@@ -201,9 +202,6 @@ body[data-screen=studio] #connected.studioTab{padding:0}
 #guideOutput,#guideTrim{color:var(--mint);white-space:nowrap}
 #guideOutput{font-size:13px}
 #guideTip{margin:6px 0 8px;color:var(--text)}
-#presetGuide ol{font-size:14px;padding-left:18px;margin:0;color:#c4ccc9}
-#presetGuide li{padding:3px 0 3px 4px}
-#presetGuide li::marker{color:var(--gold);font-weight:600}
 
 /* An optional local comparison. Keep quick actions above the dock. */
 #studio.quickPreset:not(.presetDetails) #aiAdvice{display:none}
@@ -222,11 +220,17 @@ body[data-screen=studio] #connected.studioTab{padding:0}
 #aiAdvice #aiScope{color:#abc1b8;font-size:12px}
 #aiAdvice #aiListen{padding-left:0}
 
-/* Review the exact curve in the app. Only the external editor can save it. */
-#x8Actions{display:flex;gap:7px}
-#x8Actions .primary{min-width:0;flex:1;font-size:14px;line-height:1.2;padding:3px 7px}
-#x8Actions:has(#setupEQ:not([hidden])) #compareAI{background:#262d31;color:#ecece8}
-#studio.quickPreset #setupEQ{margin:7px 0 0}
+/* Put review and apply first, before the graph and listening suggestions. */
+#x8Actions{display:flex;gap:6px;margin-bottom:7px}
+#studio #x8Actions button{min-width:0;flex:1;min-height:46px;font-size:14px;line-height:1.2;padding:4px;margin:0;border-radius:13px}
+#studio #x8Actions #setupEQ{flex:1.3}
+#studio #x8Actions #auditionAI{background:#1c3430;color:var(--mint)}
+#studio #x8Actions #compareAI{flex:1.25}
+#studio #exportDetails{margin-top:10px;border-top:1px solid var(--line)}
+#studio #exportNotice{color:var(--mint);margin-bottom:5px}
+@media(max-width:380px),(max-height:430px){
+  #studio #x8Actions button{font-size:13px;min-height:44px;padding-inline:2px}
+}
 #eqSetup{width:min(93vw,420px);max-width:none;max-height:calc(var(--screenH) - 18px);margin:auto;padding:10px 18px 12px;
  color:var(--text);background:#171c20;border:1px solid #373e43;border-radius:23px;box-shadow:0 20px 64px #0007;overscroll-behavior:contain}
 #eqSetup::backdrop{background:#07090cde}
@@ -238,24 +242,22 @@ body[data-screen=studio] #connected.studioTab{padding:0}
 .setupSummary span{font-variant-numeric:tabular-nums}
 .setupSummary span+span:before{content:'·';margin:0 8px;color:var(--muted)}
 .setupSummary span:last-child{color:var(--mint)}
-#setupSteps{list-style:none;counter-reset:step;padding:0;margin:14px 0}
-#setupSteps li{display:flex;gap:10px;align-items:baseline;margin:10px 0;font-size:14px;line-height:1.45;color:#d9dcde}
-#setupSteps li:before{counter-increment:step;content:counter(step);border-radius:50%;background:#303438;color:var(--gold);font-weight:600;text-align:center;line-height:24px;min-width:24px}
+#setupCurrent,.setupSummary small{display:block;overflow-wrap:anywhere}
+.setupSummary small{color:var(--muted);margin:0 0 5px}
+#setupCurrent{padding-bottom:11px;margin-bottom:11px;border-bottom:1px solid #ffffff1a}
+#setupName{min-width:0;overflow-wrap:anywhere}
 #setupFeedback{display:flex;align-items:center;gap:10px;border-radius:12px;padding:11px 13px;background:#272c30}
 #setupFeedback:before{content:'';background:currentColor;border-radius:50%;width:7px;height:7px;flex:none}
 #setupFeedback,#setupResult{color:var(--gold);line-height:1.4;font-size:14px}
 #eqSetup[data-result=match] #setupFeedback{background:#1b302c}
 #eqSetup[data-result=match] :is(#setupFeedback,#setupResult){color:var(--mint)}
 #setupOpen,#setupCheck{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:10px 0 0}
-#setupHint{margin-top:7px;text-align:center;font-size:13px;color:var(--mint)}
 #setupCheck{font-weight:500;font-size:14px;margin-top:4px;color:var(--text)}
 #setupCheck .i{width:18px}
 @media(orientation:landscape) and (min-width:600px) and (max-height:585px){
  #eqSetup[open]{width:min(96vw,800px);display:grid;grid-template-columns:1fr 1fr;column-gap:18px;align-content:center;align-items:center}
  #eqSetup .row{grid-column:1/-1}
- .setupSummary{margin:3px 0}
- #setupFeedback,#setupOpen,#setupHint,#setupCheck{grid-column:2}
- #setupSteps{grid-column:1;grid-row:3/7;margin:1px 0}
- #setupSteps li{font-size:13px;margin:7px 0}
+ .setupSummary{grid-column:1;grid-row:2/5;margin:3px 0}
+ #setupFeedback,#setupOpen,#setupCheck{grid-column:2}
  #eqSetup[data-result=match] #setupFeedback{grid-row:2}
 }

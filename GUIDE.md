@@ -32,11 +32,11 @@ Open **EQ presets → Live A/B**, or start from a draft in **AI EQ → Live A/B*
 
 ## X8 controls
 
-The **Processing** card on **Overview** shows live tone and loudness gains, the raw threshold, balance, width, crossfeed, effect, scene and PEQ status. It shares readings with **Activity → Audio**. Scroll within Overview on a short screen. Unpin the VU meter if it occupies the card area. The example below uses simulated readings.
+The **Processing** card on **Overview** shows live tone and loudness gains, the raw threshold, balance, width, crossfeed, effect, scene and PEQ status. It shares readings with **Activity → Audio**. The dial, EQ curve and Processing card fit on one screen in portrait and landscape. Unpin the VU meter to return to the standard layout. The example below uses simulated readings.
 
 | Overview | Controls → Advanced |
 | --- | --- |
-| ![Live Processing card beneath EQ shortcuts](reports/overview-023.png) | ![Advanced settings and available output controls](reports/advanced-023.png) |
+| ![Overview with the dial, EQ curve and live Processing card](reports/overview-0231.png) | ![Advanced settings and available output controls](reports/advanced-023.png) |
 
 Tap **Controls** above the dial. Tap the input name to go directly to **Input**. **Explore demo** uses synthetic data and sends no commands.
 
@@ -60,15 +60,11 @@ Open **Activity → Device → Tools** while connected. [Example](reports/tools-
 
 ## Listening modes
 
-With the X8 connected, open **Overview → Modes**. Use **Speech** for YouTube narration, **Stadium** for more crowd energy during football or **Music** for balanced vocals. XLR uses the LYD 5 profiles and headphones use the T5 profiles. Check the actual equipment plugged in before switching. These examples use simulated readings from v0.19.0.
-
-| Overview → Modes | Activity → Audio |
-| --- | --- |
-| ![Speech selected, Stadium needs setup, Music is ready to switch](reports/modes-v019.png) | ![Audio view with sample timing and processing values](reports/audio-v019.png) |
+With the X8 connected, open **Overview → Modes**. Use **Speech** for YouTube narration, **Stadium** for more crowd energy during football or **Music** for balanced vocals. XLR uses the LYD 5 profiles and headphones use the T5 profiles. Check the actual equipment plugged in before switching. Start at a low level.
 
 - **Switch** selects a saved X8 preset with the matching filters and manual preamp. Loudness can change. The app checks the result. **Undo** returns to the previous preset while the relevant readings and slots still match.
-- **Set up** opens the [guided transfer](#listening-presets). Use a new blank HP-EQ slot in Luxsin, paste the Batch Edit text, turn Auto off, then save and select. Return to the app to verify it. The [starting choices](profiles/Listening.md) include strength and preamp.
-- **Multiple** means several slots match. Check them in Luxsin. **Check** means the app cannot safely confirm a switch from the available readings. Check the output, active slot and preamp, then refresh.
+- If the mode is missing, tap **Apply on X8** to [review the proposed preset](#listening-presets). **Create & apply** saves the curve in a new slot, selects it and verifies the result. Tap **Done** to return to Modes.
+- **Review** appears when several other slots match. Check the first matching preset before selecting it, or choose another in **EQ presets**. **Check** means the app cannot safely confirm a switch from the available readings. Check the output, active slot and preamp, then refresh.
 - **Selected** identifies the chosen slot. If PEQ is off, tap **EQ presets → Enable PEQ** separately. Check bypass on the X8 if the sound has not changed. The app cannot detect what you hear.
 
 ## Dial timing
@@ -90,10 +86,10 @@ Once **Live** appears, turn the rim or slide the center. For your own reference,
 
 The images below show v0.18.0. Since v0.18.1, a deliberate turn works as soon as the dial is live. **Units → Auto** can show how the current setting compares with your usual one.
 
-| [Lock screen dial](#lock-screen-dial) | [Set up on X8](#listening-presets) | [Stereo meters](#visualizer) |
-| --- | --- | --- |
-| ![Lock screen dial before enabling the volume controls](reports/listening-dial.png) | ![LYD 5 Music with Gentle strength and the included −2 dB preamp](reports/listening-setup.png) | ![Volume and phone audio meters on Overview](reports/listening-meters.png) |
-| **Live → Lock screen dial** | **AI EQ → Music → Set up on X8** | **Visuals → Overview** |
+| [Lock screen dial](#lock-screen-dial) | [Stereo meters](#visualizer) |
+| --- | --- |
+| ![Lock screen dial before enabling the volume controls](reports/listening-dial.png) | ![Volume and phone audio meters on Overview](reports/listening-meters.png) |
+| **Live → Lock screen dial** | **Visuals → Overview** |
 
 These previews use simulated readings. Screenshots farther down show earlier versions. The [release history](CHANGELOG.md) records what reached the phone feed.
 
@@ -131,13 +127,9 @@ With v0.17.1 installed, the app checks every 15 minutes while open. You can keep
 
 **Explore demo** opens the dashboard with sample data. When connected, the first read shows the volume dial, input and output, format, DSP and EQ status. The X8 index cannot establish mute, gain in dB or listening level. After a lost connection, **Last known** marks the retained reading and the preset curve disappears.
 
-Tap **Load curve** to read the preset bank and model the selected preset. The amber curve shows the filters alone. The reported preamp is listed separately. Tap the plot for the full response, choose **Compare EQ** to compare a profile, or open **AI EQ** to draft a change. The app never applies drafts. If a pasted reply targets the other model, switching to that model keeps the reply.
+Tap **Load curve** to read the preset bank and model the selected preset. The amber curve shows the filters alone. The reported preamp is listed separately. Tap the plot for the full response, choose **Compare EQ** to compare a profile, or open **AI EQ** to draft a change. Drafts stay on the phone until you choose [Apply on X8](#listening-presets) and confirm, or start a [live audition](#live-eq).
 
-| Overview in demo mode | T5 Vocal compared with Studio contour |
-| --- | --- |
-| ![Dashboard with a simulated USB signal and headphones](reports/overview.png) | ![Two response curves with a 2400 Hz cursor](reports/compare.png) |
-
-The [offline dashboard checks](tests/ui_dashboard.py) cover three portrait sizes and one landscape size. Verify the input, output and preset name on the physical X8. On Android, check that Back dismisses the connection panel or returns from EQ to Overview. From an AI preview, the first Back returns to the request. Android gesture handling and live X8 responses still need a phone test.
+The [layout checks](tests/ui_overview_fit.py) test the full dashboard before and after loading the curve, after losing connection and in demo mode. The [offline dashboard checks](tests/ui_dashboard.py) cover three portrait sizes and one landscape size. Verify the input, output and preset name on the physical X8. On Android, check that Back dismisses the connection panel or returns from EQ to Overview. From an AI preview, the first Back returns to the request. Android gesture handling and live X8 responses still need a phone test.
 
 ## Volume
 
@@ -201,6 +193,8 @@ Open **Soundware** on the start screen or tap **…** while connected. Switch be
 
 ## Comparing presets
 
+In **EQ presets**, the dropdown previews a saved slot locally. To switch to it, tap **Select on X8**, review the current and target presets, then confirm the selection. Wait for the X8 to report the result.
+
 - **EQ presets → Compare EQ** overlays any of six [local profiles](profiles/README.md) on a reported X8 preset. Follow the device selection or pin an individual slot. A changed or replaced pin must be selected again. If the device goes offline the reference curve and difference disappear.
 - **Filters only** compares tonal balance. **With preamp** includes both digital trims. The number under the cursor is local gain minus reference gain in dB. Positive means the local model adds more gain at that frequency. Tapping a frequency button moves the cursor to a filter center. No selection in this view is sent to the X8.
 
@@ -218,7 +212,7 @@ The readout estimates a digital response. Automatic gain compensation, channel-s
 
 On upgrade from 0.10, the first launch imports the saved recipe for each model.
 
-- **AI EQ → Save version** adds a named version and optional listening notes. Compare two curves or undo the last library edit.
+- **AI EQ → Save on phone** adds a named version and optional listening notes. Compare two curves or undo the last library edit.
 - **EQ library → A/B** records listening preferences. Switch presets manually on the X8 and mark both as heard before voting. You can resume an unfinished session.
 - **Room** imports LYD 5 left and right measurements from REW text or CSV. **Backup** exports the library or previews a restore before replacement.
 - **TR / EN** switches the app interface and remembers your choice.
@@ -231,42 +225,35 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 
 ## AI EQ
 
-Choose [Live A/B](#live-eq) for a temporary audition and direct save as a new preset. The guided transfer through Luxsin remains available.
+Use **Apply on X8** for a saved selection, [Live A/B](#live-eq) for a temporary audition or **Save on phone** for a local version. Designing a curve and opening the review leave the X8 unchanged.
 
 In a preview, check **Suggested** for the strength, the matching A/B results and the preamp calculation. **Preview** tries that strength locally. The comparison shows how the draft differs from the current preset at three frequencies. [How local preferences work](android/docs/ai-recommendations.md)
 
 ### Listening presets
 
-Choose **AI EQ → LYD 5** or **T5**. Tap **Speech** for narration, **Stadium** for more crowd energy or **Music** for a gentle vocal lift. Start with the strength the app selects. In v0.17.3, **Start here** marks it even after you change strength. **Setup & details** shows a listening tip, the new preamp value and the steps for your output.
+Choose **AI EQ → LYD 5** for variable XLR or **T5** for headphones. Tap **Speech**, **Stadium** or **Music**. **Start here** marks the suggested strength. **Details** shows the listening tip and manual preamp. **Custom EQ** returns to your request.
 
-With a live X8, choose **Set up on X8**. For the LYD 5 over XLR, try **Music → Gentle** first. The −2 dB preamp is already included.
+1. With a live X8, tap **Apply on X8**. Check the output, current preset and proposed preset. The same action appears for missing presets under **Overview → Modes**.
+2. Tap **Select on X8** to reuse a preset whose filters and manual preamp match. If it is already selected, no switch is needed. With no match, tap **Create & apply**. The app chooses an unused name and leaves existing presets intact. If the bank is full, back it up and [manage the 50 slots](#manage-x8-presets) first.
+3. Keep the review open until the app verifies the saved curve and selection on the X8. If PEQ is off, tap **Enable PEQ** separately. A verified selection can still be bypassed. Check DSP and the audio format if you cannot hear a change.
 
-1. Tap **Copy & open Luxsin**. The app copies the curve and opens your X8’s local page in the browser.
-2. Open **HP-EQ** on the matching output. Create a blank preset, paste into **Batch Edit**, leave **Auto** off and check the preamp once. Save and select the preset. Turn HP-EQ on and Bypass off.
-3. Return to X8 Monitor. It checks the selected preset and processing status. Follow the displayed correction or tap **Check again** after saving. A match confirms reported settings only.
+If an audition is pending, return to **Live A/B → Hear A** first. If the connection drops, refresh before trying again. The new preset may already be saved. Avoid editing the same bank in another controller during the change.
 
-For a football match on the LYD 5, choose **Overview → Modes → Stadium → Set up** if Stadium is missing. The first example below shows the original preset still selected. The second shows a successful check after saving. Tap **Done** to return to Modes. Both examples use simulated readings.
-
-| Stadium · Standard · −4 dB | After saving and selecting |
+| Review before applying | Verified selection |
 | --- | --- |
-| ![Stadium setup with Copy and open Luxsin](reports/stadium-guide-v019.png) | ![Successful verification of the saved Stadium preset](reports/stadium-verified-v019.png) |
-
-**Copy EQ** also works offline. **Save version** keeps a local copy. **Custom EQ** returns to the previous request. [Settings for both models](profiles/Listening.md)
+| ![Review of the current and target presets on a simulated X8](reports/apply-0231.png) | ![Verified selection on the simulated X8](reports/match-0231.png) |
 
 ### Custom requests
 
-Open **AI EQ** from the welcome screen or the bottom bar. No device connection is needed to design a curve. An untouched editor suggests **LYD 5** for XLR and **T5** for headphones. Confirm the model yourself. The monitor knows the output group and cannot identify the connected hardware.
+**AI EQ** opens with **Local model** selected. An untouched editor suggests LYD 5 for XLR and T5 for headphones. Confirm the connected equipment yourself.
 
-1. **ChatGPT / MCP** is the default. Describe a change, choose the strength and tap **Copy request**. Review the prompt before sharing. Send it to your assistant, then paste just the reply line into **Paste reply → Preview curve**. The assistant can select goals directly, or use the [MCP server](mcp/README.md). This APK has no AI service account, credentials or automatic upload.
-2. **Try example** supplies the vocal clarity example without contacting an assistant. On the T5, Standard should produce three peaks and a −5 dB preamp. On LYD 5, expect two peaks and −2 dB. For automatic interpretation on the phone, choose **On device** and type “Daha net vokal, daha az bas”. The [local classifier](docs/intent-model.md) recognizes ten tonal goals in short English and Turkish requests.
-3. **Compare with X8** adds the draft to the local profile selector and opens the existing comparison against the X8. An X8 read or demo is required for comparison. The graph omits the preamp by default. Select **With preamp** in comparison to include digital trims.
-4. **Save version** adds an entry to the selected model’s library. **Load saved** restores the most recent one. **Copy EQ** copies the manual preamp and ten Batch Edit lines. The export describes a standalone preset, so use a new blank slot if transferring it with Luxsin’s own editor. Only Luxsin’s editor saves those filters on the X8.
-
-| Request on the phone | T5 example preview |
-| --- | --- |
-| ![Request and import screen](reports/ai-request.png) | ![Three-band preview](reports/ai-preview.png) |
+1. Enter a short request such as “Clearer vocals and less bass” or “Daha net vokal, daha az bas”. Choose a strength and tap **Design EQ**. The [local classifier](docs/intent-model.md) recognizes ten tonal goals in English and Turkish and works offline.
+2. Inspect the curve and preamp. **Compare with X8** overlays the draft on a saved preset. Choose **With preamp** to include digital trims. Use [Apply on X8](#listening-presets) when ready.
+3. **Save on phone** adds a named version to this model’s library. **Load saved** restores the most recent one. For a standalone text copy, expand **Manual export** and tap **Copy EQ**. Direct application needs no clipboard or browser.
 
 ### Assistant setup and limits
+
+Choose **Assistant (optional)** only if you want an external assistant to interpret your request. Review the request before sharing it. **Try example** previews the reply format without contacting an assistant. The app has no AI service credentials and sends no request automatically.
 
 The [MCP guide](mcp/README.md) covers local stdio clients. The [ChatGPT setup guide](mcp/REMOTE.md) covers Streamable HTTP and a private tunnel. Both transports use the same [filter designer](android/assets/designer.js). Running either server requires a separate host. A direct ChatGPT connection requires setup on the web. The phone can exchange plain text immediately. This project has no integration with Luxsin’s cloud AI.
 
@@ -283,7 +270,7 @@ A reply selects up to four tonal goals. The app rejects unknown goals, opposing 
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) uses fixed endpoints for reads and separately checks every requested setting change. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, in Modes, during guided EQ setup or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) uses fixed endpoints for reads and separately checks every requested setting change. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, in Modes, during an EQ review or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Checking a connection
 
@@ -339,6 +326,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
 | `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
+| `tests/ui_overview_fit.py` and `tests/ui_eq_setup.py` | Check Overview for scrolling and clipping in both orientations and test direct preset application with simulated X8 replies. |
 | `tests/ui_modes.py`, `tests/ui_processing.py`, `tests/ui_dial_motion.py` | Exercise mode selection and Undo, timing and processing, and turns with an active curve. Use Python Playwright and `--chromium` with a Chromium executable. |
 | `tests/ui_live_eq.py`, `tests/ui_curve_editor.py`, `tests/ui_preset_manager.py` and `node tests/check_live_model.mjs` | Check one-tap auditions, recovery, copy-only saving, UI guards and readback against synthetic presets. |
 | `tests/ui_controls.py`, `tests/ui_recommend.py`, `tests/ui_level.py` | Check input review, confirmed edits, local suggestions and measured references in English and Turkish. Use Python Playwright with `--chromium`. |

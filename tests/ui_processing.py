@@ -2,6 +2,7 @@
 import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from ui_compact import check_dashboard
 from ui_monitor import START, FAKE
 
 
@@ -65,12 +66,9 @@ def run(browser, width, height, lang, shots=None):
             ['Eşik · ham değer', 'Denge 0 dB'] if tr else ['Threshold · raw', 'Balance 0 dB'])
         expect(overview.locator('.audioFX b')).to_have_text(['70'] + ['Kapalı' if tr else 'Off'] * 3)
         expect(q('#dialTiming')).to_have_count(0)
-        if height >= 844:
-            # The common portrait layout fits the full card and quick tools at startup.
-            expect(overview).to_be_in_viewport(ratio=.99)
-        # Short screens can scroll to see the whole card without changing tabs.
-        overview.scroll_into_view_if_needed()
-        expect(overview).to_be_in_viewport(ratio=.98)
+        # Measure before any interaction can scroll the summary into view.
+        check_dashboard(p, (lang, 'overview'))
+        expect(overview).to_be_in_viewport(ratio=.99)
         fit('overview')
         if shots:
             p.screenshot(path=shots / f'overview-processing-{width}-{height}-{lang}.png')
@@ -88,11 +86,14 @@ def run(browser, width, height, lang, shots=None):
         expect(overview.locator('.audioFX b')).to_have_text(['100', 'Kapalı' if tr else 'Off', '6', '2'])
         assert p.evaluate('fixture.dial===volumeDial && fixture.preset===peqLink')
         assert p.evaluate("fixture.reads.every(r=>r.kind==='state'||r.kind==='counter')")
+        check_dashboard(p, (lang, 'DSP update'))
         p.evaluate('x8Lifecycle(false)')
         expect(overview.locator('.audioEmpty')).to_be_visible()
         expect(overview.locator('.audioBands')).to_have_count(0)
+        check_dashboard(p, (lang, 'paused'))
         p.evaluate('x8Lifecycle(true)')
         expect(overview.locator('.audioBands')).to_be_visible()
+        check_dashboard(p, (lang, 'resumed'))
         overview_html = overview.inner_html()
         assert p.evaluate('fixture.timings') == 0
         audio()
@@ -146,6 +147,7 @@ def run(browser, width, height, lang, shots=None):
         p.click('#stop')
         p.click('#demo')
         expect(overview.locator('.audioBands')).to_be_visible()
+        check_dashboard(p, (lang, 'demo'))
         before = p.evaluate('fixture.timings')
         audio()
         expect(timing.locator('.audioEmpty')).to_be_visible()

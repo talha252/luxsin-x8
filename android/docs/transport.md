@@ -54,7 +54,7 @@ Routing, digital inputs, power and startup settings require an extra confirmatio
 
 ## Choosing an existing preset
 
-**Overview → Modes** reads the preset bank on demand. XLR uses LYD 5 targets and the headphone output uses T5 targets. The dashboard compares each recommended curve with manual-preamp slots. It sorts active peaking filters, preserves multiplicity and ignores bypass and valid zero-gain peak padding. Names alone never select a slot. An absent match opens guided setup. Duplicate matches disable switching. Only a trusted tap in an unlocked, focused dashboard can initiate selection.
+**Overview → Modes** reads the preset bank on demand. XLR uses LYD 5 targets and the headphone output uses T5 targets. The dashboard compares each recommended curve with manual-preamp slots. It sorts active peaking filters, preserves multiplicity and ignores bypass and valid zero-gain peak padding. Names alone never select a slot. A missing mode opens the [direct EQ review](#applying-a-draft-on-the-x8). When several other slots match, **Review** offers the first one for confirmation. The **Switch** action below requires a trusted tap in an unlocked, focused dashboard.
 
 1. The dashboard requires fresh state and bank readings with matching counter, selection and PEQ flag. It snapshots the two slots, including names, Auto flags, preamps and all normalized filter fields.
 2. Native code checks status, bank and status again. It checks the expected firmware ID, input, output, volume, reported gain and direct mode, PEQ flag, selected slot and counter. It verifies the original and destination slot contents. Fixed XLR output, unsupported routes and conflicting readings block the write.
@@ -63,7 +63,7 @@ Routing, digital inputs, power and startup settings require an extra confirmatio
 
 ## Measuring dial response
 
-The dashboard defers background preset reads during a turn and coalesces pending curve refreshes on release. It continues checking state. Explicit setup and diagnostic reads retain priority. A turn can interrupt a background curve read. No new volume writes are issued after lift.
+The dashboard defers background preset reads during a turn and coalesces pending curve refreshes on release. It continues checking state. Explicit EQ reviews and diagnostic reads retain priority. A turn can interrupt a background curve read. No new volume writes are issued after lift.
 
 **Activity → Audio** summarizes up to 64 confirmed dashboard steps in memory using a monotonic clock. It shows the median and nearest-rank P95 of total request time and separate medians for preflight, setting and readback. These medians need not sum to the total median. UI scheduling, failures, lock screen steps and physical audio latency are excluded. Activity recreation or a device change clears the samples. This view sends no diagnostic network requests.
 
@@ -95,15 +95,19 @@ The foreground dashboard issues a single-use in-memory ticket after confirmation
 
 The isolated page has a volume-only bridge. It can read sanitized state, the counter and the current route’s saved reference, request a single signed step, cancel work, check time and language, and end the session. It receives no host, preset bank, credentials or clipboard access. Native code binds the saved host, firmware ID, input, output, gain, knob step and direct mode. Each step consumes the observation and needs a new one before the next step. Screen off, pause and loss of focus invalidate pending replies and require fresh status and a new gesture. Anyone holding the phone during an active session can adjust the volume. Route changes seen on a status read end the session. A request already received by the X8 can still complete.
 
-## Guided EQ setup
+## Applying a draft on the X8
 
-The setup sheet requests current status and the preset bank. A trusted button copies the Batch Edit text, then opens the saved X8 home page in a separate browser while unlocked. The browser receives the local HTTP address without EQ data or a command string. Use only a trusted network. The user saves and selects a new slot in Luxsin. The sheet reads again on return.
+**AI EQ → Apply on X8** and missing listening modes open the same [review](../assets/eq-setup.js). Opening it refreshes status and the preset bank. Only an explicit confirmation can start a write. The app uses the [Live EQ transport](#live-eq) directly, without opening a browser or copying text. A pending audition must be resolved first.
 
-The checker compares the selected slot with the draft for XLR or headphones. It ignores ordering, bypassed slots and valid zero-gain peaking padding. Duplicate active filters count. A match needs the requested manual preamp, Auto off, HP-EQ on, enabled audio and DSP, and supported reported PCM. A stale, partial or contradictory reading cannot confirm a match. This checks reported configuration only.
+1. Compare active filters and manual preamp for the requested output. Ignore order, bypassed slots and valid zero-gain peaking padding. Count duplicate active filters. Prefer the current preset when it matches. Otherwise, present the first match by name for review. The **EQ presets** dropdown stays local until the user separately reviews and confirms a saved selection.
+2. If no draft match exists, choose an unused name and submit a named `peqChange` with manual preamp. Verify the complete bank, including the exact new record and all prior rows in their original order. A failed automatic backup or full bank blocks creation.
+3. Use the verified slot from readback. Firmware can insert a row anywhere and may already have selected it. Only if needed, issue a separate `peqSelect` with its own preflight and readback. Closing the review, losing the foreground or receiving an unconfirmed result prevents the next command. A later refresh cannot replay a write. A successful save can remain on the X8 even if selection fails.
+
+Selection and processing are checked separately. A confirmed active draft requires the requested filters and manual preamp, PEQ on, enabled audio and DSP and supported reported PCM. The app cannot observe the audible signal.
 
 ## Enabling PEQ
 
-In **EQ presets** or **Compare EQ**, check the output and **Selected on X8** name, then tap **Enable PEQ**. The hardware selection can differ from both profiles in the comparison. The app cannot change the output, DSP master, preset selection or filters. A/B listening stays manual. All demo and offline modes stay isolated.
+In **EQ presets**, **Compare EQ** or after applying a draft, check the output and selected name, then tap **Enable PEQ**. The hardware selection can differ from both profiles in the comparison. Enabling PEQ leaves the output, DSP master, preset selection and filters unchanged. Demo and offline modes stay isolated.
 
 1. Activation requires a live foreground session, readable selected slot, known output, explicit off flag, and status and bank both less than 30 seconds old. The app ignores scripted clicks. No connection, page visit, poll or resume triggers a setting.
 2. Android checks the saved host and serializes the operation. Within one 8-second deadline it reads **syncData → syncPeq → syncData**. It checks model, version, output, slot, raw name and available counters. Missing selectors can be supplied by the other reply. Malformed or conflicting ones fail closed. If already on, the app proceeds to readback without sending a setting.
@@ -164,7 +168,7 @@ When defined, `window.x8Lifecycle(false)` and `window.x8Lifecycle(true)` inform 
 
 [PeqSelectTest](../tests/com/lab/x8/PeqSelectTest.java) exercises 114 offline selection cases. [VolumeTimingTest](../tests/com/lab/x8/VolumeTimingTest.java) checks timing samples and aggregation in 80 assertions. [Mode tests](../../tests/ui_modes.py) and [audio panel tests](../../tests/ui_processing.py) use simulated devices in English and Turkish.
 
-[Native session checks](../tests/com/lab/x8/LockDialSessionTest.java) exercise ticket lifetime, stale data and route checks. The [dial UI](../../tests/ui_lock_dial.py), [EQ matching](../../tests/check_eq_match.mjs) and [guided transfer](../../tests/ui_eq_setup.py) checks use simulated inputs. Verify screen off and wake on the Honor, a single downward step on the X8, and actual HP-EQ readback before relying on the result.
+[Native session checks](../tests/com/lab/x8/LockDialSessionTest.java) exercise ticket lifetime, stale data and route checks. The [dial UI](../../tests/ui_lock_dial.py), [EQ matching](../../tests/check_eq_match.mjs) and [direct EQ application](../../tests/ui_eq_setup.py) checks use simulated inputs. Verify screen off and wake on the Honor, a single downward step on the X8, and actual HP-EQ readback before relying on the result.
 
 [VolumeStepTest](../tests/com/lab/x8/VolumeStepTest.java) covers 545 offline cases including range limits, route changes and lost acknowledgements. [Queue tests](../../tests/check_volume.mjs) check serialization. [Gesture tests](../../tests/ui_dial.py) cover direct turning, manual locking, pointer and keyboard controls, pause and interrupted changes. [Motion tests](../../tests/ui_dial_motion.py) replay jitter, sustained turns, slides and pauses against a simulated bridge. [Layout tests](../../tests/ui_compact.py) check viewport fit in English and Turkish.
 

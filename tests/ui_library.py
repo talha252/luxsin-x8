@@ -54,6 +54,7 @@ def run(browser, width, height, shots):
         assert saved()['t5']['versions'][0]['recipe']=='X8EQ1 t5 2 warmth_up'
         assert saved()['lyd5']['versions'][0]['recipe']=='X8EQ1 lyd5 2 vocal_up'
         btn('newVersion').click()
+        btn('chatMode').click()
         btn('tryReply').click()
         btn('previewReply').click()
         btn('versionName').fill('Vocal focus')

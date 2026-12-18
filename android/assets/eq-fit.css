@@ -18,6 +18,7 @@
 #equalizer .comparisonInputs label:before{content:'';display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-top:2px solid}
 #equalizer .comparisonInputs label:last-of-type:before{border-top-style:dashed}
 #equalizer .previewHint{margin:5px 0 0}
+#equalizer #selectOnX8{min-height:44px;width:100%;margin-top:6px;font-size:14px}
 #equalizer .warning{font-size:12px;line-height:1.35;margin-top:5px}
 #equalizer .peqControl{margin:7px 0 0;padding:8px 10px}
 #equalizer #peqTarget{margin-top:2px;line-height:1.3}

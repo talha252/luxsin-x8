@@ -46,7 +46,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.23.0 | Read-only check'];
+    const lines=['X8 Monitor 0.23.1 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
@@ -111,7 +111,7 @@
   // The target is always the X8 selection, never the local curve or pinned reference.
   function canEnablePeq(){
     const a=v.state,b=v.peq,p=b?.peq[b.peqSelect],time=now();
-    return !!(v.connected&&v.live&&!v.demo&&visible()&&eqVisible&&
+    return !!(v.connected&&v.live&&!v.demo&&!v.previewActive&&visible()&&eqVisible&&
       typeof w.X8?.enablePeq==='function'&&!change&&!v.diagnostic?.running&&
       (!active||active.kind==='counter')&&!wantState&&!wantEq&&!v.eqError&&
       v.observed&&time>=v.observed&&time-v.observed<30000&&v.eqAt&&time>=v.eqAt&&time-v.eqAt<30000&&
@@ -391,7 +391,7 @@
     .every(k=>a[k]===e[k]);
   function canChoose(){
     const a=v.state,b=v.peq,time=now();
-    return !!(v.connected&&v.live&&visible()&&!v.demo&&!v.turning&&!change&&eqVisible&&
+    return !!(v.connected&&v.live&&visible()&&!v.demo&&!v.previewActive&&!v.turning&&!change&&eqVisible&&
       typeof w.X8?.selectPeq==='function'&&!v.diagnostic?.running&&
       (!active||active.kind==='counter')&&!wantState&&!wantEq&&!queued&&!v.eqError&&
       v.observed&&time>=v.observed&&time-v.observed<30000&&v.checked&&time>=v.checked&&time-v.checked<4500&&

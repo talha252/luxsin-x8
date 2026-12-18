@@ -15,7 +15,7 @@ Signer #1 key size (bits): 3072
 Signer #1 public key SHA-256 digest: afaba3787b7fcdb34366eea4291081e07120c2aabe1dc10ae0f34e50d9ae1231
 Signer #1 public key SHA-1 digest: c873ec8d97ea7acf6bdd98d85adf477ec2a43e35
 Signer #1 public key MD5 digest: c68258b8185e1577d4a34485027eacfa
-package: name='com.lab.x8' versionCode='2300' versionName='0.23.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+package: name='com.lab.x8' versionCode='2301' versionName='0.23.1' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
 sdkVersion:'26'
 targetSdkVersion:'35'
 uses-permission: name='android.permission.INTERNET'
@@ -29,5 +29,5 @@ uses-permission: name='android.permission.RECORD_AUDIO'
 uses-permission: name='android.permission.FOREGROUND_SERVICE'
 uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION'
 launchable-activity: name='com.lab.x8.MainActivity'  label='' icon=''
-APK: X8-Monitor-v0.23.0.apk
-SHA-256: 799ed84b804f78930f71ef93184d3da6ab1e96946dafd486299cf4cd00b084c1
+APK: X8-Monitor-v0.23.1.apk
+SHA-256: 274a9454760fb3dac3e8592413ce8fbfb01de68e7887b4946f7036ca514096e6

@@ -46,7 +46,7 @@ window.X8Modes=function({$,ui,icon,format,guide,bank}){
       now>=v.observed&&now-v.observed<30000;
     const ready=live&&b&&v.eqAt&&now>=v.eqAt&&now-v.eqAt<30000&&!v.eqLoading&&!v.eqError;
     const waiting=busy(v)||v.volumeAction==='sending'||v.diagnostic?.running;
-    const disabled=waiting||!ready||!device;
+    const disabled=waiting||!ready||!device||v.previewActive;
     const peq=a.peqEnable===1?t('PEQ on','PEQ açık'):a.peqEnable===0?t('PEQ off','PEQ kapalı'):'PEQ —';
     const current=ready?b.peq[b.peqSelect]:null;
     say($('modeOutput'),live?(device==='lyd5'?'LYD 5 · XLR':device==='t5'?t('T5 · Headphones','T5 · Kulaklık'):
@@ -62,19 +62,19 @@ window.X8Modes=function({$,ui,icon,format,guide,bank}){
       a.peqEnable,a.peqSelect,v.eqAt,v.modeResult]);
     for(const [key] of labels()){
       const btn=$('mode-'+key),hits=snapshot[key]||[],draft=drafts[key];
-      let action=disabled?'wait':hits.length>1?'duplicate':!hits.length?'setup':
-        hits[0]===b.peqSelect?'selected':ui.canChoose()?'switch':'blocked';
+      const action=disabled?'wait':hits.includes(b.peqSelect)?'selected':
+        hits.length>1?'duplicate':!hits.length?'setup':ui.canChoose()?'switch':'blocked';
       duplicates||=action==='duplicate';
       blocked||=action==='blocked';
       btn.dataset.action=action;
-      btn.disabled=action!=='switch'&&action!=='setup';
+      btn.disabled=!['switch','setup','duplicate'].includes(action);
       btn.setAttribute('aria-pressed',String(action==='selected'));
       btn.intent=signature+'|'+key+'|'+action;
-      const label={wait:'—',setup:t('Set up','Kur'),selected:t('Selected','Seçili'),
-        switch:t('Switch','Seç'),duplicate:t('Multiple','Birden çok'),blocked:t('Check','Kontrol')}[action];
+      const label={wait:'—',setup:t('Apply on X8','X8’e uygula'),selected:t('Selected','Seçili'),
+        switch:t('Switch','Seç'),duplicate:t('Review','İncele'),blocked:t('Check','Kontrol')}[action];
       say(btn.querySelector('strong'),label);
       say(btn.querySelector('small'),draft?(action==='switch'||action==='selected'?
-        t('Slot ','Yuva ')+(hits[0]+1)+' · ':'')+draft.preset.preamp+' dB':'');
+        t('Slot ','Yuva ')+((action==='selected'?b.peqSelect:hits[0])+1)+' · ':'')+draft.preset.preamp+' dB':'');
     }
     $('modeUndo').hidden=disabled||!ui.canUndo();
     $('modeUndo').intent=signature+'|undo';
@@ -84,13 +84,14 @@ window.X8Modes=function({$,ui,icon,format,guide,bank}){
     const message=waiting?t('Checking the X8…','X8 kontrol ediliyor…'):
       !live?t('Waiting for a live reading.','Güncel veri bekleniyor.'):
       !device?t('Select XLR or headphones on the X8.','X8’de XLR veya kulaklık seç.'):
+      v.previewActive?t('End the Live A/B preview with Hear A first.','Önce Canlı A/B’de A’yı dinle ile önizlemeyi bitir.'):
       problem?t('Switch not confirmed. Check the X8 before retrying.','Geçiş doğrulanamadı. Önce X8’i kontrol et.'):
       v.eqError?t('Couldn’t read presets. Refresh to try again.','Profiller okunamadı. Yeniden dene.'):
       !ready?t('Reading saved presets…','Kayıtlı profiller okunuyor…'):
       a.peqEnable===0?t('PEQ is off. Select a mode, then enable it in EQ presets.','PEQ kapalı. Modu seç, sonra EQ profillerinden aç.'):
       a.dsp_enable===0||a.audio_enable===0||format(a.audioFormat).direct?
         t('Check DSP bypass on the X8.','X8’de DSP bypass ayarını kontrol et.'):
-      duplicates?t('Multiple matches. Check duplicate slots on the X8.','Birden fazla eşleşme var. X8’deki yuvaları kontrol et.'):
+      duplicates?t('Multiple matches. Review the first match before switching.','Birden fazla eşleşme var. Seçmeden önce ilk eşleşmeyi incele.'):
       blocked?t('Check the active slot, preamp and output on the X8.','X8’de seçili profili, ön kazancı ve çıkışı kontrol et.'):
       v.modeResult==='selected'?t('Selection verified on the X8.','Seçim X8’de doğrulandı.'):
       v.modeResult==='restored'?t('Previous preset restored.','Önceki profil geri yüklendi.'):
@@ -106,7 +107,7 @@ window.X8Modes=function({$,ui,icon,format,guide,bank}){
     // A refresh or route change under the finger must not redirect the gesture.
     if(btn.disabled||!modal.open||btn.intent!==shown||(e.detail&&pressed!==btn.intent))return;
     pressed=null;
-    if(btn.dataset.action==='setup'){
+    if(['setup','duplicate'].includes(btn.dataset.action)){
       const draft=drafts[btn.dataset.key];
       close();guide(draft);return;
     }

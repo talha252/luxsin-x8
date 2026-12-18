@@ -268,13 +268,57 @@ button,input,select,textarea,summary{scroll-margin-block:10px 96px}
 .peqControl p{margin-top:7px;font-size:12px}
 @media(max-width:350px){#enablePeq{font-size:13px;padding:0 9px;min-width:94px}}
 
-/* The dial, EQ shortcuts and live processing readings share Overview.
-   Constrain scrolling to that area so the lower tools always remain handy. */
+/* Overview reserves the dock and shortcut row. The dial uses the height
+   left after the live readings, even with a status banner or loaded EQ. */
 body[data-screen=dashboard] main #connected{
-  --gap:8px;height:calc(var(--screenH) - var(--headH));grid-template-rows:auto minmax(0,1fr) auto
+  --gap:clamp(4px,calc(2vh - 8px),8px);height:calc(var(--screenH) - var(--headH));
+  grid-template-rows:auto minmax(0,1fr) auto
+}
+#connected #dashboard{
+  min-height:0;grid-template-rows:minmax(0,1fr) max-content;grid-auto-rows:max-content
 }
 #connected #dashboard .overviewStack{display:contents}
 #connected #dashboard:has(#overviewMeters) .overviewStack{display:none}
+#connected #dashboard .signalPanel{min-height:0;min-width:0;container:signal / size}
+#connected #dashboard .ports{padding-top:clamp(0px,calc(6cqh - 12px),10px)}
+#connected #dashboard :is(#quickInput,#quickControls){min-height:44px}
+#connected #dashboard .instrument{min-height:0;padding-bottom:0;container-type:size}
+#connected #dashboard .dialWrap{--dial:min(calc(100cqh - 44px),300px)}
+#connected #dashboard .formatLine{padding-block:0;flex:none}
+#connected #dashboard .formatLine #quickUnits{margin-block:0;min-width:44px;justify-content:center}
+#connected #dashTools button{height:clamp(44px,calc(6vh + 4px),54px)}
+@container signal (max-width:340px){
+  #connected #dashboard .ports{padding-inline:8px}
+  #connected #dashboard .port{gap:5px}
+  #connected #dashboard .port strong{font-size:13px}
+  #connected #dashboard .port .i{height:28px;width:28px;padding:5px}
+  #connected #dashboard #quickControls{flex-direction:column;padding:0 4px;font-size:10px}
+}
+@container signal (max-width:300px){
+  #connected #dashboard .port .i{display:none}
+}
+/* On shallow panels keep the lock in the format strip with a full hit area.
+   Status warnings take precedence over the sample format. */
+@container signal (max-height:258px){
+  #connected #dashboard .instrument{display:contents}
+  #connected #dashboard .dialWrap{container-type:size;flex:1;min-height:0;padding-inline:8px}
+  #connected #dashboard .ports{padding-top:0}
+  #connected #dashboard #volumeDial{--dial:100cqh}
+  #connected #dashboard #volHint{
+    position:absolute;bottom:0;left:0;min-height:44px;gap:0;z-index:1
+  }
+  #connected #volHint #volLock{width:44px;font-size:0;gap:0;padding:0}
+  #connected #volHint #volLock .i{width:20px;height:20px}
+  #connected #dashboard #volState{font-size:11px}
+  #connected #dashboard .formatLine{gap:5px;padding-inline:7px 10px}
+  #connected #dashboard .signalPanel:has(#volLock:not([hidden])) .formatLine{padding-left:44px}
+  #connected #dashboard .formatLine>.i,#connected #dashboard .formatLine #quickUnits .i{display:none}
+  #connected #dashboard #volState:not(:empty){
+    display:grid;place-items:center;height:44px;width:calc(100cqw - 100px);background:#191d20
+  }
+  #connected #dashboard #volState:is([data-hint="Turn or slide"],[data-hint="Turn to try"],[data-hint="Last known state"]){display:none}
+  #connected #dashboard #volLock[hidden]+#volState{width:calc(100cqw - 56px)}
+}
 #dashboard #overviewProcessing{
   color:var(--muted);font-size:13px;line-height:1.25;padding:11px 14px;min-width:0
 }
@@ -284,33 +328,45 @@ body[data-screen=dashboard] main #connected{
 #overviewProcessing .audioUnits{margin:6px 1px 0}
 #overviewProcessing .audioFX{margin-top:8px;padding-top:7px}
 #overviewProcessing .audioFX b{margin-top:1px}
-/* Until a curve is loaded, put its action alongside the preset title. */
-#dashboard .presetCard.pendingCurve{display:grid;grid-template-columns:minmax(0,1fr) auto}
-#dashboard .pendingCurve #peqLink{padding:5px 8px 5px 14px}
-#dashboard .pendingCurve .eqActions{grid-column:1/-1}
-#dashboard .pendingCurve .meta{padding:0 10px 0 0}
+
+/* Keep the curve preview and the preset name on the same row. */
+#dashboard .presetCard:has(#loadCurve),#dashboard .presetCard:has(#openCurve){
+  display:grid;grid-template-columns:minmax(0,1fr) auto
+}
+#dashboard .presetCard:has(#openCurve){grid-template-columns:minmax(0,1fr) 45%}
+#dashboard .presetCard #peqLink{padding:5px 8px 5px 14px;min-width:0}
+#dashboard .presetCard .eqActions{grid-column:1/-1}
+#dashboard .presetCard:has(#loadCurve) .meta{padding:0 10px 0 0}
 #dashboard .pendingCurve .meta span{display:none}
-#dashboard .pendingCurve #loadCurve{font-size:12px;gap:4px}
-@media(orientation:portrait),(max-width:629px){
-  #connected #dashboard{
-    overflow-y:auto;min-height:0;overscroll-behavior-y:contain;
-    grid-template-rows:minmax(min-content,1fr) max-content;grid-auto-rows:max-content;gap:8px
-  }
-  #connected #dashboard .signalPanel{min-height:max-content}
-  #connected #dashboard .ports{padding-top:6px}
-  #connected #dashboard .instrument{padding-bottom:0}
-  #connected #dashboard .formatLine{padding-block:5px}
-  #connected #dashTools button{height:54px}
+#dashboard .presetCard #loadCurve{font-size:12px;gap:4px}
+/* The Processing chip already reports PEQ and bypass state. */
+#dashboard .presetCard:has(#openCurve) .mark{display:none}
+#dashboard .presetCard #openCurve{padding-right:10px}
+#dashboard .presetCard .miniCurve{width:100%;margin:0;max-height:54px}
+#dashboard .presetCard:has(#openCurve) .meta{
+  grid-column:1/-1;padding-block:0 5px;flex-wrap:nowrap;font-size:11px
 }
-@media(orientation:portrait) and (min-height:740px){
-  #connected #dashboard .instrument{--dial:clamp(164px,calc(var(--screenH) - 652px),min(300px,62vw))}
-}
-@media(orientation:landscape) and (min-width:630px){
-  #connected #dashboard .overviewStack{
-    grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:8px;
-    overflow-y:auto;min-height:0;overscroll-behavior-y:contain
+@media(orientation:portrait) and (max-height:705px),(orientation:landscape) and (max-height:470px){
+  #dashboard .presetCard #peqLink{padding-block:0}
+  #dashboard .presetCard .presetId small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #dashboard .presetCard:not(:has(#openCurve,#loadCurve)){
+    display:grid;grid-template-columns:minmax(0,1fr) 40%
   }
-  #connected #dashboard .overviewStack>.panel{flex:none;grid-area:auto}
+  #dashboard .presetCard:not(:has(#openCurve,#loadCurve)) .meta{
+    padding:0 9px 0 0;justify-content:flex-end;text-align:right
+  }
+  #dashboard .presetCard:not(:has(#openCurve,#loadCurve)) .meta span{white-space:normal}
+  #dashboard .presetCard:not(.pendingCurve) .mark{display:none}
+  #dashboard .presetCard .miniCurve{max-height:40px}
+  #dashboard .presetCard:has(#openCurve) .meta{display:none}
+  #connected #dashTools button{padding:2px;gap:2px}
+}
+@media(max-width:365px),(orientation:landscape) and (max-width:740px){
+  #dashboard .presetCard #peqLink{gap:4px;padding-inline:9px 5px}
+  #dashboard .presetCard:has(#loadCurve) .meta{padding-right:5px}
+  #dashboard .presetCard:has(#loadCurve) .mark.warn{display:none}
+  #dashboard .presetCard #loadCurve .i{display:none}
+  #overviewProcessing .audioFX b.longIndex{font-size:10px}
 }
 @media(max-height:818px),(max-width:365px),(orientation:landscape) and (max-width:800px){
   #dashboard #overviewProcessing{padding:8px 11px;font-size:12px}
@@ -320,28 +376,106 @@ body[data-screen=dashboard] main #connected{
   #overviewProcessing .audioFX{padding-top:6px;margin-top:6px;font-size:11px}
   #overviewProcessing .audioFX b{font-size:13px}
 }
-@media(max-width:365px),(orientation:landscape) and (max-width:740px){
-  #dashboard .pendingCurve #peqLink{gap:5px;padding-inline:9px 5px}
-  #dashboard .pendingCurve .meta{padding-right:5px}
-  #dashboard .pendingCurve #loadCurve .i{display:none}
-  #overviewProcessing .audioBand{padding-inline:6px}
-  #overviewProcessing .audioFX b.longIndex{font-size:10px}
-}
-/* A wide, shallow card puts the four stage values next to the gain rows. */
-@media(orientation:landscape) and (max-height:439px) and (min-width:830px),
-      (orientation:landscape) and (max-height:439px) and (max-width:629px){
-  #dashboard #overviewProcessing{
-    display:grid;grid-template-columns:minmax(0,1fr) 33%;column-gap:6px;
-    padding:6px 9px;line-height:1.2
-  }
-  #overviewProcessing>.row,#overviewProcessing .audioEmpty{grid-column:1/-1}
+
+@media(orientation:portrait) and (max-height:700px),(orientation:landscape) and (max-height:441px){
+  #dashboard #overviewProcessing{padding:6px 9px;line-height:1.17}
+  #overviewProcessing .audioBand{padding:4px 6px;gap:1px}
+  #overviewProcessing .audioBand .row:first-child{padding-bottom:2px;margin-bottom:0}
   #overviewProcessing .audioBands{margin-top:4px}
-  #overviewProcessing .audioBand{padding:4px 6px}
   #overviewProcessing .audioUnits{margin-top:3px}
-  #overviewProcessing .audioFX{
-    grid-column:2;grid-row:2/4;grid-template-columns:repeat(2,minmax(0,1fr));
-    margin:4px 0 0;padding:0;border:0;align-items:center
+  #overviewProcessing .audioFX{margin-top:4px;padding-top:4px}
+}
+@media(orientation:portrait) and (max-height:600px),(orientation:landscape) and (max-height:372px){
+  body[data-screen=dashboard]{--headH:44px;--dockH:48px}
+  body[data-screen=dashboard] #connected #banner:not(.demoStrip){font-size:11px;padding:2px 6px;margin-bottom:2px}
+  #dashboard #overviewProcessing{padding:4px 8px;font-size:11px}
+  #overviewProcessing .audioBands{margin-top:3px}
+  #overviewProcessing .audioBand{padding:3px 5px;gap:0}
+  #overviewProcessing .audioFX{padding-top:3px;margin-top:3px}
+  #overviewProcessing .audioFX b{font-size:12px}
+}
+/* Two columns on rotated phones. Both sets of shortcuts share the last
+   grid row so the dial and live readings get the same usable height. */
+@media(orientation:landscape){
+  body[data-screen=dashboard] main:has(#connected){max-width:1100px;padding-inline:clamp(8px,1.8vw,16px)}
+  body[data-screen=dashboard] main #connected{
+    position:relative;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px
   }
-  #overviewProcessing .audioFX div:nth-child(3){border-left:none}
-  #overviewProcessing .audioFX b.longIndex{font-size:9px}
+  body[data-screen=dashboard] #banner{grid-column:1/-1;margin-bottom:2px}
+  #connected #dashboard{display:contents}
+  #connected #dashboard .signalPanel{grid-column:1;grid-row:2}
+  #connected #dashboard:has(#overviewMeters) .signalPanel{grid-row:2/4}
+  #connected #dashboard #overviewMeters{grid-column:2;grid-row:2}
+  #connected #dashboard .overviewStack{
+    grid-column:2;grid-row:2;display:flex;flex-direction:column;min-height:0;gap:var(--gap)
+  }
+  #connected #dashboard .overviewStack>.panel{flex:none;grid-area:auto}
+  #connected #dashboard .presetCard{overflow:visible}
+  #connected #dashboard #overviewProcessing{
+    flex:auto;display:flex;flex-direction:column;justify-content:space-evenly
+  }
+  #connected #dashboard #overviewProcessing .audioBands{flex:1;max-height:150px}
+  #connected #dashboard .eqActions{
+    position:absolute;left:0;bottom:calc(var(--dockH) + var(--bottom) + var(--gap));
+    width:calc(50% - 4px);height:44px;
+    background:var(--card);border-radius:14px;border:0
+  }
+  #connected #dashTools{grid-column:2;gap:4px}
+  #connected #dashTools button{height:44px;font-size:11px}
+  #connected #dashTools button .i{width:16px;height:16px}
+}
+/* Put the warning or demo reminder in the header when a separate line
+   would push the live readings below the last row of controls. */
+@media(orientation:landscape) and (max-height:388px){
+  body[data-screen=dashboard] main:has(#banner:not(:empty)) header :is(.logo span,#openVis span){display:none}
+  body[data-screen=dashboard] #connected #banner:not(:empty){
+    position:absolute;left:72px;right:204px;top:calc(2px - var(--headH));
+    height:calc(var(--headH) - 4px);display:grid;align-content:center;line-height:1.15;font-size:11px
+  }
+}
+@media(orientation:landscape) and (max-height:355px){
+  #dashboard #overviewProcessing{padding:2px 6px;line-height:1.06}
+  #overviewProcessing .audioBand{padding-block:2px}
+  #overviewProcessing .audioBand .row:first-child{padding-bottom:1px}
+  #overviewProcessing .audioFX,#overviewProcessing .audioUnits{margin-top:2px}
+  #overviewProcessing .audioFX{padding-top:2px}
+  #overviewProcessing .audioFX b{margin-top:0}
+  #overviewProcessing .chip{padding:1px 6px}
+}
+@container signal (max-height:208px){
+  #connected #dashboard .dialFace small{display:none}
+  #connected #dashboard .dialFace span{font-size:max(7px,6cqw)}
+  #dashboard .meter .dialFace strong{font-size:min(18px,16cqw)}
+}
+/* Room for a full-width curve on tablets. */
+@media(orientation:landscape) and (min-height:540px),(orientation:portrait) and (min-height:1030px){
+  #dashboard .presetCard:has(#openCurve){grid-template-columns:100%}
+  #dashboard .presetCard:has(#openCurve) .mark{display:inline-flex}
+  #dashboard .presetCard #openCurve{padding-inline:14px}
+  #dashboard .presetCard .miniCurve{max-height:104px}
+}
+/* In a short Android split window, fit the instrument area between
+   the full-size app bar and navigation. Keep dialogs at normal scale. */
+@media(orientation:portrait) and (max-height:549px),
+      (orientation:landscape) and (max-width:529px),
+      (orientation:landscape) and (max-height:319px){
+  body[data-screen=dashboard] main #connected{
+    --fit:.86;zoom:var(--fit);min-height:0;
+    --foot:calc((var(--dockH) + var(--bottom)) / var(--fit) + var(--gap));
+    height:calc((var(--screenH) - var(--headH)) / var(--fit));
+    padding-bottom:var(--foot)
+  }
+}
+@media(orientation:landscape) and (max-width:529px),
+      (orientation:landscape) and (max-height:319px){
+  #connected #dashboard .eqActions{bottom:var(--foot)}
+  body[data-screen=dashboard] #connected #banner:not(:empty){top:calc(2px - var(--headH) / var(--fit))}
+}
+@media(orientation:landscape) and (max-width:459px),
+      (orientation:portrait) and (max-height:489px),
+      (orientation:landscape) and (max-height:290px){
+  body[data-screen=dashboard] main #connected{--fit:.78}
+}
+@media(orientation:portrait) and (max-height:449px){
+  body[data-screen=dashboard] main #connected{--fit:.64}
 }
