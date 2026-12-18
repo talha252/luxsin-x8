@@ -4,6 +4,16 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.23.1 · 18 December 2026
+
+**Published** · version code 2301 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/d1c5be18d8feb639fb2b0ca1e04321cfa1f48f93) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)
+
+- [Overview](reports/overview-0231.png) keeps the dial, loaded EQ curve, Processing and shortcuts on one screen. Short Android split windows scale the instrument area between the app bar and navigation.
+- [AI EQ](GUIDE.md#listening-presets) opens with local design. **Apply on X8** shows the current and target presets, reuses matching filters and preamp, or saves a new preset under an unused name. The app checks the full list and selects the new slot only if needed. Missing listening modes use the same review. The clipboard is optional.
+- **EQ presets** keeps the dropdown local. **Select on X8** opens a separate review. Neither flow changes the input, volume or bypass. Enabling PEQ remains a separate action.
+
+All three private GitHub jobs passed. The downloaded 479,506-byte APK matched the [signed build report](https://github.com/talha252/luxsin-x8/blob/17f905e98e3ef892146ebceddede1510a9690aca/reports/apk.txt), manifest, signer, assets and SHA-256 `274a9454760fb3dac3e8592413ce8fbfb01de68e7887b4946f7036ca514096e6`. The v0.23.0 updater staged the exact published bytes in simulation. All 28 packaged UI suites passed, including 160 Overview checks and 40 touch swipes. One simulated Turkish preference reload failed in the parallel run. The unchanged reconnect suite passed twice in isolation. The X8 responses were simulated. Physical installation and listening have not been confirmed.
+
 ## v0.23.0 · 18 December 2026
 
 **Published** · version code 2300 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/fa9c56d2b4f8e228452ca9604daeecb0b0cbef6e) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)

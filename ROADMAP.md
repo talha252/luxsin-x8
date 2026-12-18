@@ -6,7 +6,7 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-The private update feed now includes the live Processing card and expanded X8 controls. Check the displayed values and connection on the Honor before testing audio changes.
+The private feed includes single-screen Overview and direct EQ selection. Verify the layout and selected preset on the Honor and X8.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
@@ -15,10 +15,74 @@ The private update feed now includes the live Processing card and expanded X8 co
 | **v0.21.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)** | [Temporary EQ previews, curve editing and A/B preferences](GUIDE.md#live-eq), plus [preset management and recovery](GUIDE.md#manage-x8-presets). | The previous updater staged the verified package in simulation. Physical listening and preset persistence are pending. |
 | **v0.22.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50273109070)** | [Saved X8, automatic reconnection and local discovery](GUIDE.md#remember-your-x8). | The v0.21.0 updater staged the published package in simulation. Verify the saved unit and local discovery on the Honor. |
 | **v0.23.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)** | [Overview Processing, expanded Controls](GUIDE.md#x8-controls) and [Device tools](GUIDE.md#device-tools). | [API coverage](android/docs/api-coverage.md) checks all 50 setting names and 57 common fields. The v0.22.0 updater staged the verified bytes in simulation. |
+| **v0.23.1 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)** | [Single-screen Overview](reports/overview-0231.png), [direct EQ and missing modes](GUIDE.md#listening-presets). | English and Turkish layout and preset tests passed. The v0.23.0 updater staged the published package in simulation. |
 
-### Check v0.23.0 on the Honor
+### Check v0.23.1 on the Honor
 
-1. Verify the installed version under **App updates** and connect. Compare **Overview → Processing** with **Activity → Audio**. The same readings should appear in both views. On short screens scroll inside Overview. Unpin the VU meter if it occupies the space.
+1. Confirm the version in **App updates**. Load the curve on **Overview**. Check that the complete Processing card and shortcuts stay visible in both orientations.
+2. At a low listening level, open **AI EQ** and choose a listening preset for the connected output. Tap **Apply on X8**, check the two names and confirm. Compare the reported selection with the X8.
+3. Reopen the same curve. A matching preset should be reused. After a strength change, confirm the original preset remains available. If PEQ is off, decide separately whether to enable it.
+
+### v0.24 calibration plan
+
+**Proposed focus for v0.24** · Complete a guided LYD 5 calibration. Measure the speakers at the listening position, identify repeatable bass peaks, compare a proposed correction with the current sound and measure the result. This is a proposal for the next version. v0.23.1 ships the single-screen dashboard and direct EQ workflow.
+
+#### What we can reuse
+
+- [Room](android/docs/library.md) imports a left/right pair of REW text or CSV frequency responses and plots a prediction. [Listening level](GUIDE.md#dial-units) can use a meter reading at the seat. A single level reading cannot supply a frequency response.
+- [Live A/B](GUIDE.md#live-eq) already sends temporary curves. [Apply on X8](GUIDE.md#listening-presets) checks the preset list and resulting selection. The stock API reports saved settings. Acoustic evidence comes from a measuring microphone and fresh measurements.
+- Keep Overview at one screen. Open calibration from **EQ library → Room**. Tapping a Processing value should open the matching control in a sheet. Only **Apply** can change the reviewed setting. Read-only values should explain what the X8 reported.
+
+#### 1. Capture the starting point
+
+1. Confirm LYD 5 on variable XLR. Record the speaker switches, listening distance, microphone position and a short setup name. Keep these details local.
+2. Read the selected preset and filters, preamp, PEQ, DSP bypass, tone, loudness, width, balance, crossfeed and effects where available. Save the original bank and a snapshot of the reported settings before editing. Show any missing values.
+3. For a first correction, ask for an unprocessed reference using a flat preset and neutral signal processing. Explain which settings need attention and offer a route to review them. Do not switch input, increase volume or apply settings on launch. If the reference is uncertain, allow viewing the data and defer correction.
+
+#### 2. Measure and check the data
+
+- Start with REW exports from a measurement microphone. Import left and right separately at the main listening position and two nearby positions. Guide the user through one pair at a time. Keep the source files and derived plots separate.
+- Compare frequency coverage, channel labels, sample density, relative levels and consistency across positions. Flag missing pairs, mismatched baselines and insufficient bass coverage. One valid pair is useful for inspection. Require repeated evidence for automatic suggestions.
+- A test WAV is a stimulus. Turning recorded audio into a response requires a separate acquisition and processing path with a known reference. Keep raw WAV capture and microphone calibration files as follow-up work.
+
+#### 3. Generate a conservative draft
+
+- Start with a proposed search range of **40–250 Hz**, up to **three** shared peaking cuts and at most **3 dB** attenuation per band. Treat these as initial product limits to validate on real measurements. Never boost a deep cancellation.
+- Align traces on a common frequency grid. Compare each channel to the target and show the spread across positions. Only suggest a cut for a peak that repeats in both speakers at multiple positions. Flag one-sided problems for placement review.
+- Fit the frequency, gain and Q within X8 limits. Show the reason for each band and allow disabling it. Plot measured and predicted curves separately for each speaker. A flat response should produce no suggested edits.
+- Recalculate headroom after each change, including preamp and overlapping bands. Label unavailable processing contributions as unknown. Keep the existing ten-band limit and reject unsupported edits. Do not imply the model detects hardware clipping.
+
+#### 4. Listen, apply and undo
+
+1. Keep the selected curve as A and audition the draft as B on supported PCM. Hide labels in a randomized comparison and reveal them after voting. Offer attenuation-only matching using a common reference, with the estimated difference shown. Leave the hardware volume alone. Only label the comparison acoustically matched when meter readings support it.
+2. Restore A after the audition. A temporary curve has no independent readback from the X8. On interruption, show recovery instructions and require an explicit restore. Never replay writes after reconnect.
+3. Review the current and target preset. Reuse an exact match or create a new preset, verify all original rows and select the new row if necessary. Keep PEQ enabling separate. Provide **Return to original** after checking the device, output and original curve again.
+4. For broader configuration recovery, show the difference between the snapshot and live settings. Restore only readable, supported settings with confirmation and readback one change at a time. Stop on any mismatch. Leave routing, volume, gain, power and write-only commands outside bulk restore.
+
+#### 5. Verify the result and keep profiles separate
+
+- Repeat the same left/right measurements at the same positions, levels and settings with the correction active. Show original, predicted and newly measured traces. Compare the peak reduction by channel and flag regressions. Only a fresh measurement can verify the acoustic result.
+- Save the report, equipment, baseline and chosen preset together. Suggest a profile when the matching setup returns. Wait for a tap before applying. Keep T5 headphone preferences and vote history separate from the LYD 5 room data, using stable local IDs through renames.
+- Keep **Speech**, **Stadium** and **Music** as optional listening choices. Any combination with room correction needs a fresh headroom and band-count check. Never silently replace a saved curve.
+
+#### Release checks
+
+| Check | Required outcome |
+| --- | --- |
+| Flat data, isolated dip or peak on one speaker | No shared automatic cut |
+| Repeatable synthetic bass peak | Bounded proposal, predicted response and clear explanation |
+| Missing or incompatible data | Show the affected trace and the next measurement needed |
+| Wrong output, changed preset, full list or connection loss | No overwrite or automatic retry. Review and restore remain explicit |
+| English and Turkish, portrait and landscape | Overview still fits. Calibration details stay in Room |
+| Real LYD 5 and Honor test | Complete one baseline, audition, verified selection, remeasurement and return to original |
+| T5 headphones | No speaker correction is selected automatically |
+| Private update | Replay the v0.23.1 updater against the next signed APK and verify the downloaded bytes |
+
+Prioritize the measurement-to-verification workflow. If the release needs to be smaller, defer blind matching, broader configuration restore and preference-based suggestions until the core loop is verified.
+
+### Controls and processing checks
+
+1. Verify the installed version under **App updates** and connect. Compare **Overview → Processing** with **Activity → Audio**. The same readings should appear in both views. Unpin the VU meter if it occupies the space.
 2. With Bluetooth active, check **Controls → Input** and request the current track. Leave the view and confirm the track is hidden on return. Try the brightness change below before editing audio.
 3. Check **Activity → Device → Tools → Check identity**. The standard connection check remains read-only.
 4. Try **Advanced** first in demo. On a real connection, cancel at the confirmation screen and verify that the output is unchanged. Do not use fixed output or power off as a connectivity test.
@@ -50,7 +114,7 @@ The private update feed now includes the live Processing card and expanded X8 co
 ### Dial and modes regression check
 
 1. With XLR selected and passthrough off, choose **Load curve**. Make two movements toward quieter volume without lifting between them. Compare the X8 display with the dial. Lift and check that new steps stop. **Activity → Audio** shows what took time.
-2. At a comfortable low level, try **Overview → Modes**. Use **Set up** for missing presets. For an existing match, try **Switch** and check the selected slot on the X8. Try **Undo** before changing anything else. Selection leaves the PEQ switch as it was.
+2. At a comfortable low level, try **Overview → Modes**. Use **Apply on X8** for missing presets. For an existing match, try **Switch** and check the selected slot on the X8. Try **Undo** before changing anything else. Selection leaves the PEQ switch as it was.
 
 **Release rule** · Publish each signed Android release automatically to private GitHub after validation. The owner has authorized future releases without a separate approval request. Verify the live feed with the previous reader and record publication in the [release history](CHANGELOG.md). Track on-phone installation separately. [Update procedure](android/docs/updates.md#approved-builds)
 
