@@ -6,7 +6,7 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 ## Android · X8 Monitor
 
-**v0.17.0 · [Volume dial](GUIDE.md#volume)** moves continuous rotation and display units ahead of the planned update diagnostics. The [feed](distribution/android/stable.json) determines availability. The remaining phone checks are an in-place update on the Honor Magic8 Pro, saved EQ library, private connection, touch responsiveness and one verified downward step on the X8. Compare the model against a future measurement at the seat.
+**Live on GitHub · v0.17.0 · [Volume dial](GUIDE.md#volume)** moves continuous rotation and display units ahead of the planned update diagnostics. The [feed](distribution/android/stable.json) determines availability. The remaining phone checks are an in-place update on the Honor Magic8 Pro, saved EQ library, private connection, touch responsiveness and one verified downward step on the X8. Compare the model against a future measurement at the seat.
 
 | Priority | Change | Acceptance test |
 | --- | --- | --- |

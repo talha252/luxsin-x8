@@ -4,6 +4,16 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.17.0 · 18 December 2026
+
+**Published** · version code 1700 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/abcb27cfa110aa782acdf97853b457486f2a4c8d) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50236280576)
+
+- Turn the rim to change volume continuously. Each step needs fresh motion and an X8 readback. After eight increases, lift and turn again. Stopping or lifting leaves no queued changes.
+- Use [Units](GUIDE.md#dial-units) to choose Auto, percentage or X8 index. Match two X8 readings for the LYD 5 estimate. Auto shows the percentage when a matching estimate is unavailable.
+- Optionally save the speaker setup on the phone and confirm it on a later connection.
+
+The v0.16 reader recognized the live update in replay. Actual installation and hardware latency still need phone testing.
+
 ## v0.16.0 · 18 December 2026
 
 **Published** · version code 1600 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/a38fab14bb8a86bd58402b835bb312a3d82a28a7) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50231502481)
