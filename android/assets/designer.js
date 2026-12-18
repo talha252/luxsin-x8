@@ -77,5 +77,11 @@
       'My request: '+request.trim()
     ].join('\n');
   }
-  host.X8Designer=Object.freeze({create,parse,prompt,names:Object.freeze(names),labels:Object.freeze(labels)});
+  // Standalone, model-specific recipes. Keep the original six comparison IDs stable.
+  const listening=Object.freeze({
+    speech:Object.freeze({lyd5:'X8EQ1 lyd5 2 bass_down warmth_down vocal_up',t5:'X8EQ1 t5 2 bass_down vocal_up sibilance_down'}),
+    stadium:Object.freeze({lyd5:'X8EQ1 lyd5 2 punch_up warmth_up treble_up',t5:'X8EQ1 t5 1 warmth_up treble_up'}),
+    music:Object.freeze({lyd5:'X8EQ1 lyd5 1 bass_down vocal_up',t5:'X8EQ1 t5 1 bass_down vocal_up'})
+  });
+  host.X8Designer=Object.freeze({create,parse,prompt,listening,names:Object.freeze(names),labels:Object.freeze(labels)});
 })(window);

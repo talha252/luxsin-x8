@@ -78,8 +78,9 @@ def run(browser, width, height, shots):
         capture('t5')
         el('#updatesTab').click()
         expect(el('#feedSetup')).to_contain_text('anahtar')
-        expect(el('#updates .history strong').first).to_have_text('0.17.1 · Sessiz güncellemeler')
-        expect(el('#updates .history p').first).to_contain_text('tek bildirim')
+        expect(el('#updates .history strong').first).to_have_text('0.17.2 · Dinleme profilleri')
+        expect(el('#updates .history p').first).to_contain_text('Konuşma, Stadyum veya Müzik')
+        expect(el('#updates .history p').nth(1)).to_contain_text('tek bildirim')
         capture('updates')
         page.evaluate("""() => {
           Object.assign(feed,{configured:1,auto:1,scheduled:1,result:'current',published:'0.17.0',success:1797541200000,checked:1797541200000});

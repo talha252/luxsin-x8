@@ -39,6 +39,7 @@ window.X8Updates=function({$,icon}){
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.17.2 · Listening presets</strong><p>Preview Speech, Stadium or Music in AI EQ. Each has a separate tuning for the LYD 5 and T5.</p>'+
     '<strong>0.17.1 · Quiet updates</strong><p>Get one notice per new verified version. See the installed and published versions here.</p>'+
     '<strong>0.17.0 · Volume dial</strong><p>Keep turning to change volume as the X8 confirms each step. Tap Units to switch between estimated SPL, percentage and X8 index.</p>'+
     '<strong>0.16.0 · Visualizer</strong><p>Turn the textured dial with smooth visual feedback. Explore the 3D spectrum, EQ curves and twin VU meters.</p>'+
@@ -72,7 +73,7 @@ window.X8Updates=function({$,icon}){
     const known=linked&&!!s.published&&s.success>0;
     const ready=known&&!s.installing&&!!s.ready&&s.published===s.ready&&(s.result==='ready'||retry);
     const stale=known&&(!!error&&!retry&&s.result!=='older'||!!s.busy&&!s.installing);
-    put('installed','v'+(s.version||'0.17.1'));
+    put('installed','v'+(s.version||'0.17.2'));
     put('publishedLabel',stale?'Last known on GitHub':'On GitHub');
     put('published',known?'v'+s.published:'—');
     $('published').classList.toggle('historyValue',!!stale);

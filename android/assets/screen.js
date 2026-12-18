@@ -73,6 +73,7 @@
           $(sample).textContent=gain<=-160?'≤ −160 dB':dec(gain);
         }
         mark(model,'dot','sample');
+        $('sample').dataset.frequency=probeHz+' Hz';
         if(ref){
           mark(ref,'refDot','refSample');
           if($('delta')){

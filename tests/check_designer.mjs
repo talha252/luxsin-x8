@@ -43,3 +43,24 @@ for(let mask=1;mask<(1<<goals.length);mask++){
 }
 assert(tested>900&&conflicts>100);
 console.log('PASS ',tested,'EQ drafts at four rates,',conflicts,'rejected combinations, minimum modeled margin',lowest.toFixed(2),'dB');
+// Every published copy block must stay identical to the model-specific one-tap draft.
+const guide=readFileSync(new URL('../profiles/Listening.md',import.meta.url),'utf8');
+const blocks=guide.split('```text\n').slice(1).map(section=>section.split('\n```')[0]);
+assert.equal(blocks.length,12);
+assert.deepEqual(Object.keys(D.listening),['speech','stadium','music']);
+for(const device of ['lyd5','t5']){
+  const recipes=Object.values(D.listening).map(entry=>entry[device]);
+  assert.equal(new Set(recipes).size,3);
+  for(const recipe of recipes){
+    const draft=D.parse(recipe);
+    assert.equal(draft.device,device);
+    assert.equal(draft.recipe,recipe);
+    assert.ok(blocks.includes(recipe));
+    assert.equal(blocks[blocks.indexOf(recipe)+1],draft.batch);
+    for(const rate of [44100,48000,88200,96000,176400,192000]){
+      const model=X8EQ.response(draft.preset,rate);
+      assert.ok(model.points.length && Number.isFinite(model.peakDb) && model.peakDb <= -1);
+    }
+  }
+}
+console.log('PASS  six listening presets, matching copy blocks and 36 modeled responses');

@@ -8,11 +8,51 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   let previewing=false;
   const say=(id,text)=>$(id).textContent=text;
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
-  const edit=document.createElement('button');
-  edit.id='editWish';
-  edit.textContent='Edit request';
-  edit.setAttribute('aria-controls','wish');
-  $('draftCard').before(edit);
+  const edit=$('editWish'), presets=Array.from($('listeningPresets').querySelectorAll('button'));
+  const cues={speech:'Clear narration',stadium:'Fuller chants and claps',music:'Vocals with natural warmth'};
+  let quick=null, editor=null;
+  function details(open){
+    $('studio').classList.toggle('presetDetails',open);
+    $('presetMore').setAttribute('aria-expanded',String(open));
+    say('presetMore',open?'Fewer details':'Details');
+  }
+  $('presetMore').onclick=()=>{
+    const expand=$('presetMore').getAttribute('aria-expanded')!=='true';
+    details(expand);
+    if(expand)$('draftMeta').scrollIntoView({block:'center'});
+    else scrollTo(0,0);
+  };
+  function listening(button){
+    // Leave custom request and reply fields alone, including an unsubmitted reply.
+    if(!quick)editor={level,draft,source,name:$('versionName').value,note:$('versionNote').value,device};
+    quick=button;
+    for(const b of presets)press(b,b===quick);
+    $('studio').classList.add('quickPreset');
+    $('presetMore').hidden=false;
+    say('editWish','Custom EQ');
+    details(false);
+    $('versionName').value=button.textContent.trim();
+    $('versionNote').value='';
+    generate(()=>D.parse(D.listening[button.dataset.preset][device]),'Preset');
+    if(!draft)leavePreset();
+  }
+  for(const button of presets)button.onclick=()=>listening(button);
+  function leavePreset(){
+    if(!quick)return;
+    quick=null;
+    for(const b of presets)press(b,false);
+    $('studio').classList.remove('quickPreset');
+    $('presetMore').hidden=true;
+    details(false);
+    say('editWish','Edit request');
+    reset(false);
+    ({level,draft,source,device}=editor);
+    $('versionName').value=editor.name;
+    $('versionNote').value=editor.note;
+    editor=null;
+    controls();
+    draw();
+  }
   const hint='Ask ChatGPT or another assistant for a one-line X8EQ1 reply.';
   say('copyHint',hint);
   $('aiReply').setAttribute('aria-describedby','copyHint aiError');
@@ -22,6 +62,9 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   $('draftTitle').tabIndex=-1;
   function editRequest(){
     if(!previewing||!draft||$('studio').hidden)return false;
+    if(quick){
+      const trigger=quick;leavePreset();trigger.focus({preventScroll:true});scrollTo(0,0);return true;
+    }
     previewing=false;
     const modeButton=$(chat?'chatMode':'localMode');
     modeButton.focus({preventScroll:true});
@@ -31,7 +74,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   edit.onclick=editRequest;
   function inspectDraft(){
     $('draftTitle').focus({preventScroll:true});
-    $('aiResult').scrollIntoView({block:'start'});
+    if(quick)scrollTo(0,0);
+    else $('aiResult').scrollIntoView({block:'start'});
   }
   function revealReply(){
     // Keep the paste target above the fixed nav without opening the keyboard.
@@ -82,13 +126,14 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     const graph=chart(model,null);
     $('aiResult').hidden=false;
     say('draftTitle',draft.preset.name);say('aiSource',source);
-    say('aiGoals',draft.intents.map(k=>D.labels[k]).join(' · '));
+    say('aiGoals',quick?cues[quick.dataset.preset]:draft.intents.map(k=>D.labels[k]).join(' · '));
     $('aiGraph').innerHTML=graph.html;graph.bind();
+    if(quick)$('aiGraph').querySelector('svg').setAttribute('aria-label','Modeled response. Drag to inspect.');
     $('aiStats').innerHTML=stats([['Preamp',draft.preset.preamp+' dB'],['Margin',draft.headroomDb.toFixed(1)+' dB'],['Bands',draft.preset.filters.length]]);
     $('aiFilters').innerHTML=filterTable(draft.preset);
     say('aiBatch',draft.batch);
     say('aiExplain','48 kHz model · Margin includes preamp. '+(device==='lyd5'?'No room measurements.':'Actual level unknown.'));
-    say('aiNotice','Preview only. No changes sent to your X8.');
+    say('aiNotice',quick?(connected?'':'Preview only'):'Preview only. No changes sent to your X8.');
     $('exportDetails').open=false;
     controls();
   }
@@ -97,6 +142,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     try{
       const result=fn();
       if(result.device!==device)throw Error('other');
+      if(quick)result.preset.name=(device==='lyd5'?'LYD 5':'T5')+' · '+quick.textContent.trim();
       draft=result;source=origin;level=result.intensity;
       draw();
       previewing=true;
@@ -109,6 +155,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   }
   function select(which){
     if(device===which)return;
+    if(quick){device=which;listening(quick);return;}
     let matching=false;
     if(chat&&$('aiReply').value.trim()){
       try{matching=D.parse($('aiReply').value).device===which;}catch(e){}
@@ -120,6 +167,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     }
   }
   function mode(on){
+    leavePreset();
     if(chat===on)return;
     chat=on;reset();
   }
@@ -137,7 +185,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     if(!draft){reset();return;}
     const goals=draft.intents;
     generate(()=>D.create(device,goals,level),'Adjusted');
-    if(chat&&draft)$('aiReply').value=draft.recipe;
+    if(chat&&draft&&!quick)$('aiReply').value=draft.recipe;
   };
   $('copyWish').onclick=()=>{
     const text=request();
@@ -166,11 +214,12 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     const ok=collection.add(draft.recipe,$('versionName').value,$('versionNote').value);
     say('aiNotice',ok?'Saved as a new version.':'Could not save. Check your library or export a backup.');
     $('afterSave').hidden=!ok;
-    if(ok){$('versionName').value='';$('versionNote').value='';}
+    if(ok&&!quick){$('versionName').value='';$('versionNote').value='';}
     controls();
   };
   function loadVersion(v){
     if(!v)return;
+    leavePreset();
     device=D.parse(v.recipe).device;
     generate(()=>D.parse(v.recipe),'Saved');
     if(draft){
@@ -186,14 +235,15 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   $('copyBatch').onclick=()=>{
     if(!draft)return;
     const ok=copy(draft.batch);
-    say('aiNotice',ok?'Copied 10 bands and preamp. Use a new blank preset in Luxsin Batch Edit.':'Select the Batch Edit text below to copy.');
+    say('aiNotice',ok?(quick?'Copied · Use a blank Luxsin preset.':'Copied 10 bands and preamp. Use a new blank preset in Luxsin Batch Edit.'):'Select the Batch Edit text below to copy.');
     $('exportDetails').open=!ok;
-    if(!ok)$('exportDetails').scrollIntoView({block:'nearest'});
+    if(!ok){if(quick)details(true);$('exportDetails').scrollIntoView({block:'nearest'});}
   };
   return {
     show(v){
       connected=!!v.state;
       $('studioBack').hidden=connected;$('previewBadge').hidden=!connected;
+      say('previewBadge',v.demo?'Demo preview':'Preview only');
       say('compareAI',v.demo?'Compare with demo':'Compare with X8');
       controls();draw();
       // The shared tab switcher resets scroll position after calling show().

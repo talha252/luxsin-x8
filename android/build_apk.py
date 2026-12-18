@@ -162,6 +162,6 @@ if __name__ == "__main__":
     parser.add_argument("--signing-dir", type=Path, default=DEFAULT_KEYS)
     parser.add_argument("--project", type=Path, default=HERE)
     parser.add_argument("--output", type=Path,
-                        default=HERE.parent / "build" / "X8-Monitor-v0.17.1.apk")
+                        default=HERE.parent / "build" / "X8-Monitor-v0.17.2.apk")
     os.umask(0o077)
     build(parser.parse_args())

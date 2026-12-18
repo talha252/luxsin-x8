@@ -123,6 +123,12 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 
 ## AI EQ
 
+### Listening presets
+
+With v0.17.2, choose **AI EQ → LYD 5** or **T5** and tap **Speech** for narration, **Stadium** for more crowd energy or **Music** for a gentler vocal lift. Use **Details** for filter settings and notes. Tap **Custom EQ** to return to your previous request. **Save version** keeps a copy in the phone library. To hear a preset on the X8, use **Copy EQ** and a new blank slot in Luxsin’s editor. [Exact settings and v0.17.1 recipes](profiles/Listening.md)
+
+### Custom requests
+
 Open **AI EQ** from the welcome screen or the bottom bar. No device connection is needed to design a curve. Choose **T5 · 3rd gen** or **LYD 5** yourself. The monitor cannot identify which model is plugged in.
 
 1. **ChatGPT / MCP** is the default. Describe a change, choose the strength and tap **Copy request**. Review the prompt before sharing. Send it to your assistant, then paste just the reply line into **Paste reply → Preview curve**. The assistant can select goals directly, or use the [MCP server](mcp/README.md). This APK has no AI service account, credentials or automatic upload.

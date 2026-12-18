@@ -1,5 +1,7 @@
 # Headphone and monitor EQ
 
+**[Speech, Stadium and Music](Listening.md)** · Six device-specific previews with copyable X8 Monitor recipes and Luxsin Batch Edit blocks. These keep the original comparison bank below intact.
+
 These are independent listening profiles for the Beyerdynamic T5 3rd Generation and Dynaudio LYD 5. Each output has three choices. Vocal reduces upper bass and adds presence. Balanced keeps more warmth. Bass trim leaves the upper mids alone. The monitor profiles are preference adjustments and assume no measured room correction.
 
 The Android app loads a local, read-only copy from [profiles.js](../android/assets/profiles.js). The app compares any local entry against a fresh X8 preset or the demo. The bank never augments the returned device array. The connector uses separate status and PEQ requests. If counters, selected indexes or enable flags disagree, it requests one fresh pair before requiring a manual refresh. An identity mismatch ends the session.

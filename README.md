@@ -14,6 +14,7 @@ With v0.17.1 installed, the app also checks every 15 minutes while open. You get
 
 | I want to | Start here |
 | --- | --- |
+| Preview Speech, Stadium or Music | [AI EQ → Listening presets](profiles/Listening.md) |
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
 | Try the continuous dial offline | [Explore demo → Volume](GUIDE.md#volume) |
 | Switch between percentage, estimated SPL and index | [Overview → Units](GUIDE.md#dial-units) |

@@ -23,6 +23,9 @@
 <symbol id="coax" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></symbol>
 <symbol id="bluetooth" viewBox="0 0 24 24"><path d="m5 6 13 11-6 5V2l6 5L5 18"/></symbol>
 <symbol id="layers" viewBox="0 0 24 24"><path d="M2 8 12 3l10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+<symbol id="voice" viewBox="0 0 24 24"><rect x="8.5" y="2" width="7" height="13" rx="3.5"/><path d="M5 11a7 7 0 0014 0M12 18v4m-4 0h8"/></symbol>
+<symbol id="football" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m12 7 4.8 3.5-1.9 5.6H9.1l-1.9-5.6ZM12 7V3m4.8 7.5L21 9m-6.1 7.1 2.5 3.4M9.1 16.1l-2.5 3.4M7.2 10.5 3 9" stroke-width="1.5"/></symbol>
+<symbol id="song" viewBox="0 0 24 24"><path d="M9 17.5V5l11-2v12.5M9 9l11-2"/><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="17" cy="16" rx="3" ry="2.5"/></symbol>
 <symbol id="spark" viewBox="0 0 24 24"><path d="M10 4C9 11 8 12 2 13c6 1 7 2 8 9 1-7 2-8 8-9-6-1-7-2-8-9ZM18 1v7m-3.5-3.5h7M19 17v5m-2.5-2.5h5"/></symbol>
 <symbol id="waves" viewBox="0 0 24 24"><path d="M2 10c5 0 5-6 10-6s5 6 10 6M2 15c5 0 5-6 10-6s5 6 10 6M2 20c5 0 5-6 10-6s5 6 10 6"/></symbol>
 <symbol id="expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6 6m-4 4-6 6"/></symbol>
@@ -112,6 +115,11 @@
 <button id="aiT5" aria-pressed="true"><svg class="i"><use href="#hp"/></svg>T5 · 3rd gen</button>
 <button id="aiLyd" aria-pressed="false"><svg class="i"><use href="#spk"/></svg>LYD 5</button>
 </div>
+<div id="listeningPresets" role="group" aria-label="Listening presets">
+<button data-preset="speech" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#voice"/></svg>Speech</button>
+<button data-preset="stadium" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#football"/></svg>Stadium</button>
+<button data-preset="music" aria-pressed="false"><svg class="i" aria-hidden="true"><use href="#song"/></svg>Music</button>
+</div>
 <label for="wish">What would you change?</label>
 <textarea rows="2" id="wish" maxlength="320" placeholder="Describe the sound in your own words" autocomplete="off" spellcheck="false">Clearer vocals and less bass masking</textarea>
 <div id="examples"><button>Clearer vocals</button><button>More warmth</button><button>Less sibilance</button></div>
@@ -128,6 +136,7 @@
 <p class="small">English or Turkish · Local model. Try a short request about bass, vocals, warmth or treble.</p></div>
 <div id="aiError" class="warning" role="alert"></div>
 <div id="aiResult" hidden>
+<div class="row" id="draftActions"><button id="editWish" aria-controls="wish">Edit request</button><button id="presetMore" hidden aria-expanded="false" aria-controls="draftMeta aiFilters exportDetails">Details</button></div>
 <div class="panel pad" id="draftCard">
 <div class="row"><h3 id="draftTitle"></h3><span id="aiSource" class="chip ok"></span></div>
 <p id="aiGoals"></p>
