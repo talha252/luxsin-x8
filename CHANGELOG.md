@@ -4,11 +4,21 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.23.3 · 18 December 2026
+
+**Published** · version code 2303 · [Source](https://github.com/talha252/luxsin-x8/commit/f79eda6a10f1af36ec7008d3b672c1be025d26f1) · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/eaf6aa6fa04a429fe339c289867709955bc95d97) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)
+
+- [Overview](https://github.com/talha252/luxsin-x8/blob/f79eda6a10f1af36ec7008d3b672c1be025d26f1/reports/overview-0233.png), the [widget](https://github.com/talha252/luxsin-x8/blob/f79eda6a10f1af36ec7008d3b672c1be025d26f1/android/res/drawable-nodpi/x8_widget_preview.png) and the lock screen show the X8 setting in dB. The old 68% reading corresponds to **−32 dB**. The dial assigns 65% of its sweep to −40 through −15 dB and retains every step. **Units** still offers percentage and index in Overview.
+- The display follows the reported output. Variable XLR shows **LYD 5** with a speaker estimate. Headphones show **T5** and the reported gain. Use **Listening level → T5** for a manual headphone calculation. Switching profiles leaves the audio settings and routing alone.
+- [Listening level](android/docs/levels.md) remembers the XLR settings. At −32 dB, the model gives **≈54 dB SPL** for a pair at 3.5 m with −6 dB sensitivity, 4.2 Vrms full scale and music averaging −18 dB relative to a full-scale sine. Actual sound pressure depends on the passage and room. Overview can also use an opt-in seat reading when the setup and EQ match. The widget uses the model.
+
+All three delivery jobs passed. The downloaded 689,213 bytes matched the [build report](https://github.com/talha252/luxsin-x8/blob/f79eda6a10f1af36ec7008d3b672c1be025d26f1/reports/apk.txt), signer, assets and SHA-256 `d531536104f8eb675d2a2322fbc5e7852625643a37db09fb3c17a03e7a60a58c`. A simulated v0.23.2 launch staged the downloaded bytes once. All 30 packaged UI suites passed, including 160 Overview layouts. Tests covered 887 native dial checks, 72 widget layouts and 26 additional widget cases. Installation on the Honor and physical X8 behavior still need device verification.
+
 ## v0.23.2 · 18 December 2026
 
 **Published** · version code 2302 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/91b3677013fad24c361ed7ca27e033083f5bfa09) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)
 
-- [Add the resizable widget](GUIDE.md#home-screen-widget) to your Android home screen. Tap the [widget dial](android/res/drawable-nodpi/x8_widget_preview.png) to open Overview. Turn the rim or slide vertically from the center to adjust volume. The volume step buttons are gone from the widget, Overview and the lock screen dial.
+- [Add the resizable widget](GUIDE.md#home-screen-widget) to your Android home screen. Tap the [widget dial](https://github.com/talha252/luxsin-x8/blob/79b869b924df6cefc2cd8d254ba63273606dec0e/android/res/drawable-nodpi/x8_widget_preview.png) to open Overview. Turn the rim or slide vertically from the center to adjust volume. The volume step buttons are gone from the widget, Overview and the lock screen dial.
 - [Overview](reports/overview-0232.png) now centers a 333 px dial on a 390 × 844 viewport, up from 167 px. Tap **…** on the processing row for the full readings.
 - Tap PEQ, Tone, Loudness, Width, Crossfeed or Effect in either view. Green shows the last confirmed on state. A stale or changed widget reading requires a fresh tap. Crossfeed requires headphones. Input changes still require **Apply**.
 

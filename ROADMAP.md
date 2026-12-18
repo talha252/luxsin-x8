@@ -6,7 +6,7 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-The private feed includes a resizable home screen widget, a larger centered dial and six processing switches. Check both views on the Honor with the X8 before evaluating calibration.
+The private feed includes the dB dial and automatic LYD 5 and T5 profiles. The next device check is to compare both displays with the X8 and confirm the assumptions behind the speaker estimate.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
@@ -17,12 +17,15 @@ The private feed includes a resizable home screen widget, a larger centered dial
 | **v0.23.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50277146327)** | [Overview Processing, expanded Controls](GUIDE.md#x8-controls) and [Device tools](GUIDE.md#device-tools). | [API coverage](android/docs/api-coverage.md) checks all 50 setting names and 57 common fields. The v0.22.0 updater staged the verified bytes in simulation. |
 | **v0.23.1 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50288724095)** | [Single-screen Overview](reports/overview-0231.png), [direct EQ and missing modes](GUIDE.md#listening-presets). | English and Turkish layout and preset tests passed. The v0.23.0 updater staged the published package in simulation. |
 | **v0.23.2 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)** | [Home screen widget](GUIDE.md#home-screen-widget), [centered dial](reports/overview-0232.png) and six verified processing switches. | The v0.23.1 updater staged the published package in simulation. Verify launcher sizing and live readback on the Honor. |
+| **v0.23.3 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)** | [X8 dB display](reports/overview-0233.png), [automatic output profiles and saved speaker settings](android/docs/levels.md). | The v0.23.2 updater staged the verified release in simulation. Compare both displays with the front panel. |
 
-### Check v0.23.2 on the Honor
+### Check v0.23.3 on the Honor
 
 1. Confirm the version in **App updates** and connect. Load the EQ curve. Check that the dial, icons and shortcuts fit without scrolling in both orientations. Tap **…** for the full Processing card.
 2. Add **X8 · Volume dial** at 4 × 4. Refresh, compare the input and output with the X8, then tap the dial to open Overview. Verify that opening Overview leaves the level unchanged. Tap **Lock volume** in Overview and check for **Locked** on the widget.
 3. With playback paused, check one processing switch against the X8, then restore the original state. Check a change from the X8 front panel. The first tap on an outdated widget should refresh the reading.
+4. Compare the dB values at the current volume. With variable XLR, check the distance and rear switches in **Listening level**. When using headphones, confirm the refreshed display shows **T5** and the reported gain. The profile should follow the X8 without making changes.
+5. Optionally [save a seat reading](android/docs/levels.md#link-a-measured-lyd-5-level) and reopen Overview using the same passage and settings. Check the source in **Units**. The widget continues to use the speaker model.
 
 ### Check direct EQ
 
@@ -83,7 +86,7 @@ The private feed includes a resizable home screen widget, a larger centered dial
 | English and Turkish, portrait and landscape | Overview still fits. Calibration details stay in Room |
 | Real LYD 5 and Honor test | Complete one baseline, audition, verified selection, remeasurement and return to original |
 | T5 headphones | No speaker correction is selected automatically |
-| Private update | Replay the v0.23.2 updater against the next signed APK and verify the downloaded bytes |
+| Private update | Replay the v0.23.3 updater against the next signed APK and verify the downloaded bytes |
 
 Prioritize the measurement-to-verification workflow. If the release needs to be smaller, defer blind matching, broader configuration restore and preference-based suggestions until the core loop is verified.
 
