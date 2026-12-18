@@ -495,7 +495,7 @@ test('Check records three fresh reads, numeric summaries only and no extra backg
   r.tick(16);r.answer('counter',199);
   r.tick(51);r.answer('peq',{...presets(),peq:[{name:'Private name'},{invalid:1}]});
   assert.equal(r.m.report(),[
-    'X8 Monitor 0.17.2 | Read-only check','syncData ok 12 ms','msgCount ok 16 ms',
+    'X8 Monitor 0.17.3 | Read-only check','syncData ok 12 ms','msgCount ok 16 ms',
     'syncPeq ok 51 ms','Firmware ID 123','Presets 2 | Unreadable 1','Reconnects 0'
   ].join('\n'));
   assert.deepEqual(r.reads.map(x=>x.kind),['state','counter','state','counter','peq']);

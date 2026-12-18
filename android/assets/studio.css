@@ -192,3 +192,14 @@ body[data-screen=studio] #connected.studioTab{padding:0}
   #studio.quickPreset #aiStats{margin:0 0 3px}
   #studio.quickPreset #aiResult>:is(#aiFilters,#draftMeta,#exportDetails,#aiExplain,p:last-child){grid-column:1/-1}
 }
+
+/* The recommended strength stays marked as users explore alternatives. */
+#studio #adjust button:has(#startHere){line-height:1.18}
+#studio #startHere{display:block;color:var(--mint);font-size:10px;letter-spacing:.1px;margin-top:2px}
+#presetGuide{grid-column:1/-1;padding:14px;margin:10px 0;border:1px solid #39534b;border-radius:15px;background:#151e1c}
+#guideOutput,#guideTrim{color:var(--mint);white-space:nowrap}
+#guideOutput{font-size:13px}
+#guideTip{margin:6px 0 8px;color:var(--text)}
+#presetGuide ol{font-size:14px;padding-left:18px;margin:0;color:#c4ccc9}
+#presetGuide li{padding:3px 0 3px 4px}
+#presetGuide li::marker{color:var(--gold);font-weight:600}

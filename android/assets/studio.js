@@ -10,16 +10,42 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   const press=(el,on)=>el.setAttribute('aria-pressed',String(on));
   const edit=$('editWish'), presets=Array.from($('listeningPresets').querySelectorAll('button'));
   const cues={speech:'Clear narration',stadium:'Fuller chants and claps',music:'Vocals with natural warmth'};
+  const tips={
+    lyd5:{
+      speech:'For YouTube speech. If voices sound thin, try Gentle.',
+      stadium:'For a fuller crowd. Try Gentle if whistles sound sharp.',
+      music:'For natural vocals. Try Standard if bass still covers the singer.'
+    },
+    t5:{
+      speech:'For podcasts and softer S sounds. Try Gentle if voices feel too close.',
+      stadium:'For crowd detail. Try Standard if chants feel distant.',
+      music:'For warm vocals. Try Standard if bass still masks the words.'
+    }
+  };
+  const startHere=document.createElement('small');
+  startHere.id='startHere';
   let quick=null, editor=null;
+  function guidance(){
+    startHere.remove();
+    if(!quick)return;
+    const key=quick.dataset.preset;
+    const recommended=D.parse(D.listening[key][device]).intensity;
+    startHere.textContent='Start here';
+    $('adjust').querySelector('[data-scale="'+recommended+'"]').append(startHere);
+    say('guideOutput',device==='lyd5'?'LYD 5 · XLR':'T5');
+    say('guideTip',tips[device][key]);
+    say('guideTrim',draft.preset.preamp+' dB');
+  }
   function details(open){
     $('studio').classList.toggle('presetDetails',open);
     $('presetMore').setAttribute('aria-expanded',String(open));
-    say('presetMore',open?'Fewer details':'Details');
+    $('presetGuide').hidden=!open;
+    say('presetMore',open?'Fewer details':'Setup & details');
   }
   $('presetMore').onclick=()=>{
     const expand=$('presetMore').getAttribute('aria-expanded')!=='true';
     details(expand);
-    if(expand)$('draftMeta').scrollIntoView({block:'center'});
+    if(expand)$('presetGuide').scrollIntoView({block:'center'});
     else scrollTo(0,0);
   };
   function listening(button){
@@ -40,6 +66,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
   function leavePreset(){
     if(!quick)return;
     quick=null;
+    startHere.remove();
     for(const b of presets)press(b,false);
     $('studio').classList.remove('quickPreset');
     $('presetMore').hidden=true;
@@ -133,7 +160,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}
     $('aiFilters').innerHTML=filterTable(draft.preset);
     say('aiBatch',draft.batch);
     say('aiExplain','48 kHz model · Margin includes preamp. '+(device==='lyd5'?'No room measurements.':'Actual level unknown.'));
-    say('aiNotice',quick?(connected?'':'Preview only'):'Preview only. No changes sent to your X8.');
+    guidance();
+    say('aiNotice',quick?'Copy EQ includes the manual preamp.':'Preview only. No changes sent to your X8.');
     $('exportDetails').open=false;
     controls();
   }

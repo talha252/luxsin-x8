@@ -50,7 +50,9 @@ body[data-screen=dashboard] #banner.demoStrip{padding:0;line-height:20px}
 .nudge{display:grid;place-items:center;width:clamp(44px,12vw,54px);min-height:44px;aspect-ratio:1;flex:none;border-radius:50%;color:var(--gold);background:linear-gradient(165deg,#34373b,#202327);box-shadow:0 3px 7px #0b0d1055;border:1px solid #4d4f50}
 .nudge .i{width:24px;height:24px}
 .nudge:disabled{opacity:.48;box-shadow:none}
-#volHint{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:-12px;font-size:12px;min-height:22px;color:#cbc8c1;line-height:1.3;z-index:1;text-align:center}
+/* Keep the lock below the touch surface. Its row stays put during readback. */
+#volHint{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;min-height:44px;color:#cbc8c1;line-height:1.3;text-align:center}
+#banner.demoStrip + #dashboard #volHint{min-height:22px}
 #volHint .i{width:14px;height:14px}
 #volHint.warn{color:var(--red)}
 #dashboard .formatLine{gap:7px;padding:8px 14px;background:#11151955}
@@ -97,7 +99,7 @@ body[data-screen=dashboard] #banner.demoStrip{padding:0;line-height:20px}
  #dashboard .miniCurve{max-height:45px}
  #dashboard .ports{padding-top:5px}
 }
-@media(min-width:660px) and (orientation:landscape){
+@media(min-width:630px) and (orientation:landscape){
  :root{--headH:44px;--dockH:48px;--gap:8px}
  body[data-screen] main{max-width:1100px;padding-inline:16px}
  #tabs button{flex-direction:row;gap:7px}
@@ -114,6 +116,13 @@ body[data-screen=dashboard] #banner.demoStrip{padding:0;line-height:20px}
  #dashTools button{flex-direction:row;height:auto;min-height:44px;gap:6px}
  #dashTools button .i{width:16px;height:16px}
  #dashTools #openLevel:has(#levelBadge:not(:empty)){flex-direction:column;gap:2px}
+}
+/* Keep port names on one line in narrow landscape columns. */
+@media(min-width:630px) and (max-width:835px) and (orientation:landscape){
+ #dashboard .ports{grid-template-columns:1fr 9% 1fr;padding-inline:10px}
+ #dashboard .port{gap:5px}
+ #dashboard .port strong{font-size:14px}
+ #dashTools button{font-size:12px;gap:3px}
 }
 @media(prefers-reduced-motion:reduce){.notch{transition:none}}
 /* Offline setup */
@@ -141,7 +150,6 @@ body[data-screen=dashboard] #banner.demoStrip{padding:0;line-height:20px}
  #welcome p{font-size:13px}
  #welcome #error:empty{margin:0}
 }
-#volHint{min-height:44px;margin-top:-25px}
 #volHint #volLock{padding:0 9px;line-height:1.2;display:flex;align-items:center;gap:6px;justify-content:center;color:var(--gold);font-size:12px;font-weight:550}
 #volHint #volLock[aria-pressed=true]{color:var(--mint)}
 #volHint #volState:empty{display:none}
@@ -232,7 +240,7 @@ body[data-screen=events] #banner{grid-row:1}
 #dashboard .formatLine #quickUnits{flex:none;display:flex;align-items:center;gap:4px;margin:-10px -6px -10px 0;padding:0 6px;color:var(--gold);font-size:12px}
 #dashboard .formatLine #quickUnits .i{width:16px;height:16px}
 @media(max-height:739px){#dashboard .formatLine #quickUnits{min-height:44px;margin-block:-10px}}
-@media(max-width:360px){
+@media(max-width:360px),(min-width:630px) and (max-width:735px) and (orientation:landscape){
   #dashboard .formatLine{padding-inline:10px;gap:5px}
   #dashboard .formatLine strong{font-size:12px}
   #dashboard .formatLine #quickUnits .i{display:none}

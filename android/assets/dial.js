@@ -2,7 +2,9 @@
 // Every live step needs a fresh input and verified prior readback. No queue,
 // repeat timer, velocity extrapolation or angle-to-absolute-volume mapping.
 window.X8Dial=function({$,ui,icon}){
-  const detent=Math.PI/12, interval=350, maxRaises=8;
+  // Require deliberate travel to start, reverse or resume. A held contact
+  // can move at most one verified index per fresh, sustained movement.
+  const degree=Math.PI/180, dragInterval=150, tapInterval=350, rest=550, maxRaises=8;
   let armed=null,drag=null,until=0,gate=0,session=null,wasSending=false,
       mount=null,problem='',pending=null,baseIndex=null;
   const now=()=>performance.now();
@@ -39,11 +41,11 @@ window.X8Dial=function({$,ui,icon}){
       drag.raises++;
     }
     if(v.demo){
-      if(drag)gate=now()+interval;
+      if(drag)gate=now()+dragInterval;
       ui.demoStep(d);return;
     }
     if(armed!==route(v))return;
-    gate=now()+interval;until=now()+20000;
+    gate=now()+(drag?dragInterval:tapInterval);until=now()+20000;
     pending=v.state.volume+d;
     if(!ui.stepVolume(d)){pending=null;release();}
     sync();
@@ -57,9 +59,45 @@ window.X8Dial=function({$,ui,icon}){
     }
     sync();
   }
+  function movement(delta,sideways=0){
+    if(!delta&&!sideways)return 0;
+    const t=now(),dir=Math.sign(delta);
+    if(t-drag.lastMove>rest){
+      drag.direction=0;
+      drag.travel=drag.across=0;
+    }
+    drag.lastMove=t;
+    // Busy movement never becomes deferred work. Only a subsequent, fresh
+    // pointer event can send the next step, even after a delayed readback.
+    if(t<gate||ui.view().volumeAction==='sending'){
+      drag.travel=drag.across=0;
+      return 0;
+    }
+    // Net displacement absorbs small sign flips without losing a long turn.
+    drag.travel+=delta;
+    drag.across+=sideways;
+    if(!dir||drag.travel*dir<=0)return 0;
+    if((dir>0&&capped())||!can(ui.view(),dir)){
+      drag.travel=drag.across=0;
+      return 0;
+    }
+    const continuing=dir===drag.direction;
+    const threshold=drag.linear?(continuing?16:28):
+        Math.max((continuing?12:22)*degree,(continuing?10:18)/drag.lever);
+    if(Math.abs(drag.travel)<threshold)return 0;
+    if(drag.linear&&Math.abs(drag.across)>=Math.abs(drag.travel)){
+      drag.travel=drag.across=0;
+      drag.direction=0;
+      return 0;
+    }
+    drag.travel=drag.across=0;
+    drag.direction=dir;
+    return dir;
+  }
   function linear(e){
-    const delta=drag.y-e.clientY;
-    return Math.abs(delta)>=16&&Math.abs(delta)>Math.abs(drag.x-e.clientX)?Math.sign(delta):0;
+    const dy=drag.y-e.clientY,dx=e.clientX-drag.x;
+    drag.y=e.clientY;drag.x=e.clientX;
+    return movement(dy,dx);
   }
   function track(angle){
     // Composite only the highlighted arc and the textured grip as the finger
@@ -69,7 +107,9 @@ window.X8Dial=function({$,ui,icon}){
   }
   function turn(e){
     const dx=e.clientX-drag.cx,dy=e.clientY-drag.cy;
-    if(Math.hypot(dx,dy)<drag.radius*.3){cancelDrag();return 0;}
+    const distance=Math.hypot(dx,dy);
+    if(distance<drag.radius*.3){cancelDrag();return 0;}
+    drag.lever=Math.min(drag.radius,distance,drag.startRadius);
     const angle=Math.atan2(dy,dx),delta=angle-drag.start;
     // Unwrap the leftmost point, reject sudden jumps and track every finger
     // position even before the gesture has enough travel to request a step.
@@ -77,20 +117,13 @@ window.X8Dial=function({$,ui,icon}){
     if(Math.abs(increment)>Math.PI*.5){cancelDrag();return 0;}
     drag.start=angle;
     drag.angle+=increment;
-    track(angle);
-    if(!increment)return 0;
-    const d=Math.sign(increment);
-    drag.arc.classList.toggle('reverse',d<0);
-    // Keep tracking the finger through a busy interval, but never bank travel
-    // for a later request. A reversal starts a fresh detent in that direction.
-    if(now()<gate||(d>0&&capped())||!can(ui.view(),d)){
-      drag.travel=0;return 0;
+    // Keep the arc from flipping direction on sub-degree finger tremor.
+    if(Math.abs(drag.angle-drag.visual)>=2*degree){
+      drag.arc.classList.toggle('reverse',drag.angle<drag.visual);
+      drag.visual=drag.angle;
+      track(angle);
     }
-    if(drag.travel*d<0)drag.travel=0;
-    drag.travel+=increment;
-    if(Math.abs(drag.travel)<detent)return 0;
-    drag.travel=0;
-    return d;
+    return movement(increment);
   }
   function touching(e){
     if(!drag||!e.isTrusted||!e.isPrimary||e.pointerId!==drag.id)return false;
@@ -123,7 +156,8 @@ window.X8Dial=function({$,ui,icon}){
       const x=e.clientX,y=e.clientY,radius=r.width/2;
       knob.setPointerCapture(e.pointerId);
       drag={id:e.pointerId,x,y,cx,cy,radius,angle:0,travel:0,raises:0,start:Math.atan2(y-cy,x-cx),
-        linear:Math.hypot(x-cx,y-cy)<radius*.5,index:v.state.volume,path:route(v)};
+        linear:Math.hypot(x-cx,y-cy)<radius*.5,startRadius:Math.hypot(x-cx,y-cy),
+        direction:0,lastMove:now(),across:0,visual:0,path:route(v)};
       // An invalidated EQ preview may shrink during readback. Keep the knob
       // under the finger until the user lets go.
       const height=$('dashboard').querySelector('.presetCard').getBoundingClientRect().height;
@@ -136,21 +170,18 @@ window.X8Dial=function({$,ui,icon}){
         knob.dataset.rim='';knob.dataset.turn='';
       }
     };
-    // Only fresh motion can advance a rim turn. Acknowledgments, timers and
+    // Only fresh motion can advance either gesture. Acknowledgments, timers and
     // lifting the finger never send a trailing rotary adjustment.
     knob.onpointermove=e=>{
       if(!touching(e))return;
       const d=drag.linear?linear(e):turn(e);
       if(!drag){sync();return;}
       knob.dataset.turn=d===1?'up':d===-1?'down':'';
-      if(d&&!drag.linear)step(d);
+      if(d)step(d);
     };
     knob.onpointerup=e=>{
       if(!touching(e))return;
-      const d=drag.linear&&drag.index===ui.view().state?.volume?linear(e):0;
-      cancelDrag();
-      if(d)step(d);
-      sync();
+      cancelDrag();sync();
     };
     knob.onpointercancel=knob.onlostpointercapture=e=>{
       if(drag&&drag.id===e.pointerId){cancelDrag();sync();}
@@ -188,7 +219,7 @@ window.X8Dial=function({$,ui,icon}){
       lock.dataset.label=next;lock.innerHTML=icon(on?'speaker':'lock')+next;
     }
     const hint=sending?'Checking volume…':capped()?'Lift to raise more':v.demo?'Turn to try':problem||
-      (!v.live?'Last known state':on?'Turn the rim':
+      (!v.live?'Last known state':on?'Turn or slide':
         (!up&&!down?'Waiting for X8':''));
     if(label.dataset.hint!==hint){label.textContent=hint;label.dataset.hint=hint;}
     label.classList.toggle('warn',!!problem);

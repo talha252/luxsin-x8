@@ -108,6 +108,25 @@ def run(browser, width, height, lang, shots):
                 expect(el('#listeningPresets [aria-pressed="true"]')).to_have_text(title)
                 expect(el('#compareAI')).to_be_hidden()
                 expect(el('#aiError')).to_be_empty()
+                recommended = recipe.split()[2]
+                marker = el(f'#adjust [data-scale="{recommended}"] #startHere')
+                expect(marker).to_have_text('Start here' if lang=='en' else 'Buradan başla')
+                expect(marker).to_be_visible()
+                expect(el('#aiNotice')).to_contain_text('manual preamp' if lang=='en' else 'manuel ön kazanç')
+                expect(el('#presetGuide')).to_be_hidden()
+                expected_trim = batch(recipe).splitlines()[0].split(':')[1].replace('dB',' dB')
+                expect(el('#guideTrim')).to_have_text(expected_trim)
+                expect(el('#guideOutput')).to_have_text('LYD 5 · XLR' if device=='lyd5' else 'T5')
+                if key=='music':
+                    el('#presetMore').click()
+                    expect(el('#presetGuide')).to_be_visible()
+                    expect(el('#guideTip')).to_contain_text('Standard' if lang=='en' else 'Standart')
+                    expect(el('#presetGuide')).to_contain_text('Auto off' if lang=='en' else 'Auto kapalı')
+                    expect(el('#presetGuide')).to_contain_text('HP-EQ on and Bypass off' if lang=='en' else 'HP-EQ açık, Bypass kapalı')
+                    expect(el('#presetGuide')).to_contain_text('Batch Edit')
+                    capture(device+'-guide')
+                    el('#presetMore').click()
+                    expect(el('#presetGuide')).to_be_hidden()
                 # The next preset should be reachable directly from the preview.
                 check_presets(page, lang)
                 if key == 'stadium':
@@ -133,12 +152,21 @@ def run(browser, width, height, lang, shots):
                 parts = recipe.split()
                 parts[2] = '3'
                 assert el('#aiBatch').text_content() == batch(' '.join(parts))
+                expect(marker).to_be_visible()
+                expect(el('#adjust [aria-pressed=true]')).to_have_attribute('data-scale', '3')
+                new_trim = batch(' '.join(parts)).splitlines()[0].split(':')[1].replace('dB', ' dB')
+                expect(el('#guideTrim')).to_have_text(new_trim)
+                expect(el('#aiStats')).to_contain_text(new_trim)
+                el('#copyBatch').click()
+                assert page.evaluate('fixture.design') == batch(' '.join(parts))
                 assert page.evaluate('d => JSON.parse(fixture.library).data[d].versions[0]', device) == saved
             if mode == '#chatMode':
                 assert page.evaluate('x8Back()')
             else:
                 el('#editWish').click()
             expect(el(mode)).to_have_attribute('aria-pressed', 'true')
+            expect(el('#startHere')).to_have_count(0)
+            expect(el('#presetGuide')).to_be_hidden()
             expect(el('#wish')).to_have_value(custom)
             if mode == '#chatMode':
                 expect(el('#aiReply')).to_have_value(f'X8EQ1 {device} 1 punch_up')
@@ -146,6 +174,12 @@ def run(browser, width, height, lang, shots):
             assert el('#aiBatch').text_content() == batch(RECIPES[device]['music'])
             el('#editWish').click()
 
+        # Switching language in custom mode must refresh even detached hints.
+        page.evaluate('lang => X8Locale.set(lang)', 'en' if lang == 'tr' else 'tr')
+        el('[data-preset="music"]').tap()
+        expect(el('#startHere')).to_have_text('Start here' if lang == 'tr' else 'Buradan başla')
+        el('#editWish').click()
+        page.evaluate('lang => X8Locale.set(lang)', lang)
         el('#studioBack').click()
         el('#demo').click()
         el('[data-tab=studio]').click()

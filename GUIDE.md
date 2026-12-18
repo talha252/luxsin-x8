@@ -45,9 +45,9 @@ The [offline dashboard checks](tests/ui_dashboard.py) cover three portrait sizes
 
 ## Volume
 
-Choose **Explore demo** to try the knob offline. For a real X8, check the output on **Overview** and tap **Unlock X8 volume**. Turn the outer ring slowly. The mint arc follows your finger. Each new 15° of eligible travel requests a step while you turn. The gold pointer and reading wait for the X8 to confirm. Stop moving or lift to stop new requests. A command already sent can still finish.
+Try **Explore demo** offline first. On a real X8, confirm the output on **Overview** and tap **Unlock X8 volume**. Turn the rim clockwise to raise the volume or counterclockwise to lower it. You can also slide up or down from the center. Both gestures need a deliberate first movement. Keep moving in the same direction for smaller steps of finger travel. The mint arc follows a turn. The gold pointer shows the last confirmed setting.
 
-A touch allows **eight increases**. Lift and start another turn to raise further. You can turn down at any time after verification. A vertical swipe from the center, **−**, **+** and keyboard arrows each give a single step. The knob relocks after 20 seconds of inactivity or when you leave the dashboard. [Control behavior](android/docs/transport.md#changing-volume)
+Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. Use **−**, **+** or the keyboard arrows for one step. The knob relocks after 20 seconds of inactivity or when you leave the dashboard. [Control behavior](android/docs/transport.md#changing-volume)
 
 ## Dial units
 
@@ -125,7 +125,9 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 
 ### Listening presets
 
-With v0.17.2, choose **AI EQ → LYD 5** or **T5** and tap **Speech** for narration, **Stadium** for more crowd energy or **Music** for a gentler vocal lift. Use **Details** for filter settings and notes. Tap **Custom EQ** to return to your previous request. **Save version** keeps a copy in the phone library. To hear a preset on the X8, use **Copy EQ** and a new blank slot in Luxsin’s editor. [Exact settings and v0.17.1 recipes](profiles/Listening.md)
+Choose **AI EQ → LYD 5** or **T5**. Tap **Speech** for narration, **Stadium** for more crowd energy or **Music** for a gentle vocal lift. Start with the strength the app selects. In v0.17.3, **Start here** marks it even after you change strength. **Setup & details** shows a listening tip, the new preamp value and the steps for your output.
+
+**Copy EQ** includes the manual preamp. In Luxsin’s HP-EQ editor, choose the right output and paste the text into a new blank preset using **Batch Edit**. Leave automatic preamp off and verify the single preamp value. Save and select the preset, turn HP-EQ on and turn Bypass off. **Save version** stores the curve on your phone only. **Custom EQ** returns to your previous request. [Settings for both models](profiles/Listening.md)
 
 ### Custom requests
 

@@ -136,7 +136,7 @@
 <p class="small">English or Turkish · Local model. Try a short request about bass, vocals, warmth or treble.</p></div>
 <div id="aiError" class="warning" role="alert"></div>
 <div id="aiResult" hidden>
-<div class="row" id="draftActions"><button id="editWish" aria-controls="wish">Edit request</button><button id="presetMore" hidden aria-expanded="false" aria-controls="draftMeta aiFilters exportDetails">Details</button></div>
+<div class="row" id="draftActions"><button id="editWish" aria-controls="wish">Edit request</button><button id="presetMore" hidden aria-expanded="false" aria-controls="presetGuide draftMeta aiFilters exportDetails">Setup &amp; details</button></div>
 <div class="panel pad" id="draftCard">
 <div class="row"><h3 id="draftTitle"></h3><span id="aiSource" class="chip ok"></span></div>
 <p id="aiGoals"></p>
@@ -144,6 +144,16 @@
 <div class="stats" id="aiStats"></div>
 <div id="adjust" class="pair" aria-label="Preview strength"><button data-scale="1">Gentle</button><button data-scale="2">Standard</button><button data-scale="3">Strong</button></div>
 </div>
+<section id="presetGuide" aria-labelledby="guideTitle" hidden>
+<div class="row"><h3 id="guideTitle">How to use this EQ</h3><b id="guideOutput"></b></div>
+<p id="guideTip"></p>
+<ol>
+<li>Tap Copy EQ. Save version only stores it on your phone.</li>
+<li>In Luxsin, open HP-EQ for this output. Paste into a new blank preset with Batch Edit.</li>
+<li><span>Manual preamp</span> <strong id="guideTrim"></strong> · <span>Already included. Leave Auto off and use this value just once.</span></li>
+<li>Save and select the preset. Turn HP-EQ on and Bypass off.</li>
+</ol>
+</section>
 <p class="small" id="aiExplain"></p>
 <button class="primary" id="compareAI">Compare with X8</button>
 <div id="draftMeta">

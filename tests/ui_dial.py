@@ -58,7 +58,7 @@ def run(browser):
         p.mouse.move(*point(degrees))
     def rotate():
         begin()
-        move(20)
+        move(26)
         p.mouse.up()
     def update(fields):
         p.evaluate("""fields=>{
@@ -76,6 +76,7 @@ def run(browser):
     advance()
     stroke(32)
     index(82)
+    advance()
     begin(-112)
     move(-49)  # Cross the angular wrap without lifting.
     index(83)
@@ -142,7 +143,8 @@ def run(browser):
     x,y,_=xy()
     p.mouse.move(x,y)
     p.mouse.down()
-    p.mouse.move(x,y-30)
+    p.mouse.move(x,y-24)
+    count(5)
     update(dict(output=1))
     p.mouse.up()
     expect(q('#volPlus')).to_be_disabled()
@@ -208,6 +210,8 @@ def run(browser):
     p.wait_for_function('Monitor.canStepVolume(1)')
     assert knob.evaluate('el=>fixture.before===el') and xy()==before
     move(18)
+    count(6)  # An initial movement of 18 degrees no longer sends a step.
+    move(26)
     expect(knob).to_have_attribute('data-turn','up')
     count(7)
     advance()
@@ -228,7 +232,7 @@ def run(browser):
     move(439)
     index(72)
     count(8)
-    advance(349)
+    advance(149)
     move(460)
     count(8)
     advance(1)
@@ -250,7 +254,7 @@ def run(browser):
     index(78)
     for i in range(9):
         advance()
-        move(587-i*20)
+        move(583-i*20)
         index(77-i)
     advance()
     move(455)
@@ -259,7 +263,7 @@ def run(browser):
     p.mouse.up()
     count(23)
     assert not knob.evaluate("el=>el.hasAttribute('data-rim')")
-    expect(q('#volState')).to_have_text('Turn the rim')
+    expect(q('#volState')).to_have_text('Turn or slide')
     begin()
     move(12)
     move(1)
@@ -336,7 +340,7 @@ def run(browser):
     expect(q('#volPlus')).to_be_disabled()
     count(30)
     assert not errors,errors
-    print('PASS  Continuous turns, eight-raise limit, unlimited reversal, no backlog, single center stroke, keyboard, unlock, demo, readback, throttle, multitouch, route, external changes, bounds, errors, auto-lock and lifecycle')
+    print('PASS  Continuous turns, eight-raise limit, unlimited reversal, no backlog, center drag, keyboard, unlock, demo, readback, throttle, multitouch, route, external changes, bounds, errors, auto-lock and lifecycle')
     p.close()
 
 if __name__=='__main__':
