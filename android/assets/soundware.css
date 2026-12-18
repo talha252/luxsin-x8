@@ -1,0 +1,92 @@
+/* Secondary screens preserve the underlying monitor and EQ cursor. */
+body.modalOpen{overflow:hidden}
+main header{gap:4px}
+#status{margin-left:auto;white-space:nowrap}
+#more{position:relative;display:grid;place-items:center;min-width:44px;margin-right:-8px;color:#c2c7c9}
+#more.waiting:after{content:'';width:7px;height:7px;border-radius:50%;background:var(--mint);position:absolute;right:5px;top:6px}
+#newBuild,.toolstrip button,#gearPick button,#studioInfo{display:flex;align-items:center;justify-content:center;gap:7px}
+#newBuild{width:100%;padding:9px 11px;margin-top:10px;border-radius:12px;background:#17312b;color:var(--mint);font-size:13px}
+#newBuild span{flex:1;text-align:left}
+#studioInfo{font-size:11px;letter-spacing:1.45px;padding:0;color:var(--gold)}
+#studioInfo .i{width:14px}
+.toolstrip{display:flex;align-items:center;gap:8px;margin:12px auto;max-width:460px}
+.toolstrip button{border:1px solid #30363b;border-radius:13px;flex:1;font-size:13px;color:#e3e4e1;font-weight:500}
+.toolstrip .i,#newBuild .i,#gearPick .i{width:18px;height:18px}
+.toolstrip .i{color:var(--gold)}
+#tools{position:fixed;inset:0;z-index:6;background:var(--base);overflow-y:auto;overscroll-behavior:contain}
+.toolwrap{max-width:560px;margin:auto;padding:0 clamp(13px,4.5vw,24px) 28px}
+.toolhead{position:sticky;top:0;z-index:2;display:flex;gap:10px;align-items:center;background:var(--base);padding:12px 0 10px}
+#tools .views{flex:1;margin:0}
+#toolsDone{color:var(--gold);font-size:14px}
+#gearPick{margin:3px 0 14px;background:transparent;border:none;padding:0;gap:9px}
+#gearPick button{border:1px solid #32383d;border-radius:12px;min-height:44px}
+#gearPick button[aria-pressed=true]{color:var(--mint);border-color:#44796d;background:#162824}
+.gearHero{display:flex;justify-content:space-between;align-items:center;background:radial-gradient(ellipse 56% 102% at 78% 48%,#5e5040,#2d2b28 55%,transparent);padding:10px 10px 8px 17px}
+.gearHero small{font-size:11px;letter-spacing:1.3px;text-transform:uppercase}
+.gearHero h1{font-size:36px;margin:3px 0 6px;line-height:1.1;letter-spacing:-1.3px}
+.gearHero p{font-size:13px;text-wrap:balance;color:#c2c3c3;line-height:1.4}
+.gearHero img{width:52%;height:auto;max-width:200px;flex:none}
+.gearStats{display:grid;grid-template-columns:1fr 1.25fr 1fr;padding:12px 4px 14px;text-align:center;border-top:1px solid #343a3f}
+.gearStats>div+div{border-left:1px solid #353b40}
+.gearStats small,.gearStats strong{display:block;letter-spacing:0}
+.gearStats small,.specHeadline span,.specList dt,.specList span{color:#aeb5ba;font-size:12px;font-weight:400}
+.gearStats strong{font-size:15px;margin-top:3px}
+.specHeadline{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:18px 0 10px}
+#tools h3{font-size:16px}
+.specList{margin-top:0;padding:0 14px}
+.specList>div{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0}
+.specList>div+div{border-top:1px solid #2c3136}
+.specList dt{font-size:13px}
+.specList dd{font-size:14px;text-align:right;margin:0;max-width:63%;font-variant-numeric:tabular-nums}
+.specList dd span{display:block}
+#tools summary{cursor:pointer;padding:14px 0;color:var(--gold);font-size:14px;font-weight:550}
+.gearNotes{padding:0 14px}
+#tools details p{font-size:13px;margin:0 0 12px;overflow-wrap:anywhere}
+.gearNotes strong{display:block;margin-bottom:3px}
+#gearCompare>div{display:flex;gap:5px;margin-top:12px}
+#gearCompare button{flex:1;background:#2b3036;border-radius:10px;font-size:13px}
+@media(max-width:365px){
+  header .logo{font-size:16px;gap:3px;white-space:nowrap}
+  header .logo .i{margin-right:2px;width:22px}
+  main #status:enabled{padding:0 6px;gap:4px;font-size:11px}
+  .toolhead{gap:3px}
+  #tools .views button{font-size:12px}
+  #gearCompare button,.toolstrip button{font-size:12px}
+  .gearHero{padding:12px}
+  .gearHero h1{font-size:31px}
+  .gearHero small{font-size:10px}
+  .gearStats small{font-size:11px}
+  .gearStats strong,.specList dd{font-size:13px}
+  .specList dt{font-size:12px}
+}
+#updates .panel{margin:4px 0 14px}
+.releaseHero{background:radial-gradient(ellipse 85% 160% at 4% 8%,#372d21,transparent),#191d21}
+.releaseHero h1{font-size:37px;margin:7px 0}
+.releaseHero #feedTime{margin-top:7px;font-variant-numeric:tabular-nums}
+#feedTag{font-size:12px}
+#updates h3+p,#updates h2+p{margin-top:7px}
+#readyCard #releaseName{margin-top:5px;letter-spacing:-.4px}
+#updates .primary{margin:12px 0 5px;min-height:48px}
+#feedSetup .primary{margin-top:5px;margin-bottom:10px}
+#feedConfig details{border-top:1px solid var(--line);margin-top:3px}
+#feedConfig summary{padding:12px 0 1px;font-size:13px}
+.updateLine{display:flex;align-items:center;gap:8px;width:100%;justify-content:center;color:var(--gold);margin-top:8px;font-size:14px}
+.updateLine .i{width:17px}
+#feedAuto{border-radius:25px;min-width:70px;min-height:44px;background:#282d32;color:#c0c5cd;font-size:14px}
+#feedAuto[aria-checked=true]{background:#1a3730;color:var(--mint)}
+#autoHint{margin-top:7px;font-size:13px}
+.feedScope{display:flex;gap:9px;align-items:flex-start;margin:14px 5px 22px}
+.feedScope .i{width:18px}
+.feedLinks button{font-size:13px;color:var(--gold);padding:0 4px}
+.feedLinks button:last-child{color:#c0c4cc}
+.historyTitle{margin-bottom:11px}
+.history strong{display:block;margin-bottom:3px;font-size:14px}
+.history p{font-size:13px}
+.history p+strong{margin-top:13px;border-top:1px solid var(--line);padding-top:13px}
+#releaseNotes{overflow-wrap:anywhere}
+@media(max-height:720px) and (orientation:portrait){
+  #welcome .machine{max-width:224px;margin:6px auto}
+  #welcome label{margin-top:14px}
+  #welcome #openStudio{margin-top:12px}
+  #welcome .choices{margin-top:8px;padding-top:6px}
+}

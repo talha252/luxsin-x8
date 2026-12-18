@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 175 144">
+  <defs>
+    <linearGradient id="skin" x2=".2" y2="1">
+      <stop stop-color="#505357"/><stop offset=".11" stop-color="#30333a"/>
+      <stop offset=".26" stop-color="#1b1f24"/><stop offset=".6" stop-color="#080a0d"/>
+      <stop offset=".95" stop-color="#282b2e"/><stop offset="1" stop-color="#101115"/>
+    </linearGradient>
+    <linearGradient id="steel" x1=".1" y1=".05" x2=".85" y2=".84">
+      <stop stop-color="#696c73"/><stop offset=".29" stop-color="#c6c3ba"/>
+      <stop offset=".52" stop-color="#898d92"/><stop offset=".82" stop-color="#52585c"/>
+      <stop offset="1" stop-color="#817e79"/>
+    </linearGradient>
+    <linearGradient id="arm" x2=".15" y2=".98">
+      <stop stop-color="#41454a"/><stop offset=".32" stop-color="#85888d"/>
+      <stop offset=".75" stop-color="#62676b"/><stop offset="1" stop-color="#292d31"/>
+    </linearGradient>
+    <linearGradient id="metal" x1=".1" y1=".1" x2=".95" y2=".6">
+      <stop stop-color="#76787c"/><stop offset=".19" stop-color="#44484e"/>
+      <stop offset=".58" stop-color="#222529"/><stop offset=".85" stop-color="#3b3f42"/>
+      <stop offset="1" stop-color="#1c1e21"/>
+    </linearGradient>
+    <linearGradient id="foil" x2=".48" y2=".9">
+      <stop stop-color="#c3bfba"/><stop offset=".32" stop-color="#66696e"/>
+      <stop offset=".73" stop-color="#2f3236"/><stop offset="1" stop-color="#99958d"/>
+    </linearGradient>
+    <radialGradient id="cushion" cx=".46" cy=".55" r=".56">
+      <stop offset=".36" stop-color="#060708"/><stop offset=".52" stop-color="#0c0e11"/>
+      <stop offset=".7" stop-color="#21242a"/><stop offset=".8" stop-color="#34373c"/>
+      <stop offset=".88" stop-color="#272a30"/><stop offset="1" stop-color="#080a0b"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-opacity=".85"/><stop offset="1" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grain" width="2.8" height="3.2" patternUnits="userSpaceOnUse">
+      <circle r=".6" cx=".7" cy=".8" fill="#111318"/>
+      <circle r=".6" cx="2.1" cy="2.4" fill="#111318"/>
+      <path d="M.3 1.3h.8m.6 1.6h.8" stroke="#aaa9a6" stroke-width=".29"/>
+    </pattern>
+    <g id="pin">
+      <circle r="2.2" fill="#101215" stroke="#878c8e" stroke-width=".55"/>
+      <circle r="1.15" fill="url(#foil)"/>
+    </g>
+  </defs>
+  <ellipse cx="84" cy="134" rx="73" ry="6" fill="url(#shadow)"/>
+  <!-- The far cup reveals the ear pad and recessed driver fabric. -->
+  <g transform="translate(47 98) rotate(-18)">
+    <ellipse cx="-6" rx="25" ry="35" fill="url(#metal)" stroke="#676a6f" stroke-width=".65"/>
+    <ellipse cx="-1" rx="24" ry="34.6" fill="#111417" stroke="#33363b" stroke-width="1.5"/>
+    <ellipse cx="8" rx="23.5" ry="33.7" fill="url(#skin)" stroke="#101214" stroke-width="1"/>
+    <ellipse cx="13" rx="19.5" ry="32.3" fill="url(#cushion)" stroke="#515459" stroke-width=".65"/>
+    <ellipse cx="14.2" cy=".8" rx="10.7" ry="20.2" fill="#07090b" stroke="#141519" stroke-width="1.2"/>
+    <ellipse cx="12" cy="2.1" rx="8.1" ry="17.2" fill="#191b1f"/>
+    <ellipse cx="12" cy="2.1" rx="8.1" ry="17.2" fill="url(#grain)" opacity=".45"/>
+    <path d="M2 -24Q11 -34 20 -26M-3 -10Q-5 -1 -2 10" fill="none" stroke="#76787b" stroke-width=".8" opacity=".52"/>
+    <path d="M3 21Q9 32 18 29" fill="none" stroke="#393c41" stroke-width="1.2"/>
+  </g>
+  <path d="M21 51Q12 68 14 82L22 102Q25 105 28 101Q29 99 27 96L21 80Q20 74 23 70L39 62 39 55 29 58 31 51Z"
+        fill="url(#arm)" stroke="#92969c" stroke-width=".7"/>
+  <use xlink:href="#pin" x="25" y="99"/>
+  <!-- Padded arc, inner edge and the seam across the headband. -->
+  <path d="M18 53C22 23 50 5 82 5.5C119 6 143 28 149 53L144 61 128 60C123 32 99 23 77 23C54 23 38 37 34 56L25 58Z"
+        fill="url(#skin)" stroke="#76787c" stroke-width="1"/>
+  <path d="M23 51C29 27 47 12 76 11C105 10 132 25 139 53"
+        stroke="#171a1f" stroke-width="2.3" fill="none"/>
+  <path d="M23 49C31 24 52 10 79 10C105 10 130 25 138 48"
+        stroke="#63666a" stroke-width=".75" fill="none" stroke-dasharray="1.7 1.3"/>
+  <path d="M31 47C37 24 57 16 77 16C103 16 122 28 128 53Q125 56 121 51C111 33 94 27 78 27Q49 28 37 51Z"
+        fill="url(#skin)" stroke="#3c4045" stroke-width=".6"/>
+  <path d="M32 45C44 19 65 17 81 17Q113 18 125 45" fill="none" stroke="#88898a" stroke-opacity=".47" stroke-width="1"/>
+  <path d="M19 41 35 47 32 59 16 53Z" fill="url(#metal)" stroke="#74777a" stroke-width=".6"/>
+  <path d="M21 44 30 47M19 51 28 54" stroke="#797a7a" stroke-width=".65"/>
+  <!-- The closer cup is a sealed, textured disc in an angled fork. -->
+  <g transform="translate(120 101) rotate(16)">
+    <ellipse cx="-15.4" rx="26.5" ry="35" fill="url(#skin)" stroke="#55585d" stroke-width=".8"/>
+    <path d="M-20 -34Q-35 -31 -40 -13M-37 18Q-26 35 -13 34" stroke="#4b4d50" fill="none" stroke-width="1.1"/>
+    <ellipse cx="-6" rx="29.2" ry="35" fill="#111316" stroke="#525659" stroke-width="1"/>
+    <ellipse rx="30.3" ry="35" fill="url(#metal)" stroke="url(#foil)" stroke-width="1.15"/>
+    <ellipse cx="2" rx="27.3" ry="31.7" fill="#111316" stroke="#62656a" stroke-width=".8"/>
+    <ellipse cx="3" rx="25.3" ry="29.9" fill="url(#metal)" stroke="url(#foil)" stroke-width=".85"/>
+    <ellipse cx="3" rx="24.1" ry="28.45" fill="url(#grain)" opacity=".83"/>
+    <path d="M-13 -23Q-2 -34 11 -28M15 28Q20 24 24 18" fill="none" stroke="#afaba3" stroke-opacity=".7" stroke-width=".65"/>
+  </g>
+  <path d="M129 49 144 51 146 62C158 69 166 81 161 94L152 110Q147 115 144 110L145 105 153 91C157 80 144 70 134 67L120 64 104 62 96 66 90 78Q87 86 83 82L82 78 89 62Q90 59 96 58L125 56Z"
+        fill="url(#steel)" stroke="#32363b" stroke-width="1.2"/>
+  <path d="M84 76 91 63Q92 60 97 60L123 58M143 62Q168 77 159 95L151 109"
+        fill="none" stroke="#dbd6c9" stroke-width=".85"/>
+  <path d="M126 48 128 56 144 60 145 52Z" fill="url(#arm)" stroke="#171a1f" stroke-width=".7"/>
+  <path d="M129 51 133 57M133 52 137 58M137 53 141 59" stroke="#22252a" stroke-width=".8"/>
+  <path d="M125 40 145 41 150 54 129 53Z" fill="url(#metal)" stroke="#878a8b" stroke-width=".75"/>
+  <path d="M130 43H142L145 51H133Z" fill="#16191d" stroke="#50545a" stroke-width=".6"/>
+  <use xlink:href="#pin" x="86.2" y="79.6"/>
+  <use xlink:href="#pin" x="148.5" y="108.3"/>
+</svg>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 175 144">
+  <defs>
+    <linearGradient id="box" x2=".5" y2="1">
+      <stop stop-color="#505459"/><stop offset=".32" stop-color="#35383d"/>
+      <stop offset=".8" stop-color="#272a30"/><stop offset="1" stop-color="#181b1e"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#30363b"/><stop offset=".58" stop-color="#15181c"/>
+      <stop offset=".84" stop-color="#101215"/><stop offset="1" stop-color="#393d43"/>
+    </linearGradient>
+    <linearGradient id="plate" x2=".3" y2="1">
+      <stop stop-color="#282b30"/><stop offset=".52" stop-color="#14171a"/>
+      <stop offset="1" stop-color="#0e1013"/>
+    </linearGradient>
+    <linearGradient id="rim" x2=".36" y2="1">
+      <stop stop-color="#81848a"/><stop offset=".32" stop-color="#474b51"/>
+      <stop offset=".69" stop-color="#15171b"/><stop offset="1" stop-color="#5b5f62"/>
+    </linearGradient>
+    <radialGradient id="surround">
+      <stop offset=".65" stop-color="#0b0d10"/><stop offset=".79" stop-color="#141619"/>
+      <stop offset=".86" stop-color="#393d41"/><stop offset=".91" stop-color="#2d3134"/>
+      <stop offset="1" stop-color="#08090a"/>
+    </radialGradient>
+    <linearGradient id="cone" x2=".25" y2="1">
+      <stop stop-color="#07080a"/><stop offset=".3" stop-color="#16181c"/>
+      <stop offset=".68" stop-color="#282b2e"/><stop offset="1" stop-color="#515458"/>
+    </linearGradient>
+    <radialGradient id="dome" cx=".35" cy=".24" r=".75">
+      <stop stop-color="#636669"/><stop offset=".34" stop-color="#363a3e"/>
+      <stop offset=".74" stop-color="#181b1e"/><stop offset="1" stop-color="#090b0d"/>
+    </radialGradient>
+    <radialGradient id="silk" cx=".38" cy=".23" r=".77">
+      <stop stop-color="#a2a09b"/><stop offset=".2" stop-color="#54585d"/>
+      <stop offset=".56" stop-color="#1d2024"/><stop offset="1" stop-color="#070809"/>
+    </radialGradient>
+    <radialGradient id="shadow">
+      <stop stop-opacity=".92"/><stop offset="1" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bolt">
+      <circle r="1.23" fill="#08090b" stroke="#51555a" stroke-width=".3"/>
+      <path d="M-.59 .16 0-.5 .59 .16 0 .59Z" fill="#36393e"/>
+    </g>
+    <g id="speaker">
+      <ellipse cx="45.5" cy="129" rx="41" ry="6.5" fill="url(#shadow)"/>
+      <path d="M5 15Q5 12 9 11.6L73 10.4Q75 10.4 78 11.3L84 13.8 16 19Z"
+            fill="#45494d" stroke="#66696c" stroke-width=".55"/>
+      <path d="M5 15Q5 12 8 13L17 16V127Q15 128 13 126L6 120Q5 119 5 116Z"
+            fill="url(#edge)" stroke="#42464b" stroke-width=".5"/>
+      <path d="M6 17V116Q6 119 9 121" fill="none" stroke="#747779" stroke-opacity=".42" stroke-width=".7"/>
+      <g transform="matrix(1 -.028 0 1 15 16)">
+        <rect width="70" height="111.5" rx="3.3" fill="url(#box)" stroke="#141519" stroke-width=".7"/>
+        <path d="M.7 108V4Q.7 .6 4 .6H66Q69.4 .6 69.4 4" stroke="#929499" stroke-opacity=".65" stroke-width=".7" fill="none"/>
+        <path d="M3 110.6H66Q69.5 110.6 69.5 107V6" fill="none" stroke="#111317" stroke-width="1"/>
+        <g transform="translate(35 23.4)">
+          <circle r="19.6" fill="url(#plate)" stroke="url(#rim)" stroke-width="1"/>
+          <circle r="17.7" fill="none" stroke="#090b0d" stroke-width=".7"/>
+          <circle r="13.4" fill="#212428" stroke="#0b0e10" stroke-width=".5"/>
+          <circle r="10.9" fill="url(#surround)"/>
+          <circle r="7.1" fill="#060708" stroke="#4d5156" stroke-width=".45"/>
+          <circle r="5.8" fill="url(#silk)"/>
+          <use xlink:href="#bolt" x="-11.6" y="-10.5"/><use xlink:href="#bolt" x="11.6" y="-10.5"/>
+          <use xlink:href="#bolt" x="-11.6" y="10.5"/><use xlink:href="#bolt" x="11.6" y="10.5"/>
+        </g>
+        <g transform="translate(35 74.5)">
+          <circle r="31" fill="url(#plate)" stroke="url(#rim)" stroke-width="1.1"/>
+          <circle r="27.3" fill="#090b0e" stroke="#303439" stroke-width=".75"/>
+          <circle r="26" fill="url(#surround)"/>
+          <path d="M-22.5 -4A23 23 0 0 1 20 -11" fill="none" stroke="#65696c" stroke-width="1"/>
+          <circle r="20.5" fill="url(#cone)" stroke="#090b0d" stroke-width=".85"/>
+          <circle r="12.4" fill="#15171b" stroke="#494e54" stroke-width=".45"/>
+          <circle r="11.2" fill="url(#dome)" stroke="#111315" stroke-width=".7"/>
+          <path d="M-16 11Q-12 18 -3 19.5" stroke="#74787a" stroke-width=".5" fill="none"/>
+          <use xlink:href="#bolt" y="28.9"/><use xlink:href="#bolt" y="-28.9"/>
+          <use xlink:href="#bolt" x="-25" y="-14.45"/><use xlink:href="#bolt" x="25" y="-14.45"/>
+          <use xlink:href="#bolt" x="-25" y="14.45"/><use xlink:href="#bolt" x="25" y="14.45"/>
+        </g>
+      </g>
+    </g>
+    <g id="accents">
+      <g fill="#dddcd6" transform="translate(29.4 107.5) skewX(-30)">
+        <rect width="6" height="1.5"/><rect x="7" width="1.4" height="1.5"/>
+        <rect x="9" width="1.4" height="1.5"/><rect x="11" width="1.4" height="1.5"/>
+      </g>
+      <circle cx="60.3" cy="23" r="1.6" fill="#d8f6ff" opacity=".18"/>
+      <circle cx="60.3" cy="23" r=".75" fill="#eef9ff"/>
+    </g>
+  </defs>
+  <use xlink:href="#speaker"/>
+  <use xlink:href="#speaker" transform="translate(175 0) scale(-1 1)"/>
+  <use xlink:href="#accents" transform="matrix(1 -.028 0 1 15 16)"/>
+  <use xlink:href="#accents" transform="matrix(1 .028 0 1 90 14.04)"/>
+</svg>

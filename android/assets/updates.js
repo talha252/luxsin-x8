@@ -1,0 +1,94 @@
+'use strict';
+// Native code owns the credential, network and package installer. This view only
+// sends fixed actions and renders redacted fields, including untrusted release notes.
+window.X8Updates=function({$,icon,show}){
+  const host=$('updates'), native=window.AppUpdates, banner=$('newBuild');
+  const errors={
+    network:'Couldn’t reach GitHub. Check the internet connection and try again.',
+    access:'GitHub denied access or the release was missing. Check token expiry and repository access.',
+    invalid:'The release failed verification. Check again before installing.',
+    key:'The phone could not open its secure storage. Reconnect with a new token.',
+    storage:'Couldn’t save the update. Check available storage.',
+    failed:'Update check failed. Check again or reconnect.',
+    installer:'Android could not open its installer. Check the app installation permission.',
+    older:'The feed has an older release. Your installed app stays in place.'
+  };
+  host.innerHTML=
+    '<div class="panel pad releaseHero"><div class="row"><small>X8 MONITOR</small><span class="chip" id="feedTag"></span></div>'+
+    '<h1 id="installed"></h1><p id="feedStatus" role="status"></p><p id="feedTime" class="small"></p></div>'+
+    '<div id="readyCard" class="panel pad" hidden><small>UPDATE READY</small><h2 id="releaseName"></h2>'+
+    '<p id="releaseNotes"></p><details><summary>Verification details</summary><p id="releaseHash"></p></details>'+
+    '<p id="installHint" class="small"></p><button class="primary" data-feed="install"></button></div>'+
+    '<section id="feedSetup" class="panel pad"><h3>Connect GitHub</h3>'+
+    '<p>Use a fine-grained token for <strong>talha252/luxsin-x8</strong>. Select only this repository and give <strong>Contents</strong> read-only access.</p>'+
+    '<button data-feed="github" class="updateLine">'+icon('lock')+'Create token on GitHub'+icon('next')+'</button>'+
+    '<button data-feed="connect" class="primary">Connect on this phone</button>'+
+    '<p class="small">Enter the token in the Android dialog. Keep it private. The app checks now and enables daily downloads on unmetered networks.</p></section>'+
+    '<section class="panel pad" id="feedConfig" hidden>'+
+    '<div class="row"><h3>Automatic updates</h3><button id="feedAuto" role="switch" aria-checked="false">Off</button></div>'+
+    '<p id="autoHint"></p><button class="primary" data-feed="check">Check now</button>'+
+    '<div class="row feedLinks"><button data-feed="connect">Replace token</button><button data-feed="forget">Disconnect</button></div>'+
+    '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
+    '<p class="small feedScope">'+icon('lock')+'<span>Updates only X8 Monitor. Android asks before installing. Your X8 firmware and audio settings stay untouched.</span></p>'+
+    '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.10.0 · Soundware</strong><p>Open LYD 5 and T5 specifications offline, compare profiles and get verified app updates.</p>'+
+    '<strong>0.9.0 · Overview</strong><p>Signal routing, on-demand EQ preview and clearer connection status.</p>'+
+    '<strong>0.8.0 · AI EQ</strong><p>Design drafts with ChatGPT, MCP or the on-device model.</p></div>';
+  const put=(id,value)=>{$(id).textContent=value;};
+  let last=null, timer=0;
+  function action(name){
+    if(!native)return;
+    try{native.action(name);}catch(e){put('feedStatus','Android update service unavailable.');}
+    setTimeout(refresh,150);
+  }
+  function paint(s){
+    const available=!!s.version, linked=!!s.configured, ready=!!s.ready;
+    const error=errors[s.result]||'';
+    put('installed','v'+(s.version||'0.10.0'));
+    put('feedTag',!available?'Preview':s.busy?'Checking…':error?'Review':ready?'Verified':s.auto?'Automatic':linked?'Paused':'Set up');
+    $('feedTag').classList.toggle('ok',!error&&!s.busy&&(ready||s.auto));
+    $('feedStatus').classList.toggle('warning',!!error&&!s.busy);
+    put('feedStatus',!available?'Open X8 Monitor on Android to manage updates.':
+      s.busy?'Checking the private release and verifying files…':error||
+      (ready?'A verified app update is ready.':!linked?'Set up automatic app updates.':
+      s.result==='current'?'You have the latest release.':'Ready to check for updates.'));
+    put('feedTime',s.checked?'Last check · '+new Date(s.checked).toLocaleString([],{
+      day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'');
+    $('feedSetup').hidden=!available||linked;
+    $('feedConfig').hidden=!linked;
+    $('feedAuto').setAttribute('aria-checked',String(!!s.auto));
+    put('feedAuto',s.auto?'On':'Off');
+    $('feedAuto').onclick=()=>action(s.auto?'pause':'resume');
+    put('autoHint',s.auto?(s.scheduled?'Checks daily on unmetered networks. New versions download automatically.':
+      'Background scheduling unavailable. Checks when you open the app on an unmetered network.'):
+      'Automatic downloads are paused. Check now uses your current connection.');
+    $('readyCard').hidden=banner.hidden=!ready;
+    $('more').classList.toggle('waiting',ready);
+    if(ready){
+      banner.querySelector('span').textContent='App update · v'+s.ready+' ready';
+      put('releaseName','X8 Monitor '+s.ready);
+      put('releaseNotes',s.notes);
+      put('releaseHash','Same package and signing certificate · '+Math.ceil(s.size/1024)+' KiB · SHA-256 '+s.sha);
+      put('installHint',s.allowed?'Android will ask you to confirm the installation.':
+        'Allow this app to install updates in Android settings. Return here and tap Install update.');
+      host.querySelector('[data-feed=install]').textContent=s.allowed?'Install update':'Open Android settings';
+    }
+    for(const button of host.querySelectorAll('button'))button.disabled=!!s.busy||!available;
+  }
+  function refresh(){
+    clearTimeout(timer);
+    let raw='{}', s={};
+    try { if(native){raw=native.state();s=JSON.parse(raw);} } catch(e){raw='{}';}
+    if(raw!==last){paint(s);last=raw;}
+    if(native&&!document.hidden){
+      const visible=!$('tools').hidden&&!host.hidden;
+      timer=setTimeout(refresh,s.busy?650:visible?1300:30000);
+    }
+  }
+  banner.onclick=show;
+  for(const button of host.querySelectorAll('[data-feed]'))button.onclick=()=>action(button.dataset.feed);
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('focus',refresh);
+  refresh();
+  return {refresh};
+};

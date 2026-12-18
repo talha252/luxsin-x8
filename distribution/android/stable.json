@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "package": "com.lab.x8",
+  "versionCode": 1000,
+  "versionName": "0.10.0",
+  "size": 161285,
+  "sha256": "bce34f7f80a3ad6960e9b4f00c04c98eeac0f1de311e904ca7b2fb4fe3fdccd7",
+  "notes": "Automatic private app updates, offline LYD 5 and T5 specifications, and shortcuts to compare each model's EQ profiles."
+}

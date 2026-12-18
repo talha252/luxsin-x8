@@ -29,12 +29,15 @@ public final class MainActivity extends AssetActivity {
     private Runnable deadline;
     private Runnable pendingBack;
     private Runnable unregisterBack;
+    private UpdatePanel updatePanel;
 
     @Override boolean simulator() { return false; }
 
     @Override void initialize() {
         prefs = getSharedPreferences("local", MODE_PRIVATE);
         page.addJavascriptInterface(new Dashboard(), "X8");
+        updatePanel = new UpdatePanel(this);
+        page.addJavascriptInterface(updatePanel, "AppUpdates");
         if (Build.VERSION.SDK_INT >= 33) unregisterBack = PlatformBack.register(this);
     }
 
@@ -196,10 +199,12 @@ public final class MainActivity extends AssetActivity {
         super.onResume();
         openingLab = false;
         foreground = true;
+        updatePanel.resume();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
     }
 
     @Override protected void onPause() {
+        updatePanel.pause();
         foreground = false;
         finishBack(true);
         cancelRead();
@@ -212,6 +217,8 @@ public final class MainActivity extends AssetActivity {
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();
         cancelRead();
+        updatePanel.close();
+        page.removeJavascriptInterface("AppUpdates");
         page.removeJavascriptInterface("X8");
         worker.shutdownNow();
         closer.shutdown();

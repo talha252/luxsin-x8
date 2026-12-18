@@ -272,6 +272,7 @@
       studio.show(ui.view());
     }else studio.hide();
     tab=next;lastRender='';
+    $('dashTools').hidden=next!=='dashboard';
     $('connected').classList.toggle('studioTab',next==='studio');
     document.querySelectorAll('[data-tab]').forEach(b=>{
       const selected=b.dataset.tab===next;
@@ -308,7 +309,11 @@
     $('shade').hidden=true;
     if(!$('status').disabled)$('status').focus({preventScroll:true});
   }
+  const tools=window.X8Soundware({$,esc,icon,ui,compareProfile(index){
+    compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
+  }});
   window.x8Back=()=>{
+    if(tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(!$('studio').hidden){
       if(studio.back?.())return true;

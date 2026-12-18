@@ -1,8 +1,18 @@
-# Luxsin X8 · Monitor 0.9.0 and firmware lab 0.7.0
+# Luxsin X8 · Monitor 0.10.0 and firmware lab 0.7.0
 
 18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
 
-Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. The app has no device setting or update actions. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
+Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. The app only reads from the X8. Its updater handles Android app releases. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
+
+## Soundware and private app updates in 0.10
+
+Install [X8-Monitor-v0.10.0.apk](distribution/android/X8-Monitor-v0.10.0.apk) over 0.9. Open **App updates** and follow the [one-time GitHub setup](android/docs/updates.md). The app checks daily on unmetered connections and downloads newer signed APKs automatically. Android asks you to confirm installation. The X8 firmware stays unchanged.
+
+Open **Soundware** on the start screen or tap **…** while connected. Switch between models to inspect specifications, connector details and LYD 5 switches. The cards link to each model’s three local profile comparisons in a demo or connected session. Tap **Listening on** in AI EQ to view your selected model. See [sources and next priorities](docs/soundware.md).
+
+| Dynaudio LYD 5 | beyerdynamic T5, third generation | Update setup |
+| --- | --- | --- |
+| ![LYD 5 reference](reports/lyd5.png) | ![T5 reference](reports/t5.png) | ![Private updates](reports/updates.png) |
 
 ## Overview in 0.9
 
@@ -55,7 +65,7 @@ These are software test results. Android installation, the stock 1.0.31.0 respon
 
 ## First session on the phone
 
-1. Install the separately supplied test-signed **X8-Monitor-v0.9.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
+1. Install the separately supplied test-signed **X8-Monitor-v0.10.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect read-only**. No connection starts on launch.
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
@@ -119,7 +129,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `make simulator` | Compile the same C policies to a freestanding WebAssembly module. Generate the HTML in build and update the Android asset. |
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
-| `tests/ui_monitor.py`, `tests/ui_dashboard.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
+| `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
 | [Android build](android/BUILD.md) and [transport tests](android/docs/transport.md) | Rebuild and verify the APK and run the Java fixtures. A locally generated signing key differs from the supplied test key. |
 | `make console` and `make sample` | Rebuild the older [0.4 console fixture](X8-Recovery-Lab.html) and the RGB565 display diagnostic. |
 

@@ -1,6 +1,8 @@
 # Luxsin X8 · Firmware and API development plan
 
-**Roadmap revision 6 · 18 December 2026 · Stock 1.0.31.0**
+**Roadmap revision 7 · 18 December 2026 · Stock 1.0.31.0**
+
+> **Android 0.10.0** · [Private Android updates](../android/docs/updates.md) and [Soundware references](soundware.md) are implemented. Validate GitHub access, scheduled download and installation on the phone. The next app priority is a versioned EQ library with listening notes and Undo. Firmware lab remains at 0.7.0.
 
 > **Android 0.9.0** · The [dashboard](../README.md#overview-in-09) now shows signal routing, processing state and an optional preview of the selected EQ. The next phone check covers stale readings, preset identity and Android Back. No firmware image or physical X8 changes are part of this release.
 

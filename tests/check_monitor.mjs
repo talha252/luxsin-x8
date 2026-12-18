@@ -491,7 +491,7 @@ test('Check records three fresh reads, numeric summaries only and no extra backg
   r.tick(16);r.answer('counter',199);
   r.tick(51);r.answer('peq',{...presets(),peq:[{name:'Private name'},{invalid:1}]});
   assert.equal(r.m.report(),[
-    'X8 Monitor 0.9.0 | Read-only check','syncData ok 12 ms','msgCount ok 16 ms',
+    'X8 Monitor 0.10.0 | Read-only check','syncData ok 12 ms','msgCount ok 16 ms',
     'syncPeq ok 51 ms','Firmware ID 123','Presets 2 | Unreadable 1','Reconnects 0'
   ].join('\n'));
   assert.deepEqual(r.reads.map(x=>x.kind),['state','counter','state','counter','peq']);
@@ -508,7 +508,9 @@ test('First failure keeps only a sanitized reason and stops until a new attempt'
     r.m.connect(address,false);r.answer('state',reason,false);
     const expected=['wrong_device','timeout','invalid_data'].includes(reason)?reason:'offline';
     assert(r.m.report().includes('syncData '+expected+' 0 ms\nmsgCount skipped\nsyncPeq skipped'));
-    assert(!r.m.report().includes('10.')&&!r.v().state&&!r.v().ip);
+    // Reject an entire IPv4 literal regardless of network. The version can include "10.".
+    assert.doesNotMatch(r.m.report(),/\b(?:\d{1,3}\.){3}\d{1,3}\b/);
+    assert(!r.v().state&&!r.v().ip);
     r.idle(35000);r.live();assert.equal(r.m.report(),'');
   }
 });
