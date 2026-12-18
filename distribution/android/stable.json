@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 2300,
-  "versionName": "0.23.0",
-  "size": 475410,
-  "sha256": "799ed84b804f78930f71ef93184d3da6ab1e96946dafd486299cf4cd00b084c1",
-  "notes": "Live Processing is now on Overview. Review audio, Bluetooth, display, DAC, routing and power settings in Controls. Advanced changes require a second confirmation. Find device checks in Activity."
+  "versionCode": 2301,
+  "versionName": "0.23.1",
+  "size": 479506,
+  "sha256": "274a9454760fb3dac3e8592413ce8fbfb01de68e7887b4946f7036ca514096e6",
+  "notes": "Overview fits on one screen with Processing and the EQ curve. Apply on X8 reuses matching presets or creates and selects a new one, then checks the result. Local EQ design opens first."
 }
