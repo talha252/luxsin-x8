@@ -50,20 +50,44 @@ jobs:
           git add -- distribution/android/stable.json
           git commit -m "Publish approved X8 Monitor update feed"
           git push origin HEAD:refs/heads/main
-      - name: Confirm availability from the private main branch
+  delivery:
+    needs: [verify, publish]
+    if: >-
+      always() && !cancelled() && github.event.repository.private &&
+      github.actor == 'talha252' && needs.verify.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (needs.verify.outputs.changed == 'false' && needs.publish.result == 'skipped'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Read stable.json and the signed APK via the private Android endpoints
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           base="repos/$GITHUB_REPOSITORY/contents/distribution/android"
           name="X8-Monitor-v$(jq -r .versionName android/approved.json).apk"
+          mkdir -p "$RUNNER_TEMP/remote"
+          fetch() {
+            gh api -H 'Accept: application/vnd.github.raw+json' -H 'Accept-Encoding: identity' -H 'Cache-Control: no-store' "$base/$1?ref=main" > "$RUNNER_TEMP/remote/$1"
+          }
           for attempt in 1 2 3 4 5; do
-            if gh api -H 'Accept: application/vnd.github.raw+json' "$base/stable.json?ref=main" > "$RUNNER_TEMP/feed" &&
-              cmp -s android/approved.json "$RUNNER_TEMP/feed" &&
-              gh api -H 'Accept: application/vnd.github.raw+json' "$base/$name?ref=main" > "$RUNNER_TEMP/apk" &&
-              cmp -s "distribution/android/$name" "$RUNNER_TEMP/apk"; then
+            if fetch stable.json &&
+              cmp -s android/approved.json "$RUNNER_TEMP/remote/stable.json" &&
+              fetch "$name" &&
+              cmp -s "distribution/android/$name" "$RUNNER_TEMP/remote/$name"; then
               echo "Published feed and signed APK match the approved release."
               exit 0
             fi
             sleep 4
           done
           exit 1
+      - name: Replay downloaded release with Android feed reader
+        run: |
+          mkdir -p "$RUNNER_TEMP/classes"
+          javac -encoding UTF-8 -d "$RUNNER_TEMP/classes" android/src/com/lab/x8/{Json,ReleaseFeed}.java android/tests/com/lab/x8/VerifyPublishedFeed.java
+          java -cp "$RUNNER_TEMP/classes" com.lab.x8.VerifyPublishedFeed "$RUNNER_TEMP/remote" "$(jq -r .versionName android/approved.json)" "$(jq -r .versionCode android/approved.json)"
