@@ -12,12 +12,14 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongSupplier;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
@@ -170,6 +172,119 @@ final class X8Client {
 
     private static boolean within(Object value, long min, long max) {
         return value instanceof Long && (Long) value >= min && (Long) value <= max;
+    }
+
+    // Deliberately narrower than both syncData and the setting endpoint.
+    // No caller-supplied parameter name is interpolated into a request.
+    private enum Control {
+        input(0,5), screenLight(0,2), buttonLight(0,3), knob_breathlight(0,1),
+        color_enable(0,1), color_bass_gain(-100,100), color_mid_gain(-100,100),
+        color_treble_gain(-100,100), loudness_enable(0,1), loudness_bass_gain(0,100),
+        loudness_treble_gain(0,100), loudness_threshold_gain(-40,0),
+        crossfeed_enable(0,1), crossfeed_value(0,2), width_enable(0,1), width_value(0,100);
+
+        final int min, max;
+        Control(int min, int max) { this.min = min; this.max = max; }
+        boolean accepts(Object n) { return within(n, min, max); }
+
+        boolean allowed(Map<?,?> state, Long target) {
+            if (!"Luxsin-X8".equals(state.get("device")) || !within(state.get("version"), 0, 4294967295L)
+                    || !within(state.get("msgCount"), Integer.MIN_VALUE, 4294967295L)
+                    || !input.accepts(state.get("input")) || !within(state.get("output"), 0, 3)
+                    || !within(state.get("volume"), 0, 200) || !accepts(state.get(name()))
+                    || !accepts(target) || target.equals(state.get(name()))) return false;
+            if (this == screenLight || this == buttonLight || this == knob_breathlight) return true;
+
+            boolean headphones = Long.valueOf(2).equals(state.get("output"));
+            if (!within(state.get("dacGain"), 0, 3)) return false;
+            if (!headphones && (!Long.valueOf(0).equals(state.get("output"))
+                    || !Long.valueOf(0).equals(state.get("dacVolumeDirect")))) return false;
+            if (this == input) return true;
+            if (!headphones && (this == crossfeed_enable || this == crossfeed_value)) return false;
+            if (!Long.valueOf(1).equals(state.get("dsp_enable"))
+                    || !Long.valueOf(1).equals(state.get("audio_enable"))
+                    || directFormat(state.get("audioFormat"))) return false;
+
+            // Never activate a group with an unknown stored boost or preset.
+            String group = name().substring(0, name().indexOf('_') + 1);
+            if (!within(state.get(group + "enable"), 0, 1)) return false;
+            if (name().endsWith("_enable") && target == 1L) {
+                for (Control c : values())
+                    if (c.name().startsWith(group) && !c.accepts(state.get(c.name()))) return false;
+            }
+            return true;
+        }
+    }
+
+    private static final Pattern DSD = Pattern.compile("\\bDSD", Pattern.CASE_INSENSITIVE);
+    private static final Pattern RATE = Pattern.compile(
+            "(\\d{2,6}(?:[.,]\\d+)?)\\s*(k?)hz", Pattern.CASE_INSENSITIVE);
+
+    private static boolean directFormat(Object format) {
+        if (!(format instanceof String)) return false;
+        String s = (String) format;
+        if (DSD.matcher(s).find()) return true;
+        Matcher m = RATE.matcher(s);
+        if (!m.find()) return false;
+        double hz = Double.parseDouble(m.group(1).replace(',', '.')) * (m.group(2).isEmpty() ? 1 : 1000);
+        return hz > 192000;
+    }
+
+    // Use the full sanitized snapshot, including settings in the same group.
+    // Bluetooth status may change independently. After a write the counter
+    // may advance or wrap, and an input change can acquire a different format.
+    private static boolean controlMatches(Map<?,?> before, Map<?,?> live, Control key, Long target) {
+        Map<Object,Object> expected = new LinkedHashMap<>(before);
+        Map<Object,Object> actual = new LinkedHashMap<>(live);
+        expected.remove("bt_status");
+        actual.remove("bt_status");
+        if (target != null) {
+            if (!live.containsKey("msgCount")) return false;
+            expected.put("msgCount", live.get("msgCount"));
+            expected.put(key.name(), target);
+            if (key == Control.input) {
+                expected.remove("audioFormat");
+                actual.remove("audioFormat");
+            }
+        }
+        return expected.equals(actual);
+    }
+
+    Result changeControl(String expected, BooleanSupplier stillCurrent) {
+        if (!attempted.compareAndSet(false, true)) return Result.failure("busy");
+        if (cancelled || !stillCurrent.getAsBoolean()) return Result.failure("paused");
+        if (expected == null || expected.length() > 4096) return Result.failure("invalid_data");
+        try {
+            Object parsed = Json.parse(expected);
+            if (!(parsed instanceof Map)) return Result.failure("invalid_data");
+            Map<?,?> intent = (Map<?,?>) parsed;
+            if (intent.size() != 3 || !(intent.get("key") instanceof String)
+                    || !(intent.get("value") instanceof Long) || !(intent.get("before") instanceof Map))
+                return Result.failure("invalid_data");
+            Control key = Control.valueOf((String) intent.get("key"));
+            Long value = (Long) intent.get("value");
+            Map<?,?> before = (Map<?,?>) intent.get("before");
+            if (!key.allowed(before, value)) return Result.failure("invalid_data");
+            Result first = read("state", stillCurrent);
+            if (!first.ok) return first;
+            if (!controlMatches(before, (Map<?,?>) Json.parse(first.json), key, null))
+                return Result.failure("changed");
+
+            // Exactly one attempt. A reply can be lost even after acceptance.
+            // Only matching independent readback can establish success.
+            request("/dev/info.cgi?action=setting&" + key.name() + "=" + value, "ack", stillCurrent);
+            if (cancelled || Thread.currentThread().isInterrupted() || !stillCurrent.getAsBoolean())
+                return Result.failure("paused");
+            Result check = read("state", stillCurrent);
+            if (cancelled || Thread.currentThread().isInterrupted() || !stillCurrent.getAsBoolean())
+                return Result.failure("paused");
+            if (!check.ok && "\"wrong_device\"".equals(check.json)) return check;
+            if (!check.ok || !controlMatches(before, (Map<?,?>) Json.parse(check.json), key, value))
+                return Result.failure("unconfirmed");
+            return check;
+        } catch (IllegalArgumentException e) {
+            return Result.failure("invalid_data");
+        }
     }
 
     // Only the slot number reaches the wire. Bind both ends of the switch to

@@ -15,7 +15,10 @@
   const sample = {
     state:{device:'Luxsin-X8',version:0,volume:82,input:0,output:2,screenLight:1,
       uac_ver:0, audioFormat:'PCM 96 kHz · 24 bit',msgCount:23,dsp_enable:1,
-      audio_enable:1,peqEnable:1,peqSelect:0,pcm:2,dacGain:0,dreMode:0,dacVolumeDirect:0},
+      audio_enable:1,peqEnable:1,peqSelect:0,pcm:2,dacGain:0,dreMode:0,dacVolumeDirect:0,
+      buttonLight:2,knob_breathlight:1,color_enable:1,color_bass_gain:-10,color_mid_gain:5,
+      color_treble_gain:0,loudness_enable:0,loudness_bass_gain:20,loudness_treble_gain:10,
+      loudness_threshold_gain:-25,crossfeed_enable:0,crossfeed_value:1,width_enable:0,width_value:50},
     peq:{peqEnable:1,peqSelect:0,msgCount:23,peq:[
       {name:'Studio contour',preamp:-3,autoPre:0,filters:[
         {type:'LOW_SHELF',fc:96,gain:2.4,q:.71},{type:'PEAKING',fc:310,gain:-2,q:1},
@@ -40,7 +43,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.19.0 | Read-only check'];
+    const lines=['X8 Monitor 0.20.0 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
@@ -52,7 +55,7 @@
   }
   function resetData(){
     return {connected:false, demo:false, ip:'', live:false, busy:false, state:null,peq:null,
-      diagnostic:null,recovered:0,peqAction:'',volumeAction:'',turning:false,
+      diagnostic:null,recovered:0,peqAction:'',volumeAction:'',controlAction:'',turning:false,
       reason:'',eqError:'',eqLoading:false,eqAt:0,events:[],checks:0,latency:null,observed:0,checked:0};
   }
   let v=resetData(), timer, serial=0, active=null, nativeActive=true, queued=false;
@@ -71,6 +74,7 @@
     if(change?.selection)v.modeResult='unconfirmed';
     if(change){change=null;v.peqAction='unconfirmed';}
     if(active?.kind==='volume')v.volumeAction='unconfirmed';
+    if(active?.kind==='control')v.controlAction='unconfirmed';
     active=null; queued=false;
     v.busy=false; v.eqLoading=false;
   }
@@ -184,6 +188,48 @@
     v.volumeAction=!ok&&data==='changed'?'changed':'unconfirmed';
     invalidateEq();v.live=false;v.reason='Waiting for X8';
     wantState=true;wantEq=eqVisible;
+    schedule(0);repaint('action');
+  }
+  // Controls have a single owner and a separate review step. No timer can
+  // dispatch a setting. Only the new state returned by native may confirm it.
+  function canControl(){
+    const a=v.state,time=now();
+    return !!(v.connected&&v.live&&!v.demo&&visible()&&!v.turning&&!change&&
+      !v.diagnostic?.running&&typeof w.X8?.changeControl==='function'&&
+      (!active||active.kind==='counter')&&!wantState&&!wantEq&&!queued&&
+      v.checked&&time>=v.checked&&time-v.checked<4500&&v.observed&&
+      time>=v.observed&&time-v.observed<30000&&volumeState(a)&&
+      inRange(a.msgCount,-2147483648,4294967295));
+  }
+  function changeControl(key,value,before){
+    if(!canControl()||!w.X8Controls.allowed(v.state,key,value)||
+       !w.X8Controls.matches(before,v.state))return false;
+    if(active)cancelNative();
+    cancel();
+    const id=begin('control');
+    active.expected={key,value,before:v.state};
+    v.controlAction='sending';v.undoMode=null;v.modeResult='';
+    invalidateEq();
+    try{w.X8.changeControl(v.ip,id,JSON.stringify(active.expected));}
+    catch(_){w.x8Reply(id,false,'no_bridge');}
+    repaint('action');return true;
+  }
+  function finishControl(job,ok,data,immediate){
+    const {before,key,value}=job.expected;
+    if((ok&&data?.device!==undefined&&data.device!=='Luxsin-X8')||
+       (!ok&&(data==='wrong_device'||data==='invalid_host'))){
+      cancel();v=resetData();v.reason=data==='invalid_host'?failures.invalid_host:failures.wrong_device;
+      wantState=wantEq=eqVisible=false;repaint('error');return;
+    }
+    if(ok===true&&volumeState(data)&&inRange(data.msgCount,-2147483648,4294967295)&&
+       w.X8Controls.matches({...before,[key]:value},data,key)){
+      installState(data);v.controlAction='verified';lastEqTry=0;
+      if(eqVisible){v.eqError='';wantEq=true;}
+      schedule(immediate||wantState||eqDue()?0:1000);repaint('state');return;
+    }
+    if(!ok&&data==='timeout')cancelNative();
+    v.controlAction=!ok&&data==='changed'?'changed':'unconfirmed';
+    v.live=false;v.reason='Waiting for X8';wantState=true;wantEq=eqVisible;
     schedule(0);repaint('action');
   }
   // The explicit PEQ action cannot be reached by the poller or deferred reads.
@@ -382,6 +428,7 @@
     active=null; clearTimeout(job.deadline); v.busy=false; v.eqLoading=false;
     let immediate=queued;queued=false;
     if(k==='volume'){finishVolume(job,ok,data,immediate);return;}
+    if(k==='control'){finishControl(job,ok,data,immediate);return;}
     if(ok&&(k==='state'||k==='peq')&&data&&data.device!==undefined&&data.device!=='Luxsin-X8'){
       ok=false;data='wrong_device';
     }
@@ -486,7 +533,8 @@
     repaint(k);schedule(immediate||check?.running?0:1000);
   };
   function runCheck(){
-    if(!v.connected||v.demo||!visible()||v.diagnostic?.running||!v.state||change||active?.kind==='volume')return;
+    if(!v.connected||v.demo||!visible()||v.diagnostic?.running||!v.state||change||
+        active?.kind==='volume'||active?.kind==='control')return;
     // A foreground check owns the same serialized queue. Discard a late
     // completion from an interrupted poll via its per-request ID.
     if(active)cancelNative();
@@ -534,7 +582,7 @@
       if(!inRange(volume,0,200))return;
       v.state={...v.state,volume};repaint('demoVolume');
     },
-    canChoose,canUndo,chooseMode,
+    canChoose,canUndo,chooseMode,canControl,changeControl,
     view:()=>v,connect,runCheck,report,canEnablePeq,enablePeq,canStepVolume,stepVolume,
     stop(){cancel();cancelNative();v=resetData();wantEq=eqVisible=false;repaint('stop');},
     refresh(){wantState=true;wantEq=eqVisible;retriedEq=false;if(active)queued=true;else pump();},

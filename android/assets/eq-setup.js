@@ -15,7 +15,7 @@ window.X8EqSetup=function({$,ui,icon}){
   function close(){
     if(!draft)return false;
     clearInterval(timer);draft=connection=null;
-    ui.eq(false);
+    if($('studio').hidden)ui.eq(false);
     sheet.close();sheet.textContent='';
     const done=returnToModes;returnToModes=null;
     if(done)done();

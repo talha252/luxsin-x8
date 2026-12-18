@@ -10,7 +10,7 @@ The stock [Luxsin API](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md)
 
 The dashboard, lock screen dial and simulator load separate packaged assets. All three WebViews disable network loads, access to general local files, content providers, secondary windows and external navigation. The dashboard has a native bridge and no DOM storage. The non-exported simulator has DOM storage for its local lab state and no native bridge. Opening the simulator cancels an active dashboard read. Android 30 and newer apply system-bar, keyboard and cutout insets to the content area. The manifest targets API 35. The X8 client uses INTERNET. The separate [Android app updater](updates.md) uses a fixed GitHub endpoint, Android scheduling and system installation approval. Its native bridge accepts only named actions and returns a status snapshot. The simulator has no access to this bridge.
 
-The dashboard passes a kind and the selected private IPv4 address. The native read client builds one of three fixed URLs using port 80. The dedicated PEQ and volume actions use the same host restrictions. Hostnames, schemes, ports, paths, suffixes, leading zeros and final octets 0 or 255 are rejected. Only literal addresses in 10/8, 172.16/12 or 192.168/16 are accepted. Delivery still depends on the active Android network route. A VPN or client isolation may prevent local connectivity.
+The dashboard passes a kind and the selected private IPv4 address. The native read client builds one of three fixed URLs using port 80. The dedicated PEQ, volume and Controls actions use the same host restrictions. Hostnames, schemes, ports, paths, suffixes, leading zeros and final octets 0 or 255 are rejected. Only literal addresses in 10/8, 172.16/12 or 192.168/16 are accepted. Delivery still depends on the active Android network route. A VPN or client isolation may prevent local connectivity.
 
 | Bridge kind | Only allowed GET | Result | Maximum body size |
 | --- | --- | --- | --- |
@@ -21,6 +21,24 @@ The dashboard passes a kind and the selected private IPv4 address. The native re
 The client bypasses proxies, disables redirects and caching, requires HTTP 200 and accepts a single in-flight read. Connect and socket read timeouts are 2.0 and 3.2 seconds. A separate 8-second foreground deadline invalidates the pending callback and schedules disconnection. Each activity pause invalidates outstanding work. Delayed completions cannot revalidate a later session. Opening another address cancels the previous request. Private preferences store the selected IP, [dial units and optional speaker setup](levels.md#dial-display-and-reuse). Named EQ versions, notes, listening history and room traces use a separate [app-private library](library.md). Raw AI requests are never stored as preferences. No raw responses, MAC, Bluetooth name, track or artist are passed to JavaScript or logged by the transport.
 
 Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. The number remains opaque. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The read bridge rejects setting operations.
+
+## Single-setting controls
+
+[Overview → Controls](../../GUIDE.md#x8-controls) edits one value at a time. A separate Apply tap with the dashboard focused submits one reviewed snapshot. Both the dashboard and [native client](../src/com/lab/x8/X8Client.java) check limits, current value, route and processing. Only the native enum can supply the parameter name.
+
+| Group | Allowed settings and raw ranges |
+| --- | --- |
+| Source | `input` 0–5, the six named inputs |
+| Lights | `screenLight` 0–2, `buttonLight` 0–3, `knob_breathlight` 0–1 |
+| Tone | `color_enable` 0–1, bass, mid and treble gain −100–100 in tenths of a dB |
+| Loudness | `loudness_enable` 0–1, bass and treble gain 0–100 in tenths of a dB, threshold −40–0 |
+| Stereo | `width_enable` and `crossfeed_enable` 0–1, `width_value` 0–100, headphone `crossfeed_value` 0–2 |
+
+The [API table](https://am.luxsinaudio.com/ota/202607/x8/4d2ab/README.md) supplies names and bounds. The [stock X8 web UI](https://am.luxsinaudio.com/x8/v2/modern/assets/i-Bfb23Zp7.js) maps Bluetooth 0/1/2 to disconnected, playing and paused. Other integer codes remain numeric. No track data or device name is retained. Screen brightness runs from brightest to dimmest. Knob lighting adds Off at 0. The screen-off pulse is inverted, with 0 on and 1 off.
+
+Native code reads status, checks every sanitized field except transient Bluetooth status against the submitted snapshot, sends one setting and reads status again. Confirmation requires the target and all other fields to match, allowing a new counter and a new stream format after input selection. Losing focus invalidates an action. A missing acknowledgement can still be resolved by readback. Ambiguous replies trigger a read refresh only. Another client can intervene between requests, and reported state cannot establish persistence or audible behavior.
+
+The [native fixtures](../tests/com/lab/x8/ControlTest.java) exercise the boundaries, conflicts, interrupted requests and invalid settings. [Dashboard tests](../../tests/ui_controls.py) also exercise the separate review, stale Apply and Undo. Neither suite contacts an X8.
 
 ## Choosing an existing preset
 
@@ -84,7 +102,7 @@ The [X8 maintains PEQ settings independently by output](https://luxsinaudio.com/
 
 ## Overview in 0.9.0
 
-Connecting starts with status. The new dashboard does not request the preset bank at startup. **Load curve** enables preset reads through the same serialized queue as the EQ screen. It requests a new bank immediately or after the pending read. While this mode is active, the foreground scheduler refreshes the bank after invalidation or 30 seconds. Moving to another tab ends this dashboard request. The EQ tab has its own activation. Returning to Overview can reuse a recent valid bank.
+Connecting starts with status. The new dashboard does not request the preset bank at startup. **Load curve** enables preset reads through the same serialized queue as the EQ and connected AI EQ screens. It requests a new bank immediately or after the pending read. While this mode is active, the foreground scheduler refreshes the bank after invalidation or 30 seconds. Moving to another tab ends this dashboard request. The EQ tab has its own activation. Returning to Overview can reuse a recent valid bank.
 
 The miniature plot excludes preamp and uses the reported PCM rate where supported. For unknown rates, DSD and rates above 192 kHz, 48 kHz is labeled as a reference. A changed selection or counter, a failed read or a pause invalidates the bank. The dashboard hides the preview for stale, expired or unreadable data. The read-only connection check can also supply a fresh bank.
 
@@ -108,6 +126,7 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | `X8.getUsual(key)`, `X8.setUsual(key, volume)` | Read, save or clear a local marker for the selected route. No X8 request. |
 | `X8.selectPeq(host, id, expected)` | Checks the expected state and both saved slots and requests one selection. The dashboard verifies the result separately. |
 | `X8.getVolumeTiming()` | Returns aggregate counts and durations in milliseconds for the current dashboard session. |
+| `X8.changeControl(host, id, expected)` | Checks the selected control and the full sanitized snapshot, then returns a verified state or a fixed error. Available only on the dashboard. |
 | `X8.stepVolume(host, id, expected)` | Validates a signed step and the expected route and volume, performs one preflighted change and returns verified status or a fixed error. |
 | `X8.enablePeq(host, id, expected)` | Checks the expected version, output, preset slot, name and optional counter. Returns an acknowledgement or a fixed error through the read callback. Fresh observations determine the displayed state. |
 | `X8.copyReport(text)` | Copies a strictly formatted report in the foreground, returning false if validation or clipboard access fails. |

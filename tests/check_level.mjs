@@ -48,6 +48,48 @@ test('Measured seat reference moves by the displayed change once',()=>{
   assert.equal(seat({reading:65,refVol:null,vol:-35}).error,'input');
   assert.equal(seat({reading:90,refVol:-50,vol:0}).error,'range');
 });
+test('Measured LYD 5 context binds position, switch, input, format and processing, not volume or lights',()=>{
+  const {seatSetup}=window.X8LevelModel;
+  const state={version:31,output:0,input:1,volume:140,dacVolumeDirect:0,dacGain:1,
+    peqEnable:1,peqSelect:0,dsp_enable:1,audioFormat:'PCM 96 kHz',color_bass_gain:0};
+  const key=seatSetup(state,3.5,0);
+  assert.ok(key);
+  for(const edit of [{input:2},{output:1},{dacGain:2},{audioFormat:'DSD'},{pcm:4},
+    {color_bass_gain:1},{loudness_enable:1},{crossfeed_value:2},{width_value:0},{peqSelect:1}]){
+    assert.notEqual(seatSetup({...state,...edit},3.5,0),key);
+  }
+  for(const edit of [{output:2},{dacVolumeDirect:1},{dacVolumeDirect:undefined},{peqEnable:undefined}]){
+    assert.equal(seatSetup({...state,...edit},3.5,0),null);
+  }
+  assert.equal(seatSetup({...state,msgCount:42,volume:139,screenLight:1},3.5,0),key);
+  assert.notEqual(seatSetup(state,3.6,0),key);
+  assert.notEqual(seatSetup(state,3.5,-6),key);
+  assert.equal(seatSetup(state,3.5,null),null);
+  assert.equal(seatSetup(state,0,0),null);
+});
+test('Measured seat uses only a fresh matching EQ signature when PEQ is enabled',()=>{
+  const {seatCurve}=window.X8LevelModel;
+  const state={peqEnable:1,peqSelect:0,msgCount:7};
+  const band={type:4,fc:120,gain:-1,q:1};
+  const row={preamp:-2,autoPre:0,filters:[band]};
+  const peq={...state,peq:[row]};
+  const v={state,peq,eqAt:1000};
+  const key=seatCurve(v,3000);
+  assert.ok(key);
+  assert.equal(seatCurve(v,31000),null);
+  assert.equal(seatCurve(v,999),null);
+  assert.equal(seatCurve({...v,eqError:'no'},3000),null);
+  for(const change of [null,{...peq,msgCount:6},{...peq,peqSelect:1},{...peq,peqEnable:0},
+      {...peq,peq:[{...row,invalid:1}]},{...peq,peq:[{...row,preamp:undefined}]}]){
+    assert.equal(seatCurve({...v,peq:change},3000),null);
+  }
+  assert.equal(seatCurve({state:{peqEnable:0}},3000),'off');
+  const edited=patch=>seatCurve({...v,peq:{...peq,peq:[{...row,...patch}]}},3000);
+  assert.equal(edited({name:'Other'}),key);
+  for(const patch of [{preamp:-3},{autoPre:1},{filters:[{...band,gain:.5}]}]){
+    assert.notEqual(edited(patch),key);
+  }
+});
 test('T5 32 ohm per-ear equivalents with no stereo correction',()=>{
   near(t5(1,'mW').lo,100);
   near(t5(.01,'mW').lo,80);

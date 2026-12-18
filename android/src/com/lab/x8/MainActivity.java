@@ -32,7 +32,7 @@ public final class MainActivity extends AssetActivity {
     private SharedPreferences prefs;
     private volatile boolean foreground;
     private final AtomicInteger session = new AtomicInteger();
-    private enum Operation { READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME }
+    private enum Operation { READ, ENABLE_PEQ, SELECT_PEQ, STEP_VOLUME, CHANGE_CONTROL }
     private volatile int focusLosses;
     private int lastWriteId;
     private boolean openingChild, loadedDashboard, showUpdates;
@@ -122,7 +122,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override public void onWindowFocusChanged(boolean focused) {
         super.onWindowFocusChanged(focused);
-        // Losing focus even briefly invalidates an outstanding selection.
+        // Losing focus even briefly invalidates a selection or control change.
         if (!focused) ++focusLosses;
     }
 
@@ -289,6 +289,10 @@ public final class MainActivity extends AssetActivity {
             dispatch(host, null, id, Operation.SELECT_PEQ, expected);
         }
 
+        @JavascriptInterface public void changeControl(String host, int id, String expected) {
+            dispatch(host, "control", id, Operation.CHANGE_CONTROL, expected);
+        }
+
         @JavascriptInterface public void stepVolume(String host, int id, String expected) {
             dispatch(host, null, id, Operation.STEP_VOLUME, expected);
         }
@@ -378,7 +382,8 @@ public final class MainActivity extends AssetActivity {
             ui.post(() -> {
                 if (page == null) return;
                 if (!foreground || openingChild || token != session.get()) reply(id, false, "\"paused\"");
-                else if (operation == Operation.SELECT_PEQ && (!loadedDashboard || !hasWindowFocus()
+                else if ((operation == Operation.SELECT_PEQ || operation == Operation.CHANGE_CONTROL)
+                        && (!loadedDashboard || !hasWindowFocus()
                         || focusToken != focusLosses || dialConsent != null || !unlocked()))
                     reply(id, false, "\"paused\"");
                 else if (!getAddress().equals(host)) reply(id, false, "\"invalid_host\"");
@@ -432,6 +437,10 @@ public final class MainActivity extends AssetActivity {
                     result = job.selectPeq(expected, () -> current.getAsBoolean()
                             && focusToken == focusLosses && unlocked());
                     break;
+                case CHANGE_CONTROL:
+                    result = job.changeControl(expected, () -> current.getAsBoolean()
+                            && focusToken == focusLosses && unlocked());
+                    break;
                 case STEP_VOLUME: result = job.stepVolume(expected, current, System::nanoTime); break;
                 default: throw new AssertionError();
             }
@@ -447,8 +456,15 @@ public final class MainActivity extends AssetActivity {
                     reply(id, false, "\"timeout\"");
                     return;
                 }
+                if (operation == Operation.CHANGE_CONTROL
+                        && (focusToken != focusLosses || !hasWindowFocus() || !unlocked())) {
+                    observed.clear();
+                    reply(id, false, "\"paused\"");
+                    return;
+                }
                 if (operation == Operation.STEP_VOLUME && result.ok) timings.add(job.stepTimes());
-                if (operation == Operation.STEP_VOLUME || "state".equals(kind) || "counter".equals(kind)) {
+                if (operation == Operation.STEP_VOLUME || operation == Operation.CHANGE_CONTROL
+                        || "state".equals(kind) || "counter".equals(kind)) {
                     if (!result.ok) observed.clear();
                     else if ("counter".equals(kind)) observed.counter(result.json, now);
                     else observed.update(host, result.json, now);

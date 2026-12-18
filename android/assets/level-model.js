@@ -70,6 +70,25 @@ window.X8LevelModel=(()=>{
     return JSON.stringify(route);
   }
 
+  // Room measurements are session-only. Distance and sensitivity identify
+  // the measured setup and must not also be added to its acoustic reading.
+  function seatSetup(a,metres,switchDb){
+    if(!a||a.dacVolumeDirect!==0||![0,1].includes(a.output)||![0,1].includes(a.peqEnable)||
+       !within(metres,.5,15)||!switches.includes(switchDb))return null;
+    return JSON.stringify([processingKey(a),a.audioFormat,a.pcm,a.uac_ver,metres,switchDb]);
+  }
+  function seatCurve(v,now){
+    const a=v.state,b=v.peq;
+    if(a?.peqEnable===0)return 'off';
+    // A selected number alone cannot identify edits made inside that slot.
+    if(a?.peqEnable!==1||!b||v.eqError||!within(now-v.eqAt,0,29999)||!v.eqAt||
+       !Number.isInteger(a.msgCount)||a.msgCount!==b.msgCount||b.peqEnable!==1||
+       !Number.isInteger(a.peqSelect)||a.peqSelect!==b.peqSelect)return null;
+    const p=b.peq?.[a.peqSelect];
+    if(!p||p.invalid||!Number.isFinite(p.preamp)||!Array.isArray(p.filters))return null;
+    return JSON.stringify([p.preamp,p.autoPre,p.filters.map(f=>[f.type,f.fc,f.gain,f.q])]);
+  }
+
   // One watcher per confirmed setup. The first readable bank on the same
   // route establishes the reference. Keep the last comparison across volume
   // counter changes, which temporarily drop the bank. Never persist filters.
@@ -98,5 +117,5 @@ window.X8LevelModel=(()=>{
       return unchanged=reference===current;
     };
   }
-  return Object.freeze({decimal,pair,settings,seat,t5,interpolate,scaleDb,processingKey,presetWatch});
+  return Object.freeze({decimal,pair,settings,seat,t5,interpolate,scaleDb,processingKey,presetWatch,seatSetup,seatCurve});
 })();

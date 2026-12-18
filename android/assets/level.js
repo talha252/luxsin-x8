@@ -11,6 +11,7 @@ window.X8Level=function({$,ui,icon}){
   const display=window.X8VolumeDisplay({$,icon,ui,setup,reuse,remember,forget});
   let model='lyd5',mode='settings',port=0,gain=null,unit='mW',opener,container;
   let track=null,waiting=false,points=[],context='',typedAt=null,warning='';
+  let seatRef=null,seatPress=null,seatAtVol=null,remeasure=false;
   let lastState,linked=false,scale=false,offer=null,pressed=null,epoch,session=null,autoPort=true;
   const button=(id,label)=>'<button type="button" id="'+id+'">'+label+'</button>';
   const input=(id,label,suffix,placeholder,initial='',negative=false)=>
@@ -45,8 +46,10 @@ window.X8Level=function({$,ui,icon}){
        '</div><p>'+t('Use variable output with passthrough off. The default line voltage is a nominal full-scale reference. Adjust for your player and pre-out. The file reading excludes playback processing and normalization.','Doğrudan geçiş kapalı ve ses ayarlanabilir olmalı. Varsayılan gerilim nominal tam ölçek değeridir. Oynatıcıya ve ön çıkışa göre ayarla. Dosya ölçümü normalleştirme ve ses işlemesini içermez.')+'</p></details><p id="songNote" role="status"></p></div>'+
       '<div class="levelCard" id="voltsBox">'+input('lineMv',t('RMS per speaker','Hoparlör başına RMS'),'mV','100')+'</div>'+
       '<div class="levelCard" id="seatBox"><div class="levelRow">'+input('refDb',t('Reference X8','Referans X8'),'dB','35','',true)+
-        input('seatDb',t('Seat reading','Koltuk ölçümü'),'dB SPL','65')+'</div><p>'+
-        t('Use a measured reference at the same seat, with the same passage, source volume, EQ and speaker settings.','Aynı koltukta ve aynı müzik bölümünde ölçülen değeri kullan. Kaynak sesi, EQ ve hoparlör ayarları aynı kalmalı.')+'</p></div>'+
+        input('seatDb',t('Seat reading','Koltuk ölçümü'),'dB SPL','65')+'</div>'+
+        '<p id="seatHint" role="status"></p><div id="seatActions">'+
+        button('seatCheck',t('Check EQ','EQ’yu kontrol et'))+button('seatUse',t('Use reading','Ölçümü kullan'))+
+        button('seatClear',t('Clear reading','Ölçümü sil'))+'</div></div>'+
       '<div class="levelCard" id="levelRoom"><div class="levelRow"><b>'+t('Rear sensitivity','Arka hassasiyet')+'</b>'+button('gainUnknown',t('Unsure','Bilmiyorum'))+'</div>'+
         '<div class="levelGroup gainGroup">'+[-6,0,6].map((db,i)=>button('gain'+i,(db>0?'+':'')+fmt(db)+' dB<strong></strong>')).join('')+'</div>'+
         '<div class="levelRow distanceRow">'+icon('spk')+'<span class="seatPath"></span>'+icon('hp')+input('seatDist',t('Distance','Mesafe'),'m','3.5','3.5')+'</div></div>'+
@@ -59,7 +62,12 @@ window.X8Level=function({$,ui,icon}){
   }
   function select(id,on){$(id).setAttribute('aria-pressed',String(on));}
   let samePreset=M.presetWatch();
+  function clearSeat(changed=false){
+    seatRef=seatPress=seatAtVol=null;remeasure=changed;
+    if($('refDb'))$('refDb').value=$('seatDb').value='';
+  }
   function resetLink(){
+    clearSeat();
     points=[];context='';typedAt=offer=pressed=null;linked=scale=false;warning='';
     samePreset=M.presetWatch();
   }
@@ -69,7 +77,7 @@ window.X8Level=function({$,ui,icon}){
     if(!v.live||v.demo||!v.connected||!a||a.device!=='Luxsin-X8'||a.output!==output||![0,1].includes(output)||
        (a.dacVolumeDirect!==undefined&&a.dacVolumeDirect!==0)||
        !Number.isInteger(a.input)||!Number.isInteger(a.version)||!Number.isFinite(v.checked)||!Number.isFinite(v.observed)||Date.now()<v.observed||!Number.isInteger(a.volume)||a.volume<1||a.volume>200||age<0||age>=4500||
-       Date.now()-v.observed>=30000||v.peqAction==='sending'||v.peqAction==='verifying')return null;
+       Date.now()-v.observed>=30000||v.peqAction==='sending'||v.peqAction==='verifying'||v.controlAction==='sending')return null;
     const signal=M.processingKey(a),key=v.ip+'|'+signal;
     return {index:a.volume,signal,key,changed:key===context&&!samePreset(v)};
   }
@@ -83,7 +91,7 @@ window.X8Level=function({$,ui,icon}){
     if(!e.isTrusted||root.hidden||!$('linkBox').open||$('linkScale').hidden||document.hidden||
        model!=='lyd5'||mode==='signal'||!canScale(v,p)||vBusy(v)||v.busy||waiting||
        offer!==p.key+':'+p.index||(e.detail&&pressed!==offer))return;
-    context=p.key;scale=linked=true;typedAt=offer=pressed=null;warning='';
+    clearSeat();context=p.key;scale=linked=true;typedAt=offer=pressed=null;warning='';
     $('linkBox').open=false;
     update();
   }
@@ -101,6 +109,7 @@ window.X8Level=function({$,ui,icon}){
       warning=t('The higher index needs a higher dB reading.','Yüksek kademedeki dB değeri daha büyük olmalı.');
     }else{
       points=next;linked=points.length===2;typedAt=null;warning='';
+      if(linked)clearSeat();
     }
     update();
   }
@@ -111,7 +120,8 @@ window.X8Level=function({$,ui,icon}){
     $('levelSpeakers').hidden=hp;$('levelPhones').hidden=!hp;
     modes.forEach((m,i)=>select('lv'+i,mode===m));
     $('levelSong').hidden=mode!=='settings';$('levelVolume').hidden=mode==='signal';
-    $('levelRoom').hidden=mode==='seat';$('seatBox').hidden=mode!=='seat';$('voltsBox').hidden=mode!=='signal';
+    $('levelSpeakers').classList.toggle('atSeat',mode==='seat');
+    $('seatBox').hidden=mode!=='seat';$('voltsBox').hidden=mode!=='signal';
     select('levelXlr',port===0);select('levelRca',port===1);
     select('powerMode',unit==='mW');select('voltMode',unit==='mV');
     $('hpMwBox').hidden=unit!=='mW';$('hpMvBox').hidden=unit!=='mV';
@@ -123,6 +133,48 @@ window.X8Level=function({$,ui,icon}){
       t('One LYD 5 gives 85 dB at 1 m for 100 mV at 0 dB sensitivity. We add 3 dB for equal, uncorrelated channels and subtract 6 dB per doubling of distance. Room reflections are excluded. Music RMS uses a full-scale sine as 0 dB.','Bir LYD 5, 0 dB hassasiyet ve 100 mV ile 1 m mesafede 85 dB verir. Eşit ve ilişkisiz iki kanal için 3 dB eklenir. Mesafe iki katına çıktığında yaklaşık 6 dB çıkarılır. Oda yansımaları hesaplanmaz. Müzik RMS referansı tam ölçekli sinüstür.');
     update();
   }
+  const roomKey=v=>M.seatSetup(v.state,value('seatDist'),gain);
+  // Check even when the dialog is closed or a different calculator is open.
+  // A missing bank suspends the estimate. A confirmed change retires it.
+  function checkSeat(v){
+    if(seatAtVol!==null&&linkedDb(readIndex(v))!==seatAtVol)clearSeat(true);
+    if(!seatRef||!v.live||!v.state)return;
+    const curve=M.seatCurve(v,Date.now());
+    if(seatRef.setup!==roomKey(v)||(curve!==null&&curve!==seatRef.curve))clearSeat(true);
+  }
+  function seatCandidate(v){
+    const vol=linkedDb(readIndex(v)),reading=value('seatDb');
+    if(vol===null||vol!==seatAtVol||seatRef||vBusy(v)||v.turning||waiting||v.busy||M.seat({vol,refVol:vol,reading}).error)return null;
+    const setup=roomKey(v),curve=M.seatCurve(v,Date.now());
+    return setup&&curve?{setup,curve,reading,refVol:vol}:null;
+  }
+  function useSeat(e){
+    const v=ui.view(),candidate=seatCandidate(v);
+    if(!e.isTrusted||root.hidden||document.hidden||model!=='lyd5'||mode!=='seat'||
+       !candidate||e.detail&&seatPress!==JSON.stringify(candidate))return;
+    seatRef=candidate;seatPress=seatAtVol=null;remeasure=false;update();
+  }
+  function seatInfo(v,current){
+    const curve=linked?M.seatCurve(v,Date.now()):null;
+    const needsEQ=linked&&v.state?.peqEnable===1&&curve===null;
+    $('refDb').disabled=linked;
+    $('seatDb').disabled=!!seatRef||linked&&current===null;
+    if(linked)$('refDb').value=seatRef||current!==null?fmt(Math.abs(seatRef?.refVol??current),2):'';
+    $('seatActions').hidden=!linked;
+    $('seatCheck').hidden=!needsEQ;
+    $('seatCheck').disabled=!v.live||vBusy(v)||v.busy||v.turning;
+    $('seatUse').hidden=!!seatRef||needsEQ;
+    $('seatUse').disabled=!seatCandidate(v);
+    $('seatClear').hidden=!seatRef;
+    $('seatHint').textContent=!linked?t('Use the same seat, music passage, source level and speaker settings. Link the X8 to follow its volume.','Koltuk, müzik bölümü, kaynak sesi ve hoparlör ayarları aynı kalmalı. Sesi izlemek için X8’i eşleştir.'):
+      remeasure?t('Setup changed. Check the X8 link and measure again.','Kurulum değişti. X8 eşleşmesini kontrol edip yeniden ölç.'):
+      current===null?t('Check the X8 link and volume range.','X8 eşleşmesini ve ses aralığını kontrol et.'):
+      needsEQ?t('Check the selected EQ before using a seat reading.','Ölçümü kullanmadan önce seçili EQ’yu kontrol et.'):
+      seatRef?t('Linked for this session. Measure again if you move or change the passage or source level.','Bu oturum için bağlı. Konum, müzik bölümü veya kaynak sesi değişirse yeniden ölç.'):
+      v.state?.dacVolumeDirect!==0||!curve?t('Check passthrough and PEQ on the X8.','X8’de doğrudan geçişi ve PEQ’yu kontrol et.'):
+      !roomKey(v)?t('Set both speakers’ sensitivity and your listening distance.','İki hoparlörün hassasiyetini ve dinleme mesafeni gir.'):
+      t('Enter the meter reading at your seat for this X8 level. Keep the same passage and source level.','Bu X8 seviyesinde koltukta ölçtüğün değeri gir. Müzik bölümü ve kaynak sesi aynı kalmalı.');
+  }
   function result(v){
     if(model==='t5')return M.t5(value(unit==='mW'?'hpMw':'hpMv'),unit);
     const metres=value('seatDist');
@@ -130,18 +182,27 @@ window.X8Level=function({$,ui,icon}){
     const p=readIndex(v);
     const vol=linked?linkedDb(p):cut('splDb');
     if(linked&&vol===null)return {error:'link'};
-    return mode==='seat'?M.seat({vol,refVol:cut('refDb'),reading:value('seatDb')}):
-      M.settings({vol,signal:track?.db??value('songRms'),trim:cut('sourceTrim'),full:value('lineRef'),metres,switchDb:gain});
+    if(mode==='seat'){
+      if(!linked)return M.seat({vol,refVol:cut('refDb'),reading:value('seatDb')});
+      if(!seatRef)return {error:'measure'};
+      if(seatRef.setup!==roomKey(v)||seatRef.curve!==M.seatCurve(v,Date.now()))return {error:'link'};
+      return M.seat({...seatRef,vol});
+    }
+    return M.settings({vol,signal:track?.db??value('songRms'),trim:cut('sourceTrim'),full:value('lineRef'),metres,switchDb:gain});
   }
   function update(){
-    const v=ui.view(),p=readIndex(v),hp=model==='t5',r=result(v);
+    const v=ui.view();
+    checkSeat(v);
+    const p=readIndex(v),hp=model==='t5',r=result(v);
     const isSeat=!hp&&mode==='seat',db=cut('splDb');
+    $('levelRoom').hidden=isSeat&&!linked;
     const quick=canScale(v,p)&&!$('splDb').value&&!hp&&mode!=='signal';
     $('levelMode').textContent=hp?t('Per ear · Model','Kulak başına · Model'):isSeat?t('Seat · Estimate','Koltuk · Tahmin'):
       (mode==='settings'?(port?'RCA':'XLR'):'LYD 5')+t(' · Estimate',' · Tahmin');
     $('levelValue').textContent=range(r);
     $('levelSub').textContent=r.error==='range'?t('Outside the model range','Model aralığı dışında'):
       r.error==='link'?t('No matching X8 level','Eşleşen X8 seviyesi yok'):
+      r.error==='measure'?t('Measure at your seat','Koltukta ölçüm yap'):
       r.error?hp?t('Enter one channel below','Aşağıya tek kanal değerini gir'):
       mode==='signal'?t('Enter the signal voltage','Sinyal gerilimini gir'):
       quick&&$('linkBox').open?t('Check the X8 display','X8 ekranını kontrol et'):
@@ -163,6 +224,7 @@ window.X8Level=function({$,ui,icon}){
     $('songSource').textContent=track?t('File · ','Dosya · ')+fmt(track.seconds)+' s':t('Assumed','Varsayılan');
     $('trackPick').disabled=waiting;
     const current=linkedDb(p);
+    if(isSeat)seatInfo(v,current);
     if(typedAt&&(!p||typedAt!==p.key+':'+p.index))typedAt=null;
     $('linkBox').hidden=!p&&!points.length&&!linked;
     $('levelVolume').classList.toggle('hasLink',!$('linkBox').hidden);
@@ -195,7 +257,7 @@ window.X8Level=function({$,ui,icon}){
   }
   // Only a matching live route and a confirmed scale or two anchors can drive the dial.
   // A manual test, the T5 power calculator and demo values never feed it.
-  const vBusy=v=>v.volumeAction==='sending'||!!v.diagnostic?.running;
+  const vBusy=v=>v.volumeAction==='sending'||v.controlAction==='sending'||!!v.diagnostic?.running;
   let saved=null;
   function loadSaved(){
     try{
@@ -247,7 +309,7 @@ window.X8Level=function({$,ui,icon}){
     if(!root.childElementCount||root.lang!==window.X8Locale.get()){
       init();root.lang=window.X8Locale.get();
     }
-    model='lyd5';mode='settings';port=a.output;autoPort=false;gain=saved.switchDb;track=null;
+    clearSeat();model='lyd5';mode='settings';port=a.output;autoPort=false;gain=saved.switchDb;track=null;
     $('lineRef').value=saved.full;$('sourceTrim').value=Math.abs(saved.trim);
     $('seatDist').value=saved.metres;$('songRms').value=saved.signal;$('songNote').textContent='';
     points=saved.anchors.slice();context=p.key;linked=true;warning='';typedAt=null;
@@ -319,6 +381,12 @@ window.X8Level=function({$,ui,icon}){
       choosePort(i);apply();
     });
     $('trackPick').onclick=pick;
+    $('seatUse').onpointerdown=()=>{seatPress=JSON.stringify(seatCandidate(ui.view()));};
+    $('seatUse').onclick=useSeat;
+    $('seatClear').onclick=()=>{clearSeat();update();};
+    $('seatCheck').onclick=e=>{
+      if(e.isTrusted&&!root.hidden&&linked&&mode==='seat'&&!$('seatCheck').disabled)ui.eq(true);
+    };
     $('linkBox').ontoggle=update;
     $('linkScale').onpointerdown=()=>{pressed=offer;};
     $('linkScale').onclick=follow;
@@ -330,6 +398,10 @@ window.X8Level=function({$,ui,icon}){
         typedAt=p?p.key+':'+p.index:null;warning='';
       }
       if(['refDb','sourceTrim'].includes(e.target.id))e.target.value=e.target.value.replace(/^[−-]/,'');
+      if(e.target.id==='seatDb'){
+        seatAtVol=linked&&e.target.value?linkedDb(readIndex(ui.view())):null;
+        remeasure=false;
+      }
       if(e.target.id==='songRms'){track=null;$('songNote').textContent='';}
       update();
     };
@@ -368,7 +440,9 @@ window.X8Level=function({$,ui,icon}){
         $('splDb').placeholder='';
       }
     }
-    const p=readIndex(v),key=JSON.stringify([p,v.live,v.demo,vBusy(v),v.busy]);
+    checkSeat(v);
+    const p=readIndex(v),key=JSON.stringify([p,v.live,v.demo,vBusy(v),v.busy,
+      mode==='seat'&&linked?[v.eqAt,!!M.seatCurve(v,Date.now()),!!seatRef,remeasure]:null]);
     if(!root.hidden&&lastState!==key){lastState=key;update();}
     refreshBadge(v);
   }

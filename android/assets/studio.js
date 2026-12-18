@@ -25,6 +25,13 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
   const startHere=document.createElement('small');
   startHere.id='startHere';
   let quick=null, editor=null;
+  const advice=window.X8Recommend.card($('draftCard'),collection,
+    scale=>$('adjust').querySelector('[data-scale="'+scale+'"]').click());
+  function sync(v){
+    if(!draft||$('studio').hidden){advice.clear();return;}
+    const base=quick?Number(D.listening[quick.dataset.preset][device].split(' ')[2]):undefined;
+    advice.sync(draft,base,v);
+  }
   function guidance(){
     startHere.remove();
     if(!quick)return;
@@ -136,6 +143,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     $('previewReply').disabled=!$('aiReply').value.trim();
     $('copyWish').disabled=$('predict').disabled=!$('wish').value.trim();
     say('requestBody',request());
+    sync(window.Monitor.view());
   }
   function reset(clearReply=true){
     draft=null;previewing=false;invalidate();
@@ -291,9 +299,9 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
         if(previewing&&draft&&!$('studio').hidden)inspectDraft();
       });
     },
-    loadVersion,controls,
+    loadVersion,controls,sync,
     device:()=>device,
     back:editRequest,
-    hide(){$('aiGraph').textContent='';$('aiFilters').textContent='';}
+    hide(){advice.clear();$('aiGraph').textContent='';$('aiFilters').textContent='';}
   };
 };

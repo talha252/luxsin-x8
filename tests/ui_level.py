@@ -324,6 +324,105 @@ def run_scale(browser, width, height, lang):
         page.close()
 
 
+def run_seat(browser, width, height, lang, shots=None):
+    """Bind an external meter reading to this X8 setup without sending it."""
+    page = browser.new_page(offline=True, is_mobile=True, has_touch=True,
+                            viewport=dict(width=width, height=height))
+    page.set_default_timeout(4200)
+    page.add_init_script(FAKE + BRIDGES + 'Object.assign(fixture.state,{volume:140,dacVolumeDirect:0});')
+    errors = []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    ui = page.locator
+
+    def change(**fields):
+        page.evaluate("""patch => {
+            Object.assign(fixture.state, patch);
+            fixture.state.msgCount++;
+            Monitor.refresh();
+        }""", fields)
+        page.wait_for_function('() => Monitor.view().state.msgCount === fixture.state.msgCount && !Monitor.view().busy')
+
+    def capture():
+        page.fill('#seatDb', '65')
+        page.tap('#seatUse')
+        expect(ui('#levelBadge')).to_contain_text('65 dB SPL')
+        expect(ui('#seatDb')).to_be_disabled()
+        expect(ui('#unitRemember')).to_be_hidden()
+
+    try:
+        page.goto(START)
+        page.evaluate('lang => X8Locale.set(lang)', lang)
+        page.tap('#connect')
+        page.tap('#quickUnits')
+        page.tap('#unitSetup')
+        page.tap('#linkScale')
+        page.tap('#lv2')
+        expect(ui('#refDb')).to_be_disabled()
+        expect(ui('#refDb')).to_have_value('30')
+        page.tap('#seatCheck')
+        expect(ui('#seatUse')).to_be_visible()
+        page.fill('#seatDb', '65')
+        expect(ui('#seatUse')).to_be_disabled()
+        page.tap('#gain1')
+        page.fill('#seatDist', '3,5')
+        expect(ui('#seatUse')).to_be_enabled()
+        page.evaluate('seatUse.click()')
+        expect(ui('#levelBadge')).to_be_empty()
+        capture()
+        check_width(page, 'linked seat')
+        assert page.evaluate("levelTool.scrollWidth <= levelTool.clientWidth + 1")
+        if shots:
+            page.evaluate('levelTool.scrollTop = 0')
+            page.screenshot(path=shots / f'seat-linked-{width}-{lang}.png', animations='disabled')
+
+        # Invalidate a missing bank, then compare the same passage at -32 dB.
+        page.evaluate('Monitor.eq(false)')
+        change(volume=136)
+        expect(ui('#levelBadge')).to_be_empty()
+        page.tap('#seatCheck')
+        expect(ui('#levelValue')).to_have_text('63')
+        expect(ui('#refDb')).to_have_value('30')
+        page.tap('#levelT5')
+        page.fill('#hpMw', '0.01')
+        expect(ui('#levelValue')).to_have_text('80')
+        expect(ui('#levelBadge')).to_be_empty()
+        page.tap('#levelLyd')
+        expect(ui('#levelValue')).to_have_text('63')
+        page.fill('#seatDist', '3.6')
+        expect(ui('#seatDb')).to_have_value('')
+        page.fill('#seatDist', '3.5')
+        expect(ui('#levelBadge')).to_be_empty()
+        capture()
+        page.tap('#gain0')
+        expect(ui('#seatDb')).to_have_value('')
+        capture()
+        page.tap('#seatClear')
+        expect(ui('#levelBadge')).to_be_empty()
+        page.fill('#seatDb', '61')
+        change(volume=138)
+        expect(ui('#seatDb')).to_have_value('')
+        capture()
+        page.tap('#levelClose')
+        expect(ui('#unitReason')).to_contain_text('Koltuk' if lang == 'tr' else 'Seat')
+        change(color_bass_gain=4)
+        expect(ui('#levelBadge')).to_be_empty()
+        page.evaluate('delete fixture.state.color_bass_gain')
+        change()
+        page.tap('#unitSetup')
+        expect(ui('#seatDb')).to_have_value('')
+        capture()
+        page.evaluate('fixture.presets[0].filters[0].gain = -4')
+        change()
+        expect(ui('#seatDb')).to_have_value('')
+        expect(ui('#levelBadge')).to_be_empty()
+        assert not page.evaluate('fixture.writes.length')
+        assert not errors, errors
+        print(f'PASS  {width}×{height} {lang} · session seat, position, sensitivity, '
+              'attenuation, T5, missing bank, tone and same-slot edits, zero writes')
+    finally:
+        page.close()
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--chromium', type=Path)
@@ -340,5 +439,8 @@ if __name__ == '__main__':
             for viewport in [(320, 680), (390, 844), (640, 360), (844, 390)]:
                 for language in ('en', 'tr'):
                     run_scale(browser, *viewport, language)
+            for viewport in [(320, 680), (390, 844), (844, 390)]:
+                for language in ('en', 'tr'):
+                    run_seat(browser, *viewport, language, args.shots)
         finally:
             browser.close()

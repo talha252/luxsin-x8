@@ -6,7 +6,18 @@ Open **Soundware → LYD 5 → Listening level** or tap **Listening level** on t
 
 While following the X8, the app compares the reported signal path and processing against the linked setup. From v0.19.0 this includes bass, mid and treble tone gains, loudness gains and threshold, and the scene value when provided. A changed setup suspends the linked estimate. Check the settings, clear the link and match the display again if needed. A saved setup from before those extra fields were available may need a fresh match.
 
-Edits within a single preset slot can only be recognized after the app has seen a reference bank for that setup and then reads the bank again. **Load curve** requests a read. The reference stays in memory and uses filters, preamp and Auto. The estimator makes no extra requests and cannot detect speaker switches or room changes.
+Edits within a single preset slot can be recognized after the app has seen a reference bank for that setup and then reads the bank again. **Load curve** requests a read. The reference stays in memory and uses filters, preamp and Auto. The app cannot detect a physical speaker switch or a change of listening position on its own.
+
+## Link a measured LYD 5 level
+
+1. On the X8, check that you are using the intended variable speaker output with passthrough off. In **Overview → Units**, match the X8 display using the scale check or two readings below. Open **Listening level → LYD 5 → At seat**.
+2. Enter the distance from your listening position to one speaker. Select the actual sensitivity setting shared by both monitors. **Unsure** keeps the linked measurement unavailable. Tap **Check EQ** if shown. This uses the same read as **Load curve**.
+3. Play a repeatable passage at your usual level. Enter the SPL reading from your meter and tap **Use reading** while the displayed X8 level still matches. The app records the linked X8 dB value for this session. It leaves the X8 settings alone.
+4. Keep **At seat** selected and choose **Done**. In Auto mode the dial estimates the level for that same passage. For example, a measured 65 dB SPL at −30 dB on the X8 gives an estimated 63 dB SPL at −32 dB. Distance and sensitivity identify the setup. The calculation already includes their effects through your measurement.
+
+When PEQ is enabled, the linked measurement requires a current, matching preset bank. During a refresh the estimate may briefly disappear. Use **Check EQ** if needed. A detected change to position, sensitivity, input, output, processing, format, selected filters or preamp clears the measurement, even if you subsequently restore the previous setting. Match the X8 again if prompted and take a fresh reading.
+
+**Clear reading** removes the reference. It also clears on disconnect or when you clear the volume link. The measured level stays out of saved speaker profiles and exports. The T5 calculator, file analysis and phone playback meters cannot supply a seat measurement. Without a link, **At seat** remains a manual calculator and never supplies dial readings.
 
 ## Getting an estimate
 
@@ -40,7 +51,7 @@ With a 4.2 V XLR reference, music at −18 dB relative to a full-scale sine and 
 
 ## Following the volume setting
 
-The X8 reports an index from 0 to 200. The status response has no calibrated signal RMS or acoustic reading. A [community X8 schema](https://github.com/allen2fuc/luxsin-mcp/blob/0d7676e3cb1b1f501d4cb888c842adeb3e768759/luxsin-common/static/schemas/Luxsin-X8.json#L59-L64) suggests a display value of `index / 2 − 100` dB. A single comparison with the X8 can check a point on this scale. The conversion remains an assumption, and acoustic level requires a separate model.
+The X8 reports an index from 0 to 200. The status response has no calibrated signal RMS or acoustic reading. [Luxsin’s X8 web controller](https://am.luxsinaudio.com/x8/v2/modern/assets/i-Bfb23Zp7.js) formats the display as `index / 2 − 100` dB, consistent with the [community X8 schema](https://github.com/allen2fuc/luxsin-mcp/blob/0d7676e3cb1b1f501d4cb888c842adeb3e768759/luxsin-common/static/schemas/Luxsin-X8.json#L59-L64). Check the displayed value against your unit. Acoustic level requires a separate measurement or model.
 
 For a fresh nonzero XLR or RCA setting with explicit passthrough off, **Units → Check X8 display** offers a quick comparison. Tap **Yes, follow** only if the X8 displays exactly that value. This session-only option saves no calibration points. If you notice a difference, clear the link and use the two-reading method.
 

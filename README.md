@@ -14,6 +14,10 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 
 | I want to | Start here |
 | --- | --- |
+| Review an input switch or check Bluetooth | [Overview → Controls → Input](GUIDE.md#x8-controls) |
+| Adjust tone, loudness, width, crossfeed or lighting | [Overview → Controls](GUIDE.md#x8-controls) |
+| Compare a draft with the X8 and prior A/B choices | [AI EQ recommendations](android/docs/ai-recommendations.md) |
+| Follow a measured LYD 5 level on the dial | [Listening level → At seat](android/docs/levels.md#link-a-measured-lyd-5-level) |
 | Switch Speech, Stadium or Music on the X8 | [Overview → Modes](GUIDE.md#listening-modes) |
 | Check dial response time and processing | [Activity → Audio](GUIDE.md#dial-timing) |
 | Use the volume dial while the phone is locked | [Live → Lock screen dial → Open dial](GUIDE.md#lock-screen-dial) |
@@ -29,7 +33,7 @@ Since v0.17.1, the app also checks every 15 minutes while open. You get one quie
 | Estimate level at the listening seat | [Soundware → LYD 5 → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
-The app checks the X8 before and after each deliberate volume step, **Enable PEQ**, **Switch** or **Undo** in Modes. Saving a new preset still uses Luxsin’s editor. The visualizer reads eligible phone playback. It cannot measure acoustic output.
+The app checks the X8 before and after each deliberate volume step, **Enable PEQ**, **Switch** or **Undo** in Modes, and **Apply** in Controls. Saving a new preset still uses Luxsin’s editor. The visualizer reads eligible phone playback. It cannot measure acoustic output.
 
 ## Development
 

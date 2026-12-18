@@ -90,6 +90,11 @@
 .distanceRow .levelField{flex:0 1 58%;flex-direction:row;align-items:center;gap:9px}
 .distanceRow>.i,.seatPath{align-self:flex-end;margin-bottom:12px}
 .seatPath{flex:1;border-bottom:1px dashed #69ad99;margin-bottom:22px}
+.atSeat .gainGroup strong{display:none}
+#seatActions{display:flex;gap:8px;margin-top:8px}
+#seatActions button{flex:1;min-height:44px;padding:4px 8px;color:var(--mint);border-radius:10px;background:#172e28;border:1px solid #395e54;font-size:13px}
+#seatActions button:disabled{color:#9ba2aa;background:#24292e;border-color:#373f46}
+#seatActions #seatClear{color:var(--gold);border-color:#564936;background:#302920}
 #levelPhones .levelGroup{margin-bottom:12px}
 .levelFooter{display:grid;align-items:center;grid-template-columns:1fr auto;margin:0 4px}
 .levelCaveat{max-width:calc(100% - 116px);grid-column:1/-1;grid-row:1}
@@ -147,6 +152,10 @@
   .levelMethods{grid-column:1/-1}
   #levelVolume,#levelSong,#voltsBox{grid-column:1}
   #levelRoom,#seatBox{grid-column:2;grid-row:2/span 2}
+  #levelSpeakers.atSeat #seatBox{grid-column:1;grid-row:3}
+  #levelSpeakers.atSeat{--space:5px;--inset:5px}
+  #levelSpeakers.atSeat #seatHint{margin-top:5px;line-height:1.3}
+  #levelSpeakers.atSeat #seatActions{margin-top:5px}
   .levelCard{padding-inline:8px}
   #levelSong summary{font-size:12px;max-width:calc(100% - 111px)}
   #trackPick{padding-inline:7px;font-size:12px}

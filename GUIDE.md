@@ -9,6 +9,22 @@
 | [Open the visualizer](#visualizer) | [EQ library](#eq-library) | [Reproduce checks](#reproducing-the-checks) |
 | [Troubleshoot a connection](#connection-diagnostics) | [AI EQ](#ai-eq) | [Evidence](#evidence) |
 
+## X8 controls
+
+Tap **Controls** above the dial or tap the input name to open **Input** directly. In **Explore demo** you can try the same controls offline. The examples below use simulated X8 readings.
+
+| Audio controls on XLR | Review a source change |
+| --- | --- |
+| ![Tone, loudness and stereo width on XLR](reports/controls-audio-v020.png) | ![USB-C is current and Bluetooth awaits Apply](reports/controls-input-v020.png) |
+
+- **Input** shows the current source in green. Choosing a target in amber opens a review. The new source may already be playing, so check its level first. Tap **Apply** to switch or **Cancel** to keep the current input. Bluetooth status excludes the source name, artist and title.
+- **Lights** changes screen brightness, knob brightness or the pulse when the screen is off. Try a brightness change first to check the connection without affecting the sound.
+- **Audio** shows the active switches and stored values. Tap a heading to review a switch, or a value to adjust it. The slider and ± buttons edit the preview. Each **Apply** sends one setting. Editing a stored amount leaves its switch alone. Check the displayed gains before enabling tone or loudness. The threshold and width use X8 values. Crossfeed requires the headphone output.
+
+Input and audio changes require a reported gain and either headphones or variable XLR with passthrough off. Audio changes also require active processing. Missing readings, a changed setup or a stale connection can block a change. The app never switches output, gain or bypass for you.
+
+Wait for **Verified on X8**. While that same state is current, **Undo** opens a reverse preview that also needs **Apply**. Leaving Controls clears this shortcut. If a result is unconfirmed, check the front panel and refresh before deciding whether to try again. The app never repeats an uncertain change automatically.
+
 ## Listening modes
 
 With the X8 connected, open **Overview → Modes**. Use **Speech** for YouTube narration, **Stadium** for more crowd energy during football or **Music** for balanced vocals. XLR uses the LYD 5 profiles and headphones use the T5 profiles. Check the actual equipment plugged in before switching. These examples use simulated readings from v0.19.0.
@@ -118,6 +134,8 @@ Tap the gold waves at the top for a [rotatable spectrum, EQ models and dual VU m
 
 ## Listening level
 
+To follow your own meter reading, confirm the X8 display in **Units**. In **LYD 5 → At seat**, set speaker sensitivity and distance, check EQ if prompted and tap **Use reading** after entering the measured SPL. This session-only estimate applies to the same seat, passage and source level. [Measurement and invalidation rules](android/docs/levels.md#link-a-measured-lyd-5-level)
+
 Open **Soundware → LYD 5 → Listening level**. Select XLR or RCA, enter the X8’s displayed attenuation and check the listening distance. Compare the three sensitivity positions. **Analyze file** averages up to the first 30 seconds of a chosen track locally. **At seat** uses a measured reference for the same passage. The calculation never changes the X8 or plays audio. The [level model](android/docs/levels.md) explains assumptions, optional volume following and the T5 per-ear calculation.
 
 ## Soundware
@@ -169,6 +187,8 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 | ![Version comparison](reports/library.png) | ![Manual listening session](reports/listen.png) | ![Synthetic measurement and prediction](reports/room.png) |
 
 ## AI EQ
+
+In a preview, check **Suggested** for the strength, the matching A/B results and the preamp calculation. **Preview** tries that strength locally. The comparison shows how the draft differs from the current preset at three frequencies. [How local preferences work](android/docs/ai-recommendations.md)
 
 ### Listening presets
 
@@ -274,6 +294,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
 | `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
 | `tests/ui_modes.py`, `tests/ui_processing.py`, `tests/ui_dial_motion.py` | Exercise mode selection and Undo, timing and processing, and turns with an active curve. Use Python Playwright and `--chromium` with a Chromium executable. |
+| `tests/ui_controls.py`, `tests/ui_recommend.py`, `tests/ui_level.py` | Check input review, confirmed edits, local suggestions and measured references in English and Turkish. Use Python Playwright with `--chromium`. |
 | [Android build](android/BUILD.md) and [transport tests](android/docs/transport.md) | Rebuild and verify the APK and run the Java fixtures. A locally generated signing key differs from the supplied test key. |
 | `make console` and `make sample` | Rebuild the older [0.4 console fixture](X8-Recovery-Lab.html) and the RGB565 display diagnostic. |
 

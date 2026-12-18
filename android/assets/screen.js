@@ -32,6 +32,7 @@
     compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
     studio(){switchTab('studio');},
 
+    controls(e,pane){if(e.isTrusted){dial.lock();controls.open(pane);}},
     modes(e){if(e.isTrusted){dial.lock();modes.open();}},
     load(){ui.eq(true);}
   }});
@@ -293,7 +294,7 @@
     if(box.hidden){if(!d)lastCheck=null;return;}
     const parent=connected?$('connected'):$('failedCheck');
     if(box.parentElement!==parent)parent.insertBefore(box,connected?$('events'):null);
-    const key=JSON.stringify([connected,d,v.peqAction,v.volumeAction]);
+    const key=JSON.stringify([connected,d,v.peqAction,v.volumeAction,v.controlAction]);
     if(lastCheck===key)return;
     lastCheck=key;
     const failed=d?.rows.find(x=>x.code!=='ok');
@@ -316,7 +317,7 @@
     }).join('')+(d.total===null?'':'<p class="small">'+d.total+' preset'+(d.total===1?'':'s')+' · '+
       d.unreadable+' unreadable · '+d.recovered+' reconnect'+(d.recovered===1?'':'s')+'</p>');
     $('runCheck').hidden=!connected;
-    $('runCheck').disabled=!!d?.running||changing(v)||v.volumeAction==='sending';
+    $('runCheck').disabled=!!d?.running||changing(v)||v.volumeAction==='sending'||v.controlAction==='sending';
     $('runCheck').textContent=!d?'Run check':d.running?'Checking…':'Run again';
     $('copyReport').hidden=!d||d.running;
     $('copyMessage').textContent=!d||d.running?'':'Report excludes your IP, preset names and audio settings.';
@@ -440,9 +441,10 @@
       b.classList.toggle('active',selected);$(b.dataset.tab).hidden=!selected;
       if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     });
-    ui.eq(tab==='equalizer');paint(ui.view(),'tab');scrollTo(0,0);
+    ui.eq(tab==='equalizer'||tab==='studio');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
+    controls.update(v,kind);
     modes.update(v,kind);
     setupEQ.update(v,kind);
     if(!v.state||kind==='pause')visualizer.undock();
@@ -463,7 +465,7 @@
     $('banner').textContent=v.demo?'Sample data · No X8 connected':!v.live?
       'Last known state · '+age(v.observed)+'. '+v.reason:'';
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
-      'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume, modes and Enable PEQ control the X8.';
+      'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume, modes, PEQ and Controls can change X8 settings.';
     $('retry').hidden=v.demo;
     $('openLockDial').hidden=v.demo||!v.connected||typeof window.X8?.openLockDial!=='function';
     $('openLockDial').disabled=!(ui.canStepVolume(-1)||ui.canStepVolume(1));
@@ -471,6 +473,7 @@
     if(tab==='dashboard'){overview.render(v);dial.sync();levels.sync(v);}
     if(!$('shade').hidden)overview.detail(v);
     if(tab==='equalizer')equalizer(v);
+    if(tab==='studio')studio.sync(v);
     if(tab==='events')activity(v);
   }
   function hide(){
@@ -481,7 +484,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
+    if(controls.close()||modes.close()||setupEQ.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
@@ -505,6 +508,7 @@
       else if(!e.shiftKey&&document.activeElement===last){first.focus();e.preventDefault();}
     }
   });
+  const controls=window.X8Controls({$,ui,icon,format});
   const setupEQ=window.X8EqSetup({$,ui,icon});
   const modes=window.X8Modes({$,ui,icon,format,
     guide(draft){

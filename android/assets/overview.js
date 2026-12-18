@@ -81,7 +81,7 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
         '<div class="formatLine"></div></div><div class="panel presetCard"></div>';
     }
     paintGauge(a.volume,stale);
-    const key=JSON.stringify([a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
+    const key=JSON.stringify([window.X8Locale?.get(),a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
       a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank]);
     if(key===last){tick(v);return;}
     last=key;
@@ -105,7 +105,17 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     const sourceIcon=['usb','usb','coax','signal','bluetooth','chip'][a.input]||'signal';
     dashboard.classList.toggle('old',stale);
     dashboard.querySelector('.ports').innerHTML=port('INPUT',names[a.input],sourceIcon)+
-      '<div class="routeLine">'+icon('signal')+'</div>'+port('OUTPUT',routes[a.output],routeIcon);
+      (actions.controls?'<button id="quickControls" aria-haspopup="dialog" translate="no">'+icon('mix')+
+        '<span>'+(window.X8Locale.get()==='tr'?'Ayarlar':'Controls')+'</span></button>':
+        '<div class="routeLine">'+icon('signal')+'</div>')+port('OUTPUT',routes[a.output],routeIcon);
+    if($('quickControls')){
+      $('quickControls').onclick=e=>actions.controls(e,'audio');
+      const source=dashboard.querySelector('.port'),button=document.createElement('button');
+      button.id='quickInput';button.className='port';button.setAttribute('aria-haspopup','dialog');
+      button.innerHTML=source.innerHTML;
+      button.onclick=e=>actions.controls(e,'input');
+      source.replaceWith(button);
+    }
     dashboard.querySelector('.formatLine').innerHTML=icon('signal')+'<strong>'+esc(a.audioFormat||'Format unknown')+
       '</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span>'+
       (actions.units?'<button id="quickUnits" aria-label="Dial units" aria-haspopup="dialog">'+icon('dial')+'Units</button>':'');

@@ -14,7 +14,7 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.19\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.20\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
@@ -65,6 +65,15 @@ final class X8Protocol {
             // The API documents a hardware preference. Keep the raw enum for route checks.
             number(src, out, "soundStep", 0, 3);
             number(src, out, "screenLight", 0, 2);
+            // Light modes are indices. Never guess a mapping for booleans or labels.
+            if (src.get("buttonLight") instanceof Long)
+                number(src, out, "buttonLight", 0, 3);
+            if (src.get("knob_breathlight") instanceof Long)
+                number(src, out, "knob_breathlight", 0, 1);
+            // Keep the Bluetooth status code, including unknown integer values.
+            // Name, title and artist remain outside the dashboard bridge.
+            if (src.get("bt_status") instanceof Long)
+                number(src, out, "bt_status", 0, UINT_MAX);
             number(src, out, "dacGain", 0, 3);
             number(src, out, "dacVolumeDirect", 0, 2);
             number(src, out, "pcm", 0, 5);
