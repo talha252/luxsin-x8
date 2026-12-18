@@ -4,7 +4,7 @@
 
 ## Resume work
 
-The 18 December 2026 maintenance pass starts from [v0.24.0, code 2400](CHANGELOG.md#v0240--18-december-2026). Its [delivery run](https://github.com/talha252/luxsin-x8/actions/runs/50317504975) verified the private download. Installation on the Honor, audible EQ transitions, preset persistence and real launcher behavior need separate device observations.
+On 18 December 2026, [v0.24.1, code 2401](CHANGELOG.md#v0241--18-december-2026) passed [private feed verification](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). The v0.24.0 updater accepted the downloaded package in simulation. Installation on the Honor, audible EQ transitions, preset persistence and real launcher behavior need separate device observations.
 
 1. Read the [project instructions](AGENTS.md). Check the current branch, local changes and latest private main revision. Preserve other work in progress.
 2. Compare [stable.json](distribution/android/stable.json), [approved.json](android/approved.json), the [APK report](reports/apk.txt) and the [Android manifest](android/AndroidManifest.xml). Each answers a different question. The feed on remote main controls availability. The approval identifies a candidate. The report describes tested bytes. The manifest identifies the source version.

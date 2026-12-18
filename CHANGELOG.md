@@ -4,6 +4,16 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.24.1 · 18 December 2026
+
+**Published** · version code 2401 · [Source](https://github.com/talha252/luxsin-x8/commit/661a43fee4b8f239dacbf7ecf2a345152d42eca2) · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/028b1d35b031e86546ff48daf4008348ea050dac) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50325280738)
+
+- Open **EQ tutorial** from [Welcome](reports/welcome-0241.png), **… → Soundware** or the book in the [editor](reports/editor-0241.png). [Practice in English](docs/EQ-Tutorial.md#practice-offline) or [follow the Turkish guide](docs/EQ-Tutorial.md#türkçe-rehber). Try a cut, adjust headroom, compare A/B and rehearse creating and reusing a preset. The lesson stays silent and makes no X8 or library changes. Opening it from the editor preserves the draft and switches Live off.
+- Interrupted drags now roll back. The editor blocks conflicting actions and clears stale preview indications. Review recognizes both fixed XLR modes. The app checks PCM and filter limits before it reports processing. Verified presets appear in the source list.
+- Reusing a verified update refreshes its release notes. The welcome screen keeps the book, AI EQ and library together. Updated the [development plan](docs/Luxsin-X8-Development-Plan.md), [roadmap](ROADMAP.md), [handover](HANDOVER.md), [QA](QA.md) and [evidence index](reports/README.md).
+
+**Verified delivery** · 709,959 bytes · SHA-256 `233b5e004b9c65c009e6a0a51f39c892ea9a353ae53a51cc80d538e29ff48fb5`. The retrieved feed and APK matched the candidate byte for byte, including the original signer, version and packaged assets. The shipping Android reader and a simulated v0.24.0 updater accepted them. All 32 packaged browser suites and 21 Java suites passed. Installation, audible playback, launcher layout and persistence on a real X8 remain unverified.
+
 ## v0.24.0 · 18 December 2026
 
 **Published** · version code 2400 · [Source](https://github.com/talha252/luxsin-x8/commit/f355dfea2bce24f6dcd9b3ae586dd13532603546) · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/15f10d1384ea9661b1c01845afcd4eab29f1e856) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)

@@ -4,7 +4,7 @@
 
 **Local verdict** · The corrected signed package passed the automated checks below. Browser and Java tests used synthetic devices. No phone installation, X8 operation, firmware upload or listening measurement took place.
 
-**Delivery** · Candidate verified locally. Check the [stable feed](distribution/android/stable.json) and [release history](CHANGELOG.md) for promotion.
+**Delivery** · [Source](https://github.com/talha252/luxsin-x8/commit/661a43fee4b8f239dacbf7ecf2a345152d42eca2) · [Promotion](https://github.com/talha252/luxsin-x8/commit/028b1d35b031e86546ff48daf4008348ea050dac) · [Workflow](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). All three jobs passed. Retrieved main’s stable.json and signed APK, compared both with the approved bytes and verified the certificate, package, version, SHA-256 and assets. The remote APK was 709,959 bytes and matched the identity below. The Android feed reader reported an update for 2400 and current for 2401. Replaying the retrieved bytes with the prior updater reproduced the candidate result.
 
 | Identity | Reviewed build |
 | --- | --- |

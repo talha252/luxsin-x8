@@ -6,14 +6,14 @@
 
 | Version | Where it stands |
 | --- | --- |
-| v0.24.0 · 2400 | The [private stable feed](distribution/android/stable.json) lists this release with the unified EQ editor. Check **App updates** for the version installed on your phone. |
-| v0.24.1 · 2401 | In preparation in the [Android source](android/AndroidManifest.xml). Includes the offline EQ tutorial. Publication and installation remain separate steps. |
+| v0.24.1 · 2401 | [Verified on the private feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). Reopen the app or choose **App updates → Check now**. |
+| Installed on your phone | Check **App updates** on the device. [See the release history](CHANGELOG.md) for previous builds. |
 
 ## Learn EQ without connecting
 
 Read the [EQ tutorial](docs/EQ-Tutorial.md) now, or use **Explore demo → Overview → Edit EQ** to try the editor silently. A demo edit cannot reach your X8.
 
-In the v0.24.1 source, **EQ tutorial** (**EQ rehberi**) opens in English or Turkish from the welcome screen, **… → Soundware** or the book icon in the EQ editor. Practice needs no X8, audio source or internet connection. Opening the tutorial from the editor turns **Live** off and keeps the draft. [How to practice](GUIDE.md#eq-tutorial)
+In v0.24.1, **EQ tutorial** (**EQ rehberi**) opens in English or Turkish from the welcome screen, **… → Soundware** or the book icon in the EQ editor. Practice needs no X8, audio source or internet connection. Opening the tutorial from the editor turns **Live** off and keeps the draft. [How to practice](GUIDE.md#eq-tutorial)
 
 ## Update X8 Monitor
 

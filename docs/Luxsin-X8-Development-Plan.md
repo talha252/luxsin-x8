@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Engineering handover](../HANDOVER.md) · [Quality checks](../QA.md) · [Monitor guide](../GUIDE.md) · [EQ tutorial](EQ-Tutorial.md)
 
-Reviewed 18 December 2026 against the v0.24 editor and the v0.24.1 maintenance scope. See the [release history](../CHANGELOG.md) for delivered work and the [private Android feed](../distribution/android/stable.json) for the promoted build. Version numbers in the firmware lab are independent.
+Reviewed 18 December 2026 against the [published v0.24.1 editor and lesson](../CHANGELOG.md#v0241--18-december-2026). See the [release history](../CHANGELOG.md) for delivered work and the [private Android feed](../distribution/android/stable.json) for the promoted build. Version numbers in the firmware lab are independent.
 
 | Track | What exists | Next decision |
 | --- | --- | --- |

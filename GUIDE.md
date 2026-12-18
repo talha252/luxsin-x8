@@ -2,7 +2,7 @@
 
 [Project home](README.md) · [EQ tutorial](docs/EQ-Tutorial.md) · [Update help](android/docs/updates.md) · [Quality checks](QA.md) · [Roadmap](ROADMAP.md) · [Handover](HANDOVER.md)
 
-The [private feed](distribution/android/stable.json) lists **v0.24.0** (2400). The **v0.24.1** source (2401) is in preparation. You can use the written tutorial and silent demo on v0.24.0. The in-app tutorial entry points below belong to v0.24.1. Check **App updates** for the version installed on your phone.
+The [private feed](distribution/android/stable.json) lists **v0.24.1** (2401). [Delivery passed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Reopen X8 Monitor or use **App updates → Check now**. Check the installed version there after Android finishes.
 
 | On your phone | Sound and EQ | Development |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ The lesson uses example values. It sends no commands and saves no presets. If th
 
 ### Practice one change in the silent demo
 
-This separate exercise works with the v0.24.0 editor. The demo uses a different preset.
+This separate exercise also works on v0.24.0. The demo uses a different preset.
 
 1. From the welcome screen, choose **Explore demo → Overview → Edit EQ**. Look for **Demo** and **Studio contour**. Leave **Live** off.
 2. Select band 3, the peak at **2,650 Hz**. Change **Gain** from **+2.6** to **+1.6 dB**. Keep **Q** at **1.20**. The edited line should fall near the numbered point.
@@ -268,7 +268,7 @@ Open **Overview → Listening level**. The calculator follows the active X8 outp
 
 ## Soundware
 
-Open **Soundware** on the welcome screen or tap the top **…** while connected. In the v0.24.1 source, **EQ tutorial** opens [offline practice](#eq-tutorial) above the model selector. Switch between models to inspect specifications, connector details and LYD 5 switches. The cards link to each model’s three local profile comparisons in a demo or connected session. Tap **Listening on** in AI EQ to view your selected model. See [sources and next priorities](docs/soundware.md).
+Open **Soundware** on the welcome screen or tap the top **…** while connected. In v0.24.1, **EQ tutorial** opens [offline practice](#eq-tutorial) above the model selector. Switch between models to inspect specifications, connector details and LYD 5 switches. The cards link to each model’s three local profile comparisons in a demo or connected session. Tap **Listening on** in AI EQ to view your selected model. See [sources and next priorities](docs/soundware.md).
 
 | Dynaudio LYD 5 | beyerdynamic T5, third generation | Update setup |
 | --- | --- | --- |

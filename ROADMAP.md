@@ -6,11 +6,11 @@ Plan reviewed 18 December 2026. Android and the offline firmware lab have indepe
 
 ## Android · X8 Monitor
 
-**v0.24.1 is under review.** [v0.24.0](https://github.com/talha252/luxsin-x8/actions/runs/50317504975) is the last verified release. Compare the [private feed on main](distribution/android/stable.json) with **App updates** on the phone to distinguish delivery from installation.
+**[v0.24.1](https://github.com/talha252/luxsin-x8/actions/runs/50325280738) is published and verified on the private feed.** Compare the [manifest](distribution/android/stable.json) with **App updates** on your phone to check installation. Next, run the [Honor and X8 checks](#honor-and-x8-regression-checks) before starting precision editing.
 
 | Milestone | Goal | Evidence to collect |
 | --- | --- | --- |
-| v0.24.1 · Maintenance | Teach the existing EQ workflow and check the full app before expanding it. | [Quality checks](QA.md), reproducible examples, signed artifact checks for release. |
+| v0.24.1 · Published | Teach the existing EQ workflow and check the full app before expanding it. | [Quality checks](QA.md), reproducible examples, signed artifact checks for release. |
 | v0.25 · Proposed | Make precise edits, recover a draft and compare two versions comfortably. | Touch accuracy, measured request timing, cancellation and headroom cases. |
 | v0.26 · Proposed | Suggest explainable edits and learn from blind comparisons. | Reversible drafts, comparison integrity and independent listening histories. |
 | v0.27 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
@@ -131,6 +131,7 @@ Each run links to repository evidence. Phone, launcher, audio and persistence ch
 | **v0.23.2 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50294901100)** | [Home screen widget](GUIDE.md#home-screen-widget), [centered dial](reports/overview-0232.png) and six verified processing switches. | The v0.23.1 updater staged the published package in simulation. Verify launcher sizing and live readback on the Honor. |
 | **v0.23.3 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)** | [X8 dB display](reports/overview-0233.png), [automatic output profiles and saved speaker settings](android/docs/levels.md). | The v0.23.2 updater staged the verified release in simulation. Compare both displays with the front panel. |
 | **v0.24.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)** | [Edit a copy](reports/editor-0240.png), opt-in Live preview, Original and Edited, [review and apply](reports/apply-0240.png), Return to original. | The previous updater staged the downloaded bytes in simulation. Verify the audible transitions and saved selection on the X8. |
+| **v0.24.1 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50325280738)** | [Five-step EQ practice](docs/EQ-Tutorial.md), English and Turkish, [16 previews](reports/README.md), interrupted edits and cached update notes. | The remote APK matched the verified build. Check the physical phone and X8 using the [QA list](QA.md#still-needs-the-honor-and-x8). |
 
 ## Firmware · Offline only
 
