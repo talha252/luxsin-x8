@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1701,
-  "versionName": "0.17.1",
-  "size": 310201,
-  "sha256": "dd07eac346246fa802bec1a56d80c91eaa1526dcbc03d9506cd1b7b1a20387a2",
-  "notes": "Automatic checks at launch and every 15 minutes while open. One quiet notice per new verified version, no dashboard banner. App updates shows the installed and published versions and last successful check. Timed checks leave installation for the next launch."
+  "versionCode": 1702,
+  "versionName": "0.17.2",
+  "size": 314297,
+  "sha256": "fea8d61d8f9184baf4475b8e411cd750b23d45daa5ac4c7d82d3eb808d508c4b",
+  "notes": "Open AI EQ, choose LYD 5 or T5 and tap Speech, Stadium or Music. Preview the curve, change strength and save or copy it. Use a new blank preset in the Luxsin editor to hear it on the X8."
 }
