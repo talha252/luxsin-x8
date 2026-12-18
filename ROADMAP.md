@@ -6,16 +6,25 @@ Updated 18 December 2026. Android and firmware have separate version numbers and
 
 ## Android · X8 Monitor
 
-Both releases in the compressed Android plan are on the private update feed. Next, verify the new controls on the Honor and X8.
+Live EQ is on the private update feed. The next check is an audition and a save as a new preset on the Honor and X8. Test each output independently.
 
 | Release | What it covers | How to check it |
 | --- | --- | --- |
 | **v0.19.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50261620552)** | [Dial and audio timing](GUIDE.md#dial-timing), processing status, [Speech, Stadium and Music](GUIDE.md#listening-modes), guided setup and Undo. | The v0.18.1 updater recognized the signed [feed](distribution/android/stable.json) in a simulated launch. Check installation and response on the Honor and X8 below. |
 | **v0.20.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)** | [Reviewed input, DSP and lighting changes](GUIDE.md#x8-controls), Bluetooth status, [local EQ suggestions](android/docs/ai-recommendations.md) and [measured LYD 5 reference](android/docs/levels.md#link-a-measured-lyd-5-level). | The v0.19.0 updater staged the published bytes in a simulated launch. On-device checks are below. |
+| **v0.21.0 · [Live](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)** | [Temporary EQ previews, curve editing and A/B preferences](GUIDE.md#live-eq), plus [preset management and recovery](GUIDE.md#manage-x8-presets). | The previous updater staged the verified package in simulation. Physical listening and preset persistence are pending. |
 
-### Check v0.20.0 on the Honor
+### Check v0.21.0 on the Honor
 
-1. Reopen X8 Monitor. Check **… → App updates** for installed version **0.20.0**. Keep the previous installation in place during the update.
+1. Reopen X8 Monitor. Confirm installed version **0.21.0** in **… → App updates**. Keep the existing app installed.
+2. At a low listening level, play a familiar PCM passage. Confirm headphones or variable XLR, DSP and PEQ. Open **EQ presets → Live A/B → Presets → Back up**. Check that **View backup** contains the selected preset.
+3. Choose **New · Flat** for B, then try a small cut under **Edit B**. Tap **Hear edit**, **Use as B**, then **Hear A**. Listen for the return to the original and check that the saved list and volume remain unchanged. Repeat with a matching AI draft.
+4. Use **Save B as new** with a distinct name. Verify the extra row and the untouched original in Luxsin. Check again after the X8 saves its settings. Confirm which preset the X8 selected. If verification fails, check the list before sending another command.
+5. Repeat on the other output. Check each output’s phone backup and try **Recover as new** with a test copy. After an interruption, check the selected name and restore A explicitly.
+
+### Controls regression check
+
+1. Confirm the app is current and connected to the expected X8.
 2. With the X8 connected, try **Overview → Controls → Lights → Screen brightness**. Choose a different brightness and tap **Apply**. Compare the display with the verified reading. Try **Undo → Apply** before changing anything else.
 3. Tap the input name. Choose a different source and confirm that both names are shown. **Cancel** should leave the source unchanged. If you want to switch, first check the target playback level, then review it again and tap **Apply**.
 4. Check the tone, loudness and width readings against Luxsin. Crossfeed edits require headphones. Compare an AI EQ draft with the current selection and verify that previewing does not change it.

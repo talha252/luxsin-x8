@@ -4,6 +4,17 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.21.0 · 18 December 2026
+
+**Published** · version code 2100 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/a58d836237dad112e488d66454ab1125a56d3548) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50270383136)
+
+- [Live A/B](GUIDE.md#live-eq) auditions a draft from AI EQ, a phone profile or a second X8 preset. Hear A sends the selected saved curve again. Vote after both taps to keep a preference in the model’s listening history.
+- Edit up to ten peaking bands by touch or numeric entry. The preamp check covers overlapping boosts. Hear edit sends a temporary curve and keeps the editor open.
+- [Preset management](GUIDE.md#manage-x8-presets) saves edits, duplicates and recoveries as new presets only. Manage selection, names, order and deletion with a separate review. Manual backups and automatic pre-edit copies are stored separately for each X8 address and output.
+- After an interrupted preview the app flags a possible temporary curve. Reconnect and check the saved name before restoring A. The X8 reports the saved list, so the audible effect still needs a listening check.
+
+All three GitHub jobs passed. The downloaded 425,988-byte release matched the [signed build report](https://github.com/talha252/luxsin-x8/blob/d85066df0fb1269809a6a594ace528e45922f623/reports/apk.txt), certificate, manifest, assets and SHA-256 `6d45f64c552e1298ba0a934a1cac1bd17282b907e46fafacd4212ee9af44ff33`. The v0.20.0 updater accepted and staged those bytes in a simulated launch. All 24 UI suites passed against the signed assets, alongside 173 simulated native EQ transaction cases and 125 backup checks. Installation on the Honor and operation on the physical X8 remain unverified.
+
 ## v0.20.0 · 18 December 2026
 
 **Published** · version code 2000 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/5770d56551292081660ea8304b53a5c81ecc8006) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50265824422)
