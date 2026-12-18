@@ -4,6 +4,17 @@
 
 The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
 
+## v0.18.1 · 18 December 2026
+
+**Published** · version code 1801 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/64e3c29f31e3beff385ba4a521b9ef55ac88bba3) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50253409975)
+
+- [Turn the dial directly](GUIDE.md#direct-volume-control) in Overview or during the optional 30-minute lock screen session. No idle lock. Anyone holding the phone during that session can adjust volume. Manual locks and unconfirmed changes still require an unlock.
+- A sustained turn keeps some finger travel while the X8 replies. Lifting stops new requests. Each touch still allows at most eight increases. In a simulated one-second half-turn, the dial moved eight steps with prompt replies and six with 150 ms replies, up from five in both cases.
+- **Units → Auto → Mark usual** saves a familiar reference. **Check X8 display** offers a session-only way to link the LYD 5 estimate. The [model](android/docs/levels.md) depends on the source level and speaker settings.
+- **Activity → Device** shows the reported X8 knob step and pre-out passthrough. The dial blocks volume writes on fixed speaker outputs. It leaves gain, step size and output mode unchanged.
+
+All three GitHub jobs passed. The downloaded manifest and 347,376-byte release matched the signed build and [certificate report](https://github.com/talha252/luxsin-x8/blob/a4f43fd9534f55161ad0bfc980ec7b27b65fdfcf/reports/apk.txt). The v0.18.0 updater staged the release from those files in a simulated startup with one download, one notice and cache reuse. The v0.18.1 reader reported current. Installation, physical dial response on the Honor, live X8 behavior and room SPL remain unverified.
+
 ## v0.18.0 · 18 December 2026
 
 **Published** · version code 1800 · [Feed promotion](https://github.com/talha252/luxsin-x8/commit/d7d422220f24e3a1822b386f5fd842ca218c3877) · [Delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50250473848)

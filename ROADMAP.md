@@ -6,9 +6,11 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 ## Android · X8 Monitor
 
-**Live on GitHub · v0.18.0** adds a [lock screen volume dial, guided EQ setup and Overview meters](GUIDE.md#listening-controls-in-v0180). The [private feed](distribution/android/stable.json) passed the [delivery check](https://github.com/talha252/luxsin-x8/actions/runs/50250473848). The v0.17.3 updater recognized and staged the release from the GitHub files in a simulated startup.
+**Live on GitHub · v0.18.1** adds a [direct dial and a familiar listening reference](GUIDE.md#direct-volume-control). The [private feed](distribution/android/stable.json) passed [all three GitHub jobs](https://github.com/talha252/luxsin-x8/actions/runs/50253409975). The v0.18.0 updater staged the release from the GitHub files in a simulated startup.
 
-**Device checks** · Confirm v0.18.0 in **… → App updates** on the Honor Magic8 Pro. Verify that saved EQ versions and the GitHub connection remain available. Start **Live → Lock screen dial**, lock and wake the phone, then unlock the dial and check a single downward step on the X8. End the session. Check **AI EQ → LYD 5 → Music → Set up on X8** with Gentle strength and one −2 dB preamp. Verify that **Visuals → Overview** fits the meters and dial together and that **Stop** restores the EQ preview.
+**Device checks** · Confirm v0.18.1 on the Honor Magic8 Pro. With XLR selected and passthrough off, mark a usual level. Turn down slightly and compare the X8 display. Check that lifting ends the turn, returning to Overview needs no unlock, and waking the optional lock screen dial requires fresh data. End the session. Compare the suggested dB reading with the X8 before linking the LYD 5 estimate.
+
+**Next dial test** · Measure how long the X8 takes to confirm steps on the home network. Compare movement and confirmed changes over a slow turn and a quicker turn. Check the [API fields](android/docs/transport.md#changing-volume) before adjusting the timing again.
 
 | Priority | Change | Acceptance test |
 | --- | --- | --- |

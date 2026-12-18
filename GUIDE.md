@@ -9,6 +9,15 @@
 | [Open the visualizer](#visualizer) | [EQ library](#eq-library) | [Reproduce checks](#reproducing-the-checks) |
 | [Troubleshoot a connection](#connection-diagnostics) | [AI EQ](#ai-eq) | [Evidence](#evidence) |
 
+## Direct volume control
+
+Once **Live** appears, turn the rim or slide the center. For your own reference, tap **Units** in the lower right of the volume card. The examples below use simulated USB-C and XLR readings from v0.18.1.
+
+| [Turn the dial](#volume) | [Mark a familiar setting](#dial-units) | [Check the X8 display](android/docs/levels.md#following-the-volume-setting) |
+| --- | --- | --- |
+| ![Overview with the usual level marked in mint](reports/dial-usual.png) | ![Auto with Mark usual and Check X8 display](reports/dial-units.png) | ![LYD 5 with a suggested X8 setting for comparison](reports/dial-scale.png) |
+| The dot stays at the saved level. | Tap **Auto → Mark usual** once. | Tap **Yes, follow** only if the dB value matches. |
+
 ## Listening controls in v0.18.0
 
 The images below show v0.18.0. Since v0.18.1, a deliberate turn works as soon as the dial is live. **Units → Auto** can show how the current setting compares with your usual one.
@@ -56,7 +65,7 @@ The [offline dashboard checks](tests/ui_dashboard.py) cover three portrait sizes
 
 Try **Explore demo** offline first. On a real X8, confirm the output on **Overview** and wait for **Live**. Turn the rim clockwise to raise the volume or counterclockwise to lower it. You can also slide up or down from the center. Both gestures need a deliberate first movement. Keep moving in the same direction for smaller steps of finger travel. The mint arc follows a turn. The gold pointer shows the last confirmed setting.
 
-Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. Use **−**, **+** or the keyboard arrows for one step. There is no idle lock. Tap **Lock volume** to disable the controls. After an unconfirmed change, check the X8 before tapping **Unlock X8 volume**. **Fixed** means the X8 reports pre-out passthrough. **Activity → Values** shows the physical knob step and passthrough mode when reported. [Control behavior](android/docs/transport.md#changing-volume)
+Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. Use **−**, **+** or the keyboard arrows for one step. There is no idle lock. Tap **Lock volume** to disable the controls. After an unconfirmed change, check the X8 before tapping **Unlock X8 volume**. **Fixed** means the X8 reports pre-out passthrough. **Activity → Device** shows the physical knob step and passthrough mode when reported. [Control behavior](android/docs/transport.md#changing-volume)
 
 ### Lock screen dial
 
