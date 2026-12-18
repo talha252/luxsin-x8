@@ -29,7 +29,7 @@ final class UpdateSecret {
 final class UpdateInstaller {
     static boolean accepted = true;
     static void verify(Context c, File file, int code, String name) throws IOException {
-        if (!accepted || code != 1600 || !"0.16.0".equals(name)) throw new IOException();
+        if (!accepted || code != 1700 || !"0.17.0".equals(name)) throw new IOException();
     }
 }
 
@@ -38,7 +38,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
     private static final Path READY = Path.of("updates/ready.apk");
     private final Context app = new Context();
     private final ExecutorService worker;
-    private int status = 200, version = 1500, checks, downloads, callbacks;
+    private int status = 200, version = 1600, checks, downloads, callbacks;
     private String body = "abc";
 
     private UpdateStartupTest() throws ReflectiveOperationException {
@@ -93,7 +93,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
         app.prefs.edit().putString("credential", "fixture").apply();
         Updates.mode(app, true);
         launch("current", 1, 0, 0);
-        version = 1600;
+        version = 1700;
         launch("ready", 1, 1, 1); // Same day, still metered.
         require(Files.readString(READY).equals("abc"), "APK not staged");
         app.network.metered = false;

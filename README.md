@@ -6,7 +6,7 @@
 
 ## Update X8 Monitor
 
-Open **… → App updates → Check now**. On v0.14, tap **Install update** to go straight to v0.16.0. Keep the app installed to retain the saved library and connection. If you see **Connect GitHub**, follow the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone).
+Open **… → App updates → Check now**. On v0.14, tap **Install update** to get the current stable build. Keep the app installed to retain the saved library and connection. If you see **Connect GitHub**, follow the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone).
 
 Leave **Automatic updates** on for startup checks. Android may ask you to allow installation. The [private stable feed](distribution/android/stable.json) shows exactly what the phone can find. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
 
@@ -15,7 +15,8 @@ Leave **Automatic updates** on for startup checks. Android may ask you to allow 
 | I want to | Start here |
 | --- | --- |
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
-| Try the dial without changing volume | [Explore demo → Volume](GUIDE.md#volume) |
+| Try the continuous dial offline | [Explore demo → Volume](GUIDE.md#volume) |
+| Switch between percentage, estimated SPL and index | [Overview → Units](GUIDE.md#dial-units) |
 | See the 3D spectrum and stereo meters | [Gold waves → Use phone audio](android/docs/visualizer.md) |
 | Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
 | Draft an EQ curve | [AI EQ](GUIDE.md#ai-eq) · [Optional MCP tools](mcp/README.md) |

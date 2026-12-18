@@ -7,7 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 from ui_monitor import FAKE, START, check_width
 
 BRIDGE = """
-window.feed = {version:'0.15.0',configured:0,auto:0,busy:0,checked:0,result:'',allowed:0,installing:0};
+window.feed = {version:'0.16.0',configured:0,auto:0,busy:0,checked:0,result:'',allowed:0,installing:0};
 window.calls = [];
 window.AppUpdates = {
     state(){return JSON.stringify(feed);},
@@ -79,6 +79,8 @@ def run(browser, width, height, shots):
         page.wait_for_function('document.querySelector(".gearHero img").naturalWidth > 0')
         capture('t5')
         ui('#updatesTab').click()
+        expect(ui('#installed')).to_have_text('v0.16.0')
+        expect(ui('#updates .history strong').first).to_have_text('0.17.0 · Volume dial')
         expect(ui('#feedSetup')).to_be_visible()
         expect(ui('#updates input')).to_have_count(0)
         expect(ui('[data-feed=permission]')).to_be_hidden()
@@ -119,8 +121,9 @@ def run(browser, width, height, shots):
             state(dict(result=problem))
             expect(ui('#feedStatus.warning')).to_be_visible()
             expect(ui('#newBuild')).to_be_hidden()
-        state(dict(result='ready',auto=1,ready='0.15.1',size=123456,sha='0'*64,
+        state(dict(result='ready',auto=1,ready='0.17.0',size=123456,sha='0'*64,
                    notes='<img id="injected" src="x">Release notes',allowed=0))
+        expect(ui('#releaseName')).to_have_text('X8 Monitor 0.17.0')
         expect(ui('#releaseNotes')).to_contain_text('<img')
         expect(ui('#injected')).to_have_count(0)
         expect(ui('[data-feed=install]')).to_have_text('Open Android settings')

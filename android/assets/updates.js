@@ -34,6 +34,7 @@ window.X8Updates=function({$,icon,show}){
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.17.0 · Volume dial</strong><p>Keep turning to change volume as the X8 confirms each step. Tap Units to switch between estimated SPL, percentage and X8 index.</p>'+
     '<strong>0.16.0 · Visualizer</strong><p>Turn the textured dial with smooth visual feedback. Explore the 3D spectrum, EQ curves and twin VU meters.</p>'+
     '<strong>0.15.0 · Startup updates</strong><p>Each launch checks for approved builds. Android may ask for confirmation before installing.</p>'+
     '<strong>0.14.0 · Volume knob</strong><p>Unlock the knob to adjust X8 volume one step at a time. Try it in the demo first.</p>'+
@@ -53,7 +54,7 @@ window.X8Updates=function({$,icon,show}){
   function paint(s){
     const available=!!s.version, linked=!!s.configured, ready=!!s.ready&&!s.installing;
     const error=errors[s.result]||'', needsPermission=linked&&s.auto&&!s.allowed;
-    put('installed','v'+(s.version||'0.16.0'));
+    put('installed','v'+(s.version||'0.17.0'));
     put('feedTag',!available?'Preview':s.installing?'Installing…':s.busy?'Checking…':error?'Review':
       ready?'Verified':needsPermission?'Finish setup':s.auto?'Automatic':linked?'Paused':'Set up');
     $('feedTag').classList.toggle('ok',!error&&!s.busy&&(ready||(s.auto&&!needsPermission)));

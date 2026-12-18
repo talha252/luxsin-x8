@@ -10,7 +10,7 @@
 <script defer src="intent.js"></script><script defer src="designer.js"></script><script defer src="studio.js"></script>
 <script defer src="eq.js"></script><script defer src="profiles.js"></script><script defer src="monitor.js"></script><script defer src="dial.js"></script><script defer src="overview.js"></script><script defer src="rear.js"></script><script defer src="soundware.js"></script><script defer src="updates.js"></script><script defer src="room.js"></script><script defer src="listen.js"></script>
 <script defer src="collection.js"></script><script defer src="locale.js"></script>
-<script defer src="library.js"></script><script defer src="level-model.js"></script><script defer src="level.js"></script><script defer src="meters.js"></script><script defer src="visualizer.js"></script><script defer src="screen.js"></script></head>
+<script defer src="library.js"></script><script defer src="level-model.js"></script><script defer src="volume-display.js"></script><script defer src="level.js"></script><script defer src="meters.js"></script><script defer src="visualizer.js"></script><script defer src="screen.js"></script></head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
 <defs>
@@ -40,7 +40,7 @@
 <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3m-4 4v3"/></symbol>
 </defs></svg>
 <main>
-<header><div class="logo"><svg class="i"><use href="#signal"/></svg> X8 <span>Monitor</span></div><button id="status" aria-label="Connection settings"><i></i><span>Offline</span><svg class="i"><use href="#next"/></svg></button><button id="openVis" aria-label="Visualizer" aria-haspopup="dialog"><svg class="i"><use href="#waves"/></svg><span>Visuals</span></button><button id="more" aria-label="Soundware and app updates" aria-haspopup="dialog"><svg class="i"><use href="#dots"/></svg></button></header>
+<header><div class="logo"><svg class="i"><use href="#signal"/></svg> X8 <span>Monitor</span></div><button id="status" aria-label="Connection settings"><i></i><span>Offline</span><svg class="i"><use href="#next"/></svg></button><button id="openVis" aria-label="Visualizer" aria-haspopup="dialog"><svg class="i"><use href="#waves"/></svg><span>Visuals</span></button><button id="more" aria-label="Soundware, dial units and app updates" aria-haspopup="dialog"><svg class="i"><use href="#dots"/></svg></button></header>
 <button id="newBuild" hidden><svg class="i"><use href="#download"/></svg><span></span><svg class="i"><use href="#next"/></svg></button>
 <section id="welcome">
 <div class="machine">
@@ -158,10 +158,11 @@
 <button id="navLab"><svg class="i"><use href="#chip"/></svg>Lab</button>
 </nav>
 <div id="shade" hidden><div id="sheet" role="dialog" aria-modal="true" aria-label="Connection"><div class="row"><h2>Connection</h2><button id="close">Done</button></div><p id="detail"></p><div id="routeDetail"></div><button id="retry" class="primary">Refresh status</button><button id="stop">Disconnect</button></div></div>
-<section id="tools" role="dialog" aria-modal="true" aria-label="Soundware and app updates" hidden>
+<section id="tools" role="dialog" aria-modal="true" aria-label="Soundware, dial units and app updates" hidden>
 <div class="toolwrap">
 <div class="toolhead"><div class="pair views">
 <button id="specTab" aria-pressed="true">Soundware</button>
+<button id="unitsTab" aria-pressed="false">Dial units</button>
 <button id="updatesTab" aria-pressed="false">App updates</button>
 </div><button id="toolsDone">Done</button></div>
 <div id="specs">
@@ -171,6 +172,7 @@
 </div>
 <div id="specBody"></div>
 </div>
+<div id="unitsPanel" translate="no" hidden></div>
 <div id="updates" hidden></div>
 </div>
 </section>

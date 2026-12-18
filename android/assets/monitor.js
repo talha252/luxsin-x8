@@ -40,7 +40,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.16.0 | Read-only check'];
+    const lines=['X8 Monitor 0.17.0 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));

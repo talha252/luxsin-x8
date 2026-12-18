@@ -25,7 +25,7 @@ The owner’s browser showed **199** at the counter endpoint. This is one sample
 
 ## App updates
 
-Use the [private feed](distribution/android/stable.json) from the app. A phone running v0.14 can go directly to v0.16. For that first upgrade, choose **Check now → Install update**. The [update guide](android/docs/updates.md) covers permission and access errors.
+Use the [private feed](distribution/android/stable.json) from the app. A phone running v0.14 can upgrade directly to the latest stable build. For that first upgrade, choose **Check now → Install update**. The [update guide](android/docs/updates.md) covers permission and access errors.
 
 Connect the private feed once, leave **Automatic updates** on and choose **Allow installs in Android** if prompted. Every launch then checks the feed on the current connection, including mobile data. The app verifies a newer release and asks Android to install it. Android may still need your approval. When the app is closed, the daily job can download an update on an unmetered connection and hold it for the next launch. [Update setup and release checks](android/docs/updates.md).
 
@@ -43,7 +43,23 @@ The [offline dashboard checks](tests/ui_dashboard.py) cover three portrait sizes
 
 ## Volume
 
-Choose **Explore demo** to try the knob offline. The textured rim and mint arc follow your finger. The gold indicator and number show the last confirmed volume. For a real X8, connect, check the output on **Overview**, then tap **Unlock X8 volume**. Turn the ring at least 15° and release, drag the center up or down, or tap **−** or **+**. Each completed gesture requests at most one index step and waits for readback. The control relocks after 20 seconds of inactivity or when you leave the dashboard. [How the volume control works](android/docs/transport.md#changing-volume).
+Choose **Explore demo** to try the knob offline. For a real X8, check the output on **Overview** and tap **Unlock X8 volume**. Turn the outer ring slowly. The mint arc follows your finger. Each new 15° of eligible travel requests a step while you turn. The gold pointer and reading wait for the X8 to confirm. Stop moving or lift to stop new requests. A command already sent can still finish.
+
+A touch allows **eight increases**. Lift and start another turn to raise further. You can turn down at any time after verification. A vertical swipe from the center, **−**, **+** and keyboard arrows each give a single step. The knob relocks after 20 seconds of inactivity or when you leave the dashboard. [Control behavior](android/docs/transport.md#changing-volume)
+
+## Dial units
+
+Tap **Units** beside the DSP indicator or use **… → Dial units**. Your choice stays on this phone. Changing it sends no volume commands.
+
+| Mode | Main number |
+| --- | --- |
+| **Auto · dB SPL** (default) | Estimated LYD 5 level for a matching live setup. Falls back to percentage outside the matched range or on another output. |
+| **Percentage** | Position on the X8 scale. Index 75 is 37.5%. This does not describe perceived loudness. |
+| **X8 index** | The original 0–200 setting. |
+
+**LYD 5 over XLR** · With passthrough off, choose **Units → Match X8 levels**. Enter the digits shown on the X8 at a familiar listening setting and tap **Match this level**. The minus sign is supplied. Set a second, quieter level on the X8, wait for the index to change, then enter its digits and match again. Check the distance and both rear sensitivity switches. If unsure, the dial shows the range across switch positions.
+
+Tap **Done → Save speaker setup** to keep the two readings and speaker settings for later. On a new connection, choose **Units → Same setup · Reuse** only if the playback chain still matches. A change of X8 address clears the saved profile. The estimate uses the selected music level or file average. It cannot detect silence or measure room SPL. [Model and limits](android/docs/levels.md)
 
 The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. In **EQ presets** and **Compare EQ**, tap **Filter bank** for details and **Response model** to restore the plot. Long details, generated results and enlarged text may still scroll.
 

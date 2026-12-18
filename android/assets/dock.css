@@ -221,3 +221,21 @@ body[data-screen=events] #banner{grid-row:1}
  #connected #checkRows .small,#connected #checkHelp,#connected #copyMessage,#connected .checkButtons{margin-top:6px}
  #connected #checkHelp,#connected #copyMessage{font-size:12px}
 }
+
+/* Fit half-percent steps, decimals and speaker ranges inside the same cap. */
+#dashboard .dialFace{white-space:nowrap;font-variant-numeric:tabular-nums;max-width:54cqw}
+#dashboard .dialFace small{font-size:clamp(8px,4.45cqw,12px);letter-spacing:.09em}
+#dashboard .dialFace span{font-size:clamp(9px,5.35cqw,13px);line-height:1.25;color:#c2c6c9}
+#dashboard .dialFace strong{font-size:clamp(20px,18cqw,54px);line-height:1.18}
+#dashboard .dialFace[data-length="4"] strong{font-size:min(15cqw,45px)}
+#dashboard .dialFace[data-length="5"] strong{font-size:min(13cqw,39px)}
+#dashboard .dialFace[data-length="6"] strong{font-size:min(11cqw,33px)}
+#dashboard .dialFace[data-unit=spl] small,#dashboard .dialFace[data-unit=spl] span{color:var(--mint)}
+#dashboard .formatLine #quickUnits{flex:none;display:flex;align-items:center;gap:4px;margin:-10px -6px -10px 0;padding:0 6px;color:var(--gold);font-size:12px}
+#dashboard .formatLine #quickUnits .i{width:16px;height:16px}
+@media(max-height:739px){#dashboard .formatLine #quickUnits{min-height:44px;margin-block:-10px}}
+@media(max-width:360px){
+  #dashboard .formatLine{padding-inline:10px;gap:5px}
+  #dashboard .formatLine strong{font-size:12px}
+  #dashboard .formatLine #quickUnits .i{display:none}
+}

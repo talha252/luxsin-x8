@@ -2,7 +2,7 @@
 // Every live step needs a fresh input and verified prior readback. No queue,
 // repeat timer, velocity extrapolation or angle-to-absolute-volume mapping.
 window.X8Dial=function({$,ui,icon}){
-  const detent=Math.PI/12, interval=350;
+  const detent=Math.PI/12, interval=350, maxRaises=8;
   let armed=null,drag=null,until=0,gate=0,session=null,wasSending=false,
       mount=null,problem='',pending=null,baseIndex=null;
   const now=()=>performance.now();
@@ -12,6 +12,7 @@ window.X8Dial=function({$,ui,icon}){
   const route=v=>JSON.stringify([v.ip,v.state?.input,v.state?.output,v.state?.version,
     v.state?.dacGain,v.state?.dacVolumeDirect]);
   const valid=n=>Number.isInteger(n)&&n>=0&&n<=200;
+  const capped=()=>drag?.raises>=maxRaises;
   function cancelDrag(){
     if(!drag)return;
     delete mount.dataset.turn;
@@ -33,7 +34,14 @@ window.X8Dial=function({$,ui,icon}){
   function step(d){
     const v=ui.view();
     if(!visible()||session!==v||!active(v)||!can(v,d)||now()<gate)return;
-    if(v.demo){ui.demoStep(d);return;}
+    if(drag&&d>0){
+      if(capped())return;
+      drag.raises++;
+    }
+    if(v.demo){
+      if(drag)gate=now()+interval;
+      ui.demoStep(d);return;
+    }
     if(armed!==route(v))return;
     gate=now()+interval;until=now()+20000;
     pending=v.state.volume+d;
@@ -59,8 +67,7 @@ window.X8Dial=function({$,ui,icon}){
     drag.arc.style.transform='rotate('+(angle+Math.PI/2)+'rad)';
     drag.cap.style.setProperty('--grip',(drag.origin+drag.angle)+'rad');
   }
-  function direction(e){
-    if(drag.linear)return linear(e);
+  function turn(e){
     const dx=e.clientX-drag.cx,dy=e.clientY-drag.cy;
     if(Math.hypot(dx,dy)<drag.radius*.3){cancelDrag();return 0;}
     const angle=Math.atan2(dy,dx),delta=angle-drag.start;
@@ -70,9 +77,20 @@ window.X8Dial=function({$,ui,icon}){
     if(Math.abs(increment)>Math.PI*.5){cancelDrag();return 0;}
     drag.start=angle;
     drag.angle+=increment;
-    if(Math.abs(drag.angle)>.07)drag.arc.classList.toggle('reverse',drag.angle<0);
     track(angle);
-    return Math.abs(drag.angle)>=detent?Math.sign(drag.angle):0;
+    if(!increment)return 0;
+    const d=Math.sign(increment);
+    drag.arc.classList.toggle('reverse',d<0);
+    // Keep tracking the finger through a busy interval, but never bank travel
+    // for a later request. A reversal starts a fresh detent in that direction.
+    if(now()<gate||(d>0&&capped())||!can(ui.view(),d)){
+      drag.travel=0;return 0;
+    }
+    if(drag.travel*d<0)drag.travel=0;
+    drag.travel+=increment;
+    if(Math.abs(drag.travel)<detent)return 0;
+    drag.travel=0;
+    return d;
   }
   function touching(e){
     if(!drag||!e.isTrusted||!e.isPrimary||e.pointerId!==drag.id)return false;
@@ -100,11 +118,11 @@ window.X8Dial=function({$,ui,icon}){
     knob.onpointerdown=e=>{
       const v=ui.view();
       if(!e.isTrusted||!e.isPrimary||e.button!==0||!visible()||!active(v)||
-        (!can(v,1)&&!can(v,-1))||now()<gate)return;
+        (!can(v,1)&&!can(v,-1)))return;
       const r=knob.getBoundingClientRect(),cx=r.x+r.width/2,cy=r.y+r.height/2;
       const x=e.clientX,y=e.clientY,radius=r.width/2;
       knob.setPointerCapture(e.pointerId);
-      drag={id:e.pointerId,x,y,cx,cy,radius,angle:0,start:Math.atan2(y-cy,x-cx),
+      drag={id:e.pointerId,x,y,cx,cy,radius,angle:0,travel:0,raises:0,start:Math.atan2(y-cy,x-cx),
         linear:Math.hypot(x-cx,y-cy)<radius*.5,index:v.state.volume,path:route(v)};
       // An invalidated EQ preview may shrink during readback. Keep the knob
       // under the finger until the user lets go.
@@ -118,21 +136,25 @@ window.X8Dial=function({$,ui,icon}){
         knob.dataset.rim='';knob.dataset.turn='';
       }
     };
-    // A turn, even multiple full rotations, can commit only once on release.
-    // No movement or verification callback can send a hardware command.
+    // Only fresh motion can advance a rim turn. Acknowledgments, timers and
+    // lifting the finger never send a trailing rotary adjustment.
     knob.onpointermove=e=>{
       if(!touching(e))return;
-      const d=direction(e);
-      if(drag)knob.dataset.turn=d===1?'up':d===-1?'down':'';
+      const d=drag.linear?linear(e):turn(e);
+      if(!drag){sync();return;}
+      knob.dataset.turn=d===1?'up':d===-1?'down':'';
+      if(d&&!drag.linear)step(d);
     };
     knob.onpointerup=e=>{
       if(!touching(e))return;
-      const d=drag.index===ui.view().state?.volume?direction(e):0;
+      const d=drag.linear&&drag.index===ui.view().state?.volume?linear(e):0;
       cancelDrag();
       if(d)step(d);
       sync();
     };
-    knob.onpointercancel=knob.onlostpointercapture=cancelDrag;
+    knob.onpointercancel=knob.onlostpointercapture=e=>{
+      if(drag&&drag.id===e.pointerId){cancelDrag();sync();}
+    };
   }
   function sync(){
     const v=ui.view(),knob=$('volumeDial');
@@ -165,7 +187,7 @@ window.X8Dial=function({$,ui,icon}){
     if(lock.dataset.label!==next){
       lock.dataset.label=next;lock.innerHTML=icon(on?'speaker':'lock')+next;
     }
-    const hint=v.demo?'Turn to try':sending?'Checking volume…':problem||
+    const hint=sending?'Checking volume…':capped()?'Lift to raise more':v.demo?'Turn to try':problem||
       (!v.live?'Last known state':on?'Turn the rim':
         (!up&&!down?'Waiting for X8':''));
     if(label.dataset.hint!==hint){label.textContent=hint;label.dataset.hint=hint;}

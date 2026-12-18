@@ -90,13 +90,16 @@ window.X8Soundware=function({$,esc,icon,ui,levels,compareProfile}){
       tools.hidden=false;main.inert=true;tabs.inert=true;
       document.body.classList.add('modalOpen');
     }
-    const gear=panel==='gear';
-    $('specs').hidden=!gear;$('updates').hidden=gear;
-    $('specTab').setAttribute('aria-pressed',String(gear));
-    $('updatesTab').setAttribute('aria-pressed',String(!gear));
-    if(gear)select(model||selected);else updates.refresh();
+    const panels={gear:['specs','specTab'],units:['unitsPanel','unitsTab'],updates:['updates','updatesTab']};
+    for(const [key,[area,button]] of Object.entries(panels)){
+      $(area).hidden=key!==panel;
+      $(button).setAttribute('aria-pressed',String(key===panel));
+    }
+    if(panel==='gear')select(model||selected);
+    else if(panel==='units')levels.sync(ui.view());
+    else updates.refresh();
     tools.scrollTop=0;
-    $(gear?'specTab':'updatesTab').focus({preventScroll:true});
+    $(panels[panel][1]).focus({preventScroll:true});
   }
   function close(){
     if(tools.hidden)return false;
@@ -109,11 +112,12 @@ window.X8Soundware=function({$,esc,icon,ui,levels,compareProfile}){
   for(const b of document.querySelectorAll('[data-tools]'))b.onclick=()=>open(b.dataset.tools);
   $('studioInfo').onclick=()=>open('gear',$('aiT5').getAttribute('aria-pressed')==='true'?'t5':'lyd5');
   $('specTab').onclick=()=>open('gear');
+  $('unitsTab').onclick=()=>open('units');
   $('updatesTab').onclick=()=>open('updates');
   $('toolsDone').onclick=close;
   $('gearLyd').onclick=()=>select('lyd5');
   $('gearT5').onclick=()=>select('t5');
-  return {close(){
+  return {units:()=>open('units'),close(){
     const guide=$('specBody').querySelector('.rearGuide[open]');
     if(!tools.hidden&&!$('specs').hidden&&guide){
       guide.open=false;guide.querySelector('summary').focus({preventScroll:true});return true;

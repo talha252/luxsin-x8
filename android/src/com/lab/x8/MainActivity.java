@@ -126,10 +126,36 @@ public final class MainActivity extends AssetActivity {
             return X8Client.privateIp(address) ? address : INITIAL_IP;
         }
 
+        // A local presentation preference. No change to the transport or volume.
+        @JavascriptInterface public String getDialUnit() {
+            return prefs.getString("dialUnit", "auto");
+        }
+
+        @JavascriptInterface public boolean setDialUnit(String unit) {
+            if (!"auto".equals(unit) && !"percent".equals(unit) && !"index".equals(unit)) return false;
+            prefs.edit().putString("dialUnit", unit).apply();
+            return true;
+        }
+
+        // Opt-in reuse of one speaker setup. Android stores it alongside the
+        // selected host, separately from account credentials and EQ exports.
+        @JavascriptInterface public String getSpeakerSetup() {
+            return prefs.getString("speakerSetup", "");
+        }
+
+        @JavascriptInterface public boolean setSpeakerSetup(String text) {
+            if (text == null || text.length() > 1024) return false;
+            if (text.isEmpty()) prefs.edit().remove("speakerSetup").apply();
+            else prefs.edit().putString("speakerSetup", text).apply();
+            return true;
+        }
+
         @JavascriptInterface public boolean saveAddress(String host) {
             if (!X8Client.privateIp(host)) return false;
             stop();
-            prefs.edit().putString("ip", host).apply();
+            SharedPreferences.Editor edit = prefs.edit();
+            if (!host.equals(prefs.getString("ip", INITIAL_IP))) edit.remove("speakerSetup");
+            edit.putString("ip", host).apply();
             return true;
         }
 

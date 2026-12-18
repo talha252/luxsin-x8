@@ -6,11 +6,11 @@ Updated 18 December 2026. The next versions below are proposals. Android and fir
 
 ## Android · X8 Monitor
 
-**Live on GitHub · v0.16.0** includes the startup updater, smoother touch dial and playback visualizer. Delivery passed. The first check on the Honor Magic8 Pro is an in-place upgrade from v0.14, followed by reopening the app. Confirm the installed version, saved EQ library, private connection and last check time. Try the dial in demo and verify that leaving the visualizer stops capture.
+**v0.17.0 · [Volume dial](GUIDE.md#volume)** moves continuous rotation and display units ahead of the planned update diagnostics. The [feed](distribution/android/stable.json) determines availability. The remaining phone checks are an in-place update on the Honor Magic8 Pro, saved EQ library, private connection, touch responsiveness and one verified downward step on the X8. Compare the model against a future measurement at the seat.
 
 | Priority | Change | Acceptance test |
 | --- | --- | --- |
-| 1 · v0.17 | Make update failures obvious | Show installed and published versions, last successful check and one next action. Test current, newer, offline, expired access, bad signature and Android approval. A failed check must never say “up to date” or install stale files. |
+| 1 · v0.17.1 | Make update failures obvious | Show installed and published versions, last successful check and one next action. Test current, newer, offline, expired access, bad signature and Android approval. A failed check must never say “up to date” or install stale files. |
 | 2 · v0.18 | Fit listening controls on one screen | Keep route, verified volume and meters visible together on the Honor. Check rapid turns, cancellation, stale reads, a player that blocks capture and switching apps. Never queue a burst of volume changes. |
 | 3 · v0.19 | Calibrate the LYD 5 over XLR | Store the measured reference with the exact listening position, sensitivity and X8 attenuation. Mark it invalid when the setup changes. Show the T5 estimate separately. Phone signal levels must stay distinct from measured sound pressure. |
 

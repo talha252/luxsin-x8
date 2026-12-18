@@ -4,7 +4,8 @@
 window.X8Locale=(()=>{
   const tr={
     'Newer events':'Yeni olaylar','Older events':'Eski olaylar','Device':'Cihaz','History':'Geçmiş','Check':'Kontrol',
-    'Connection settings':'Bağlantı ayarları','Soundware and app updates':'Ekipman ve güncellemeler',
+    'Connection settings':'Bağlantı ayarları','Soundware, dial units and app updates':'Ekipman, ses birimi ve güncellemeler',
+    'Dial units':'Ses birimi','Units':'Birim','Volume':'Ses',
     'Illustration of the X8 front panel':'X8 ön panel çizimi','LOCAL CONNECTION':'YEREL BAĞLANTI',
     'Connect your X8':'X8’e bağlan','Use the address under':'X8’deki',
     'on your X8. Keep both devices on the same Wi-Fi network.':'menüsünde yazan adresi girin. İki cihaz da aynı Wi-Fi ağına bağlı olmalı.',
@@ -211,7 +212,9 @@ window.X8Locale=(()=>{
     'Private repository':'Özel depo','Create a new token':'Yeni anahtar oluştur',
     'Only X8 Monitor updates. X8 firmware and audio settings stay untouched.':'Yalnızca X8 Monitor güncellenir. X8’in yazılımı ve ses ayarları değişmez.',
     'Visualizer':'Görselleştirici','Visuals':'Görsel','Turn the rim':'Çemberi çevirin',
-    'Lift to raise more':'Artırmak için bırakın',
+    'Lift to raise more':'Artırmak için parmağını kaldır',
+    '0.17.0 · Volume dial':'0.17.0 · Ses düğmesi',
+    'Keep turning to change volume as the X8 confirms each step. Tap Units to switch between estimated SPL, percentage and X8 index.':'Düğmeyi çevirmeye devam ettikçe X8 her adımı doğrulayarak sesi ayarlar. Tahmini SPL, yüzde ve X8 kademesi arasında geçiş için Birim’e dokun.',
     '0.16.0 · Visualizer':'0.16.0 · Görselleştirici',
     'Turn the textured dial with smooth visual feedback. Explore the 3D spectrum, EQ curves and twin VU meters.':'Hareketinizi izleyen dokulu ses düğmesini çevirin. 3B spektrumu, EQ eğrilerini ve çift VU göstergesini keşfedin.',
     '0.15.0 · Startup updates':'0.15.0 · Açılışta güncelleme',

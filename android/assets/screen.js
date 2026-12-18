@@ -27,6 +27,7 @@
   const levels=window.X8Level({$,ui,icon});
   const visualizer=window.X8Visualizer({$,ui,icon,dial});
   const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,actions:{
+    units(){dial.lock();tools.units();},
     bank(){choice=null;compare.open=false;switchTab('equalizer');},
     compare(){compare.open=true;compare.pin=null;switchTab('equalizer');},
     studio(){switchTab('studio');},

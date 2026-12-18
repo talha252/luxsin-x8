@@ -36,7 +36,17 @@ With a 4.2 V XLR reference, music at −18 dB relative to a full-scale sine and 
 
 The X8 reports an index from 0 to 200. The status response lacks a calibrated signal RMS value or an established conversion from the index to dB. With a fresh, matching line output, enter the displayed dB and tap **Follow the X8 volume → Match this level**. Repeat at a different ordinary setting when convenient. The app never changes the volume. Only increasing pairs at nonzero indices are accepted. Linear interpolation between these points is an assumption. The music level remains fixed until updated manually.
 
-A stale reading, pause, different route or other mismatch in tracked settings, or an index outside the bracket hides the linked result. Match again when changing the playback chain. **Clear** discards the points. Reconnecting drops the mapping. The inputs stay in page memory.
+A stale reading, pause, different route or other mismatch in tracked settings, or an index outside the bracket hides the linked result. Match again when changing the playback chain. **Clear** discards the points. Reconnecting drops the active mapping. Manual entries stay in page memory unless you choose the save action below.
+
+## Dial display and reuse
+
+[Overview → Units](../../GUIDE.md#dial-units) sets the dial presentation without accessing the audio controls. Auto initially shows the confirmed index divided by two as a percentage. A valid speaker model or seat reference takes precedence after two matches. The estimate uses fixed music assumptions between changes. Numeric precision helps show small steps and does not imply acoustic accuracy. The T5 calculator and manual voltage mode never drive the knob. Stale, missing, mismatched and out-of-range readings hide SPL. The raw slider coordinate stays in the X8 scale for every mode.
+
+**Save speaker setup** is optional in Settings mode. It saves a single pair of matched levels with the reported route and processing values, distance, sensitivity, voltage reference, trim and assumed music setting in private Android preferences. It excludes file analyses, microphone data, seat measurements, EQ exports and credentials. Changing the saved host clears the profile. **Forget saved setup** removes the saved copy. Use **Clear** under the link icon to remove the active pair.
+
+**Same setup · Reuse** appears on a new matching connection. Confirm the physical switches and playback conditions before reusing the profile. The X8 cannot identify the attached speakers or validate their settings. Never infer listening safety from these estimates.
+
+[Gesture tests](../../tests/ui_dial.py) and [display tests](../../tests/ui_units.py) exercise simulated readback, interruption, limits, preference storage and the estimator. Actual device latency, speaker response and room effects require measurements.
 
 ## File handling and verification
 

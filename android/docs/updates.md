@@ -2,7 +2,7 @@
 
 Open **App updates → Check now**. While monitoring, use **… → App updates**. The app reads the [private GitHub feed](../../distribution/android/stable.json) on main. Only a promoted version with a higher version code can appear as an upgrade. Source commits, tags and the candidate manifest do not change the phone's result.
 
-**Coming from v0.14.0** · Choose **Install update** once to go straight to v0.16.0. If the button says **Open Android settings**, tap it, allow X8 Monitor to install updates and come back to tap **Install update**. Reopen **App updates** to confirm the installed version. Keep your saved data in place. No X8 connection, reset or firmware update is required.
+**Coming from v0.14.0** · Choose **Install update** once to get the current stable build directly. If the button says **Open Android settings**, tap it, allow X8 Monitor to install updates and come back to tap **Install update**. Reopen **App updates** to confirm the installed version. Keep your saved data in place. No X8 connection, reset or firmware update is required.
 
 ## One-time connection on the phone
 

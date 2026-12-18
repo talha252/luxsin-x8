@@ -10,10 +10,10 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
       bars+='<path class="unlit" transform="rotate('+(-135+j*270/79).toFixed(2)+' 92 92)" d="M92 8v'+(long?14:9)+'" stroke-width="'+(long?3.1:2.4)+'"/>';
     }
     return '<div class="dialWrap"><button id="volMinus" class="nudge" aria-label="Lower volume">'+icon('minus')+'</button>'+
-      '<div class="meter" id="volumeDial" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Volume index" aria-valuemin="0" aria-valuemax="200">'+
+      '<div class="meter" id="volumeDial" tabindex="0" role="slider" aria-orientation="vertical" aria-label="Volume" aria-valuemin="0" aria-valuemax="200">'+
       '<svg viewBox="0 0 184 184" aria-hidden="true"><g stroke-linecap="round">'+bars+'</g></svg>'+
       '<i class="dialMotion" aria-hidden="true"></i><div class="dialCap"><div class="notch" hidden></div>'+
-      '<div class="dialFace"><small></small><strong></strong><span>Raw index</span></div></div>'+
+      '<div class="dialFace" translate="no"><small></small><strong></strong><span></span></div></div>'+
       '</div><button id="volPlus" class="nudge" aria-label="Raise volume">'+icon('plus')+'</button></div>';
   }
   // The same slider element must retain pointer capture through every refresh.
@@ -39,8 +39,11 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     const notch=knob.querySelector('.notch');
     notch.hidden=!valid;
     if(valid)notch.style.transform='rotate('+(value*1.35-135)+'deg)';
-    knob.querySelector('small').textContent=stale?'LAST KNOWN':'VOLUME';
-    knob.querySelector('strong').textContent=valid?value:'—';
+    // The standalone visualizer preview has no settings or level estimator.
+    if(!actions.units){
+      knob.querySelector('small').textContent='VOLUME';
+      knob.querySelector('strong').textContent=valid?value/2+'%':'—';
+    }
   }
   function port(label,value,type){
     return '<div class="port">'+icon(type)+'<div><small>'+label+'</small><strong>'+esc(value||'Unknown')+'</strong></div></div>';
@@ -104,7 +107,9 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     dashboard.querySelector('.ports').innerHTML=port('INPUT',names[a.input],sourceIcon)+
       '<div class="routeLine">'+icon('signal')+'</div>'+port('OUTPUT',routes[a.output],routeIcon);
     dashboard.querySelector('.formatLine').innerHTML=icon('signal')+'<strong>'+esc(a.audioFormat||'Format unknown')+
-      '</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span>';
+      '</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span>'+
+      (actions.units?'<button id="quickUnits" aria-label="Dial units" aria-haspopup="dialog">'+icon('dial')+'Units</button>':'');
+    if($('quickUnits'))$('quickUnits').onclick=actions.units;
     dashboard.querySelector('.presetCard').innerHTML='<button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
       '<span class="mark '+(bypass?'warn':!checking&&!stale&&enabled===1?'green':'')+'">'+tag+'</span>'+icon('next')+'</button>'+
       (model?'<button id="openCurve" aria-label="Inspect selected EQ preset">'+model+'</button>':'')+

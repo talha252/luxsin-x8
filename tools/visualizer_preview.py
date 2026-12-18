@@ -80,7 +80,7 @@ def build():
     <div hidden id="levelTool"></div><div hidden id="listeningHub"></div>
     <section id="visualizer" role="dialog" aria-modal="true" aria-labelledby="visTitle" hidden></section>
     <script>{js}</script></body></html>'''
-    out = BASE/'build/X8-Visualizer-v0.16.0.html'
+    out = BASE/'build/X8-Visualizer-v0.17.0.html'
     out.parent.mkdir(exist_ok=True)
     out.write_text(html, encoding='utf-8')
 

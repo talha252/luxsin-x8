@@ -8,6 +8,7 @@ window.X8Level=function({$,ui,icon}){
   const fmt=(num,d=1)=>Number.isFinite(num)?String(Number(num.toFixed(d))).replace('-','−'):'—';
   const range=r=>r.error?'—':fmt(r.lo,0)+(r.hi!==r.lo?'–'+fmt(r.hi,0):'');
   const modes=['settings','signal','seat'];
+  const display=window.X8VolumeDisplay({$,icon,ui,setup,reuse,remember,forget});
   let model='lyd5',mode='settings',port=0,gain=null,unit='mW',opener,container;
   let track=null,waiting=false,points=[],context='',typedAt=null,warning='';
   let lastState,linked=false,epoch,session=null,autoPort=true;
@@ -33,7 +34,7 @@ window.X8Level=function({$,ui,icon}){
         '<div class="levelRow"><span class="levelInput">− <input id="splDb" type="text" inputmode="decimal" maxlength="12" autocomplete="off"><i>dB</i></span>'+
         '<div id="levelRoute" class="levelGroup">'+button('levelXlr','XLR')+button('levelRca','RCA')+'</div></div>'+
         '<details id="linkBox"><summary><svg class="i" aria-hidden="true" viewBox="0 0 24 24"><path d="M10 14l4-4M8 11l-3 3a4 4 0 005.7 5.7l3-3M16 13l3-3a4 4 0 00-5.7-5.7l-3 3" stroke-linecap="round"/></svg><span>'+t('Follow the X8 volume','X8 sesini izle')+'</span></summary>'+
-        '<p>'+t('Match two displayed dB values to their current X8 indices. Only values between them are estimated. Use your usual levels with passthrough off.','Ekrandaki iki dB değerini güncel X8 kademeleriyle eşleştir. Yalnızca aradaki değerler tahmin edilir. Doğrudan geçiş kapalıyken normal dinleme seviyelerini kullan.')+'</p>'+
+        '<p>'+t('Copy the digits on the X8. Tap Match, then repeat at a quieter setting. Keep passthrough off.','X8 ekranındaki sayıyı gir ve eşleştir. Sesi kısıp tekrarla. Doğrudan geçiş kapalı olmalı.')+'</p>'+
         '<div class="levelRow">'+button('linkSave',t('Match this level','Seviyeyi eşleştir'))+button('linkReset',t('Clear','Temizle'))+'</div><p id="linkStatus"></p></details>'+
       '</div>'+
       '<div class="levelCard" id="levelSong"><div class="levelRow"><b>'+t('Music level','Müzik seviyesi')+'</b><span id="songSource"></span><output id="songReadout" for="songRms"></output></div>'+
@@ -58,17 +59,20 @@ window.X8Level=function({$,ui,icon}){
   }
   function select(id,on){$(id).setAttribute('aria-pressed',String(on));}
   function resetLink(){points=[];context='';typedAt=null;linked=false;warning='';}
-  function readIndex(v){
+  function readIndex(v,output=port){
     const a=v?.state,age=Date.now()-v.checked;
-    if(!v.live||v.demo||!v.connected||!a||a.device!=='Luxsin-X8'||a.output!==port||
-       !Number.isFinite(v.checked)||!Number.isFinite(v.observed)||Date.now()<v.observed||!Number.isInteger(a.volume)||a.volume<1||a.volume>200||age<0||age>4500||
-       Date.now()-v.observed>35000||v.peqAction==='sending'||v.peqAction==='verifying')return null;
-    return {index:a.volume,key:JSON.stringify([v.ip,a.version,a.input,a.output,a.dacVolumeDirect,a.dacGain,
-      a.balance,a.peqEnable,a.peqSelect,a.dsp_enable,a.audio_enable,a.effect_enable,a.loudness_enable])};
+    if(!v.live||v.demo||!v.connected||!a||a.device!=='Luxsin-X8'||a.output!==output||
+       !Number.isInteger(a.input)||!Number.isInteger(a.version)||!Number.isFinite(v.checked)||!Number.isFinite(v.observed)||Date.now()<v.observed||!Number.isInteger(a.volume)||a.volume<1||a.volume>200||age<0||age>4500||
+       Date.now()-v.observed>=30000||v.peqAction==='sending'||v.peqAction==='verifying')return null;
+    const signal=JSON.stringify([a.version,a.input,a.output,a.dacVolumeDirect,a.dacGain,
+      a.balance,a.peqEnable,a.peqSelect,a.dsp_enable,a.audio_enable,a.effect_enable,a.effect_value,
+      a.loudness_enable,a.dreMode,a.crossfeed_enable,a.crossfeed_value,a.width_enable,a.width_value,
+      a.color_enable,a.scene_enable]);
+    return {index:a.volume,signal,key:v.ip+'|'+signal};
   }
   function match(){
     const p=readIndex(ui.view()),db=cut('splDb');
-    if(!p||!Number.isFinite(db)||db< -120||typedAt!==p.key+':'+p.index||linked)return;
+    if(vBusy(ui.view())||!p||!Number.isFinite(db)||db< -120||typedAt!==p.key+':'+p.index||linked)return;
     if(points.length&&context!==p.key)resetLink();
     context=p.key;
     const next=[...points.filter(x=>x.index!==p.index),{index:p.index,db}].sort((a,b)=>a.index-b.index);
@@ -150,20 +154,91 @@ window.X8Level=function({$,ui,icon}){
       $('splDb').placeholder='—';
     }
     $('linkSave').hidden=linked;
-    $('linkSave').disabled=!(p&&typedAt===p.key+':'+p.index&&Number.isFinite(db)&&db>=-120);
+    $('linkSave').disabled=vBusy(v)||!(p&&typedAt===p.key+':'+p.index&&Number.isFinite(db)&&db>=-120);
     $('linkReset').disabled=!points.length;
-    $('linkStatus').textContent=warning||points.map(a=>a.index+' → '+fmt(a.db)+' dB').join('   /   ');
+    $('linkStatus').textContent=warning||points.map(a=>a.index+' → '+fmt(a.db)+' dB').join('   /   ')+
+      (points.length===1?t('  ·  1/2 saved. Match another setting.','  ·  1/2 kaydedildi. Bir ayar daha eşleştir.'):'');
     refreshBadge(v);
   }
-  function refreshBadge(v){
-    const badge=$('levelBadge');
-    if(!badge)return;
-    let text='';
-    if(linked&&model==='lyd5'&&mode!=='signal'){
-      const r=result(v);
-      if(!r.error)text='≈ '+range(r)+' dB SPL';
+  // Only an eligible live route and the two observed anchors can drive the dial.
+  // A manual test, the T5 power calculator and demo values never feed it.
+  const vBusy=v=>v.volumeAction==='sending'||!!v.diagnostic?.running;
+  let saved=null;
+  function loadSaved(){
+    try{
+      const data=JSON.parse(window.X8?.getSpeakerSetup?.()||'null');
+      const {anchors,route,metres,trim,full,signal,switchDb}=data||{};
+      if(typeof route!=='string'||!Array.isArray(anchors)||anchors.length!==2||
+         !anchors.every(a=>a&&M.interpolate(anchors,a.index)!==null)||
+         ![metres,trim,full,signal].every(Number.isFinite)||
+         M.settings({vol:anchors[0].db,metres,trim,full,signal,switchDb}).error)return null;
+      return {anchors,route,metres,trim,full,signal,switchDb};
+    }catch(_){return null;}
+  }
+  // The host is already tracked by the native address preference. Omit it from
+  // the speaker profile. Never save a filename, file analysis or a seat measurement.
+  function snapshot(p){
+    if(!p||p.key!==context||!linked||mode!=='settings'||model!=='lyd5'||track||waiting)return null;
+    return {route:p.signal,anchors:points,metres:value('seatDist'),trim:cut('sourceTrim'),
+      full:value('lineRef'),signal:value('songRms'),switchDb:gain};
+  }
+  function remember(){
+    const v=ui.view(),data=snapshot(readIndex(v));
+    if(!data||vBusy(v)||result(v).error)return false;
+    try{
+      if(!window.X8?.setSpeakerSetup?.(JSON.stringify(data)))return false;
+      saved=data;sync(v);return true;
+    }catch(_){return false;}
+  }
+  function forget(){
+    try{
+      if(!window.X8?.setSpeakerSetup?.(''))return false;
+      saved=null;sync(ui.view());return true;
+    }catch(_){return false;}
+  }
+  function setup(){
+    const a=ui.view().state;
+    open(a?.output===2?'t5':'lyd5');
+    if(model!=='lyd5')return;
+    if([0,1].includes(a?.output))choosePort(a.output);
+    if(mode==='signal')mode='settings';
+    apply();
+    $('linkBox').open=!linked&&!$('linkBox').hidden;
+  }
+  function reuse(){
+    const v=ui.view(),a=v.state;
+    if(!saved||!a||![0,1].includes(a.output)||vBusy(v)||waiting||points.length)return false;
+    // Require a new explicit tap for every connection, even if the IP matches.
+    const p=readIndex(v,a.output);
+    if(!p||p.signal!==saved.route)return false;
+    if(!root.childElementCount||root.lang!==window.X8Locale.get()){
+      init();root.lang=window.X8Locale.get();
     }
-    badge.textContent=text;
+    model='lyd5';mode='settings';port=a.output;autoPort=false;gain=saved.switchDb;track=null;
+    $('lineRef').value=saved.full;$('sourceTrim').value=Math.abs(saved.trim);
+    $('seatDist').value=saved.metres;$('songRms').value=saved.signal;$('songNote').textContent='';
+    points=saved.anchors.slice();context=p.key;linked=true;warning='';typedAt=null;
+    apply();return true;
+  }
+  function refreshBadge(v){
+    const a=v.state,p=readIndex(v),current=p&&context===p.key;
+    const matched=linked&&current&&M.interpolate(points,p.index)!==null;
+    const r=matched&&model==='lyd5'&&mode!=='signal'?result(v):null;
+    const estimate=r&&!r.error?r:null;
+    const text=estimate?'≈ '+range(r)+' dB SPL':'';
+    const badge=$('levelBadge');
+    if(badge&&badge.textContent!==text)badge.textContent=text;
+    const line=[0,1].includes(a?.output)?readIndex(v,a.output):null;
+    const data=estimate?snapshot(p):null;
+    display.render(v,{
+      estimate:estimate?(r.lo===r.hi?fmt(r.lo):range(r)):'',
+      source:mode==='seat'?t('Seat reference','Koltuk referansı'):
+        track?t('File average','Dosya ortalaması'):t('Assumed music level','Varsayılan müzik seviyesi'),
+      matches:current?points.length:0,matched:!!matched,changed:!!(points.length&&!current),
+      live:!!line,headroom:!!estimate?.headroom,stored:!!saved,
+      reuse:!!(saved&&line&&!points.length&&!waiting&&!vBusy(v)&&saved.route===line.signal),
+      remember:!!(data&&!vBusy(v)&&JSON.stringify(data)!==JSON.stringify(saved))
+    });
   }
   function clear(){
     if(linked)$('splDb').value='';
@@ -250,13 +325,13 @@ window.X8Level=function({$,ui,icon}){
   }
   function sync(v){
     if(session!==v){
-      session=v;resetLink();autoPort=true;
+      session=v;resetLink();autoPort=true;saved=loadSaved();
       if($('splDb')){
         $('splDb').value=$('refDb').value=$('seatDb').value='';
         $('splDb').placeholder='';
       }
     }
-    const p=readIndex(v),key=JSON.stringify([p,v.live,v.demo]);
+    const p=readIndex(v),key=JSON.stringify([p,v.live,v.demo,vBusy(v)]);
     if(!root.hidden&&lastState!==key){lastState=key;update();}
     refreshBadge(v);
   }
