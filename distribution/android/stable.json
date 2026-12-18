@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "package": "com.lab.x8",
-  "versionCode": 1600,
-  "versionName": "0.16.0",
-  "size": 297843,
-  "sha256": "b9ee55e463b8ea361c9ac04d7884f801141faea7375d2b5218d15d0a572a9d5d",
-  "notes": "Smooth rotary dial with verified volume, a rotating 3D spectrum, EQ previews and stereo VU meters. Android permission is required to visualize supported music playing on this phone."
+  "versionCode": 1700,
+  "versionName": "0.17.0",
+  "size": 306105,
+  "sha256": "ac0eedae26eb38c514ab1be83f6baae724592caacccdb3014fffa658c5b403e8",
+  "notes": "Continuous dial with verified steps and up to eight increases per touch. Tap Units for Auto, percentage or X8 index. Match two X8 readings to see estimated LYD 5 sound levels. This is an estimate, not a measurement."
 }
