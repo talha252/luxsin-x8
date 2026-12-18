@@ -18,7 +18,7 @@ The dashboard passes a kind and the selected private IPv4 address. The native cl
 | state | `/dev/info.cgi?action=syncData` | Allowlisted status fields | 256 KiB |
 | peq | `/dev/info.cgi?action=syncPeq` | Normalized preset list and selected index | 2 MiB |
 
-The client bypasses proxies, disables redirects and caching, requires HTTP 200 and accepts a single in-flight read. Connect and socket read timeouts are 2.0 and 3.2 seconds. A separate 8-second foreground deadline invalidates the pending callback and schedules disconnection. Each activity pause invalidates outstanding work. Delayed completions cannot revalidate a later session. Opening another address cancels the previous request. Preferences store the selected IP and, on explicit save, one EQ recipe per model. Raw AI requests are never stored as preferences. No raw responses, MAC, Bluetooth name, track or artist are passed to JavaScript or logged by the transport.
+The client bypasses proxies, disables redirects and caching, requires HTTP 200 and accepts a single in-flight read. Connect and socket read timeouts are 2.0 and 3.2 seconds. A separate 8-second foreground deadline invalidates the pending callback and schedules disconnection. Each activity pause invalidates outstanding work. Delayed completions cannot revalidate a later session. Opening another address cancels the previous request. Preferences store the selected IP. Named EQ versions, notes, listening history and room traces use a separate [app-private library](library.md). Raw AI requests are never stored as preferences. No raw responses, MAC, Bluetooth name, track or artist are passed to JavaScript or logged by the transport.
 
 Both transmitted and decompressed data are bounded. Gzip is recognized from the body signature. Sync replies can be already-decoded UTF-8 JSON or Luxsin’s custom Base64 with optional padding. Invalid JSON, duplicate keys, nonfinite values, malformed UTF-8 and noncanonical encoding are rejected. A state reply must contain exactly the model string `Luxsin-X8` and an integer version from 0 through 4294967295. The number remains opaque. Optional out-of-range enum values are omitted. Unknown names in a valid preset filter remain visible to the graph validator. If one preset is malformed, its slot stays in place with an unreadable marker. If the entire bank is malformed, the app rejects it. The bridge exposes no setting operations.
 
@@ -47,8 +47,9 @@ When a preset read fails due to timeout or loss of connectivity, the app clears 
 | `X8.read(host, kind, id)` | Sends only an approved read for the saved host. The callback is `window.x8Reply(id, ok, data)`. A failure contains only a fixed error code. |
 | `X8.copyReport(text)` | Copies a strictly formatted report in the foreground, returning false if validation or clipboard access fails. |
 | `X8.copyDesign(text)` | Copies a bounded EQ request or a ten-band Batch Edit block in the foreground. |
-| `X8.saveRecipe(device, text)` | Saves only constrained recipe text in one of two private phone preferences. |
-| `X8.getRecipe(device)` | Reads the last saved recipe for the chosen model. The renderer validates the recipe before preview. |
+| `X8.getRecipe(device)` | Reads a legacy private preference only for the initial 0.11 migration. |
+| `X8Files.load()`, `X8Files.save(text)` | Read or replace the private library snapshot. No caller-provided paths. |
+| `X8Files.pick(kind)`, `X8Files.exportBackup(json)` | Opens Android’s local picker for a backup or left or right measurement. File transfers run off the UI thread. |
 | `X8.stop()` | Invalidates pending work. The UI clears its outstanding request on disconnect. |
 | `X8.openSimulator()` | Opens the offline activity. Use Android Back to return. |
 

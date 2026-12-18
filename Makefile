@@ -87,6 +87,8 @@ check: test
 	node tests/check_eq.mjs
 	node tests/check_profiles.mjs
 	node tests/check_monitor.mjs
+	node tests/check_collection.mjs
+	node tests/check_room.mjs
 	node tools/train_intent.mjs --check
 	node tests/check_intent.mjs
 	node tests/check_designer.mjs

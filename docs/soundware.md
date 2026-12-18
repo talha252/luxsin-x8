@@ -10,13 +10,14 @@ The X8 reports an output group. A jack cannot identify a particular speaker or h
 | LYD 5 rear panel | Position, Bass Extension and Sound Balance. Knowing the distance to one wall alone does not establish the Free setting. | [LYD user manual, page 19](https://dynaudio.com/hubfs/Manuals/dynaudio_manuals_pro_audio_lyd_en.pdf?hsLang=en#page=19) |
 | beyerdynamic T5, third generation | 32 Ω load, nominal 100 dB SPL at 1 mW, published bandwidth, 360 g without cable, angled drivers, cable and pads | [Technical data and FAQ](https://global.beyerdynamic.com/p/t5) |
 
-## What is still missing
+## Android 0.11 implementation
 
-The following are recommendations for future work. The shipped app saves one EQ recipe per model and has a redacted connection report.
+All five priorities now have working Android flows. See the [EQ library guide](../android/docs/library.md) for the tested scope and phone verification steps.
 
 | Priority | Feature | First useful outcome |
 | --- | --- | --- |
 | 1 | Named versions, Undo and listening notes | Save two T5 drafts side by side, mark the preferred one, then restore the previous version without retyping it. [Vision Correct Lab](https://github.com/talha252/vision-correct-lab#current-experience) already supports guided comparisons and Undo. |
-| 2 | Backup, restore and resume | Move an EQ library with versioned JSON and reopen the previous comparison. Exclude tokens, connection data and raw assistant prompts. [Yazı Atlası](https://github.com/talha252/atlas) has a notebook backup and local resume behavior. |
-| 3 | Measurement overlay | Import left and right room traces, retain microphone position and speaker switch settings, and compare the predicted EQ change separately from measured data. |
-| 4 | Turkish interface | Translate navigation, settings and error messages. X8 Monitor currently understands Turkish offline EQ requests while its interface remains in English. |
+| 2 | Backup, restore and resume | Export the library as versioned JSON and reopen the previous comparison. Exclude tokens, connection data and raw assistant prompts. [Yazı Atlası](https://github.com/talha252/atlas) has a notebook backup and local resume behavior. |
+| 3 | Measurement overlay | Import left and right LYD 5 room traces and overlay the predicted EQ change. Keep mic placement and rear switch settings with the original file. |
+| 4 | Turkish interface | Switch between Turkish and English. Device data and protocol text stay unchanged. |
+| 5 | Guided A/B | Manually switch between two existing X8 presets, mark both as heard and save a preference or tie. |

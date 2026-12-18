@@ -57,7 +57,10 @@ public final class UpdatePanel {
                     case "install": install(); break;
                     default: break;
                 }
-            } catch (RuntimeException unavailable) { message("This action is unavailable on this phone."); }
+            } catch (RuntimeException unavailable) {
+                message(LibraryBridge.turkish() ? "Bu işlem bu telefonda kullanılamıyor."
+                        : "This action is unavailable on this phone.");
+            }
         });
     }
 
@@ -66,6 +69,7 @@ public final class UpdatePanel {
     }
 
     private void connect() {
+        boolean tr = LibraryBridge.turkish();
         EditText field = new EditText(owner);
         field.setSingleLine();
         field.setHint("github_pat_…");
@@ -75,12 +79,15 @@ public final class UpdatePanel {
         field.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         field.setSaveEnabled(false);
         field.setFilters(new InputFilter[]{ new InputFilter.LengthFilter(300) });
-        dialog = new AlertDialog.Builder(owner).setTitle("Connect private updates")
-            .setMessage("Paste a fine-grained token with read-only Contents access to talha252/luxsin-x8. "
+        dialog = new AlertDialog.Builder(owner).setTitle(tr ? "Özel depoya bağlan" : "Connect private updates")
+            .setMessage(tr ? "talha252/luxsin-x8 deposu için yalnızca Contents okuma izni olan bir "
+                + "GitHub erişim anahtarı (fine-grained) yapıştırın. Güncellemeler şimdi kontrol edilir. "
+                + "Sonrasında uygulama kotasız ağlarda günde bir kez yeni sürümleri kontrol edip indirir."
+                : "Paste a fine-grained token with read-only Contents access to talha252/luxsin-x8. "
                 + "This starts a check now and enables daily automatic updates on unmetered networks.")
             .setView(field)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Connect", null).create();
+            .setNegativeButton(tr ? "İptal" : "Cancel", null)
+            .setPositiveButton(tr ? "Bağlan" : "Connect", null).create();
         dialog.setOnDismissListener(d -> { field.setText(""); dialog = null; });
         dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
@@ -88,7 +95,9 @@ public final class UpdatePanel {
             if (!active) return;
             String token = field.getText().toString().trim();
             if (!token.matches("github_pat_[A-Za-z0-9_]{16,240}")) {
-                field.setError("Enter a fine-grained GitHub token."); return;
+                field.setError(tr ? "Bir GitHub erişim anahtarı (fine-grained) girin."
+                        : "Enter a fine-grained GitHub token.");
+                return;
             }
             dialog.dismiss();
             Updates.manual(owner, token);
@@ -97,11 +106,15 @@ public final class UpdatePanel {
     }
 
     private void forget() {
-        dialog = new AlertDialog.Builder(owner).setTitle("Disconnect updates?")
-            .setMessage("Remove the saved access token and any waiting update from this phone. "
+        boolean tr = LibraryBridge.turkish();
+        dialog = new AlertDialog.Builder(owner).setTitle(tr ? "Güncelleme bağlantısı kesilsin mi?" : "Disconnect updates?")
+            .setMessage(tr ? "Kayıtlı erişim anahtarı ve bekleyen güncelleme bu telefondan silinir. "
+                + "Anahtarı GitHub üzerinden de iptal edebilirsiniz. EQ taslakları telefonda kalır."
+                : "Remove the saved access token and any waiting update from this phone. "
                 + "You can also revoke the token on GitHub. EQ drafts stay on the phone.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Disconnect", (d, which) -> { if (active) Updates.forget(owner); }).create();
+            .setNegativeButton(tr ? "İptal" : "Cancel", null)
+            .setPositiveButton(tr ? "Bağlantıyı kes" : "Disconnect",
+                    (d, which) -> { if (active) Updates.forget(owner); }).create();
         dialog.setOnDismissListener(d -> dialog = null);
         dialog.show();
     }

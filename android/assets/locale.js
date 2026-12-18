@@ -1,0 +1,292 @@
+// WebView interface strings only. The monitor, assistant and clipboard always
+// work with their own original values. No storage or network is used here.
+'use strict';
+window.X8Locale=(()=>{
+  const tr={
+    'Connection settings':'Bağlantı ayarları','Soundware and app updates':'Ekipman ve güncellemeler',
+    'Illustration of the X8 front panel':'X8 ön panel çizimi','LOCAL CONNECTION':'YEREL BAĞLANTI',
+    'Connect your X8':'X8’e bağlan','Use the address under':'X8’deki',
+    'on your X8. Keep both devices on the same Wi-Fi network.':'menüsünde yazan adresi girin. İki cihaz da aynı Wi-Fi ağına bağlı olmalı.',
+    'Device IP address':'Cihazın IP adresi','Connect read-only':'Salt okunur bağlan','Checking X8…':'X8 aranıyor…',
+    'Reads status and EQ only. No changes to your X8.':'Yalnızca durum ve EQ okunur. X8 ayarları değişmez.',
+    'Design a curve offline or with ChatGPT':'Çevrimdışı veya ChatGPT ile eğri tasarla',
+    'Soundware':'Ekipman','App updates':'Güncellemeler','Explore demo':'Demoyu dene','Firmware lab':'Yazılım labı',
+    'Overview':'Genel','EQ presets':'EQ profilleri','AI EQ':'YZ ile EQ','Activity':'Etkinlik','Monitor':'İzleme',
+    'Offline':'Çevrimdışı','Live · Read only':'Canlı · Salt okunur','Stale':'Güncel değil','Connecting':'Bağlanıyor',
+    'Sample data · No X8 connected':'Örnek veriler · X8 bağlı değil','Connection':'Bağlantı','Done':'Bitti',
+    'Refresh status':'Durumu yenile','Disconnect':'Bağlantıyı kes','Exit demo':'Demodan çık',
+    'Demo uses fictional device data. No X8 is connected.':'Demodaki veriler örnektir. X8’e bağlı değilsiniz.',
+    'LAST KNOWN':'SON DEĞER','VOLUME':'SES','Raw index':'Ham değer','Volume index':'Ses kademesi',
+    'INPUT':'GİRİŞ','OUTPUT':'ÇIKIŞ','Headphones':'Kulaklık','Coaxial':'Koaksiyel','Optical':'Optik',
+    'Waiting for X8':'X8 bekleniyor','Empty preset bank':'Profil listesi boş','Check bypass':'Bypass kontrolü',
+    'EQ on':'EQ açık','EQ off':'EQ kapalı','EQ unknown':'EQ belirsiz','On':'Açık','Off':'Kapalı','Unknown':'Bilinmiyor',
+    'DSP On':'DSP açık','DSP Off':'DSP kapalı','DSP Unknown':'DSP belirsiz',
+    'Last status retained':'Son durum korundu','Reading presets…':'Profiller okunuyor…','Preset read failed':'Profil okunamadı',
+    'Curve not loaded':'Eğri yüklenmedi','Curve unavailable':'Eğri gösterilemiyor','No selected preset':'Profil seçilmedi',
+    'Recovering connection':'Yeniden bağlanılıyor','Demo session':'Demo oturumu','Format unknown':'Biçim bilinmiyor',
+    'PARAMETRIC EQ':'PARAMETRİK EQ','Inspect selected EQ preset':'Seçili EQ profilini incele',
+    'Retry':'Tekrar dene','Load curve':'Eğriyi yükle','Compare EQ':'EQ karşılaştır','USB mode':'USB modu',
+    'Processing':'İşleme','Last status':'Son durum','Last read':'Son okuma',
+    'Volume is a device index. Mute and listening level are unknown.':'Ses kademesi cihazdan okunur. Sessiz mod ve gerçek ses düzeyi bilinmiyor.',
+
+    'Modeled response. Drag to inspect or enter a frequency below.':'Tahmini frekans yanıtı. İncelemek için sürükleyin veya aşağıya bir frekans girin.',
+    'Inspect frequency in hertz':'İncelenecek frekans (Hz)','Local':'Yerel','Preview':'Önizleme',
+    'Drag curve':'Eğriyi sürükle','or enter Hz':'veya Hz gir','Local minus reference':'Yerel − referans',
+    'Below plot floor':'Grafik sınırının altında','Type':'Tür','Low pass':'Alçak geçiren','High pass':'Yüksek geçiren',
+    'Band pass':'Bant geçiren','Notch':'Çentik','Peak':'Tepe','Low shelf':'Alt raf','High shelf':'Üst raf',
+    'All pass':'Tüm geçiren','LP 1st':'1. derece AG','HP 1st':'1. derece YG','peaking':'Tepe',
+    'Demo selection':'Demo seçimi','X8 selection':'X8 seçimi','Follow selection · unavailable':'Seçim izlenemiyor',
+    'Offline. Waiting for a fresh X8 snapshot.':'Çevrimdışı. X8’den yeni veri bekleniyor.',
+    'Waiting for preset data…':'Profil bilgileri bekleniyor…','The pinned preset changed. Reselect a reference.':'Sabitlenen profil değişti. Yeniden referans seçin.',
+    'No presets reported.':'Cihaz profil bildirmedi.','Selection unknown. Choose a reference above.':'Seçim bilinmiyor. Yukarıdan bir referans seçin.',
+    'Reference unavailable. Check its filter types and preamp.':'Referans kullanılamıyor. Filtre türlerini ve ön kazancı kontrol edin.',
+    'Local profile':'Yerel profil','Demo reference':'Demo referansı','X8 reference':'X8 referansı',
+    'Choose again':'Yeniden seç','Preview only · X8 settings stay unchanged.':'Önizleme · X8 ayarları değişmez.',
+    'PEQ is off in the reported settings.':'Cihaz ayarlarında PEQ kapalı.',
+    'This format may bypass EQ. Showing a 48 kHz reference.':'Bu biçimde EQ devre dışı kalabilir. Referans 48 kHz.',
+    'Response model':'Yanıt modeli','Filters only':'Yalnızca filtreler','With preamp':'Ön kazanç dahil',
+    'Both curves include their listed preamps. Automatic compensation and analog gain are unknown.':'İki eğri de belirtilen ön kazancı içerir. Otomatik telafi ve analog kazanç bilinmiyor.',
+    'Preamps are excluded so you can compare tone directly. Automatic compensation and analog gain are unknown.':'Tonu karşılaştırmak için ön kazançlar hariç tutulur. Otomatik telafi ve analog kazanç bilinmiyor.',
+    'Local preamp':'Yerel ön kazanç','X8 preamp':'X8 ön kazancı','Demo preamp':'Demo ön kazancı',
+    'Parametric EQ':'Parametrik EQ','Refresh presets':'Profilleri yenile','Demo presets':'Demo profilleri',
+    'X8 presets':'X8 profilleri','Couldn’t load EQ':'EQ yüklenemedi','No presets reported':'Cihaz profil bildirmedi',
+    'Previewing EQ leaves all X8 settings unchanged.':'EQ önizlemesi X8 ayarlarını değiştirmez.',
+    'Preview preset':'Profili önizle','Preview only. Choosing a preset here never applies it.':'Buradaki seçim yalnızca önizleme içindir.',
+    'The reported format may bypass EQ. The curve is a reference only.':'Bu biçimde EQ devre dışı kalabilir. Eğri yalnızca referanstır.',
+    'Last preset snapshot. Refresh to check for changes.':'Son profil verisi. Değişiklikleri görmek için yenileyin.',
+    'The selected preset cannot be modeled.':'Seçili profil modellenemiyor.',
+    'Preamp':'Ön kazanç','At':'Frekans','The modeled boost may clip a full-scale signal.':'Bu artış tam ölçekli sinyalde kırpılmaya yol açabilir.',
+    'This preset could not be decoded. Select another preset.':'Bu profil çözülemedi. Başka bir profil seçin.',
+    'Model includes reported preamp, excludes automatic gain compensation. The actual analog response is unknown.':'Model ön kazancı içerir. Otomatik kazanç telafisi hariçtir. Gerçek analog yanıt bilinmiyor.',
+    'Missing or unsupported sample rate':'Örnekleme hızı eksik veya desteklenmiyor',
+    'Missing or unsupported preamp':'Ön kazanç eksik veya desteklenmiyor','Invalid filter data':'Filtre verisi geçersiz',
+    'Filter list unavailable':'Filtre listesi alınamadı','Too many filters for preview':'Önizleme için çok fazla filtre var',
+    'Unstable filter calculation':'Filtre hesabı kararsız','invalid data':'geçersiz veri','unknown type':'bilinmeyen tür',
+    'check frequency and sample rate':'frekansı ve örnekleme hızını kontrol edin',
+    'missing or invalid Q':'Q eksik veya geçersiz','missing or invalid gain':'kazanç eksik veya geçersiz',
+
+    'Connection check':'Bağlantı testi','Last check':'Son test','Read only':'Salt okunur','Reading…':'Okunuyor…',
+    'Review':'İncele','Passed':'Başarılı','Status':'Durum','Counter':'Sayaç','Waiting':'Bekliyor','Skipped':'Atlandı',
+    'The X8 changed during the check. Try again when it is idle.':'Test sırasında X8’in durumu değişti. Cihaz boştayken tekrar deneyin.',
+    'Status and EQ disagree. Wait for the X8 to settle, then run the check again.':'Durum ve EQ uyuşmuyor. X8’in durumu sabitlenince testi tekrarlayın.',
+    'The check stopped when the app left the foreground. Run it again.':'Uygulama arka plana geçince test durdu. Testi tekrar başlatın.',
+    'The read timed out. Check Wi-Fi and retry.':'Okuma zaman aşımına uğradı. Wi-Fi bağlantısını kontrol edip tekrar deneyin.',
+    'Check the X8 address and make sure both devices are on the same local network.':'X8 adresini kontrol edin. İki cihaz da aynı yerel ağda olmalı.',
+    'The reply could not be decoded. Copy the report to identify the failing read.':'Yanıt çözülemedi. Hangi okumanın başarısız olduğunu görmek için raporu kopyalayın.',
+    'The address did not identify a Luxsin X8. Check About → Mobile Control.':'Bu adreste Luxsin X8 bulunamadı. About → Mobile Control bölümünü kontrol edin.',
+    'Local network access was denied. Check the app permissions.':'Yerel ağ erişimi reddedildi. Uygulama izinlerini kontrol edin.',
+    'Read status, the change counter and EQ presets once. Your X8 settings stay unchanged.':'Durum, değişiklik sayacı ve EQ profilleri bir kez okunur. X8 ayarları değişmez.',
+    'Checking status…':'Durum kontrol ediliyor…','Checking counter…':'Sayaç kontrol ediliyor…','Checking eq presets…':'EQ profilleri kontrol ediliyor…',
+    'A read failed. Copy the report for the error code.':'Okuma başarısız. Hata kodu için raporu kopyalayın.',
+    'The X8 answered all three reads. Some presets could not be decoded.':'X8 üç isteği de yanıtladı. Bazı profiller çözülemedi.',
+    'All three reads passed. The X8 returned an empty preset bank.':'Üç okuma da başarılı. X8’in profil listesi boş.',
+    'All three reads passed. Compare the selected preset with the X8.':'Üç okuma da başarılı. Seçili profili X8’dekiyle karşılaştırın.',
+    'Run check':'Testi başlat','Checking…':'Kontrol ediliyor…','Run again':'Tekrar dene','Copy report':'Raporu kopyala',
+    'Report excludes your IP, preset names and audio settings.':'Rapor IP adresinizi, profil adlarını ve ses ayarlarını içermez.',
+    'Copied. Paste the report into the chat.':'Kopyalandı. Raporu sohbete yapıştırın.',
+    'Press and hold the text below to copy it.':'Kopyalamak için aşağıdaki metne basılı tutun.',
+    'Device activity':'Cihaz etkinliği','Reads':'Okuma','Reported values':'Cihaz verileri','Firmware ID':'Yazılım kimliği',
+    'Sample':'Örnek','Screen brightness index':'Ekran parlaklığı kademesi','Headphone gain index':'Kulaklık kazanç kademesi',
+    'Volume direct index':'Doğrudan ses kademesi','PCM filter index':'PCM filtre numarası','Dynamic range mode':'Dinamik aralık modu',
+    'Full snapshot':'Tam durumu okuma','Session history':'Oturum geçmişi','Only on this screen':'Yalnızca bu ekranda',
+    'Enter a private IPv4 address, e.g. 192.168.1.100.':'Yerel bir IPv4 adresi girin. Örnek 192.168.1.100.',
+    'X8 unreachable. Check Wi-Fi and the IP address.':'X8’e ulaşılamıyor. Wi-Fi bağlantısını ve IP adresini kontrol edin.',
+    'X8 took too long to respond.':'X8 zamanında yanıt vermedi.','Monitoring paused.':'İzleme duraklatıldı.',
+    'The X8 did not return a successful response.':'X8 başarılı bir yanıt döndürmedi.',
+    'This address did not report a Luxsin X8.':'Bu adresteki cihaz kendisini Luxsin X8 olarak tanıtmadı.',
+    'The reply did not match the expected X8 format.':'Yanıt beklenen X8 biçimiyle uyuşmuyor.',
+    'A read is still finishing. Try again shortly.':'Okuma sürüyor. Biraz sonra tekrar deneyin.',
+    'Local network access was denied.':'Yerel ağ erişimi reddedildi.','The response exceeds the size limit.':'Yanıt boyut sınırını aşıyor.',
+    'This read is unavailable.':'Bu okuma desteklenmiyor.','Use the Android app to connect to an X8.':'X8’e bağlanmak için Android uygulamasını kullanın.',
+    'Monitoring resumed':'İzleme sürdürülüyor','Connected to Luxsin X8':'Luxsin X8’e bağlanıldı',
+    'The preset and status snapshots disagree. Refresh when the X8 is idle.':'Profil ile durum verileri uyuşmuyor. X8 boştayken yenileyin.',
+    'Demo fixture loaded. Network disabled.':'Demo yüklendi. Ağ kapalı.',
+    'Input':'Giriş','Output group':'Çıkış grubu','Format':'Biçim','Brightness':'Parlaklık','Preset':'Profil',
+    'Pass':'Başarılı','Partial':'Kısmi','offline':'çevrimdışı','timeout':'zaman aşımı','wrong device':'yanlış cihaz',
+    'denied':'erişim reddedildi','too large':'çok büyük','invalid host':'geçersiz adres','unsupported':'desteklenmiyor',
+    'no bridge':'bağlantı yok','paused':'duraklatıldı','changed':'değişti','conflict':'uyuşmazlık','busy':'meşgul',
+    'EQ library':'EQ arşivi','Resume library':'Arşive dön','Name this version':'Sürüme ad verin',
+    'Listening notes':'Dinleme notları','Optional name':'İsteğe bağlı ad','Optional notes':'İsteğe bağlı notlar',
+    'Save version':'Sürümü kaydet','Versions':'Sürümler','Open library':'Arşivi aç','Library':'Arşiv',
+    'Saved as a new version.':'Yeni sürüm kaydedildi.',
+    'Could not save. Check your library or export a backup.':'Kaydedilemedi. Arşivi kontrol edin veya yedeği dışa aktarın.',
+    'Version library':'Sürüm arşivi','0.11.0 · EQ library':'0.11.0 · EQ arşivi',
+    'Save named versions and notes, compare two curves, import room measurements and resume A/B listening.':'Sürümleri adlandırıp not ekleyin, iki eğriyi karşılaştırın, oda ölçümlerini içe aktarın ve A/B dinlemeye devam edin.',
+
+    'Preview only':'Önizleme','On device':'Cihazda','View specs for selected model':'Seçilen modelin özelliklerini göster',
+    'LISTENING ON':'DİNLEME CİHAZI','Load saved':'Kaydı aç','T5 · 3rd gen':'T5 · 3. nesil',
+    'What would you change?':'Seste ne değişsin?','Describe the sound in your own words':'Nasıl bir ses istediğinizi yazın',
+    'Clearer vocals':'Net vokaller','More warmth':'Sıcak ton','Less sibilance':'Yumuşak S’ler',
+    'Less bass masking':'Daha az bas maskelemesi','Deeper bass':'Daha derin bas','Softer presence':'Daha yumuşak vokal',
+    'Less low-mid haze':'Daha net alt orta frekanslar','Softer treble':'Yumuşak tizler','More air':'Daha ferah tizler',
+    'Softer S sounds':'Daha yumuşak S sesleri','More punch':'Daha vurucu bas',
+    'Adjustment strength':'Ayar yoğunluğu','Preview strength':'Önizleme yoğunluğu','Gentle':'Hafif','Standard':'Standart','Strong':'Güçlü',
+    'Copy request':'İsteği kopyala','Review request':'İsteği incele','Edit request':'İsteği düzenle','Try example':'Örneği dene',
+    'Paste reply':'Yanıtı yapıştır','Preview curve':'Eğriyi önizle','Design EQ':'EQ oluştur',
+    'Ask ChatGPT or another assistant for a one-line X8EQ1 reply.':'ChatGPT’den veya başka bir asistandan tek satırlık X8EQ1 yanıtı isteyin.',
+    'Paste the request into ChatGPT or another assistant. It can reply with a single line, with or without MCP.':'İsteği ChatGPT’ye veya başka bir asistana yapıştırın. MCP olmadan da tek satır yanıt alabilirsiniz.',
+    'English or Turkish · Local model. Try a short request about bass, vocals, warmth or treble.':'Yerel model Türkçe ve İngilizce anlar. “Daha az bas” veya “daha net vokal” yazmayı deneyin.',
+    'Compare with X8':'X8 ile karşılaştır','Compare with demo':'Demo ile karşılaştır','Save on phone':'Telefona kaydet',
+    'Copy EQ':'EQ’yu kopyala','Standalone preset · Manual preamp. Batch Edit replaces a preset. If you transfer this draft, use a new blank preset in Luxsin’s editor.':'Bağımsız profil ve manuel ön kazanç. Batch Edit seçili profilin üzerine yazar. Taslağı aktarmak için Luxsin düzenleyicisinde yeni, boş bir profil açın.',
+    'These changes pull in opposite directions. Choose one direction per band.':'İstekler çelişiyor. Her bant için tek yön seçin.',
+    'Try a short sound request, such as “softer treble” or “daha net vokal”.':'“Tizleri yumuşat” veya “daha net vokal” gibi kısa bir istek deneyin.',
+    'I couldn’t tell which direction you wanted. Try a shorter request.':'Değişimin yönü belirsiz. Daha kısa bir istek deneyin.',
+    'Paste just one X8EQ1 line with one to four supported goals.':'1–4 geçerli hedef içeren tek bir X8EQ1 satırı yapıştırın.',
+    'The draft did not pass response validation. Try fewer changes.':'Taslak doğrulanamadı. Daha az değişiklik deneyin.',
+    'This reply is for a different device. Select the matching model first.':'Bu yanıt başka bir cihaz için. Önce doğru modeli seçin.',
+    'The reply matches this model. Preview it when ready.':'Yanıt bu modelle uyumlu. Şimdi önizleyebilirsiniz.',
+    'Copied. Paste into your assistant and return with its X8EQ1 line.':'Kopyalandı. Asistana yapıştırın ve X8EQ1 satırını buraya getirin.',
+    'Select and copy the request below.':'Aşağıdaki isteği seçip kopyalayın.',
+    'Example only. No assistant was contacted.':'Bu yalnızca bir örnek. Asistana istek gönderilmedi.',
+    'Imported':'İçe aktarıldı','Saved':'Kayıtlı','Adjusted':'Düzenlendi','Margin':'Pay','Bands':'Bant',
+    '48 kHz model · Margin includes preamp. No room measurements.':'48 kHz model · Pay ön kazancı içerir. Oda ölçümü yok.',
+    '48 kHz model · Margin includes preamp. Actual level unknown.':'48 kHz model · Pay ön kazancı içerir. Gerçek seviye bilinmiyor.',
+    'Preview only. No changes sent to your X8.':'Önizleme. X8’e hiçbir değişiklik gönderilmedi.',
+    'Saved on this phone. Load saved restores the latest draft for this model.':'Telefona kaydedildi. Kaydı aç düğmesi bu modelin son taslağını getirir.',
+    'Could not save on this phone. You can still copy the EQ.':'Telefona kaydedilemedi. EQ’yu yine de kopyalayabilirsiniz.',
+    'Copied 10 bands and preamp. Use a new blank preset in Luxsin Batch Edit.':'10 bant ve ön kazanç kopyalandı. Luxsin Batch Edit’te yeni, boş bir profil kullanın.',
+    'Select the Batch Edit text below to copy.':'Kopyalamak için aşağıdaki Batch Edit metnini seçin.',
+
+    'Reference model':'Referans model','Active nearfield monitor':'Aktif yakın alan monitörü',
+    'Woofer':'Bas sürücü','5 in':'5 inç','Amplifiers':'Amfiler','Crossover':'Geçiş','Frequency range':'Frekans aralığı',
+    '±3 dB at 85 dB':'85 dB’de ±3 dB','Maximum SPL':'En yüksek SPL','Pair at 1 m':'1 m’de çift',
+    'Inputs':'Girişler','Balanced XLR · RCA':'Dengeli XLR · RCA','RCA is unbalanced':'RCA dengesizdir',
+    'Drivers':'Sürücüler','MSP woofer · soft dome':'MSP bas · yumuşak kubbe','Enclosure':'Kabin',
+    'Rear port · two-way':'Arka port · iki yollu','Amplification':'Güç katı','Class D':'D sınıfı',
+    '50 W per driver':'Sürücü başına 50 W','Size per monitor':'Boyutlar','Width × height × depth':'En × boy × derinlik',
+    'Weight':'Ağırlık','5.7 kg each':'Her biri 5,7 kg','Rear-panel switches':'Arka panel anahtarları',
+    'Position':'Konum','Choose Wall within 50 cm of the rear wall. Dynaudio recommends Free when every wall is more than 50 cm away.':'Arka duvara mesafe en fazla 50 cm ise Wall seçin. Dynaudio, tüm duvarlardan 50 cm’den daha uzakta Free ayarını önerir.',
+    'Bass extension':'Bas uzantısı','−10 Hz extends the low end with less maximum output. 0 Hz is the reference. +10 Hz trades low bass for more headroom.':'−10 Hz daha derin bas verir ve azami çıkışı azaltır. 0 Hz referanstır. +10 Hz en düşük basları azaltarak ek seviye payı sağlar.',
+    'Sound balance':'Ses dengesi','Bright, Neutral and Dark adjust the tonal balance. Record these settings before comparing room measurements.':'Bright, Neutral ve Dark seçenekleri ton dengesini değiştirir. Oda ölçümlerini karşılaştırmadan önce bu ayarları not edin.',
+    'The published range describes the speaker. Placement and room reflections change what you hear at the listening position.':'Belirtilen aralık hoparlöre aittir. Yerleşim ve odadaki yansımalar dinleme noktasında duyduğunuz sesi değiştirir.',
+    '3rd generation · Closed-back headphones':'3. nesil · Kapalı kulaklık','Impedance':'Empedans','At 1 mW':'1 mW’ta',
+    'Published range':'Üretici aralığı','Tolerance unspecified':'Tolerans belirtilmemiş','Design':'Tasarım',
+    'Over-ear · closed':'Kulak çevreleyen · kapalı','Angled Tesla pair':'Açılı iki Tesla sürücü',
+    'Cable':'Kablo','1.4 m · detachable':'1,4 m · çıkarılabilir','Wired on both sides':'İki taraftan bağlantılı',
+    'Plug':'Fiş','6.35 mm adapter':'6,35 mm adaptör','Pads':'Pedler','Memory foam':'Hafızalı köpük',
+    'Replaceable leatherette':'Değiştirilebilir suni deri','Without cable':'Kablosuz ağırlık','Article number':'Ürün numarası',
+    'Understanding sensitivity':'Hassasiyet ne anlama gelir?','100 dB SPL at 1 mW':'1 mW’ta 100 dB SPL',
+    'This rating describes the manufacturer’s test condition. The X8 volume index alone cannot tell you the power delivered or sound pressure at your ear.':'Bu değer üreticinin test koşulları için geçerlidir. X8’in ses kademesi tek başına kulaklığa verilen gücü ya da kulağınızdaki ses basıncını göstermez.',
+    'The published endpoints give no indication of how much bass or treble you hear. Pad wear and fit can change the seal.':'Frekans sınırları ne kadar bas veya tiz duyacağınızı göstermez. Pedin aşınması ve oturuşu yalıtımı değiştirir.',
+    'The T5 and LYD 5 have different rating conditions. Their published ranges cannot be compared as two measured EQ curves.':'T5 ve LYD 5 farklı koşullarda test edilir. Üretici aralıkları ölçülmüş iki EQ eğrisi gibi karşılaştırılamaz.',
+    'Specifications':'Teknik özellikler','Manufacturer data':'Üretici verileri','Compare a local profile':'Yerel profili karşılaştır',
+    'Sources':'Kaynaklar','Vocal':'Vokal','Balanced':'Dengeli','Bass trim':'Bas azalt',
+    'Dynaudio LYD user manual · DSP settings, page 19':'Dynaudio LYD kılavuzu · DSP ayarları, sayfa 19',
+    'global.beyerdynamic.com/p/t5 · Technical data and FAQ':'global.beyerdynamic.com/p/t5 · Teknik bilgiler ve SSS',
+
+    'Couldn’t reach GitHub. Check the internet connection and try again.':'GitHub’a ulaşılamadı. İnternet bağlantısını kontrol edip tekrar deneyin.',
+    'GitHub denied access or the release was missing. Check token expiry and repository access.':'GitHub erişimi reddetti veya sürüm bulunamadı. Anahtar süresini ve depo erişimini kontrol edin.',
+    'The release failed verification. Check again before installing.':'Sürüm doğrulanamadı. Kurmadan önce tekrar kontrol edin.',
+    'The phone could not open its secure storage. Reconnect with a new token.':'Telefon güvenli depolamayı açamadı. Yeni bir anahtarla tekrar bağlanın.',
+    'Couldn’t save the update. Check available storage.':'Güncelleme kaydedilemedi. Boş alanı kontrol edin.',
+    'Update check failed. Check again or reconnect.':'Güncelleme kontrolü başarısız oldu. Tekrar deneyin veya yeniden bağlanın.',
+    'Android could not open its installer. Check the app installation permission.':'Android yükleyiciyi açamadı. Uygulama yükleme iznini kontrol edin.',
+    'The feed has an older release. Your installed app stays in place.':'Kaynakta eski bir sürüm var. Kurulu sürüm korunuyor.',
+    'UPDATE READY':'GÜNCELLEME HAZIR','Verification details':'Doğrulama ayrıntıları','Connect GitHub':'GitHub’a bağlan',
+    'Use a fine-grained token for':'Ayrıntılı izinli bir erişim anahtarı oluşturun. Yalnızca',
+    '. Select only this repository and give':' deposunu seçin ve',
+    'read-only access.':'için salt okuma izni verin.','Create token on GitHub':'GitHub’da anahtar oluştur',
+    'Connect on this phone':'Bu telefondan bağlan','Enter the token in the Android dialog. Keep it private. The app checks now and enables daily downloads on unmetered networks.':'Anahtarı Android iletişim kutusuna girin ve kimseyle paylaşmayın. Uygulama şimdi kontrol eder ve kotasız ağlarda günlük indirmeleri etkinleştirir.',
+    'Automatic updates':'Otomatik güncellemeler','Check now':'Şimdi kontrol et','Replace token':'Anahtarı değiştir',
+    'Private repository':'Özel depo','Create a new token':'Yeni anahtar oluştur',
+    'Updates only X8 Monitor. Android asks before installing. Your X8 firmware and audio settings stay untouched.':'Yalnızca X8 Monitor güncellenir. Android kurulumdan önce onay ister. X8’in yazılımı ve ses ayarları değişmez.',
+    'What’s new':'Yenilikler','0.10.0 · Soundware':'0.10.0 · Ekipman',
+    'Open LYD 5 and T5 specifications offline, compare profiles and get verified app updates.':'LYD 5 ve T5 özelliklerini çevrimdışı inceleyin, profilleri karşılaştırın ve doğrulanmış güncellemeleri alın.',
+    '0.9.0 · Overview':'0.9.0 · Genel görünüm','Signal routing, on-demand EQ preview and clearer connection status.':'Sinyal yolu, isteğe bağlı EQ önizlemesi ve daha anlaşılır bağlantı durumu.',
+    '0.8.0 · AI EQ':'0.8.0 · YZ ile EQ','Design drafts with ChatGPT, MCP or the on-device model.':'ChatGPT, MCP veya cihazdaki modelle taslak oluşturun.',
+    'Android update service unavailable.':'Android güncelleme hizmeti kullanılamıyor.',
+    'Verified':'Doğrulandı','Automatic':'Otomatik','Paused':'Duraklatıldı','Set up':'Kurulum',
+    'Open X8 Monitor on Android to manage updates.':'Güncellemeleri yönetmek için Android’de X8 Monitor’ü açın.',
+    'Checking the private release and verifying files…':'Özel sürüm kontrol ediliyor ve dosyalar doğrulanıyor…',
+    'A verified app update is ready.':'Doğrulanmış uygulama güncellemesi hazır.',
+    'Set up automatic app updates.':'Otomatik uygulama güncellemelerini ayarlayın.',
+    'You have the latest release.':'En son sürümü kullanıyorsunuz.','Ready to check for updates.':'Güncellemeleri kontrol etmeye hazır.',
+    'Checks daily on unmetered networks. New versions download automatically.':'Kotasız ağlarda her gün kontrol eder. Yeni sürümler otomatik indirilir.',
+    'Background scheduling unavailable. Checks when you open the app on an unmetered network.':'Arka plan planlaması kullanılamıyor. Uygulama kotasız ağda açıldığında kontrol edilir.',
+    'Automatic downloads are paused. Check now uses your current connection.':'Otomatik indirmeler duraklatıldı. Şimdi kontrol et, mevcut bağlantıyı kullanır.',
+    'Android will ask you to confirm the installation.':'Android yükleme için onay isteyecek.',
+    'Allow this app to install updates in Android settings. Return here and tap Install update.':'Android ayarlarında uygulamaya yükleme izni verin. Buraya dönüp Güncellemeyi yükle düğmesine dokunun.',
+    'Install update':'Güncellemeyi yükle','Open Android settings':'Android ayarlarını aç'
+  };
+  const lookup=text=>Object.prototype.hasOwnProperty.call(tr,text)?tr[text]:text;
+  function translated(s,el){
+    if(el.matches('.formatLine strong')&&window.Monitor?.view()?.state?.audioFormat)return s;
+    // Keep the returned name, even if it exactly matches a UI label. Only
+    // translate the app-added selection marker of the active bank entry.
+    if(el.matches('#pick option')){
+      const bank=window.Monitor?.view()?.peq;
+      if(bank?.peqSelect!==Number(el.value))return s;
+      return s.replace(/ · Demo selection$/,' · Demo seçimi').replace(/ · Selected on X8$/,' · X8’de seçili');
+    }
+    if(el.matches('#referencePreset option[value="auto"]')&&s.startsWith('Follow · '))return 'İzle · '+s.slice(9);
+    if(el.classList.contains('comparison')&&s.startsWith('Dashed · '))return 'Kesikli · '+s.slice(9);
+    if(el.id==='aiGoals')return s.split(' · ').map(lookup).join(' · ');
+    if(s==='Monitor'&&el.closest('.logo'))return s;
+    if(lookup(s)!==s)return lookup(s);
+    if(s.startsWith('Automatic preamp is enabled. '))return 'Otomatik ön kazanç açık. '+lookup(s.slice('Automatic preamp is enabled. '.length));
+    if(s.startsWith('Preset read failed. '))return 'Profil okunamadı. '+lookup(s.slice('Preset read failed. '.length));
+    if(/^Filter \d+ · /.test(s))return s.split('. ').map(line=>line.replace(/^Filter (\d+) · (.+)$/,(_,n,detail)=>'Filtre '+n+' · '+lookup(detail))).join('. ');
+    if(el.closest('#checkRows'))return s.replace(/^(.*) · (\d+ ms)$/,(_,a,b)=>lookup(a)+' · '+b)
+      .replace(/^(\d+) presets? · (\d+) unreadable · (\d+) reconnects?$/,'$1 profil · $2 okunamadı · $3 yeniden bağlantı');
+    if(el.id==='detail')return s.replace(/Last snapshot (\d+) s ago/,'Son durum $1 sn önce').replace('GET requests only · Trusted local networks only','Yalnızca GET istekleri · Güvenilir yerel ağlarda kullanın');
+    if(el.id==='banner')return s.replace(/^Last known state · (\d+) s ago\. (.*)$/,(_,n,err)=>'Son durum · '+n+' sn önce. '+lookup(err));
+    if(el.closest('#sessionLink,.event'))return s.replace(/^Counter changed · /,'Sayaç değişti · ').replace(/^([^·]+) · /,(_,label)=>lookup(label)+' · ');
+    if(el.id==='releaseHash')return s.replace('Same package and signing certificate','Aynı paket ve imzalama sertifikası');
+    if(el.id==='feedTime')return s.replace('Last check · ','Son kontrol · ');
+    if(el.closest('#newBuild'))return s.replace(/^App update · (v[\d.]+) ready$/,'Güncelleme · $1 hazır');
+    if(/^Modeled EQ filter curve at /.test(s))return s.replace(/^Modeled EQ filter curve at (\d+) Hz, preamp excluded. Horizontal axis in hertz.$/,'$1 Hz’de tahmini EQ eğrisi. Ön kazanç hariç. Yatay eksen Hz cinsinden.');
+    return s.replace(/^(\d+) s ago$/,'$1 sn önce').replace(/^Preset index (\d+)$/,'Profil numarası $1')
+      .replace(/^Filters only · /,'Yalnız filtre · ').replace(/^Auto preamp /,'Oto ön kazanç ').replace(/^Preamp /,'Ön kazanç ')
+      .replace(/^Filter bank · /,'Filtreler · ').replace(/^Display clipped at (.+) to (.+) dB.$/,'Grafik $1 ile $2 dB arasında gösteriliyor.')
+      .replace(/^(.* dB) · Auto$/,'$1 · Otomatik');
+  }
+  // Only localize visible UI strings and accessibility metadata, never form
+  // values, protocol blocks, user names, release notes or the bilingual hub.
+  const exclude='#listeningHub,[translate="no"],[data-lang],script,style,pre,code,.key,#localPreset option,#referencePreset option:not([value="auto"]):not([value="changed"]),#releaseNotes,#releaseName';
+  const attrs=['aria-label','placeholder','title'];
+  let lang='en';
+  const original=new WeakMap();
+  function localize(node,key){
+    const owner=key?node:node.parentElement;
+    if(!owner||owner.closest(exclude)||(!key&&owner.closest('textarea')))return;
+    const current=key?node.getAttribute(key):node.data;
+    if(!current||!current.trim())return;
+    const memo=original.get(node)?.[key];
+    if(memo&&memo.result===current&&lang==='tr')return;
+    const source=memo&&memo.result===current?memo.source:current;
+    if(!key&&owner.matches('#examples button'))owner.dataset.prompt=source;
+    const result=lang==='en'?source:source.replace(/\S(?:[\s\S]*\S)?/,s=>translated(s,owner));
+    if(result===current)return;
+    if(lang==='tr'){
+      if(!original.has(node))original.set(node,{});
+      original.get(node)[key]={source,result};
+    }else if(memo)delete original.get(node)[key];
+    if(key)node.setAttribute(key,result);else node.data=result;
+  }
+  function scan(root){
+    if(!root?.isConnected)return;
+    if(root.nodeType===Node.TEXT_NODE){localize(root,'');return;}
+    if(root.nodeType!==Node.ELEMENT_NODE||root.matches(exclude))return;
+    for(const name of attrs)if(root.hasAttribute(name))localize(root,name);
+    // SVG paths and tick values are numeric. Only localize the graphic label.
+    if(root.localName==='svg')return;
+    for(const node of root.childNodes)scan(node);
+  }
+  const options={childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:attrs};
+  const watcher=new MutationObserver(records=>{
+    for(const r of records){
+      if(r.type==='childList'){for(const node of r.addedNodes)scan(node);}
+      else if(r.type==='attributes')localize(r.target,r.attributeName);
+      else scan(r.target);
+    }
+  });
+  function set(code){
+    watcher.disconnect();
+    lang=code==='tr'?'tr':'en';
+    document.documentElement.lang=lang;
+    scan(document.body);
+    if(lang==='tr'&&document.body)watcher.observe(document.body,options);
+    return lang;
+  }
+  return Object.freeze({start:set,set,get:()=>lang});
+})();

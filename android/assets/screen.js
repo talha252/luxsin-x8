@@ -16,6 +16,8 @@
     if(!Number.isInteger(hz)||hz<8000||hz>768000)hz=0;
     return {hz, direct:/\bDSD/i.test(s)||hz>192000};
   };
+  const collection=window.X8Collection(window.X8Files,window.X8);
+  window.X8Locale.start(collection.get().lang);
   let tab='dashboard',choice=null,lastList='',lastRender='';
   const local=window.X8Profiles;
   let draftPreset=null;
@@ -313,7 +315,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
-    if(tools.close())return true;
+    if(library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(!$('studio').hidden){
       if(studio.back?.())return true;
@@ -331,7 +333,7 @@
     }
   });
   const studio=window.X8Studio({
-    chart,filterTable,stats,
+    chart,filterTable,stats,collection,
     compare(preset){
       draftPreset=preset;
       compare={...newComparison(),open:true,profile:local.length};
@@ -340,6 +342,12 @@
     invalidate(){
       draftPreset=null;
       if(compare.profile===local.length)compare=newComparison();
+    }
+  });
+  const library=window.X8Library({$,esc,icon,collection,ui,studio,
+    edit(v,model){
+      if(ui.view().state)switchTab('studio');else $('openStudio').click();
+      if(v)studio.loadVersion(v);else $(model==='lyd5'?'aiLyd':'aiT5').click();
     }
   });
   $('openStudio').onclick=()=>{

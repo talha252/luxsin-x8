@@ -1,7 +1,7 @@
 // Presentation only. No network, device client, clipboard reads or free-form
 // command evaluation. Fresh EQ comparisons go through the existing monitor.
 'use strict';
-window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
+window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection}){
   const $=id=>document.getElementById(id);
   const D=window.X8Designer;
   let device='t5',level=2,chat=true,draft=null,source='',connected=false;
@@ -46,7 +46,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
     other:'This reply is for a different device. Select the matching model first.'
   };
   function saved(){
-    try{return window.X8?.getRecipe(device)||'';}catch(e){return '';}
+    return collection.latest(device);
   }
   function copy(text){
     try{return !!window.X8?.copyDesign(text);}catch(e){return false;}
@@ -67,6 +67,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
   }
   function reset(clearReply=true){
     draft=null;previewing=false;invalidate();
+    $('afterSave').hidden=true;
+    if(clearReply){$('versionName').value='';$('versionNote').value='';}
     if(clearReply)$('aiReply').value='';
     $('aiResult').hidden=true;$('aiGraph').textContent='';
     $('exportDetails').open=false;$('promptDetails').open=false;
@@ -111,7 +113,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
     if(chat&&$('aiReply').value.trim()){
       try{matching=D.parse($('aiReply').value).device===which;}catch(e){}
     }
-    device=which;reset(!matching);
+    device=which;$('versionName').value=$('versionNote').value='';reset(!matching);
     if(matching){
       say('copyHint','The reply matches this model. Preview it when ready.');
       revealReply();
@@ -126,9 +128,9 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
   $('chatMode').onclick=()=>mode(true);
   $('localMode').onclick=()=>mode(false);
   $('wish').oninput=()=>reset();
-  $('aiReply').oninput=()=>reset(false);
+  $('aiReply').oninput=()=>{$('versionName').value=$('versionNote').value='';reset(false);};
   for(const b of document.querySelectorAll('#examples button'))b.onclick=()=>{
-    $('wish').value=b.textContent;reset();
+    $('wish').value=b.dataset.prompt||b.textContent;reset();
   };
   for(const b of document.querySelectorAll('[data-scale]'))b.onclick=()=>{
     level=Number(b.dataset.scale);
@@ -161,18 +163,25 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
   },'On device');
   $('saveDraft').onclick=()=>{
     if(!draft)return;
-    let ok=false;
-    try{ok=window.X8?.saveRecipe(device,draft.recipe);}catch(e){}
-    say('aiNotice',ok?'Saved on this phone. Load saved restores the latest draft for this model.':'Could not save on this phone. You can still copy the EQ.');
+    const ok=collection.add(draft.recipe,$('versionName').value,$('versionNote').value);
+    say('aiNotice',ok?'Saved as a new version.':'Could not save. Check your library or export a backup.');
+    $('afterSave').hidden=!ok;
+    if(ok){$('versionName').value='';$('versionNote').value='';}
     controls();
   };
-  $('restoreDraft').onclick=()=>{
-    generate(()=>D.parse(saved()),'Saved');
+  function loadVersion(v){
+    if(!v)return;
+    device=D.parse(v.recipe).device;
+    generate(()=>D.parse(v.recipe),'Saved');
     if(draft){
       $('wish').value=draft.intents.map(k=>D.labels[k]).join(', ');
-      $('aiReply').value=draft.recipe;controls();
+      $('aiReply').value=draft.recipe;
+      $('versionName').value=v.name;
+      $('versionNote').value=v.note;
+      controls();
     }
-  };
+  }
+  $('restoreDraft').onclick=()=>loadVersion(collection.get().data[device].versions[0]);
   $('compareAI').onclick=()=>{if(connected&&draft)compare(draft.preset);};
   $('copyBatch').onclick=()=>{
     if(!draft)return;
@@ -192,6 +201,8 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate}){
         if(previewing&&draft&&!$('studio').hidden)inspectDraft();
       });
     },
+    loadVersion,controls,
+    device:()=>device,
     back:editRequest,
     hide(){$('aiGraph').textContent='';$('aiFilters').textContent='';}
   };

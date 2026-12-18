@@ -20,6 +20,12 @@ FAKE = """
       presets:[{name:'A <b data-probe="label">literal</b> & other text', preamp:-1,
         filters: [{type:4,fc:500,gain:-3,q:0.71}]},{name:'Preset 1 · unreadable',invalid:1}]
     };
+    window.X8Files = {
+      load(){return s.library||'';},
+      save(raw){if(s.full)return false;s.library=raw;return true;},
+      exportBackup(raw){s.backup=raw;},
+      pick(kind){s.fileKind=kind;}
+    };
     window.X8 = {
       getAddress() {return s.host;},
       saveAddress(host) {s.saved.push(host);return host===s.host;},
@@ -116,7 +122,7 @@ def run_width(browser, width, height, shots):
         ui('#copyBatch').click()
         assert len(page.evaluate("fixture.design").splitlines())==11
         ui('#saveDraft').click()
-        assert page.evaluate("fixture.t5")=='X8EQ1 t5 2 vocal_up bass_down'
+        assert page.evaluate("JSON.parse(fixture.library).data.t5.versions[0].recipe")=='X8EQ1 t5 2 vocal_up bass_down'
         ui('#adjust [data-scale="1"]').click()
         expect(ui('#aiSource')).to_contain_text('Adjusted')
         ui('#localMode').click()

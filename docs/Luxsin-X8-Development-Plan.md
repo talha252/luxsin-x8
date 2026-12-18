@@ -1,6 +1,8 @@
 # Luxsin X8 · Firmware and API development plan
 
-**Roadmap revision 7 · 18 December 2026 · Stock 1.0.31.0**
+**Roadmap revision 8 · 18 December 2026 · Stock 1.0.31.0**
+
+> **Android 0.11.0** · The [EQ library](../android/docs/library.md) now includes versions, notes, undoable restore, manual A/B sessions, room overlays and Turkish controls. Next validate an upgrade from 0.10 on the phone, including file selection and saved draft migration. The read-only X8 client and recovery model are unchanged.
 
 > **Android 0.10.0** · [Private Android updates](../android/docs/updates.md) and [Soundware references](soundware.md) are implemented. Validate GitHub access, scheduled download and installation on the phone. The next app priority is a versioned EQ library with listening notes and Undo. Firmware lab remains at 0.7.0.
 

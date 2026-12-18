@@ -1,12 +1,27 @@
-# Luxsin X8 · Monitor 0.10.0 and firmware lab 0.7.0
+# Luxsin X8 · Monitor 0.11.0 and firmware lab 0.7.0
 
 18 December 2026 · Independent development build · Owner-reported stock firmware **1.0.31.0**
 
 Use **X8 Monitor** on Android to inspect the stock controller. Use **Firmware lab** to exercise our own controller logic offline. The app only reads from the X8. Its updater handles Android app releases. The lab has no network bridge, audio driver, flasher or X8 installation image. Leave the retail firmware in place.
 
+## EQ library in 0.11
+
+Using 0.10 with private updates connected? Open **App updates → Check now**. Otherwise install [X8-Monitor-v0.11.0.apk](distribution/android/X8-Monitor-v0.11.0.apk) over the existing app. Keep your data in place. The first launch imports the saved recipe for each model.
+
+- **AI EQ → Save version** adds a named version and optional listening notes. Compare two curves or undo the last library edit.
+- **EQ library → A/B** records listening preferences. Switch presets manually on the X8 and mark both as heard before voting. You can resume an unfinished session.
+- **Room** imports LYD 5 left and right measurements from REW text or CSV. **Backup** exports the library or previews a restore before replacement.
+- **TR / EN** switches the app interface and remembers your choice.
+
+See the [app guide, backup contents and device checks](android/docs/library.md). Screenshots below use example data. The curves, saved votes and names are synthetic.
+
+| Versions | Listening | Room |
+| --- | --- | --- |
+| ![Version comparison](reports/library.png) | ![Manual listening session](reports/listen.png) | ![Synthetic measurement and prediction](reports/room.png) |
+
 ## Soundware and private app updates in 0.10
 
-Install [X8-Monitor-v0.10.0.apk](distribution/android/X8-Monitor-v0.10.0.apk) over 0.9. Open **App updates** and follow the [one-time GitHub setup](android/docs/updates.md). The app checks daily on unmetered connections and downloads newer signed APKs automatically. Android asks you to confirm installation. The X8 firmware stays unchanged.
+Open **App updates** and follow the [one-time GitHub setup](android/docs/updates.md). The app checks daily on unmetered connections and downloads newer signed APKs automatically. Android asks you to confirm installation. The X8 firmware stays unchanged.
 
 Open **Soundware** on the start screen or tap **…** while connected. Switch between models to inspect specifications, connector details and LYD 5 switches. The cards link to each model’s three local profile comparisons in a demo or connected session. Tap **Listening on** in AI EQ to view your selected model. See [sources and next priorities](docs/soundware.md).
 
@@ -33,7 +48,7 @@ Open **AI EQ** from the welcome screen or the bottom bar. No device connection i
 1. **ChatGPT / MCP** is the default. Describe a change, choose the strength and tap **Copy request**. Review the prompt before sharing. Send it to your assistant, then paste just the reply line into **Paste reply → Preview curve**. The assistant can select goals directly, or use the [MCP server](mcp/README.md). This APK has no AI service account, credentials or automatic upload.
 2. **Try example** supplies the vocal clarity example without contacting an assistant. On the T5, Standard should produce three peaks and a −5 dB preamp. On LYD 5, expect two peaks and −2 dB. For automatic interpretation on the phone, choose **On device** and type “Daha net vokal, daha az bas”. The [local classifier](docs/intent-model.md) recognizes ten tonal goals in short English and Turkish requests.
 3. **Compare with X8** adds the draft to the local profile selector and opens the existing comparison against the X8. An X8 read or demo is required for comparison. The graph omits the preamp by default. Select **With preamp** in comparison to include digital trims.
-4. **Save on phone** replaces one local recipe for the chosen model. **Load saved** restores it. **Copy EQ** copies the manual preamp and ten Batch Edit lines. The export describes a standalone preset, so use a new blank slot if transferring it with Luxsin’s own editor. Device writes remain outside the app.
+4. **Save version** adds an entry to the selected model’s library. **Load saved** restores the most recent one. **Copy EQ** copies the manual preamp and ten Batch Edit lines. The export describes a standalone preset, so use a new blank slot if transferring it with Luxsin’s own editor. Device writes remain outside the app.
 
 | Request on the phone | T5 example preview |
 | --- | --- |
@@ -65,7 +80,7 @@ These are software test results. Android installation, the stock 1.0.31.0 respon
 
 ## First session on the phone
 
-1. Install the separately supplied test-signed **X8-Monitor-v0.10.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
+1. Install the separately supplied test-signed **X8-Monitor-v0.11.0.apk** on your phone. Its [package verification](reports/apk.txt) and [release hashes](reports/SHA256SUMS) are included. Use a current Android System WebView.
 2. For a dry run choose **Explore demo → EQ presets → Overlapping peaks**. The demo uses fictional readings. Type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. To check your device, put the phone on the same trusted local network as the X8. Confirm the displayed IP under **About → Mobile Control**. A new installation starts with an empty field. An upgrade retains the last saved address. Tap **Connect read-only**. No connection starts on launch.
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
@@ -95,7 +110,7 @@ The readout estimates a digital response. Automatic gain compensation, channel-s
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | The demo, packaged lab and standalone HTML run offline. |
 
-The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP and one explicitly saved EQ recipe per model. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
+The [native transport](android/docs/transport.md) restricts the HTTP client to three fixed reads. The dashboard polls the counter about once per second in the foreground, refreshes the full state after a change or 30 seconds, and reads presets while the EQ view is open, after **Load curve** on Overview, or during a requested connection check. Failed reads invalidate pending work. The dashboard remembers the local IP separately from the private EQ library. The simulator separately saves its synthetic journal when local storage works. Plain HTTP provides no device authentication. Keep the X8 on a trusted LAN.
 
 ## Offline firmware lab
 
@@ -129,7 +144,7 @@ Start in the extracted project root. The HTML and reports are prebuilt. Build to
 | `make simulator` | Compile the same C policies to a freestanding WebAssembly module. Generate the HTML in build and update the Android asset. |
 | `node tests/check_bench.mjs X8-Firmware-Lab-v0.7.0.html` | Check the embedded module, all save boundaries on six routes, failed-image exclusion and single-bit corruptions. Use Node 20 or newer. |
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
-| `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
+| `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
 | [Android build](android/BUILD.md) and [transport tests](android/docs/transport.md) | Rebuild and verify the APK and run the Java fixtures. A locally generated signing key differs from the supplied test key. |
 | `make console` and `make sample` | Rebuild the older [0.4 console fixture](X8-Recovery-Lab.html) and the RGB565 display diagnostic. |
 

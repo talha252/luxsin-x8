@@ -19,6 +19,7 @@ abstract class AssetActivity extends Activity {
     protected WebView page;
     abstract boolean simulator();
     void initialize() {}
+    void loaded() {}
     void closing() {}
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -54,6 +55,9 @@ abstract class AssetActivity extends Activity {
         s.setDomStorageEnabled(offline);
         s.setJavaScriptEnabled(true);
         page.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (page == view && entry.equals(url)) loaded();
+            }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return true;
             }

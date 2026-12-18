@@ -78,7 +78,7 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,actions}){
     dashboard.innerHTML='<div class="panel signalPanel"><div class="instrument">'+gauge(a.volume,stale)+
       '<div class="ports">'+port('INPUT',names[a.input],sourceIcon)+port('OUTPUT',routes[a.output],routeIcon)+'</div></div>'+
       '<div class="formatLine">'+icon('signal')+'<strong>'+esc(a.audioFormat||'Format unknown')+'</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span></div></div>'+
-      '<div class="panel presetCard"><button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong>'+esc(title)+'</strong></span>'+
+      '<div class="panel presetCard"><button id="peqLink"><span class="presetId"><small>PARAMETRIC EQ</small><strong'+(preset?.name?' translate="no"':'')+'>'+esc(title)+'</strong></span>'+
       '<span class="mark '+(f.direct?'warn':!stale&&enabled===1?'green':'')+'">'+tag+'</span>'+icon('next')+'</button>'+
       (model?'<button id="openCurve" aria-label="Inspect selected EQ preset">'+model+'</button>':'')+
       '<div class="meta"><span>'+esc(presetData)+'</span>'+

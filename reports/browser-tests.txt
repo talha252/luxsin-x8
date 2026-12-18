@@ -10,6 +10,17 @@ PASS  390×844 LYD 5 and T5, matching EQ, AI selection isolation, update setup, 
 PASS  320×680 LYD 5 and T5, matching EQ, AI selection isolation, update setup, pause, failure, explicit install, escaped notes, local requests only
 PASS  430×932 LYD 5 and T5, matching EQ, AI selection isolation, update setup, pause, failure, explicit install, escaped notes, local requests only
 PASS  844×390 LYD 5 and T5, matching EQ, AI selection isolation, update setup, pause, failure, explicit install, escaped notes, local requests only
+PASS  390×844 legacy import, versions, notes, Undo, retained A/B pair and vote, two synthetic room files, rejected files, restore preview + undo, TR resume, failed save
+PASS  320×680 legacy import, versions, notes, Undo, retained A/B pair and vote, two synthetic room files, rejected files, restore preview + undo, TR resume, failed save
+PASS  430×932 legacy import, versions, notes, Undo, retained A/B pair and vote, two synthetic room files, rejected files, restore preview + undo, TR resume, failed save
+PASS  844×390 legacy import, versions, notes, Undo, retained A/B pair and vote, two synthetic room files, rejected files, restore preview + undo, TR resume, failed save
+PASS  320×680 TR/EN switch, data integrity, AI, notes, diagnostics, updates, gear, EQ and demo
+PASS  390×844 TR/EN switch, data integrity, AI, notes, diagnostics, updates, gear, EQ and demo
+PASS  430×932 TR/EN switch, data integrity, AI, notes, diagnostics, updates, gear, EQ and demo
+PASS  320×680 tr manual A/B, resume, both required, failed save, tie, skip, escaping, 32-entry limit, zero requests
+PASS  390×844 en manual A/B, resume, both required, failed save, tie, skip, escaping, 32-entry limit, zero requests
+PASS  844×390 tr manual A/B, resume, both required, failed save, tie, skip, escaping, 32-entry limit, zero requests
+PASS  Offline lab TR controls, rehearsal, double failure, RAM display, raw trace, journal, EN reload
 Chromium 133.0.6943.0
 PASS  1024×920 interrupts 290/291, reload, mute sequence, route, 8 scenarios, RAM display rescue, cold start + 2 faults, draft isolation, bad journal, reset, zero remote requests
 PASS  844×390 interrupts 290/291, reload, mute sequence, route, 8 scenarios, RAM display rescue, cold start + 2 faults, draft isolation, bad journal, reset, zero remote requests

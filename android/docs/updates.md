@@ -1,6 +1,6 @@
 # X8 Monitor · private app updates
 
-The first version with the updater is **0.10.0**. Install this one APK manually over 0.9.0. Both use the same package and signing certificate. Keep your app data in place. The Android updater has no X8 address, audio commands, firmware images or flash access.
+The first version with the updater is **0.10.0**. Open **App updates → Check now** if connected. Otherwise install **0.11.0** manually over the previous version. Both use the same package and signing certificate. Keep your app data in place. The Android updater has no X8 address, audio commands, firmware images or flash access.
 
 ## One-time connection on the phone
 
@@ -25,4 +25,4 @@ The first version with the updater is **0.10.0**. Install this one APK manually 
 
 Keep the original signing key outside Git. Run the builder using that identity. Run the [release helper](../prepare_update.py) with the APK path and a short ASCII line of notes via `--notes`. It checks the Android signature and pinned distribution certificate, version, package and asset bytes, then prepares the feed. Commit the versioned APK and stable.json together under distribution/android in the private repository. Retain prior immutable APK names. Publish a higher version code to correct a release. A new signing key will require a separate migration.
 
-The [offline feed tests](../tests/com/lab/x8/ReleaseFeedTest.java) intercept every request. The [browser tests](../../tests/ui_soundware.py) supply synthetic native status, including failed checks and a simulated newer build. The [APK report](../../reports/apk.txt) records the signer and package. Real token access, Android Keystore, scheduling after reboot, installer approval and settings retention across an actual update require a phone test. On the first connection expect 0.10.0 to be current until a later signed release is published.
+The [offline feed tests](../tests/com/lab/x8/ReleaseFeedTest.java) intercept every request. The [browser tests](../../tests/ui_soundware.py) supply synthetic native status, including failed checks and a simulated newer build. The [APK report](../../reports/apk.txt) records the signer and package. Real token access, Android Keystore, scheduling after reboot, installer approval and settings retention across an actual update require a phone test. The stable version is 0.11.0. Older versions remain in the private distribution folder.

@@ -30,6 +30,7 @@ public final class MainActivity extends AssetActivity {
     private Runnable pendingBack;
     private Runnable unregisterBack;
     private UpdatePanel updatePanel;
+    private LibraryBridge files;
 
     @Override boolean simulator() { return false; }
 
@@ -38,7 +39,14 @@ public final class MainActivity extends AssetActivity {
         page.addJavascriptInterface(new Dashboard(), "X8");
         updatePanel = new UpdatePanel(this);
         page.addJavascriptInterface(updatePanel, "AppUpdates");
+        files = new LibraryBridge(this);
+        page.addJavascriptInterface(files, "X8Files");
         if (Build.VERSION.SDK_INT >= 33) unregisterBack = PlatformBack.register(this);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        files.result(requestCode, resultCode, data);
     }
 
     // Isolate the API 33 types so Android 8–12 can load MainActivity.
@@ -115,11 +123,7 @@ public final class MainActivity extends AssetActivity {
             return X8Protocol.designText(text) && copy("X8 EQ draft", text);
         }
 
-        @JavascriptInterface public boolean saveRecipe(String device, String text) {
-            if (!foreground || !X8Protocol.recipeFor(device, text)) return false;
-            return prefs.edit().putString("draft." + device, text).commit();
-        }
-
+        // Legacy read path for the first 0.11 library migration.
         @JavascriptInterface public String getRecipe(String device) {
             if (!"t5".equals(device) && !"lyd5".equals(device)) return "";
             String text = prefs.getString("draft." + device, "");
@@ -201,9 +205,11 @@ public final class MainActivity extends AssetActivity {
         foreground = true;
         updatePanel.resume();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
+        files.resume();
     }
 
     @Override protected void onPause() {
+        files.pause();
         updatePanel.pause();
         foreground = false;
         finishBack(true);
@@ -217,6 +223,8 @@ public final class MainActivity extends AssetActivity {
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();
         cancelRead();
+        files.close();
+        page.removeJavascriptInterface("X8Files");
         updatePanel.close();
         page.removeJavascriptInterface("AppUpdates");
         page.removeJavascriptInterface("X8");
