@@ -39,16 +39,16 @@ def run(browser, width, height, lang, shots):
         assert page.evaluate("""()=>{
             const dialog=document.querySelector("dialog");
             return dialog.scrollWidth<=dialog.clientWidth && document.body.scrollWidth<=innerWidth &&
-                [...dialog.querySelectorAll('input,select,button')].every(el=>el.offsetHeight>=44);
+                [...dialog.querySelectorAll('input,select,button')].every(el=>!el.getClientRects().length || el.offsetHeight>=44);
         }"""), (width, height, lang, label)
         if shots:
             page.screenshot(path=shots / f'curve-{width}-{lang}-{label}.png', animations='disabled')
 
     try:
         page.set_content(PAGE)
-        for f in ['app.css', 'curve-editor.css']:
+        for f in ['app.css', 'curve-editor.css', 'touch-eq.css']:
             page.add_style_tag(path=ASSETS / f)
-        for f in ['locale.js', 'eq.js', 'profiles.js', 'curve-editor.js']:
+        for f in ['locale.js', 'eq.js', 'profiles.js', 'touch-eq.js', 'curve-editor.js']:
             page.add_script_tag(path=ASSETS / f)
         page.evaluate(MOUNT, lang)
         expect(action('done')).to_have_text('B olarak kullan' if lang == 'tr' else 'Use as B')
@@ -60,7 +60,7 @@ def run(browser, width, height, lang, shots):
         scale = el('.ceChart svg').bounding_box()['width'] / 360
         point = el('.ceSelected').bounding_box()
         x, y = point['x'] + point['width']/2, point['y'] + point['height']/2
-        # One decade right and +6 dB up. Chromium may quantize moves to CSS pixels.
+        # One decade right. Ignore the smaller vertical movement. Chromium may quantize moves to CSS pixels.
         page.mouse.move(x, y)
         page.mouse.down()
         page.mouse.move(x + 1, y - 1)
@@ -69,7 +69,7 @@ def run(browser, width, height, lang, shots):
         page.mouse.move(x + 102 * scale, y - 30 * scale, steps=6)
         page.mouse.up()
         assert 1450 <= int(field('fc').input_value()) <= 1550, field('fc').input_value()
-        assert 1.7 <= float(field('gain').input_value().replace(',', '.')) <= 2.3
+        expect(field('gain')).to_have_value('-4')
         assert before != el('.ceLine').get_attribute('d')
         assert page.evaluate('!results.length')
         assert page.evaluate('X8Profiles[0]') == baseline
@@ -128,6 +128,13 @@ def run(browser, width, height, lang, shots):
         touch('Start', [dict(id=1, x=point['x'] + point['width']/2, y=point['y'] + point['height']/2)])
         touch('Move', [dict(id=1, x=chart['x'] + chart['width'] - 1, y=chart['y'] + 1)])
         touch('End', [])
+        expect(field('fc')).to_have_value('20000')
+        expect(field('gain')).to_have_value('0')
+        point = el('.ceSelected').bounding_box()
+        x = point['x'] + point['width']/2
+        touch('Start', [dict(id=2, x=x, y=point['y'] + point['height']/2)])
+        touch('Move', [dict(id=2, x=x, y=chart['y'] + 1)])
+        touch('End', [])
         channel.detach()
         expect(field('fc')).to_have_value('20000')
         expect(field('gain')).to_have_value('15')
@@ -166,27 +173,44 @@ def run(browser, width, height, lang, shots):
         assert ref and el('.ceLine').get_attribute('d') == ref
         expect(action('type')).to_have_value('5')
         check('unified')
+
+        def more():
+            el('[data-touch=more]').click()
+
+        def done():
+            el('.eqOptions [data-ce=done]:visible').click()
+
         action('fit').click()
         assert page.evaluate("""current.preamp===-5.1 && original.preamp===-3 && dirty &&
             current.filters.map(f=>f.type).join()==='5,4,4,6' && commits.length===1""")
+        more()
         action('bypass').click()
+        done()
         assert page.evaluate("""current.filters[0].gain===0 && !('off' in current.filters[0]) &&
-            commits.length===2 && commits[0].filters[0].gain===2.4""")
+            commits.length===1 && commits[0].filters[0].gain===2.4""")
         expect(field('gain')).to_be_disabled()
         action('undo').click()
         assert page.evaluate('current.filters[0].gain===2.4')
+        more()
         action('redo').click()
         expect(field('gain')).to_be_disabled()
+        more()
         action('bypass').click()
+        done()
         expect(field('gain')).to_be_enabled()
         count = page.evaluate('commits.length')
+        more()
         field('q').fill('0.72')
         assert page.evaluate('current===null')
         field('q').fill('0.71')
         field('q').blur()
-        el('.ceTools select').select_option('1')
+        done()
+        el('[data-band="1"]').click()
+        expect(el('[data-band="1"]')).to_have_attribute('aria-pressed', 'true')
         assert page.evaluate('commits.length') == count
+        more()
         action('type').select_option('6')
+        done()
         assert page.evaluate('current.filters[1].q===.7 && current.filters[1].type===6')
         action('undo').click()
         assert page.evaluate('current.filters[1].q===1 && current.filters[1].type===4')
@@ -206,7 +230,7 @@ def run(browser, width, height, lang, shots):
         page.mouse.click(x, y)
         page.mouse.down()
         page.mouse.move(x + 18, y + 6, steps=4)
-        assert page.evaluate('moving && current.filters[1].fc>310')
+        assert page.evaluate("""moving && Number(document.querySelector('#touchGraph').dataset.frequency)>310""")
         page.evaluate('cleanup.cancelGesture()')
         page.mouse.up()
         assert page.evaluate('!moving && current.filters[1].fc===310 && current.filters[1].gain===-2')
@@ -217,10 +241,11 @@ def run(browser, width, height, lang, shots):
         assert page.evaluate('commits.length') == count
         page.mouse.up()
         assert page.evaluate('commits.length') == count+1
-        assert page.evaluate('current.filters[1].fc>310 && current.filters[1].gain < -2')
+        assert page.evaluate('current.filters[1].fc>310 && current.filters[1].gain===-2')
         check('unified-drag')
         action('undo').click()
         assert page.evaluate('current.filters[1].fc===310 && current.filters[1].gain===-2')
+        more()
         action('reset').click()
         assert page.evaluate('!dirty && current===null && original.filters[1].fc===310')
         expect(action('fit')).to_be_enabled()

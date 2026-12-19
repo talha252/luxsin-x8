@@ -13,12 +13,6 @@
 #equalizer .pair{padding:2px}
 #equalizer .pair button{padding:0 2px;min-height:42px}
 #equalizer select{min-width:0;height:44px;min-height:44px;text-overflow:ellipsis}
-#equalizer .eqPicker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
-#editPicked{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 10px;border-radius:12px;background:#302920;color:var(--gold);border:1px solid #57442e;font-size:13px}
-#editPicked .i{width:16px;height:16px}
-@media(max-width:350px),(orientation:landscape) and (max-height:430px){
-  #editPicked{font-size:12px;gap:4px;padding:0 7px}
-}
 #equalizer .comparisonInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 9px}
 #equalizer .comparisonInputs label{grid-row:1;margin:0}
 #equalizer .comparisonInputs label:before{content:'';display:inline-block;vertical-align:middle;width:16px;margin-right:6px;border-top:2px solid}
@@ -99,4 +93,102 @@
 }
 @media(orientation:landscape) and (max-height:430px){
   #equalizer .chart text{font-size:13px}
+}
+
+/* Preset home. The response and technical readout occupy the same cell. */
+#banner:not(:empty)~#equalizer{--eq-strip:80px}
+#banner.demoStrip~#equalizer{--eq-strip:20px}
+#equalizer[data-view=bank]{--eq-reserve:545px;--eq-gap:clamp(10px,2.8vh,25px);align-content:center;
+ min-height:calc(var(--screenH) - var(--headH) - var(--dockH) - var(--bottom) - var(--eq-strip,0px) - 19px)}
+#equalizer[data-view=bank] .eqControls h2{position:static;clip-path:none;overflow-wrap:anywhere;height:auto;width:auto;
+  font-size:clamp(24px,7.6vw,32px);line-height:1.2;letter-spacing:-.85px;margin:4px 0 0}
+#eqPresetName button{min-height:44px;padding:0;display:flex;align-items:center;text-align:left;gap:7px;max-width:100%;letter-spacing:inherit}
+#eqPresetName button .i{transform:rotate(90deg);color:var(--muted);width:18px}
+.bankHead,.bankStatus,.bankHead .peqState,.bankTools,.bankTools button,.bankActions button,.tones,.clipFlag,.missingCurve,.bankTop,#eqChooser [data-eq-slot]{display:flex;align-items:center;gap:8px}
+.bankHead{flex-wrap:wrap;min-height:44px;font-size:13px;color:var(--muted);gap:6px 10px}
+.bankStatus{margin-right:auto;color:var(--mint);font-weight:600}
+.bankStatus:before{content:'';background:currentColor;width:7px;height:7px;border-radius:50%}
+.bankStatus.amber{color:var(--gold)}
+#equalizer .bankHead :is(.peqControl,.peqLine,.peqLine>div){display:contents}
+.bankHead .peqControl p{order:3;width:100%;line-height:1.35;margin:0}
+.bankHead .peqState{color:var(--muted);gap:7px;font-size:13px}
+.bankHead .peqState i{display:none}
+.bankHead .peqState span{padding-left:0;border-left:0;padding-right:8px;border-right:1px solid #545959;order:-1}
+.bankHead .peqState b{font-weight:500}
+.bankHead .enabled .peqState b{color:var(--mint)}
+.bankHead:has(#enablePeq) .peqState b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.bankHead:has(#enablePeq) .peqState span{padding:0;border:0}
+.bankHead #enablePeq{min-width:0;padding:0 10px;font-size:13px}
+.bankHead #readEq{color:var(--muted);border:0}
+.bankHead #readEq svg{width:19px}
+#equalizer #peekSelection{font-size:14px;margin-top:6px}
+#peekSelection span{color:var(--muted);margin-right:5px}
+#peekSelection.dashed bdi:before{display:inline-block;content:'';width:19px;border-top:1.8px dashed;vertical-align:middle;margin-right:6px}
+#equalizer[data-view=bank] .eqPlot{background:linear-gradient(145deg,#1b2227,#151b20);border-radius:22px;padding:16px 12px 13px}
+#equalizer[data-view=bank] .chart{width:100%;max-width:min(100%,max(218px,calc((var(--screenH) - var(--bottom) - var(--eq-strip,0px) - var(--eq-reserve)) * 1.46)));max-height:none;margin:0 auto}
+#equalizer[data-view=bank] .chart:not(.probing) :is(#dot,#refDot,#cursor){display:none}
+#equalizer[data-view=bank] .chart text{font:11.5px Roboto,Arial,sans-serif}
+#equalizer[data-view=bank] .eqVisual{min-height:150px}
+#equalizer[data-view=bank] .eqFooter{display:block}
+#equalizer[data-view=bank] .stats{margin:8px 0}
+#equalizer[data-view=bank] #eqFine{margin:0}
+#equalizer[data-view=bank] .eqFine .inspect{padding:5px 0}
+.tones{justify-content:space-between;font-size:12px;color:#aeb7bb;padding:3px 8px 0}
+.tones output{font-variant-numeric:tabular-nums;color:var(--gold);font-weight:600}
+.clipFlag{font-size:13px;padding-top:10px;border-top:1px solid #323a40;margin:10px 4px 0;color:var(--red)}
+.clipFlag b{margin-left:auto}
+.clipFlag .i{width:18px;height:18px}
+.missingCurve{color:var(--muted);min-height:140px;justify-content:center;text-align:center;flex-direction:column}
+.missingCurve .i{width:36px;height:36px;color:#81939e}
+.bankActions{display:grid;grid-template-columns:1.2fr 1fr;gap:10px}
+#equalizer .bankActions button,#equalizer .bankActions #selectOnX8{margin:0;padding:6px 5px;font-size:15px;min-height:55px;
+ justify-content:center;min-width:0;border-radius:15px;line-height:1.25}
+#equalizer .bankActions #editPicked{background:#22292f;color:var(--text);border:1px solid #323d43}
+.bankActions button .i{width:20px;height:20px}
+#equalizer #editPicked .i{color:var(--gold)}
+#cancelChoice{width:100%;font-size:14px;color:var(--muted)}
+.bankTools{border-top:1px solid var(--line);padding-top:8px;margin-top:var(--eq-gap);gap:0}
+#cancelChoice+.bankTools{margin-top:0}
+#equalizer .bankTools button{gap:5px;flex:1;min-width:0;justify-content:center;flex-direction:column;color:#bdc6ca;
+ background:none;border:0;min-height:52px;line-height:1.2;font-size:13px;font-weight:500;padding:3px 1px}
+#equalizer .bankTools [aria-expanded=true],#equalizer .bankTools #openLiveEq{color:var(--mint)}
+#equalizer .bankTools button .i{width:19px;height:19px}
+#eqChooser{margin:auto;padding:0 18px max(12px,var(--bottom));max-height:90vh;max-height:90dvh;overflow:auto;width:min(100vw,466px);
+ max-width:100vw;border-radius:24px;background:#181e23;color:var(--text);border:1px solid #333f45;overscroll-behavior:contain}
+#eqChooser::backdrop{background:#030608be;backdrop-filter:blur(3px)}
+.bankTop{position:sticky;top:0;justify-content:space-between;background:#181e23;z-index:2;padding:9px 0}
+.bankTop button{color:var(--gold);font-size:14px}
+#eqChooser p{margin-bottom:8px}
+#eqChooser [data-eq-slot]{border-bottom:1px solid var(--line);padding:12px 0;min-height:74px;width:100%;text-align:left;
+ gap:12px;font-size:16px;overflow-wrap:anywhere;font-weight:550}
+#eqChooser [data-eq-slot]:last-child{border:0}
+#eqChooser [data-eq-slot]>span:not(.bankThumb){flex:1;min-width:0}
+#eqChooser [data-eq-slot] small{display:block;font-size:12px;font-weight:500;color:var(--red);letter-spacing:0;margin-top:3px}
+#eqChooser [data-eq-slot] .current{color:var(--mint)}
+#eqChooser .bankThumb{display:grid;place-items:center;width:70px;height:38px;flex:none;border-radius:9px;background:#101518;color:#728089}
+#eqChooser [data-eq-slot]>.i{width:18px;color:#85979e}
+#eqChooser [data-eq-slot][aria-pressed=true]>.i{color:var(--mint)}
+@media(max-width:500px){#eqChooser{margin:auto auto 0;border-radius:24px 24px 0 0}}
+@media(max-height:799px),(max-width:350px){
+ #equalizer[data-view=bank]{--eq-reserve:498px;--eq-gap:11px}
+ #equalizer[data-view=bank] .eqPlot{padding:9px}
+ #equalizer .bankActions button,#equalizer .bankActions #selectOnX8{min-height:48px;font-size:14px}
+ .bankTools{padding-top:4px}
+ .bankActions{gap:7px}
+ .bankHead{gap:5px}
+ #equalizer .bankTools button{font-size:12px}
+}
+@media(max-height:755px){
+ #equalizer[data-view=bank]{--eq-gap:7px}
+ #equalizer[data-view=bank] .eqPlot{padding:7px}
+ .clipFlag{padding-top:5px;margin-top:5px}
+ #equalizer .bankTools button{min-height:46px}
+}
+@media(orientation:landscape) and (min-width:660px){
+ #equalizer[data-view=bank]{grid-template-rows:auto auto;align-items:center}
+ #equalizer[data-view=bank] .chart{max-width:min(100%,max(188px,calc((var(--screenH) - var(--headH) - var(--dockH) - var(--bottom) - var(--eq-strip,0px) - 80px) * 1.46)))}
+ #equalizer[data-view=bank] .eqControls h2{font-size:23px}
+ #equalizer[data-view=bank] .eqFooter{align-self:start}
+ .bankHead{min-height:34px}
+ .bankTools button{min-height:45px}
 }

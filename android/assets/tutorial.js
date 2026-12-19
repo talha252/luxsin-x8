@@ -65,7 +65,7 @@ window.X8Tutorial = function ({icon}) {
           find('#tutHint').classList.toggle('ready', ok);
           find('#tutHint').textContent = ok ?
             (fit ? t('Headroom check passed. Preamp ', 'Ön kazanç uygun · ') + db(p.preamp) :
-              t('Band 1 is now at ', '1. bant artık ') + db(p.filters[0].gain) + t('. Try Undo and Redo.', '. Geri al ve Yinele’yi dene.')) :
+              t('Band 1 is now at ', '1. bant artık ') + db(p.filters[0].gain) + t('. Try Undo, then More and Redo.', '. Geri al, ardından Ayarlar ve Yinele’yi dene.')) :
             !p ? t('Follow the warning above. Lower the boosts if the trim limit is reached.',
               'Yukarıdaki uyarıyı izle. Ön kazanç sınırına ulaştıysan yükselttiğin bantları kıs.') :
               t('Select band 1. A higher Q makes a narrower peak. Keep gain at −2.5 dB or lower.',
@@ -134,8 +134,8 @@ window.X8Tutorial = function ({icon}) {
     const pages = [
       [t('Get to know your X8','X8’i tanı'), t('Follow a voice EQ example in five steps. Nothing here sends audio or changes the X8.',
         'Beş adımda konuşma sesi için EQ dene. Burada ses çalınmaz ve X8 ayarları değişmez.')],
-      [t('Shape a voice','Konuşma sesini düzenle'),t('Drag point 1 down or enter −4 in Gain. Left and right change frequency. The dashed line is the original.',
-        '1. noktayı aşağı çek ya da Kazanç alanına −4 gir. Sağa ve sola hareket frekansı değiştirir. Kesikli çizgi orijinaldir.')],
+      [t('Shape a voice','Konuşma sesini düzenle'),t('Select band 1 and swipe down on the graph to reach −4 dB. Swipe sideways for frequency. Each swipe locks to one direction.',
+        '1. bandı seçip grafikte aşağı kaydırarak −4 dB’ye in. Frekans için yana kaydır. Her hareket tek yöne kilitlenir.')],
       [t('Leave headroom','Ön kazancı ayarla'),t('We set preamp to 0 for this exercise. Boosts add up. Tap “Set to” under the graph to lower the overall level.',
         'Bu adım için ön kazancı 0 yaptık. Kazanç artışları toplanır. Genel seviyeyi düşürmek için grafiğin altındaki Ayarla’ya dokun.')],
       [t('Compare A and B','A ve B’yi karşılaştır'), t('Tap B, then switch back to A. Look at the dip around band 1. Only the graph changes here.',
@@ -164,6 +164,7 @@ window.X8Tutorial = function ({icon}) {
   }
   function close() {
     if (!sheet.open) return false;
+    if (dispose?.closeOptions?.()) return true;
     dispose?.();
     dispose = draft = trimmed = null;
     sheet.close();

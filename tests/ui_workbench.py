@@ -47,6 +47,13 @@ def exercise(browser, assets, size, lang, shots):
     gain = q('.ceUnified input[name=gain]')
     freq = q('.ceUnified input[name=fc]')
 
+    def set_gain(n):
+        if not gain.is_visible():
+            tap('[data-touch=more]')
+        gain.fill(n)
+        if n != '16':
+            tap('.eqOptions [data-ce=done]:visible')
+
     def calls(*ops):
         actual = js('fixture.calls.map(x=>x.op)')
         assert actual == list(ops), (actual, ops)
@@ -70,7 +77,8 @@ def exercise(browser, assets, size, lang, shots):
             tap('#loadCurve')
         elif entry == '#editPicked':
             tap('[data-tab=equalizer]')
-            q('#pick').select_option('1')
+            tap('#pick')
+            tap('[data-eq-slot="1"]')
         elif entry == '#editDraft':
             tap('#quickStudio')
             tap('[data-preset=music]')
@@ -78,7 +86,7 @@ def exercise(browser, assets, size, lang, shots):
         expect(q('#eqWorkbench')).to_be_visible()
         settled(0)
         if editable:
-            expect(gain).to_be_visible()
+            expect(q('#touchGraph')).to_be_visible()
         calls()
 
     def refresh(patch):
@@ -127,7 +135,7 @@ def exercise(browser, assets, size, lang, shots):
         expect(q('.ceRate')).to_contain_text('96')
         baseline = q('.ceOriginal').get_attribute('d')
         assert baseline and baseline == q('.ceLine').get_attribute('d')
-        gain.fill('-4')
+        set_gain('-4')
         assert q('.ceOriginal').get_attribute('d') == baseline != q('.ceLine').get_attribute('d')
         expect(q('#wbEdited')).to_be_enabled()
         check_fit('draft')
@@ -176,7 +184,7 @@ def exercise(browser, assets, size, lang, shots):
         if size == (390, 844) and lang == 'en':
             # The same app edit a second time must reuse the row inserted at
             # zero. An unchanged review can never create another copy.
-            gain.fill('-4')
+            set_gain('-4')
             tap('#wbApply')
             result('select')
             expect(q('#setupName')).to_have_text(name)
@@ -189,7 +197,7 @@ def exercise(browser, assets, size, lang, shots):
             assert js('fixture.presets.length===3')
 
             start('fixture.autoSelect=true;fixture.hold=true')
-            gain.fill('-3')
+            set_gain('-3')
             tap('#wbApply')
             result('create')
             tap('#setupOpen')
@@ -216,7 +224,7 @@ def exercise(browser, assets, size, lang, shots):
             start("""fixture.presets[1].filters[0]={type:4,fc:500,gain:-4,q:1};
               while(fixture.presets.length<50)
                 fixture.presets.push({...fixture.presets[0],name:'Other '+fixture.presets.length})""")
-            gain.fill('-4')
+            set_gain('-4')
             tap('#wbApply')
             result('select')
             expect(q('#setupName')).to_have_text('Voice')
@@ -232,7 +240,7 @@ def exercise(browser, assets, size, lang, shots):
             source = q('#wbSource')
             source.press('Home')
             expect(freq).to_have_value('500')
-            gain.fill('-5')
+            set_gain('-5')
             source.press('ArrowDown')
             tap('#wbStay')
             expect(gain).to_have_value('-5')
@@ -242,27 +250,31 @@ def exercise(browser, assets, size, lang, shots):
             expect(q('#wbName')).to_have_text('Studio')
             calls()
             start(entry='#editDraft')
-            assert js("""document.querySelectorAll('.ceUnified .cePoints circle').length===
+            assert js("""document.querySelectorAll('.ceUnified .cePoints [data-node]').length===
                 fixture.music().filters.length""")
             calls()
 
             start()
-            gain.fill('16')
+            set_gain('16')
             expect(q('#wbApply')).to_be_disabled()
             expect(q('#wbEdited')).to_be_disabled()
-            gain.fill('3')
+            set_gain('3')
             expect(q('#wbEdited')).to_be_disabled()
             tap('[data-ce=fit]')
             expect(q('.ceUnified input[name=preamp]')).to_have_value('-3')
             expect(q('#wbEdited')).to_be_enabled()
             tap('[data-ce=undo]')
             expect(q('#wbEdited')).to_be_disabled()
+            tap('[data-touch=more]')
             tap('[data-ce=redo]')
             expect(q('#wbEdited')).to_be_enabled()
+            tap('[data-touch=more]')
             tap('[data-ce=reset]')
             expect(gain).to_have_value('-2')
             calls()
+            tap('[data-touch=more]')
             tap('[data-ce=bypass]')
+            tap('.eqOptions [data-ce=done]:visible')
             expect(gain).to_be_disabled()
             tap('#wbEdited')
             settled(1)
@@ -270,7 +282,9 @@ def exercise(browser, assets, size, lang, shots):
             assert js('fixture.calls[0].preset.filters[0].gain===0')
             tap('#wbOriginal')
             settled(2)
+            tap('[data-touch=more]')
             tap('[data-ce=bypass]')
+            tap('.eqOptions [data-ce=done]:visible')
             expect(gain).to_have_value('-2')
             calls('audition', 'restore')
 
@@ -282,7 +296,7 @@ def exercise(browser, assets, size, lang, shots):
                 x, y = point()
                 p.mouse.move(x, y)
                 p.mouse.down()
-                p.mouse.move(x + 8, y + 12, steps=4)
+                p.mouse.move(x + 5, y + 18, steps=4)
                 expect(gain).not_to_have_value('-2')
                 expect(q('#wbStatus')).not_to_contain_text('Refresh')
                 for control in ('wbLearn', 'wbApply', 'wbEdited', 'wbOriginal', 'wbLive', 'wbClose', 'wbSource'):
@@ -306,7 +320,7 @@ def exercise(browser, assets, size, lang, shots):
                     x, y = point()
                     p.mouse.move(x, y)
                     p.mouse.down()
-                    p.mouse.move(x + 8, y + 12, steps=4)
+                    p.mouse.move(x + 5, y + 18, steps=4)
                     refresh('fixture.state.output=2')
                     p.mouse.up()
                     expect(gain).not_to_have_value('-2')
@@ -315,7 +329,7 @@ def exercise(browser, assets, size, lang, shots):
 
             # A local lesson cannot inherit live audition from the editor.
             start()
-            gain.fill('-4')
+            set_gain('-4')
             tap('#wbLive')
             js("document.getElementById('wbLearn').click()")
             expect(q('#eqTutorial')).to_be_hidden()
@@ -331,7 +345,7 @@ def exercise(browser, assets, size, lang, shots):
             # A live preview may end at the X8. Do not keep highlighting
             # Edited or resume sending when the last preview disappeared.
             start()
-            gain.fill('-4')
+            set_gain('-4')
             tap('#wbLive')
             tap('#wbEdited')
             settled(1)
@@ -345,7 +359,7 @@ def exercise(browser, assets, size, lang, shots):
             # If PEQ turns off while previewing, do not direct the user
             # to a disabled Restore control. Reactivation still needs a tap.
             start()
-            gain.fill('-4')
+            set_gain('-4')
             tap('#wbEdited')
             settled(1)
             refresh('fixture.state.peqEnable=0')
@@ -366,7 +380,7 @@ def exercise(browser, assets, size, lang, shots):
             x, y = point()
             p.mouse.move(x, y)
             p.mouse.down()
-            p.mouse.move(x + 14, y + 10, steps=5)
+            p.mouse.move(x + 1, y + 22, steps=5)
             p.mouse.up()
             expect(gain).not_to_have_value('-2')
             calls()
@@ -376,7 +390,7 @@ def exercise(browser, assets, size, lang, shots):
                 x, y = point()
                 p.mouse.move(x, y)
                 p.mouse.down()
-                p.mouse.move(x + 8, y + 12, steps=5)
+                p.mouse.move(x + 5, y + 18, steps=5)
                 calls(*(['audition'] * gesture))
                 p.mouse.up()
                 settled(gesture + 1)
@@ -395,7 +409,7 @@ def exercise(browser, assets, size, lang, shots):
             expect(q('#eqWorkbench')).to_be_hidden()
 
             start('fixture.state.peqEnable=0')
-            gain.fill('-3')
+            set_gain('-3')
             expect(q('#wbEdited')).to_be_disabled()
             tap('#wbApply')
             result('create')
@@ -407,7 +421,7 @@ def exercise(browser, assets, size, lang, shots):
             # The enable-only review targets the saved original and leaves
             # the edited copy on the phone until a separate Apply.
             start('fixture.state.peqEnable=0')
-            gain.fill('-3')
+            set_gain('-3')
             tap('#wbEnable')
             result('off')
             calls()
@@ -421,7 +435,7 @@ def exercise(browser, assets, size, lang, shots):
             # Editing a supported shelf must preserve its type and Q through
             # serialization. A preset outside the editable range is read-only.
             start('Object.assign(fixture.presets[0].filters[0],{type:5,q:.7})')
-            gain.fill('-3')
+            set_gain('-3')
             tap('#wbEdited')
             settled(1)
             calls('audition')
@@ -450,7 +464,7 @@ def exercise(browser, assets, size, lang, shots):
 
             for change in ['fixture.state.output=2', 'fixture.state.peqSelect=1']:
                 start()
-                gain.fill('-3')
+                set_gain('-3')
                 refresh(change)
                 expect(gain).to_have_value('-3')
                 expect(q('#wbEdited')).to_be_disabled()
@@ -458,7 +472,7 @@ def exercise(browser, assets, size, lang, shots):
                 calls()
 
             start()
-            gain.fill('-4')
+            set_gain('-4')
             tap('#wbApply')
             result('create')
             refresh('fixture.presets[0].filters[0].gain=-7')
@@ -469,7 +483,7 @@ def exercise(browser, assets, size, lang, shots):
             # Simulate pausing while the preview command is in flight.
             # The old callback must not replay the command or open Apply.
             start('fixture.hold=true')
-            gain.fill('-3')
+            set_gain('-3')
             tap('#wbEdited')
             expect(q('#wbEdited')).to_be_disabled()
             js('x8Lifecycle(false);fixture.delayed();x8Lifecycle(true)')

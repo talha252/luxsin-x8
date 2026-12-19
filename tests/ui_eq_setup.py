@@ -90,7 +90,8 @@ def exercise(b, assets, lang, w, h, shots):
         tap('#connect')
         if editor=='bank':
             tap('[data-tab=equalizer]')
-            el('#pick').select_option('1')
+            el('#pick').tap()
+            el('[data-eq-slot="1"]').tap()
             expect(el('#selectOnX8')).to_be_visible()
             calls()
             tap('#selectOnX8')

@@ -10,6 +10,11 @@ on:
         required: true
         type: boolean
         default: false
+      publish_version:
+        description: Optional public GitHub Release. Type the exact version to publish or leave blank for an encrypted build only.
+        required: false
+        type: string
+        default: ''
 
 permissions: {}
 
@@ -70,6 +75,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: x8-android-signing
+    outputs:
+      release_artifact: ${{ steps.public.outputs.artifact-id }}
+      apk_digest: ${{ steps.signed.outputs.apk_digest }}
     permissions: {}
     steps:
       # No checkout, build scripts, dependencies from the source tree or caches on this runner.
@@ -98,6 +106,7 @@ jobs:
       - name: Verify candidate digest, package, launcher, provider and alignment
         env:
           DIGEST: ${{ needs.test.outputs.digest }}
+          VERSION: ${{ inputs.publish_version }}
         shell: bash
         run: |
           set -euo pipefail
@@ -112,15 +121,21 @@ jobs:
           grep -E "^package: name='com\.talha252\.x8monitor' versionCode='[1-9][0-9]*' versionName='[0-9]+\.[0-9]+\.[0-9]+' " "$RUNNER_TEMP/badging"
           grep -F "launchable-activity: name='com.lab.x8.MainActivity'" "$RUNNER_TEMP/badging"
           "$tools/aapt" dump xmltree unsigned.apk AndroidManifest.xml | grep -E 'android:authorities.*="com\.talha252\.x8monitor\.updates"'
+          if [[ -n "$VERSION" ]]; then
+            [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            test "$(grep '^package: ' "$RUNNER_TEMP/badging" | cut -d"'" -f6)" = "$VERSION"
+          fi
           if "$tools/apksigner" verify unsigned.apk >/dev/null 2>&1; then
             echo 'Unexpected signed input'
             exit 1
           fi
       - name: Check certificate pin and sign in temporary storage
+        id: signed
         shell: bash
         env:
           STORE: ${{ secrets.X8_RELEASE_KEYSTORE_B64 }}
           STORE_PASS: ${{ secrets.X8_RELEASE_STORE_PASSWORD }}
+          VERSION: ${{ inputs.publish_version }}
           PIN: 6d93ec33c33115cd0d8fcffc1d497cb576eaf848dfdfba5ca7d379f6f522776d
         run: |
           set -euo pipefail
@@ -146,6 +161,10 @@ jobs:
           grep -E '^Verified using v2 scheme .*: true$' "$dir/report"
           grep -E '^Verified using v3 scheme .*: true$' "$dir/report"
           digest="$(sha256sum "$dir/release.apk" | cut -d' ' -f1)"
+          echo "apk_digest=$digest" >> "$GITHUB_OUTPUT"
+          if [[ -n "$VERSION" ]]; then
+            cp "$dir/release.apk" "$RUNNER_TEMP/verified.apk"
+          fi
           age -R "$RUNNER_TEMP/owner.pub" -o "$RUNNER_TEMP/X8-Monitor.apk.age" "$dir/release.apk"
           {
             echo '## X8 Monitor · verified release build'
@@ -164,3 +183,63 @@ jobs:
           path: ${{ runner.temp }}/X8-Monitor.apk.age
           if-no-files-found: error
           retention-days: 7
+      - name: Transfer a verified public release only when explicitly requested
+        if: inputs.publish_version != ''
+        id: public
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: public-release-${{ github.run_id }}
+          path: ${{ runner.temp }}/verified.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish the verified APK on GitHub Releases
+    needs: sign
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.release && inputs.publish_version != '' &&
+      github.repository == 'talha252/luxsin-x8' && github.ref == 'refs/heads/main' &&
+      github.actor == 'talha252' && github.triggering_actor == 'talha252' && github.run_attempt == 1
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: x8-public-release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.sign.outputs.release_artifact }}
+          path: ${{ runner.temp }}/verified
+          merge-multiple: true
+      - name: Verify the signed bytes, publish once and check the public download
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ inputs.publish_version }}
+          DIGEST: ${{ needs.sign.outputs.apk_digest }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/verified"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GH_REPO" --jq .visibility)" = public
+          tag="v$VERSION"
+          file="X8-Monitor-$tag.apk"
+          test ! -L verified.apk
+          mv verified.apk "$file"
+          printf '%s  %s\n' "$DIGEST" "$file" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GH_REPO/contents/android/releases/$tag.md?ref=$GITHUB_SHA" > release.md
+          test -s release.md
+          printf '\nAPK SHA-256 %s\n' "$DIGEST" >> release.md
+          # Do not replace an existing tag, release or attachment.
+          test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
+            --jq "map(select(.ref == \"refs/tags/$tag\")) | length")" = 0
+          gh release create "$tag" "$file" SHA256SUMS --target "$GITHUB_SHA" \
+            --title "X8 Monitor $tag" --notes-file release.md
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          gh release download "$tag" --pattern "$file" --dir downloaded
+          cmp "$file" "downloaded/$file"
+          gh release view "$tag" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

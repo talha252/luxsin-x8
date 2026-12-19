@@ -1,39 +1,42 @@
 # Luxsin X8
 
-[User guide](GUIDE.md) · [EQ tutorial](docs/EQ-Tutorial.md) · [Update help](android/docs/updates.md) · [Release history](CHANGELOG.md)
+[User guide](GUIDE.md) · [EQ tutorial](docs/EQ-Tutorial.md) · [Move your EQ library](android/docs/MIGRATION.md) · [Release history](CHANGELOG.md)
 
 **X8 Monitor** controls a stock Luxsin X8 from an Android phone on the same trusted network. It also includes a silent demo and a separate offline firmware lab. Installing a phone update leaves X8 firmware alone.
 
 | Version | Where it stands |
 | --- | --- |
-| v0.24.1 · 2401 | [Verified on the original feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). Reopen the app or choose **App updates → Check now**. |
+| v0.25.0 · 2500 | Separate app with [manual releases](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0). Preview the [simpler preset screen](reports/eq-home-25.png), [one-finger editor](reports/eq-editor-25.png) and [connection recovery](GUIDE.md#remember-your-x8). |
+| v0.24.1 · 2401 | [Verified on the original feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). |
 | Installed on your phone | Check **App updates** on the device. [See the release history](CHANGELOG.md) for previous builds. |
 
 ## Moving to the separate Android app
 
-**Keep the original installation.** The new X8 Monitor build has its own Android ID. Follow [Move your EQ library](android/docs/MIGRATION.md) before removing either installation. The published v0.24.1 feed still belongs to the original app.
+**Keep the original installation.** Both apps use the name X8 Monitor. The new app uses `com.talha252.x8monitor` and shows **Manual updates** under **App updates**. It can run alongside the original `com.lab.x8`. Each has its own library, device pairing and settings. [Move your EQ library](android/docs/MIGRATION.md) explains how to copy recipes and votes and which backups stay in the original app.
 
-[Android checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml) run on pushes and pull requests. [Signing](android/BUILD.md#manual-release-build) requires a manual release run on main and owner approval. A build does not publish an update.
+[Android checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml) run on pushes and pull requests. [Signing](android/BUILD.md#manual-release-build) requires a manual release run on main and owner approval. A signed build stays encrypted unless the owner explicitly requests a [public GitHub Release](android/BUILD.md#optional-public-release). Neither option changes the original feed.
 
 ## Learn EQ without connecting
 
 Read the [EQ tutorial](docs/EQ-Tutorial.md) now, or use **Explore demo → Overview → Edit EQ** to try the editor silently. A demo edit cannot reach your X8.
 
-In v0.24.1, **EQ tutorial** (**EQ rehberi**) opens in English or Turkish from the welcome screen, **… → Soundware** or the book icon in the EQ editor. Practice needs no X8, audio source or internet connection. Opening the tutorial from the editor turns **Live** off and keeps the draft. [How to practice](GUIDE.md#eq-tutorial)
+Open **EQ tutorial** (**EQ rehberi**) in English or Turkish from the welcome screen, **… → Soundware** or the book icon in the EQ editor. Practice needs no X8, audio source or internet connection. Opening the tutorial from the editor turns **Live** off and keeps the draft. [How to practice](GUIDE.md#eq-tutorial)
 
 ## Update X8 Monitor
 
-Finish any temporary EQ audition and check the saved selection before updating. Reopen X8 Monitor with **Automatic updates** on. Since v0.15 the app checks GitHub on launch. If **… → App updates** shows **Connect GitHub**, complete the [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone). On v0.14 use **Check now → Install update** once. Keep the app installed to retain your library.
-
-Since v0.17.1, the app also checks every 15 minutes while open. You get one quiet notice per verified upgrade and the dashboard stays clear. Android may ask you to allow installation. Check the installed version after reopening. [Delivery checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-approved.yml) track publication.
+Finish any temporary EQ audition and check the saved selection before updating. The separate app has no automatic feed and needs no GitHub token. The [original feed](distribution/android/stable.json) stays at v0.24.1. **Check now** in the original app checks that feed only. See [update help](GUIDE.md#app-updates) for the differences.
 
 ## Edit the EQ on your X8
 
-On **Overview**, tap the curve or **Edit EQ** to start from a copy of the selected X8 preset. With **Live** off, dragging a band only changes the draft. Start at a low listening level. Tap **B Edited** and **A Original** to compare on a supported output. With **Live** on, releasing a point can send a valid temporary preview. After typing a value, tap **B Edited**.
+On **Overview**, tap the curve or **Edit EQ** to copy the selected X8 preset. To edit another preset in v0.25.0, open **EQ presets → Change preset**, preview a row and tap **Edit EQ**. Browsing leaves playback unchanged.
+
+Tap a band number. Drag its point or swipe in empty graph space to keep the point visible. Up or down changes gain. Left or right changes frequency. Lift your finger to switch axes. Tap **Gain** or **Frequency**, then tap either side of the ruler for a 0.1 dB or 1 Hz step. **More** opens exact values, Q, filter type and preamp. **Done** inside that panel keeps your changes in the draft.
+
+**Live** starts off. Start at a low listening level. Tap **B Edited** and **A Original** to compare on a supported output. With **Live** on, a valid graph edit previews when you lift your finger. After typing a value, tap **B Edited** to hear it.
 
 Tap **Apply on X8** to review the change. Confirm **Select on X8** to reuse a matching preset or **Create & apply** to create and select a new one. The app checks the saved selection and leaves the original preset intact. If a preview is active, starting a review first sends the saved curve again. [Restore a preview or return to the original](GUIDE.md#keep-the-change-or-return).
 
-[Editor walkthrough](GUIDE.md#edit-and-apply-eq) · [Editor preview](reports/editor-0240.png) · [Apply review](reports/apply-0240.png)
+[Editor walkthrough](GUIDE.md#edit-and-apply-eq) · [Touch editor preview](reports/eq-editor-25.png) · [Apply review](reports/apply-0240.png)
 
 ## Read the dial
 
@@ -66,6 +69,7 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
 | Try the continuous dial offline | [Explore demo → Volume](GUIDE.md#volume) |
 | Mark my usual volume | [Overview → Units → Mark usual](GUIDE.md#dial-units) |
+| Choose a meter style in v0.25.0 | [Visualizer → Look](android/docs/visualizer.md#themes-and-settings) |
 | See the 3D spectrum and stereo meters | [Gold waves → Use phone audio](android/docs/visualizer.md) |
 | Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
 | Design an EQ curve on the phone | [AI EQ → Local model](GUIDE.md#custom-requests) · [Optional MCP tools](mcp/README.md) |
@@ -77,7 +81,7 @@ The app checks the X8 before each setting change and verifies the resulting valu
 ## Development
 
 - **Project status** · [Roadmap](ROADMAP.md) · [Quality checks](QA.md) · [Engineering handover](HANDOVER.md)
-- **Android** · [Build and signing](android/BUILD.md) · [Device transport](android/docs/transport.md) · [Release procedure](android/docs/updates.md#approved-builds)
+- **Android** · [Build and signing](android/BUILD.md) · [Device transport](android/docs/transport.md) · [Original feed procedure](android/docs/updates.md#approved-builds)
 - **Firmware** · [Architecture and API](docs/Luxsin-X8-Development-Plan.md) · [Board evidence](docs/hardware.md) · [Recovery policy](docs/recovery.md) · [Display](docs/display-port.md)
 - **Testing** · [Reproduce the checks](GUIDE.md#reproducing-the-checks) · [Evidence and limits](GUIDE.md#evidence)
 

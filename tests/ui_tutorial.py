@@ -35,7 +35,7 @@ def exercise(browser, size, language, shots):
         }"""), (size, language, name)
         if shots and size == (390, 844):
             suffix = '' if language == 'en' else '-tr'
-            p.screenshot(path=shots / f'{name}{suffix}-0241.png')
+            p.screenshot(path=shots / f'{name}{suffix}-25.png')
 
     def isolated():
         assert js("""!fixture.bad && !fixture.calls.length && !fixture.enables.length &&
@@ -52,7 +52,7 @@ def exercise(browser, size, language, shots):
         expect(q('#welcomeTutorial')).to_contain_text(title)
         if shots and size == (390, 844):
             suffix = '' if language == 'en' else '-tr'
-            p.screenshot(path=shots / f'welcome{suffix}-0241.png')
+            p.screenshot(path=shots / f'welcome{suffix}-25.png')
         tap('#welcomeTutorial')
         expect(q('#eqTutorial')).to_have_attribute('lang', language)
         expect(q('#eqTutorial header')).to_contain_text(title)
@@ -60,14 +60,16 @@ def exercise(browser, size, language, shots):
         capture('tutorial')
         tap('#tutNext')
         expect(next_button).to_be_disabled()
+        tap('#tutEditor [data-touch=more]')
         gain.fill('16')
         expect(next_button).to_be_disabled()
         gain.fill('-4')
-        gain.blur()
+        tap('#tutEditor [data-ce=done]:visible')
         expect(next_button).to_be_enabled()
         capture('practice')
         tap('#tutEditor [data-ce=undo]')
         expect(next_button).to_be_disabled()
+        tap('#tutEditor [data-touch=more]')
         tap('#tutEditor [data-ce=redo]')
         expect(next_button).to_be_enabled()
         tap('#tutNext')
@@ -110,13 +112,17 @@ def exercise(browser, size, language, shots):
         tap('#toolsDone')
         tap('#quickEdit')
         expect(q('#wbLive')).to_be_enabled()
+        tap('#wbCanvas [data-touch=more]')
         q('#wbCanvas input[name=gain]').fill('-5')
+        tap('#wbCanvas [data-ce=done]:visible')
         tap('#wbLive')
         expect(q('#wbLive')).to_have_attribute('aria-pressed', 'true')
         tap('#wbLearn')
         assert not js('x8OpenUpdates()')
         tap('#tutNext')
+        tap('#tutEditor [data-touch=more]')
         gain.fill('-3')
+        tap('#tutEditor [data-ce=done]:visible')
         tap('#tutDone')
         expect(q('#eqWorkbench')).to_be_visible()
         expect(q('#wbCanvas input[name=gain]')).to_have_value('-5')

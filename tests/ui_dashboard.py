@@ -119,7 +119,7 @@ def check_dashboard(browser, width, height, shots):
         back()
         expect(ui('#eqWorkbench')).to_be_hidden()
         ui('#peqLink').click()
-        expect(ui('#pick')).to_have_value('0')
+        expect(ui('#pick')).to_have_attribute('data-slot','0')
         expect(ui('#editPicked')).to_be_visible()
         ui('#compareTab').click()
         expect(ui('#reference')).to_be_visible()

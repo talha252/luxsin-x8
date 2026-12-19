@@ -38,26 +38,27 @@
     load(){ui.eq(true);}
   }});
   let probeHz=1000;
-  function chart(model,ref,referenceLabel='X8 selection'){
+  function chart(model,ref,referenceLabel='X8 selection',home=false){
     const points=model.points,all=points.concat(ref?.points||[]);
     const peak=Math.max(...all.map(p=>p[1])),low=Math.min(...all.map(p=>p[1]));
     const lo=Math.max(-60,Math.floor(Math.min(-5,low-1)/3)*3);
     const hi=Math.min(60,Math.ceil(Math.max(5,peak+1)/3)*3);
     const max=points[points.length-1][0],xx=f=>33+278*Math.log(f/20)/Math.log(max/20);
-    const yy=g=>12+133*(hi-Math.max(lo,Math.min(hi,g)))/(hi-lo);
+    const bottom=home?196:145;
+    const yy=g=>12+(bottom-12)*(hi-Math.max(lo,Math.min(hi,g)))/(hi-lo);
     const path=array=>array.map(([f,g],i)=>(i?'L':'M')+xx(f).toFixed(2)+' '+yy(g).toFixed(2)).join(' ');
     const d=path(points);
     let grid='';
     for(const f of [20,100,1000,10000,20000]){
       if(f>max)continue;
-      const x=xx(f);const anchor=f===20000?'end':f===10000&&max>=20000?'end':'middle';grid+='<path d="M'+x+' 12V145" stroke="#333a40"/><text x="'+x+'" y="161" text-anchor="'+anchor+'">'+(f>=1000?f/1000+'k':f)+'</text>';
+      const x=xx(f);const anchor=f===20000?'end':f===10000&&max>=20000?'end':'middle';grid+='<path d="M'+x+' 12V'+bottom+'" stroke="#333a40"/><text x="'+x+'" y="'+(bottom+16)+'" text-anchor="'+anchor+'">'+(f>=1000?f/1000+'k':f)+'</text>';
     }
     for(const db of [lo,0,hi]){
       const y=yy(db);grid+='<path d="M33 '+y+'H311" stroke="'+(db===0?'#747880':'#34383c')+'"/><text x="25" text-anchor="end" y="'+(y+3)+'">'+db+'</text>';
     }
-    const html='<svg viewBox="0 0 320 167" class="chart" role="img" aria-label="Modeled response. Drag to inspect or enter a frequency below."><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#f7bc6d" stop-opacity=".34"/><stop offset="1" stop-color="#f7bc6d" stop-opacity=".01"/></linearGradient></defs><g font-family="monospace" font-size="12" fill="#b2b6bc">'+grid+'</g><path d="'+d+' L311 145H33Z" fill="url(#fill)"/>'+
+    const html='<svg viewBox="0 0 320 '+(bottom+22)+'" class="chart" role="img" aria-label="'+(home?'Drag to inspect the curve. Open Details to enter a frequency.':'Modeled response. Drag to inspect or enter a frequency below.')+'"><defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#f7bc6d" stop-opacity=".34"/><stop offset="1" stop-color="#f7bc6d" stop-opacity=".01"/></linearGradient></defs><g font-family="monospace" font-size="12" fill="#b2b6bc">'+grid+'</g><path d="'+d+' L311 '+bottom+'H33Z" fill="url(#fill)"/>'+
       (ref?'<g fill="none"><path id="reference" d="'+path(ref.points)+'" stroke="#8be3c6" stroke-width="1.6" stroke-dasharray="5 3"/></g>':'')+
-      '<path d="'+d+'" fill="none" stroke="#f8c679" stroke-width="2.2" stroke-linejoin="round"/><line id="cursor" y1="12" y2="145" stroke="#ddd" opacity=".6"/><circle id="dot" r="4" fill="#f8c679" stroke="#14171a"/>'+
+      '<path d="'+d+'" fill="none" stroke="#f8c679" stroke-width="2.2" stroke-linejoin="round"/><line id="cursor" y1="12" y2="'+bottom+'" stroke="#ddd" opacity=".6"/><circle id="dot" r="4" fill="#f8c679" stroke="#14171a"/>'+
       (ref?'<circle id="refDot" r="3.5" fill="#8be3c6" stroke="#14171a"/>':'')+'</svg>'+
       (low<lo||peak>hi?'<div class="small">Display clipped at '+lo+' to '+hi+' dB.</div>':'')+
       '<div class="inspect"><label><input id="probe" type="number" min="20" max="'+Math.floor(max)+'" inputmode="numeric" aria-label="Inspect frequency in hertz"> Hz</label>'+
@@ -88,9 +89,21 @@
       function pick(e){
         const r=svg.getBoundingClientRect(),u=((e.clientX-r.left)*320/r.width-33)/278;
         inspect(20*Math.pow(max/20,Math.max(0,Math.min(1,u))));
+        if(home){
+          $('toneMid').hidden=true;
+          $('toneAt').hidden=false;
+          $('toneAt').textContent=probeHz+' Hz · '+$('sample').textContent;
+          svg.classList.add('probing');
+        }
       }
       svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);pick(e);};
       svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))pick(e);};
+      if(home)svg.onlostpointercapture=()=>{
+        if(!svg.isConnected)return;
+        $('toneMid').hidden=false;
+        $('toneAt').hidden=true;
+        svg.classList.remove('probing');
+      };
       field.oninput=()=>{
         if(field.value&&field.validity.valid){inspect(field.valueAsNumber,false);return;}
         for(const id of ['sample','refSample','delta'])if($(id))$(id).textContent='—';
@@ -111,7 +124,7 @@
   const changing=v=>v.peqAction==='sending'||v.peqAction==='verifying';
   // The amber profile and pinned reference are previews. The live control
   // always names the selected hardware preset, even when both previews differ.
-  function peqControl(v){
+  function peqControl(v,compact=false){
     if(v.demo||!v.live||!v.eqAt||!v.peq)return '';
     const {peqSelect:index,peqEnable:flag,peq:presets}=v.peq;
     const preset=presets[index],valid=preset&&!preset.invalid;
@@ -127,10 +140,11 @@
     const note=messages[v.peqAction]||(!valid||!route?'Check the selected preset on the X8.':'');
     const bypass=v.state.audio_enable===0||v.state.dsp_enable===0;
     const button=!pending&&valid&&route&&flag===0;
+    const hint=compact?' hidden':'';
     return '<div class="peqControl'+(on&&!bypass&&!format(v.state.audioFormat).direct?' enabled':'')+'">'+
       '<div class="peqLine"><div role="status"><div class="peqState"><i></i><b>'+caption+'</b>'+
       (route?'<span>'+esc(route)+'</span>':'')+'</div>'+
-      (valid?'<div id="peqTarget"><span>Selected on X8</span> <bdi translate="no">'+esc(presetName(preset,index))+'</bdi></div>':'')+
+      (valid?'<div id="peqTarget"'+hint+'><span>Selected on X8</span> <bdi translate="no">'+esc(presetName(preset,index))+'</bdi></div>':'')+
       '</div>'+(button?'<button id="enablePeq" aria-describedby="peqTarget" '+(ui.canEnablePeq()?'':'disabled')+'>Enable PEQ</button>':'')+'</div>'+
       (note?'<p class="warning" role="alert">'+note+'</p>':'')+
       (bypass?'<p>DSP processing is off. Check Bypass on the X8.</p>':'')+'</div>';
@@ -205,10 +219,133 @@
       e.target.value='';
     };
   }
+  // The list reads a snapshot. A row tap only changes the on-screen preview.
+  // If the bank, output, or selection changes underneath it, dismiss the list.
+  const picker=document.createElement('dialog');
+  picker.id='eqChooser';
+  picker.setAttribute('aria-labelledby','eqChooserTitle');
+  document.body.append(picker);
+  const pickerKey=v=>JSON.stringify([v.state?.output,v.peq?.peqSelect,v.peq?.peq,!!v.eqAt,v.live]);
+  function closePicker(){
+    if(!picker.open)return false;
+    picker.close();picker.replaceChildren();return true;
+  }
+  picker.oncancel=e=>{e.preventDefault();closePicker();};
+  function choosePreset(v,rate){
+    if(picker.open||!v.peq?.peq?.length)return;
+    const snapshot=pickerKey(v),active=v.peq.peqSelect;
+    const row=(p,i)=>{
+      const m=p.invalid?null:X8EQ.response(p,rate);
+      let thumb='<span class="bankThumb">'+icon('waves')+'</span>';
+      if(m?.points.length){
+        const y=g=>19-Math.max(-15,Math.min(15,g));
+        const d=m.points.map(([hz,db])=>
+          (4+62*Math.log10(hz/20)/3).toFixed(1)+' '+y(db).toFixed(1)).join('L');
+        thumb='<svg class="bankThumb" viewBox="0 0 70 38" aria-hidden="true"><path d="M4 19H66" stroke="#323c42"/>'+
+          '<path d="M'+d+'" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round"/></svg>';
+      }
+      const sub=i===active?(v.demo?'Demo selection':v.live&&v.eqAt?'Selected on X8':'Last selection'):
+        !m?.points.length?'Curve unavailable':m.peakDb>.05?'Clipping risk':'';
+      return '<button data-eq-slot="'+i+'" aria-pressed="'+(i===(choice??active))+'">'+thumb+
+        '<span><bdi translate="no">'+esc(presetName(p,i))+'</bdi>'+
+        (sub?'<small class="'+(i===active?'current':'')+'">'+sub+'</small>':'')+'</span>'+icon('next')+'</button>';
+    };
+    picker.innerHTML='<div class="bankTop"><h2 id="eqChooserTitle">Change preset</h2>'+
+      '<button id="closePicker">Close</button></div><p>Tap a preset to preview its curve.</p>'+
+      v.peq.peq.map(row).join('');
+    $('closePicker').onclick=closePicker;
+    picker.onclick=e=>{
+      const b=e.target.closest('[data-eq-slot]');
+      if(!b||!e.isTrusted||!picker.open||tab!=='equalizer')return;
+      closePicker();
+      if(v!==ui.view()||snapshot!==pickerKey(v))return;
+      const slot=Number(b.dataset.eqSlot);
+      choice=slot===active?null:slot;
+      lastRender='';equalizer(v);
+      $('pick')?.focus({preventScroll:true});
+    };
+    picker.key=snapshot;
+    picker.showModal();
+    picker.scrollTop=0;
+  }
+  // The active row follows hardware until a specific preview is chosen.
+  // A new bank or route invalidates that local choice, even if names match.
+  function presetHome(v,data,presets,refresh){
+    const current=data.peqSelect;
+    const key=JSON.stringify([v.state.output,presets]);
+    if(key!==lastList||!presets[choice]||choice===current)choice=null;
+    lastList=key;
+    const slot=choice??(presets[current]?current:0);
+    const p=presets[slot],selected=presets[current],preview=slot!==current;
+    const {hz,direct}=format(v.state.audioFormat),rate=(!hz||direct)?48000:hz;
+    const result=X8EQ.response(p,rate);
+    const reference=preview&&selected&&!selected.invalid?X8EQ.response(selected,rate):null;
+    const ref=reference?.points.length?reference:null;
+    const ready=v.demo||v.live&&v.eqAt;
+    const canSelect=preview&&!v.demo&&!p.invalid&&[0,2].includes(v.state.output);
+    const label=preview?'Preview only':!ready?'Last selection':v.demo?'Demo selection':'On X8';
+    const name='<bdi translate="no">'+esc(presetName(p,slot))+'</bdi>';
+    const pick='<button id="pick" aria-haspopup="dialog" data-slot="'+slot+'"';
+    let html='<div class="eqControls">'+
+      '<div class="bankHead"><span class="bankStatus '+(!ready||preview?'amber':'')+'">'+label+'</span>'+
+      peqControl(v,true)+refresh+'</div>'+
+      '<h2 id="eqPresetName">'+(canSelect?pick+'>'+name+icon('next')+'</button>':name)+'</h2>';
+    if(preview&&selected)html+='<p id="peekSelection" class="comparison'+(ref&&result.points.length?' dashed':'')+'"><span>'+
+      (v.demo?'Demo selection':ready?'On X8':'Last selection')+'</span> <bdi translate="no">'+esc(presetName(selected,current))+'</bdi></p>';
+    if(direct)html+='<p class="warning">This format may bypass EQ. Showing a 48 kHz reference.</p>';
+    if(!ready)html+='<p class="warning">Last preset snapshot. Refresh to check for changes.</p>';
+    html+='</div><div class="eqVisual"><div class="panel eqPlot">';
+    let graph;
+    const rateLabel='<span class="chip">'+(rate/1000)+' kHz'+(!hz||direct?' ref.':'')+'</span>';
+    let details='<div class="row"><h3>Response model</h3>'+rateLabel+'</div>';
+    if(result.points.length){
+      graph=chart(result,ref,v.demo?'Demo selection':'X8 selection',true);
+      html+=graph.html+'<div class="tones"><span>Bass</span><span id="toneMid">Mids</span><output id="toneAt" hidden></output><span>Treble</span></div>';
+      if(result.peakDb>.05)html+='<p class="clipFlag">'+icon('activity')+'<span>Clipping risk</span> <b>'+dec(result.peakDb)+'</b></p>';
+      details+=stats([['Preamp',dec(result.preampDb)],['Peak',dec(result.peakDb)],['At',Math.round(result.peakHz)+' Hz']])+
+        '<p class="small">'+(p.autoPre===1?'Automatic preamp is enabled. ':'')+
+        'Model includes reported preamp, excludes automatic gain compensation. The actual analog response is unknown.</p>';
+      if(preview&&selected&&!ref)details+='<p class="small">No reference curve for the X8 selection.</p>';
+    }else{
+      html+='<div class="missingCurve">'+icon('waves')+'<p>'+
+        (p.invalid?'This preset could not be decoded. Select another preset.':'Curve unavailable')+'</p></div>';
+      details+='<p>'+esc(result.unsupported.join('. '))+'</p>';
+    }
+    html+='</div><div class="eqFine panel pad" id="eqFine" tabindex="0" hidden>'+details+filterTable(p)+'</div></div>'+
+      '<div class="eqFooter"><div class="bankActions">'+
+      (canSelect?'<button id="selectOnX8" class="primary" aria-haspopup="dialog" '+(ready?'':'disabled')+'>Select on X8</button>':
+        pick+' class="primary">'+icon('layers')+'Change preset</button>')+
+      '<button id="editPicked" aria-haspopup="dialog" '+(p.invalid?'disabled':'')+'>'+icon('editCurve')+'Edit EQ</button></div>'+
+      (preview&&selected?'<button id="cancelChoice">Cancel preview</button>':'')+
+      '<div class="bankTools"><button id="compareTab">'+icon('waves')+'Compare EQ</button>'+
+      '<button id="openLiveEq" aria-haspopup="dialog">'+icon('hp')+'Live A/B</button>'+
+      '<button id="eqMore" aria-controls="eqFine" aria-expanded="false">'+icon('mix')+
+      '<span>Details</span><span hidden>Curve</span></button></div></div>';
+    const el=$('equalizer');
+    el.innerHTML=html;
+    if(graph){
+      $('eqFine').querySelector('.row').after(el.querySelector('.inspect'));
+      graph.bind();
+    }
+    $('pick').onclick=e=>{if(e.isTrusted)choosePreset(v,rate);};
+    if($('cancelChoice'))$('cancelChoice').onclick=()=>{choice=null;lastRender='';equalizer(v);};
+    const output=v.state.output;
+    const currentRow=e=>e.isTrusted&&tab==='equalizer'&&v===ui.view()&&output===v.state.output&&
+      current===v.peq?.peqSelect&&JSON.stringify(p)===JSON.stringify(v.peq?.peq?.[slot]);
+    $('editPicked').onclick=e=>{
+      if(!currentRow(e))return;
+      if(!preview)workbench.open();
+      else workbench.open({preset:p,device:output===0?'lyd5':output===2?'t5':null,saved:true});
+    };
+    if($('selectOnX8'))$('selectOnX8').onclick=e=>{
+      if(currentRow(e)&&v.live&&v.eqAt)setupEQ.open({preset:p,device:output===0?'lyd5':'t5',saved:true});
+    };
+  }
   function equalizer(v){
     const data=v.peq,el=$('equalizer'),presets=data?.peq||[];
     const id=JSON.stringify([data,v.live,v.eqError,!!v.eqAt,v.state.audioFormat,v.state.peqEnable,v.state.output,
       v.state.version,v.state.dsp_enable,v.state.audio_enable,v.peqAction,choice,compare]);
+    if(picker.open&&picker.key!==pickerKey(v))closePicker();
     // A background refresh must not replace the focused frequency field
     // when the plotted bank is unchanged. Update only the action guards.
     if(id===lastRender){
@@ -217,9 +354,8 @@
       return;
     }
     lastRender=id;
-    let graph;
     // Keep details in the same footprint as the graph, including across status refreshes.
-    const view=compare.open?'compare':'bank';
+    const view=compare.open?'compare':presets.length?'bank':'loading';
     const expanded=el.dataset.view===view&&$('eqFine')&&!$('eqFine').hidden;
     const scroll=expanded?$('eqFine').scrollTop:0;
     el.dataset.view=view;
@@ -229,44 +365,16 @@
         '<div class="eqFooter">'+jumps+'<button id="eqMore" aria-controls="eqFine" aria-expanded="false">'+
         icon('mix')+'<span>Filter bank · '+count+'</span><span hidden>Response model</span>'+icon('next')+'</button></div>';
     };
-    let html='<div class="eqControls"><h2>Parametric EQ</h2><div class="eqHead">'+
-      '<div class="pair views"><button id="bankTab" aria-pressed="'+(!compare.open)+'">'+(v.demo?'Demo':'X8')+' presets</button><button id="compareTab" aria-pressed="'+compare.open+'">Compare EQ</button></div>'+
-      '<button id="openLiveEq" aria-haspopup="dialog">Live A/B</button>'+
-      (v.demo?'':'<button id="readEq" class="gold" aria-label="Refresh presets" '+(!v.live||v.eqLoading||changing(v)?'disabled':'')+'>'+icon('refresh')+'</button>')+'</div>';
-    if(compare.open){
-      renderCompare(v,el,html,detailView);
-    }else if(!data||!presets.length){
-      html+='</div><div class="panel pad"><h3>'+(v.eqError?'Couldn’t load EQ':!v.live&&!v.demo?'Waiting for X8':data?'No presets reported':'Reading presets…')+'</h3><p>'+esc(v.eqError||'Previewing EQ leaves all X8 settings unchanged.')+'</p></div>';
-    }else{
-      const key=JSON.stringify(presets.map(p=>p.name));
-      if(key!==lastList||choice===null||!presets[choice])choice=presets[data.peqSelect]?data.peqSelect:0;
-      lastList=key;
-      const p=presets[choice];
-      const {hz,direct}=format(v.state.audioFormat);
-      const rate=(!hz||direct)?48000:hz;
-      const result=window.X8EQ.response(p,rate);
-      html+='<div class="eqPicker"><select id="pick" aria-label="Preview preset">'+presets.map((p,i)=>'<option value="'+i+'" '+(i===choice?'selected':'')+'>'+esc(p.name||('Preset '+i))+(i===data.peqSelect?(v.demo?' · Demo selection':' · Selected on X8'):'')+'</option>').join('')+'</select>'+
-        '<button id="editPicked" aria-haspopup="dialog" '+(p.invalid?'disabled':'')+'>'+icon('editCurve')+'Edit EQ</button></div>'+
-        '<p class="small previewHint">Preview only. Choosing a preset here never applies it.</p>';
-      if(!v.demo&&choice!==data.peqSelect&&p&&!p.invalid&&[0,2].includes(v.state.output)){
-        html+='<button id="selectOnX8" class="primary" aria-haspopup="dialog">Select on X8</button>';
-      }
-      html+=peqControl(v);
-      if(direct)html+='<p class="warning">The reported format may bypass EQ. The curve is a reference only.</p>';
-      if(!v.eqAt)html+='<p class="warning">Last preset snapshot. Refresh to check for changes.</p>';
-      const selected=presets[data.peqSelect];
-      const ref=result.points.length&&selected&&choice!==data.peqSelect?window.X8EQ.response(selected,rate):null;
-      if(ref)html+='<p class="comparison">'+(ref.points.length?'Dashed · '+esc(selected.name||('Preset '+data.peqSelect)):'The selected preset cannot be modeled.')+'</p>';
-      if(result.peakDb>.05)html+='<p class="warning">The modeled boost may clip a full-scale signal.</p>';
-      html+='</div><div class="eqVisual"><div class="panel pad eqPlot"><div class="row eqRate"><h3>Response model</h3><span class="chip">'+(rate/1000)+' kHz'+(!hz||direct?' ref.':'')+'</span></div>';
-      if(result.points.length){
-        graph=chart(result,ref?.points.length?ref:null,v.demo?'Demo selection':'X8 selection');
-        html+=graph.html+stats([['Preamp',dec(result.preampDb)],['Peak',dec(result.peakDb)],['At',Math.round(result.peakHz)+' Hz']]);
-      }else html+='<p style="margin-top:14px">'+(p.invalid?'This preset could not be decoded. Select another preset.':esc(result.unsupported.join('. ')))+'</p>';
-      html+='</div>'+detailView(p,'<p class="small">'+(p.autoPre===1?'Automatic preamp is enabled. ':'')+
-        'Model includes reported preamp, excludes automatic gain compensation. The actual analog response is unknown.</p>');
-    }
-    if(!compare.open)el.innerHTML=html;
+    const refresh=v.demo?'':'<button id="readEq" class="gold" aria-label="Refresh presets" '+
+      (!v.live||v.eqLoading||changing(v)?'disabled':'')+'>'+icon('refresh')+'</button>';
+    if(compare.open||!data||!presets.length){
+      const header='<div class="eqControls"><h2>Parametric EQ</h2><div class="eqHead">'+
+        '<div class="pair views"><button id="bankTab" aria-pressed="'+(!compare.open)+'">'+(v.demo?'Demo':'X8')+' presets</button><button id="compareTab" aria-pressed="'+compare.open+'">Compare EQ</button></div>'+
+        '<button id="openLiveEq" aria-haspopup="dialog">Live A/B</button>'+refresh+'</div>';
+      if(compare.open)renderCompare(v,el,header,detailView);
+      else el.innerHTML=header+'</div><div class="panel pad"><h3>'+(v.eqError?'Couldn’t load EQ':!v.live&&!v.demo?'Waiting for X8':data?'No presets reported':'Reading presets…')+
+        '</h3><p>'+esc(v.eqError||'Previewing EQ leaves all X8 settings unchanged.')+'</p></div>';
+    }else presetHome(v,data,presets,refresh);
     if($('eqMore')){
       const more=$('eqMore'),fine=$('eqFine'),labels=more.querySelectorAll('span');
       const detail=show=>{
@@ -278,26 +386,8 @@
       more.onclick=()=>detail(fine.hidden);
       if(expanded){detail(true);fine.scrollTop=scroll;}
     }
-    $('bankTab').onclick=()=>{compare.open=false;lastRender='';equalizer(v);};
+    if($('bankTab'))$('bankTab').onclick=()=>{compare.open=false;lastRender='';equalizer(v);};
     $('compareTab').onclick=()=>{compare.open=true;lastRender='';equalizer(v);};
-    if(graph)graph.bind();
-    if($('pick'))$('pick').onchange=e=>{choice=Number(e.target.value);lastRender='';equalizer(v);};
-    if($('editPicked')){
-      const preset=presets[choice],output=v.state.output;
-      $('editPicked').onclick=e=>{
-        if(!e.isTrusted||tab!=='equalizer'||v!==ui.view()||v.state.output!==output||
-           data.peqSelect!==v.peq?.peqSelect||JSON.stringify(preset)!==JSON.stringify(v.peq.peq[choice]))return;
-        if(choice===data.peqSelect)workbench.open();
-        else workbench.open({preset,device:output===0?'lyd5':output===2?'t5':null,saved:true});
-      };
-    }
-    if($('selectOnX8')){
-      const preset=presets[choice],output=v.state.output;
-      $('selectOnX8').onclick=e=>{
-        if(e.isTrusted&&v===ui.view()&&v.live&&v.state.output===output)
-          setupEQ.open({preset,device:output===0?'lyd5':'t5',saved:true});
-      };
-    }
     if($('enablePeq'))$('enablePeq').onclick=e=>{
       if(!e.isTrusted||tab!=='equalizer'||!$('tools').hidden||!$('shade').hidden)return;
       if(!ui.enablePeq())ui.refresh();
@@ -465,6 +555,7 @@
       v.events.slice(eventOffset,eventOffset+batch).map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('')+'</div>';
   }
   function switchTab(next){
+    closePicker();
     if(next!=='dashboard')visualizer.undock();
     dial.lock();
     if(next==='studio'){
@@ -506,7 +597,7 @@
     $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
     paintCheck(v);
-    if(!seen){delete document.body.dataset.screen;dial.lock();overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
+    if(!seen){closePicker();delete document.body.dataset.screen;dial.lock();overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
     if(wasWelcome){switchTab('dashboard');return;}
     $('banner').classList.toggle('demoStrip',v.demo);
     const lostNow=!v.demo&&!v.live;
@@ -552,6 +643,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
+    if(closePicker())return true;
     if(tutorial.back()||setupEQ.close()||workbench.back())return true;
     if(quick.close())return true;
     if(links.back()||deviceTools.close())return true;

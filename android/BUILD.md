@@ -1,5 +1,7 @@
 # X8 Monitor · Android build
 
+**X8 Monitor v0.25.0 (2500)** Use `--side-by-side` for the separate app. The original [approval](approved.json), [build report](../reports/apk.txt) and [feed](../distribution/android/stable.json) remain at v0.24.1 (2401). Keep development packages and signing material out of Git.
+
 The builder uses Android SDK tools directly. After installing the dependencies, builds run offline. The SDK, signing key and compiled intermediates stay outside the source archive.
 
 ## Manual release build
@@ -11,12 +13,16 @@ The [Android workflow](../.github/workflows/x8-build.yml) tests every push and p
 | Original | `com.lab.x8` | `com.lab.x8.updates` | Existing stable pointer, original signer only |
 | Separate | `com.talha252.x8monitor` | `com.talha252.x8monitor.updates` | Owner builds only, no automatic feed |
 
-AAPT2 assigns the second application ID at link time. Both use the existing Java namespace, app name and version. [Transfer the EQ library](docs/MIGRATION.md) before removing the original app.
+AAPT2 assigns the second application ID at link time. Both build modes use the same Java namespace, app name and version from the current source. The Android package and provider distinguish them. [Transfer the EQ library](docs/MIGRATION.md) before removing the original app.
 
-1. Review the exact main commit, especially workflow changes. Under [Actions → X8 Monitor Android](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml), choose **Run workflow**, select **main**, enable the signing checkbox and start the run. A rerun cannot sign.
+1. Review the exact main commit, especially workflow changes. Under [Actions → X8 Monitor Android](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml), choose **Run workflow**, select **main**, enable the signing checkbox and leave **publish_version** empty for an encrypted build. For a public release only, type the exact version (for example `0.25.0`) before starting the run. A rerun cannot sign.
 2. Once tests pass, check the run and approve **x8-android-signing** under **Review deployments**. Only the owner can request signing in this workflow. The environment is restricted to main, with the owner as the required reviewer and self-review allowed.
-3. The signing job runs on a fresh runner without a checkout. It checks the unsigned artifact, certificate pin, APK alignment and v2/v3 signatures. Check the signed APK SHA-256 and the signer fingerprint in the run summary. There is no repository write, release publication or phone update.
+3. The signing job runs on a fresh runner without a checkout. It checks the unsigned artifact, certificate pin, APK alignment and v2/v3 signatures. Check the signed APK SHA-256 and the signer fingerprint in the run summary. The signing job has no write access. The original update feed is always untouched.
 4. A manual release run keeps the unsigned intermediate for one day. The signed APK is encrypted using [age](https://github.com/FiloSottile/age#ssh-keys) and kept in a separate Actions artifact for seven days. Artifacts in this repository are publicly readable to signed-in GitHub users. Only the matching SSH private key can open the encrypted file. The workflow pins the fingerprint of the owner's public Ed25519 key and stops before signing if it changes. Never paste a private key into Actions inputs. When retrieving a build, compare its decrypted SHA-256 with the summary.
+
+### Optional public release
+
+When the owner enters a matching **publish_version**, the signing job also transfers the verified APK through a public artifact retained for one day. A separate job with repository write access checks the SHA-256 and current main revision, creates a new version tag and GitHub Release with the signed APK and checksum, and compares a fresh download. It uses [versioned release notes](releases/v0.25.0.md) from the same source revision. Existing tags must remain immutable. If the job fails after publication, inspect the existing release and hash before taking further action.
 
 ### Signing identity
 
@@ -47,13 +53,15 @@ Replace the example paths with your own. You can omit `--api` to skip the vendor
 
 The runner generates resource identifiers, compiles the production Java sources against API 35, and runs each Java test in a fresh JVM. It also checks release naming, required tutorial assets, startup and background update behavior, and API coverage. Temporary files stay outside the source tree. These checks need no phone, credentials, signing key or connection to the X8.
 
-After preparing a signed candidate and its matching `android/approved.json`, add `--approved` to run the five publication tests. They exercise the local signed package, replay, invalid digest, downgrade, version reuse and missing file handling in disposable directories. They leave the repository feed unchanged.
+Use the standard native suite for the side-by-side package. The `--approved` suite is specific to the original distribution. See [Original distribution](#original-distribution) for replay instructions.
 
 ## Build and inspect
 
-From the root of the source bundle, run `python3 android/build_apk.py --sdk /absolute/path/to/Android/Sdk`. Replace the path with the installed SDK root. Use `--output` to select a different APK location.
+With the SDK set in the environment, run `python3 android/build_apk.py --unsigned --side-by-side --output build/unsigned.apk` from the repository root. A local SDK path can be supplied with `--sdk`. Omitting `--side-by-side` selects the original package. Give each variant a separate output path to preserve prior test results.
 
-The [manifest](AndroidManifest.xml) supplies the default output name, currently `build/X8-Monitor-v0.24.1.apk` with version code `2401`. The builder compiles Java 8 source against API 35, packages the manifest and runtime assets, emits DEX for API 26 and above, aligns the archive and signs it. Missing or empty tutorial assets stop the build before signing. The builder verifies the signature, alignment, package, version, launch activity and asset bytes before replacing the output. Review the printed package name, permission list, signer fingerprint and SHA-256 digest for the exact file built.
+The [manifest](AndroidManifest.xml) supplies version code `2500` and the default output name `build/X8-Monitor-v0.25.0.apk`. The builder compiles Java 8 source against API 35 and emits DEX for API 26 and above. Missing or empty touch editor or tutorial assets stop the build. The builder checks alignment, package, version, launcher, archive integrity and each asset byte before replacing the output. The side-by-side build also checks the new provider and component names. Review the SHA-256 digest and permissions for the exact file built. Verify the signer separately for a release.
+
+Test the packaged assets with `python3 tests/check_android_ui.py build/unsigned.apk --jobs 4`. Run the same suite with the decrypted release APK before treating results as release evidence. Test reconnect and lost-session recovery, the one-finger EQ editor, A/B, Apply review and both languages. See [QA](../QA.md) for test boundaries.
 
 These checks establish package integrity. Verify installation, retention of saved settings, real X8 connectivity, widget controls and screen behavior separately on a phone. Open the [EQ tutorial](../docs/EQ-Tutorial.md) with Live on and no temporary preview active. Verify that Live switches off, the draft stays intact and the tutorial sends no playback or preset commands. During an active preview, the editor’s book button should be disabled.
 
@@ -61,8 +69,8 @@ These checks establish package integrity. Verify installation, retention of save
 
 The local builder without `--unsigned` creates a private RSA test identity on first use with a random passphrase in a user-only directory. The default is `~/.local/share/x8-monitor/signing/` on a standalone checkout. A local toolchain under a sibling `tmp/android-tools/sdk/` directory instead uses the matching `tmp/android-tools/signing/` directory. Override with `--signing-dir` pointing to a private directory outside the source tree. Back up both signing files securely if future in-place updates matter.
 
-Android requires a matching signer to update an installed package in place. Keep the distribution identity private. For independent development, use a separate test device, emulator or distinct package identity. Use the private GitHub updater for the installed distribution app to retain its data. No build step communicates with the X8.
+Android requires the same application ID and a compatible signer for an in-place update. Use an emulator or a dedicated device for locally signed tests. A locally signed copy of the separate package can block an owner-signed installation with that same ID. The separate app uses manual updates only. Never submit it to the original feed. No build step communicates with the X8.
 
 ## Original distribution
 
-See the [update guide](docs/updates.md) for one-time phone setup and release preparation. The original release builds are under `distribution/android`. Use the [matching release source revision](https://github.com/talha252/luxsin-x8/tree/44f1fcb00229ffbdab2766bb0e0b3f57ef12e8e0) for v0.24.1 `--approved` replays. The validator rejects later asset changes by design. New builds from independent signing identities cannot use that feed to update an existing installation.
+See the [update guide](docs/updates.md) for the original app’s one-time setup and release preparation. The original release builds are under `distribution/android`. Use the [matching release source revision](https://github.com/talha252/luxsin-x8/tree/44f1fcb00229ffbdab2766bb0e0b3f57ef12e8e0) for v0.24.1 `--approved` replays. The validator rejects later asset changes by design. New builds from independent signing identities cannot use that feed to update an existing installation.

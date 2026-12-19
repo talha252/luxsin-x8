@@ -82,6 +82,18 @@ def run(browser,w,h,lang):
         check('demo')
         q('#volumeDial').press('ArrowUp')
         expect(q('#volumeDial')).to_have_attribute('aria-valuenow','83')
+        p.tap('#peqLink')
+        check('demo bank')
+        p.tap('#pick')
+        p.tap('[data-eq-slot="1"]')
+        expect(q('.clipFlag')).to_be_visible()
+        expect(q('#selectOnX8')).to_have_count(0)
+        check('demo preview')
+        p.tap('#eqMore')
+        check('demo readout')
+        p.tap('#eqMore')
+        p.tap('#cancelChoice')
+        expect(q('#reference')).to_have_count(0)
         assert not errors,errors
         print('PASS ',w,h,lang,'setup, overview, EQ, AI, checks, device, history and demo',flush=True)
     finally:

@@ -2,16 +2,16 @@
 
 [Project home](README.md) · [Release history](CHANGELOG.md) · [Engineering design](docs/Luxsin-X8-Development-Plan.md) · [Handover](HANDOVER.md) · [Quality checks](QA.md)
 
-Plan reviewed 18 December 2026. Android and the offline firmware lab have independent version numbers and release decisions.
+Plan reviewed 20 December 2026. Android and the offline firmware lab have independent version numbers and release decisions.
 
 ## Android · X8 Monitor
 
-**[v0.24.1](https://github.com/talha252/luxsin-x8/actions/runs/50325280738) is published and verified on the private feed.** Compare the [manifest](distribution/android/stable.json) with **App updates** on your phone to check installation. Next, run the [Honor and X8 checks](#honor-and-x8-regression-checks) before starting precision editing.
+The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at [v0.24.1](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). X8 Monitor v0.25.0 uses the separate ID `com.talha252.x8monitor` and manual updates. See [build and signing](HANDOVER.md#separate-android-build) and [library migration](android/docs/MIGRATION.md).
 
 | Milestone | Goal | Evidence to collect |
 | --- | --- | --- |
 | v0.24.1 · Published | Teach the existing EQ workflow and check the full app before expanding it. | [Quality checks](QA.md), reproducible examples, signed artifact checks for release. |
-| v0.25 · Proposed | Make precise edits, recover a draft and compare two versions comfortably. | Touch accuracy, measured request timing, cancellation and headroom cases. |
+| v0.25.0 · Separate Android app | Simplify EQ, recover from lost connections and run alongside the original app. | [Gesture tests](tests/ui_touch_eq.py), network and package isolation, owner signing, library transfer and [device checks](#honor-and-x8-regression-checks). |
 | v0.26 · Proposed | Suggest explainable edits and learn from blind comparisons. | Reversible drafts, comparison integrity and independent listening histories. |
 | v0.27 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
 
@@ -22,16 +22,26 @@ Plan reviewed 18 December 2026. Android and the offline firmware lab have indepe
 - Keep Overview on one screen with a large centered dB dial, the existing widget and six switches. Keep input selection and its **Apply** step separate. Preserve existing presets and the opt-in Live default.
 - Align the user and engineering guides with the current controls and API. Keep test results, missing equipment and unresolved failures explicit in [QA](QA.md). Use the [release procedure](HANDOVER.md#private-android-releases) for build and delivery evidence.
 
-### v0.25 · Proposed precision editing
+### v0.25.0 · Touch EQ
+
+[Visualizer PR #1](https://github.com/talha252/luxsin-x8/pull/1) merged into main on 20 December. This version combines this display update with the editor changes. Verify meter resets, paused status, expanded labels and the original EQ workflow together.
+
+- [Preset browser](reports/eq-home-25.png). Keep the current selection visible while previewing another row. **Details** holds the exact probe and filter bank. Selecting a preset on the X8 requires its own review.
+- [Editor](reports/eq-editor-25.png). Tap one of the numbered bands, then drag the point or swipe over empty graph space. Lock the first direction to gain or frequency. Make one undo step per completed gesture and roll back on interruption. The fine ruler changes gain by 0.1 dB or frequency by 1 Hz.
+- [Practice](docs/EQ-Tutorial.md). Reuse the editor in a silent, disposable lesson in English or Turkish. Keep Q, filter type, preamp and band actions in **More**. The headroom fix above 15 dB requires review before reducing boosts in the copy.
+- [Connection recovery from PR #2](https://github.com/talha252/luxsin-x8/pull/2). Check local Wi-Fi while mobile data is active, VPN routing, failed reads, a changed IP and a page restart. Verify **Retry**, **Find X8**, identity checks, no repeated writes and the limited diagnostics note.
+- **Separate package.** Run [checks](QA.md) against the combined source and unsigned APK. After owner approval, verify the signed bytes and package, then test migration alongside the original app. Keep the legacy approval, feed and release evidence intact.
+
+### Precision editing follow-up proposals
 
 | Work | Behavior to design | Acceptance test |
 | --- | --- | --- |
 | Graph navigation | Offer a full-screen view, pinch to zoom and pan. Separate navigation from moving a point. | Zoom around a band and pan past another. Both filters stay unchanged. |
-| Fine control | Lock horizontal motion to frequency or vertical motion to gain. Try a two-finger Q gesture, 0.1 dB adjustments and double-tap to add a point. Retain numeric fields and Undo. | A cancelled gesture leaves the previous value. A second finger cannot insert a band. Refuse an eleventh band. Verify the same edit by keyboard. |
+| Fine control | Observe users choosing crowded bands and switching axes before considering additional gestures. | A second finger cancels the active gesture without adding a band. Verify the same fine steps by keyboard and test the ten-band limit. |
 | Live timing | Start with Live off. Keep finger release as the trigger. Measure release to request, reply and final readback separately on a real X8. Use a separate audio measurement for audible latency. | Record sample count, median, tail latency, lost replies and mismatches. Simulate rapid releases, app pause, network loss and route change. Reject stale work. No writes on reconnect. |
 | Draft recovery | Save a local working copy with its device, output and original preset fingerprint. Offer resume or discard after an interruption. | Process death restores no sound settings. A mismatched context opens a local copy only. Live starts off. |
 | A/B | Make Original and Edited easier to reach. Trial a hold-to-hear-original action only after testing touch cancellation and interruption. | Release can return to the edited sound only in a valid, active audition. An unknown result offers explicit recovery and stops sending commands. |
-| Headroom | Explain overlapping boosts and preamp. Offer an attenuation-only adjustment as a reviewed draft change. | Test overlapping peaks, shelves, limits and unsupported filters. Preserve the hardware volume. Label modeled headroom separately from clipping measurements. |
+| Headroom | Explain overlapping boosts and preamp. Compare conservative trim suggestions with modeled peaks and explain any difference. | Test overlapping peaks, shelves, limits and unsupported filters. Preserve the hardware volume. Label modeled headroom separately from clipping measurements. |
 
 Start with the [device checks](#honor-and-x8-regression-checks). Resolve unstable preview or restore behavior before optimizing response time. Continuous sends during dragging require a separate design decision and hardware evidence.
 
@@ -97,7 +107,7 @@ Use repeated measurements at the listening position to identify bass peaks, comp
 | English and Turkish, portrait and landscape | Overview still fits. Calibration details stay in Room |
 | Real LYD 5 and Honor test | Complete one baseline, audition, verified selection, remeasurement and return to original |
 | T5 headphones | No speaker correction is selected automatically |
-| Private update | Replay the last stable updater against the calibration release and verify the downloaded bytes |
+| Package continuity | Check the package and signer against the previous separate build and verify local calibration data survives the upgrade. |
 
 ### Honor and X8 regression checks
 
@@ -105,14 +115,18 @@ Run the relevant cases after the automated checks. Keep listening levels low. Pa
 
 | Area | What to do | Expected result |
 | --- | --- | --- |
-| Upgrade | Compare **App updates** after reopening with the promoted feed. Check saved EQ recipes and device settings. | The installed version advances and local data survives an in-place upgrade. A feed check alone leaves installation unverified. |
-| Connection | Use a manual address once, reopen, test discovery and reconnect after a Wi-Fi interruption. Present a different unit in a fixture. | The saved unit is recognized. A changed identity never inherits write permission. Reconnection sends no queued change. |
+| First separate install | Check **App updates → Manual updates** and the package ID. [Move the library](android/docs/MIGRATION.md) and restart both installations. | The original data stays available. Compare recipes, votes and traces. Set up the new app's connection, preferences and widget separately. |
+| Later manual upgrade | Verify the same application ID and signing certificate, then reopen and check the version. | The installed version advances and the separate app keeps its library and settings. |
+| Connection | Use a manual address once, reopen and interrupt Wi-Fi. Check **Retry**, **Find X8**, fallback with mobile data active and the default VPN case. Present a different unit in a fixture. | The saved unit is recognized. A changed identity never inherits write permission. No change is replayed or rerouted to mobile data. |
+| Screen recovery | Simulate renderer loss, then repeat within 30 seconds. Inspect **Activity → Run check** with synthetic inputs. | The first loss rebuilds the screen, the second closes it. No change is replayed. The local note excludes personal data and exception messages. |
 | Overview and widget | Check English and Turkish, both orientations, loaded EQ and a 4 × 4 widget. Open Overview from the dial, lock volume and try a stale widget. | No page scroll or volume jump. The widget reflects the lock. Stale actions refresh before acting. |
 | Display and input | Change brightness one step on the panel and restore it. Stage an input and cancel. Only if safe, review both names, apply explicitly and restore. | Status follows the device. Selecting or cancelling an input alone leaves it unchanged. |
 | Controls and privacy | Compare a processing switch with the front panel, then put it back. Review Device tools without requesting Bluetooth details. | The icon follows verified state. Optional Bluetooth text stays hidden until requested. |
 | Profiles | Compare the X8, app and widget at the same volume. Check LYD 5 distance, rear switches and any saved seat reference. Switch to T5 with playback paused. | At the owner's 68% example, the dial reads −32 dB. The widget uses the speaker model. T5 shows reported gain without a claim of measured SPL. |
 | Listening modes | Compare Speech, Stadium and Music on a familiar passage, then Undo. Check dial timing against a front-panel change. | The selected mode and original can be identified. No unintended level change occurs. |
-| Editor | Browse another preset, then start from **Edit EQ** on [Overview](reports/overview-0240.png). Follow the [tutorial](docs/EQ-Tutorial.md). Try keyboard entry, Undo and navigation. | The editor starts from the X8 selection. Local edits stay local with Live off. A Live drag previews at release. The user can compare and restore. |
+| Preset browser | Preview another saved row, inspect **Details**, then try **Cancel preview**. Reopen the picker and edit that row. Finally open **Edit EQ** from Overview. | No writes during browsing. Editing the row opens its copy with the original selection as A. Overview starts from the X8 selection. |
+| Editor | Tap a crowded band by number. Swipe vertically with a sideways slip and repeat from empty graph space. Change frequency in a separate swipe. Check each ruler step, **More**, Undo and cancellation. | One value changes per swipe. The fine steps are 0.1 dB and 1 Hz. Live off leaves changes local. With Live on, a valid release previews once and an interruption sends nothing. |
+| Practice | Open the book with a draft and Live enabled but no active preview. Complete the [tutorial](docs/EQ-Tutorial.md) and close it. | The tutorial stays silent. The previous draft returns unchanged with Live off. |
 | Apply and recovery | Check the output, preamp and changed bands. Apply a small edit, repeat the exact curve and try **Return to original**. Check a missing listening mode, too. | One new row at most. All originals survive. An exact match is reused. PEQ enable stays separate. Verify persistence independently after a later restart. |
 | Interruption | In fixtures, change output, fill the bank, interrupt preview, lose a reply or change the bank during review. Test the recovery path before real listening. | No blind retry, existing-row replacement or write to a new output. Re-read state and explicitly choose a recovery action. |
 

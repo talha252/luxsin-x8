@@ -80,7 +80,8 @@ def run(browser, width, height, shots):
         assert writes()[0]['host'] == '192.168.1.100'
         capture('on')
         el('#bankTab').click()
-        el('#pick').select_option('0')
+        el('#pick').tap()
+        el('[data-eq-slot="0"]').tap()
         expect(el('#enablePeq')).to_have_count(0)
         # Acknowledged but not applied. One command and bounded observation only.
         p.evaluate("""() => {

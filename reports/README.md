@@ -1,6 +1,8 @@
 # Reading the evidence
 
-[Quality report](../QA.md) · [EQ tutorial](../docs/EQ-Tutorial.md) · [Release history](../CHANGELOG.md) · [Update status](../distribution/android/stable.json)
+[Quality report](../QA.md) · [EQ tutorial](../docs/EQ-Tutorial.md) · [Release history](../CHANGELOG.md) · [Original feed](../distribution/android/stable.json)
+
+For the **v0.25.0 EQ interface**, see [EQ presets](eq-home-25.png), the [editor](eq-editor-25.png), [practice in English](practice-25.png) and [Turkish](practice-tr-25.png), and the headroom step in [English](headroom-25.png) and [Turkish](headroom-tr-25.png). These browser captures use synthetic data from the [earlier EQ and visualizer test](../QA.md#earlier-eq-and-visualizer-test). They illustrate the interface only. See [combined checks](../QA.md#checks-for-the-combined-build) for the separate `com.talha252.x8monitor` build with network recovery. Its signing, installation and hardware behavior have separate evidence requirements.
 
 For **v0.24.1**, start with the [APK report](apk.txt), [approved candidate](../android/approved.json) and [checksums](SHA256SUMS). Run `sha256sum -c reports/SHA256SUMS` from the repository root. The list covers the exact signed APK, approval, report and 16 screenshots. The last two entries retain the old v0.19.0 APK and v0.7.0 simulator hashes with corrected paths. The stable pointer is intentionally verified separately because promotion follows candidate validation.
 
@@ -11,4 +13,4 @@ For **v0.24.1**, start with the [APK report](apk.txt), [approved candidate](../a
 | Older Android screenshots and text logs | Historical snapshots. Use the version in each filename, the linked release or the Git revision to identify their scope. Reproduce current tests using [QA](../QA.md). |
 | Firmware maps, inventories and simulator evidence | Historical inputs and offline experiments. Preserve original hashes, labels, test results and unknowns. See [hardware boundaries](../docs/hardware.md) and [regression matrix](../docs/regressions.md). |
 
-The [feed](../distribution/android/stable.json) identifies the version available to the private updater. **App updates** on the phone identifies the installation. Screenshots cannot establish an installation, a device write or an audible change.
+The [feed](../distribution/android/stable.json) identifies the version available to the original app. The separate app uses manual updates. **App updates** on the phone identifies the installation. Screenshots cannot establish an installation, a device write or an audible change.

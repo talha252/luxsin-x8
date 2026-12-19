@@ -1,8 +1,18 @@
 # X8 Monitor release history
 
-[Project home](README.md) · [Live feed](distribution/android/stable.json) · [Update help](android/docs/updates.md) · [Roadmap](ROADMAP.md)
+[Project home](README.md) · [Original feed](distribution/android/stable.json) · [Migration](android/docs/MIGRATION.md) · [Roadmap](ROADMAP.md)
 
-The phone reads the stable feed on the private main branch. A build appears here as published only after promotion and a successful delivery check.
+The original app reads the stable feed on main. Its published entries record promotion and verification. The separate app uses manual updates. A source change or a build alone does not establish delivery.
+
+## v0.25.0 · Separate Android app · 20 December 2026
+
+- [EQ presets](reports/eq-home-25.png) shows the selected curve and opens a picker with miniature graphs. Browsing a preset keeps playback unchanged. Choosing a preset on the X8 still requires review.
+- In the [editor](reports/eq-editor-25.png), tap a band number and swipe on the graph. The first direction locks the gesture to gain or frequency. Tap the value and use the ruler for 0.1 dB or 1 Hz steps. Open **More** for exact values and band settings.
+- The [silent lesson](docs/EQ-Tutorial.md) uses the same editor. Live stays off when opening a draft. An interrupted gesture restores the previous values.
+- [Visualizer PR #1](https://github.com/talha252/luxsin-x8/pull/1) adds 11 themes, 10 palettes and four meter styles. A source change clears held bars and lamps. The hybrid panel updates the X8 status even with the demo paused.
+- [Connection recovery from PR #2](https://github.com/talha252/luxsin-x8/pull/2) keeps local requests on Wi-Fi or Ethernet when mobile data takes over. The dashboard can retry a short failed read, offers **Retry** and **Find X8**, and never replays a change. A [local diagnostics note](GUIDE.md#checking-a-connection) can identify the last crash or page loss.
+- The separate package `com.talha252.x8monitor` uses manual updates and its own storage. [Export the EQ library](android/docs/MIGRATION.md) before changing installations. The original `com.lab.x8` feed remains at v0.24.1.
+- Version code 2500 passed local unsigned build checks. See [QA](QA.md) and [handover](HANDOVER.md) for the remaining build and device checks.
 
 ## v0.24.1 · 18 December 2026
 

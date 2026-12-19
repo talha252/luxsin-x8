@@ -1,0 +1,129 @@
+/* EQ and tutorial share the same finger-sized controls. Technical settings
+   stay in a modal so the curve and listening buttons remain on screen. */
+#eqWorkbench .wbContent{display:flex;flex-direction:column;gap:9px;padding-top:9px}
+.wbInfo{margin:0}
+.wbCanvas{flex:1;min-height:340px;margin:0}
+.wbCanvas>.ceUnified,.touchFace{height:100%}
+.touchFace{display:flex;flex-direction:column;gap:11px;min-width:0;font-variant-numeric:tabular-nums}
+#tutEditor .touchFace{height:clamp(384px,51vh,496px)}
+.touchVisual{display:flex;flex-direction:column;gap:12px;flex:1;min-height:225px}
+.touchValues{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.touchValues button{border:1px solid #2d363b;background:#1a2025;padding:10px 13px;min-height:79px;
+display:block;min-width:0;text-align:left;line-height:1.22;font-weight:500;transition:background-color .12s}
+.touchValues button[aria-pressed=true]{border-color:#3b6a5f;background:#162c28}
+.touchValues button[aria-pressed=true] .vName,.touchValues button[aria-pressed=true] output{color:var(--mint)}
+.vName{color:#acb7be;font-size:13px;display:flex;align-items:center;justify-content:space-between}
+.vName svg{height:18px;width:18px}
+.touchValues output{display:block;margin-top:3px;font-size:clamp(25px,7.6vw,32px);white-space:nowrap;letter-spacing:-.9px;font-weight:600}
+.touchValues output small{font-size:16px;letter-spacing:0;font-weight:400;color:inherit}
+.canvasWrap{flex:1;position:relative;min-height:130px;background:linear-gradient(160deg,#1b2328 0%,#151b20 80%);
+  border-radius:20px;border:1px solid #2b353b;overflow:hidden;display:flex;flex-direction:column}
+.txtouchGraph{width:100%;height:100%;flex:1;min-height:0;display:block;cursor:grab;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;touch-action:none;font-size:11px;overflow:hidden;outline:0}
+.txtouchGraph[data-moving]{cursor:grabbing}
+.txtouchGraph *{user-select:none;pointer-events:none}
+.touchFace button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.txtouchHint{font-size:13px;line-height:1.25;margin:0;text-align:center;color:#aab8c0;min-height:24px;padding:2px 4px 9px}
+.txtouchHint.changing{color:var(--mint)}
+.touchTools{display:flex;flex-direction:column;gap:16px}
+.bandRow{display:flex;align-items:center;gap:10px;min-width:0}
+.bandRow>span{font-size:14px;color:var(--muted);font-weight:500}
+.txchips{display:flex;min-width:0;align-items:center;overflow-x:auto;scrollbar-width:none;gap:8px;overscroll-behavior:contain;padding:1px 0;scroll-padding:4px}
+.txchips button{border:1px solid #323c41;background:#1a2025;color:#c0cbd1;font-weight:550;flex:0 0 49px;
+width:49px;min-height:49px;padding:0;border-radius:50%;font-size:16px}
+.txchips button.muted{text-decoration:line-through;border-style:dashed}
+.txchips button[aria-pressed=true]{color:#10241e;background:var(--mint);border-color:var(--mint);font-weight:700}
+.tune{display:flex;flex-direction:column;gap:6px}
+.fineLabel{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}
+.fineLabel span:first-child{font-size:14px;font-weight:550;color:#e5e8e6}
+.txruler{display:flex;align-items:center;justify-content:center;position:relative;touch-action:none;
+  border-radius:15px;background:#181e23;border:1px solid #2b3439;min-height:68px;overflow:hidden;cursor:ew-resize;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.txruler svg{width:100%;position:absolute;inset:0;height:100%;pointer-events:none}
+.txruler:focus-visible{outline:2px solid var(--gold)}
+.txruler[aria-disabled=true]{opacity:.42}
+.txtrimHint{padding:0 0 0 11px;border-radius:12px;background:#332621;color:var(--red);display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;line-height:1.25}
+.txtrimHint[hidden]{display:none}
+.txtrimHint button{color:var(--gold);font-weight:600;flex:none;padding-inline:11px}
+.touchFace:has(.txtrimHint:not([hidden])){gap:10px}
+
+.touchFace button{border-radius:14px}
+.touchValues button{min-height:66px;padding:6px 12px}
+.touchValues output{font-size:clamp(23px,7vw,30px);margin-top:0}
+.touchVisual{min-height:180px;gap:9px}
+.touchTools{gap:8px}
+.txruler{min-height:54px}
+#eqWorkbench .txchips button,#eqTutorial .txchips button{border-radius:50%;font-size:16px}
+.touchBottom,.optActions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.touchBottom button,.eqOptions button{display:flex;gap:7px;align-items:center;justify-content:center;background:#1c2429;border:1px solid #303b41;color:#c7d2d6;border-radius:12px;font-size:14px;min-height:46px}
+.touchBottom .i{width:18px;height:18px}
+.eqOptions{width:min(100vw,468px);max-width:100vw;max-height:91dvh;border-radius:22px;padding:18px;background:#171e22;color:var(--text);border:1px solid #354048;overflow:auto}
+.eqOptions::backdrop{background:#05090ccc}
+.optTitle{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.eqOptions h2{font-size:20px}
+.eqOptions p{margin-top:10px;font-size:14px}
+.eqOptions .ceHint{color:var(--mint)}
+.eqOptions .ceWarn{color:var(--red)}
+.eqOptions .ceRate{font-size:12px}
+.eqOptions [data-ce=done]{background:var(--gold);color:#17130d;padding-inline:20px}
+.eqOptions [data-ce=bypass][aria-pressed=true]{background:#422b24;color:var(--gold)}
+.eqOptions [data-ce=remove]{color:#ffbaab}
+.eqOptions .optGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:12px;margin-top:14px}
+.eqOptions label{margin:0;font-size:13px;color:var(--muted)}
+.eqOptions input,.eqOptions select{width:100%;margin-top:4px;background:#101519;border-radius:10px;border:1px solid #38454c;min-height:48px;padding:0 10px;font:16px Roboto,Arial,sans-serif;color:var(--text)}
+.eqOptions input[aria-invalid=true]{border-color:var(--red)}
+.eqOptions input:disabled{opacity:.6}
+.eqOptions .optActions{margin-top:16px}
+#eqWorkbench .wbTop{padding-block:4px}
+#eqWorkbench .wbFoot{padding-block:7px max(9px,env(safe-area-inset-bottom))}
+.wbNote p{margin-bottom:5px}
+#eqWorkbench .wbPicker{flex:none}
+#eqWorkbench .wbInfo{flex:none}
+#eqWorkbench .wbFoot{display:flex;flex-direction:column}
+#eqWorkbench .wbCommit,#eqWorkbench .wbListen{gap:7px}
+@media(max-width:540px){
+ .eqOptions{margin:auto auto 0;border-radius:22px 22px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+}
+@media(max-height:745px){
+ #eqWorkbench .wbContent{gap:6px;padding-block:6px}
+ .touchFace,.touchVisual,.touchTools{gap:6px}
+ .touchValues button{min-height:54px;padding:4px 9px}
+ .touchValues output{font-size:22px}
+ .touchVisual{min-height:162px}
+ .canvasWrap{min-height:100px}
+ .txruler{min-height:48px}
+ .tune{gap:3px}
+ .txtouchHint{font-size:12px;min-height:19px;padding:0 4px 5px}
+ #eqWorkbench .wbInfo{font-size:12px}
+ .wbListen{margin-bottom:6px}
+ #eqWorkbench .wbFoot{padding-top:4px}
+ .wbCanvas{min-height:332px}
+ .touchBottom button{min-height:44px}
+}
+@media(min-width:610px) and (max-height:580px){
+ #eqWorkbench .wbContent{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(198px,1fr)}
+ .wbCanvas{min-height:198px}
+ #eqWorkbench .touchFace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:7px 12px}
+ #eqWorkbench .touchVisual{grid-row:1/3}
+ #eqWorkbench .touchTools{justify-content:space-around;min-width:0}
+ #eqWorkbench .touchBottom{grid-column:2}
+ #eqWorkbench .touchValues{gap:6px}
+ #eqWorkbench .touchValues button{padding:3px 6px}
+ .touchValues output{font-size:19px}
+ .touchValues output small{font-size:13px}
+ #eqWorkbench .wbFoot{justify-content:center}
+ #eqWorkbench .wbAlert div{grid-template-columns:1fr}
+}
+
+#eqWorkbench .eqOptions [data-ce=done],#eqTutorial .eqOptions [data-ce=done]{padding-inline:20px;min-height:48px}
+#eqWorkbench .eqOptions button,#eqTutorial .eqOptions button{min-height:48px}
+#eqWorkbench .wbContent:has(.wbInfo[hidden]){grid-template-rows:auto minmax(200px,1fr)}
+@media(max-height:720px) and (orientation:portrait){
+ #eqWorkbench .touchFace{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(174px,1fr) auto auto auto;gap:6px 8px}
+ #eqWorkbench .touchVisual,#eqWorkbench .tune,#eqWorkbench .txtrimHint{grid-column:1/-1}
+ #eqWorkbench .touchTools{display:contents}
+ #eqWorkbench .bandRow{grid-row:2;grid-column:1}
+ #eqWorkbench .touchBottom{grid-row:2;grid-column:2;gap:5px;align-items:center}
+ #eqWorkbench .touchBottom button{width:46px;height:49px}
+ #eqWorkbench .touchBottom button span,#eqWorkbench .bandRow>span{display:none}
+}

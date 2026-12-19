@@ -1,4 +1,46 @@
-# X8 Monitor v0.24.1 · Quality report
+# X8 Monitor · Quality report
+
+## v0.25.0 · Separate Android app · 20 December 2026
+
+**Source checks.** The combined source targets `com.talha252.x8monitor` with version code 2500 and manual updates. It combines the touch editor and visualizer with [PR #2 recovery](https://github.com/talha252/luxsin-x8/pull/2) and the separate package. The earlier EQ test results below apply only to their recorded APK. The [original feed](distribution/android/stable.json), [approval](android/approved.json) and [build report](reports/apk.txt) remain at v0.24.1.
+
+### Combined build results
+
+The local unsigned APK was 727,955 bytes with SHA-256 `3dc98aca44136cac07b435674c721ae89776646040e34bbd4cd81703c0151379`. All 70 assets matched. The package, launcher, provider and alignment checks passed. This digest identifies this unsigned file only.
+
+The project and host checks passed, along with 22 native Java suites, the startup regression and the local API checks. The optional comparison against the vendor file was skipped. Of 33 offline UI suites, 32 passed initially. Activity → Audio exceeded the 568 × 320 screen during a simulated connection loss. Only the CSS changed in the rebuilt APK. All 12 processing cases passed on retest, as did the overview and update UI suites. Android installation, real Wi-Fi handover and physical X8 behavior still need device confirmation.
+
+### Checks for the combined build
+
+| Area | Acceptance criteria |
+| --- | --- |
+| Source and native tests | Run `python3 tests/check_project.py`, `make check` and `python3 android/tests/run_native.py` with [SDK 35](android/BUILD.md). Include [network selection](android/tests/com/lab/x8/X8DiscoveryRulesTest.java), [diagnostics](android/tests/com/lab/x8/CrashNoteTest.java) and startup isolation. |
+| Separate package | Build with `python3 android/build_apk.py --unsigned --side-by-side --output build/unsigned.apk`. Confirm ID, provider, launcher, version and assets. **App updates** must show **Manual updates** without asking for credentials or scheduling installation. |
+| Packaged UI | Run `python3 tests/check_android_ui.py build/unsigned.apk --jobs 4`. Exercise both languages, one-finger gestures, Live on release, A/B, restored playback state, Apply review, the offline lesson and lost-session controls. Recheck landscape seat calibration. |
+| Recovery | Simulate a short failed read, repeated loss, Wi-Fi return, an ambiguous route, an active VPN and changed identity. Verify **Retry** and **Find X8**. Confirm no write is repeated after a failure, navigation or renderer restart. Validate local crash-note privacy and clipboard rejection of altered text. |
+| Owner build | Follow [isolated signing](android/BUILD.md#manual-release-build) when authorized. Verify the actual artifact against the workflow summary and signing pin. Repeat the asset and interface checks on the exact signed bytes. If public delivery is requested, verify the tag revision, checksum and downloaded bytes separately. |
+| Phone and X8 | Follow [migration](android/docs/MIGRATION.md) with both installations present. Verify independent settings, library transfer, widget ownership, touch accuracy, temporary listening and saved presets against the [device matrix](ROADMAP.md#honor-and-x8-regression-checks). |
+
+### Earlier EQ and visualizer test
+
+The [preset browser](reports/eq-home-25.png), [editor](reports/eq-editor-25.png) and [lesson](docs/EQ-Tutorial.md) were exercised with simulated devices. A test-only signing identity allowed local validation. The distribution check rejected this identity as expected. Keep the existing installation and feed. No APK accompanies the source changes.
+
+| Check | Result |
+| --- | --- |
+| Build | `com.lab.x8` · 0.25.0 · 2500 · 734,664 bytes. APK v2 and v3 signatures verified under a temporary certificate. All 70 assets matched source byte for byte. |
+| Local APK SHA-256 | `dd5c8f76dadfdcc09fb01855ec032890df101da53eb4f479326dd80e78302297` |
+| Test certificate SHA-256 | `d9598e3cd671f33bd41cf408498d9fd8f57c94ac0fd0b135dcea9b29f8abfaa6` |
+| [Host checks](Makefile) | The host suite passed. The targeted model and monitor rerun passed 54 of 54 cases. [Source consistency](tests/check_project.py) covered labels, assets, links and syntax. |
+| [Native checks](android/tests/run_native.py) | 21 Java suites and six distinct Python checks passed, including the vendor API table. This test build did not qualify for original distribution checks. |
+| [Packaged interface](tests/check_android_ui.py) | **33 of 33 suites passed across runs on the earlier EQ and visualizer APK.** The first run passed 32 suites. One English landscape seat-calibration step did not display the expected badge after a tap. All 22 listening-level scenarios passed when the unchanged suite was rerun on the same APK. This intermittent result still needs a phone check. An earlier EQ-only run passed 31 suites on the first attempt. Reconnect and dial units lost fixture data on reload. A probe caught empty or stale browser storage before app startup. The four affected fixtures now transfer only simulated saved preferences to a new document. Those four and the monitor suite passed on rerun without any app changes. |
+| [One-finger controls](tests/ui_touch_eq.py) | English 390 × 844 and Turkish 320 × 640 passed. Initial direction locks, off-point drags, fine steps, undo, interrupted input, Live on release and restore used real browser touch events with a simulated X8. |
+| [Editor](tests/ui_workbench.py) and [lesson](tests/ui_tutorial.py) | A/B, verification, return, five practice steps, editor isolation and no practice writes passed in both languages at 390 × 844, 320 × 640 and 844 × 390. Additional checks covered the ten-band cap, excessive-boost review, cancellation, undo and practice over a draft. |
+| [Visualizer](https://github.com/talha252/luxsin-x8/pull/1) | The reviewed branch passed five visualizer layouts, 21 Overview scenarios and additional checks for old audio after Stop, permission denial, invalid styles, paused device updates and expanded LED tick spacing. All eight files on merged main matched the reviewed files. |
+| Existing feed | Retrieved main’s v0.24.1 manifest and APK. Size, digest, package, version and distribution certificate matched the release below. The merged source passed the stable manifest and checksum checks. The Android feed reader reported 2400 eligible, 2401 current and 2500 newer than the feed. |
+
+The earlier test build used a temporary certificate for the original application ID. It provided no evidence of a signed separate app, physical installation or live X8 operation. Its digest and certificate cannot validate a later build. See [handover](HANDOVER.md#separate-android-build) for the current procedure.
+
+## v0.24.1 · Published release evidence
 
 18 December 2026 · [Guide](GUIDE.md) · [EQ lesson](docs/EQ-Tutorial.md) · [Handover](HANDOVER.md) · [Plan](ROADMAP.md) · [Build evidence](reports/README.md)
 
@@ -39,6 +81,8 @@
 
 ## Reproduce from the repository root
 
+These steps reproduce **v0.24.1 only**. Use the [matching release revision](android/BUILD.md#original-distribution). The current candidate has different source assets and no original-feed approval. For the side-by-side build use [the combined checks](#checks-for-the-combined-build).
+
 1. Use the [build prerequisites](android/BUILD.md) and a disposable copy for generated lab targets. Run `make -B -j2 check` and `make arm`. For lab rebuilds follow [the guide](GUIDE.md#reproducing-the-checks). Keep the documented packaged simulator unless intentionally updating it.
 2. Run `python3 tests/check_project.py`. Use `--release candidate` after the signed APK and approval are staged, then `--release stable` after receiving the promoted feed. Run `sha256sum -c reports/SHA256SUMS` independently.
 3. Run `python3 android/tests/run_native.py --approved` with Android SDK 35 configured. Add `--api` and the path to a local vendor reference for the table comparison. An omitted reference skips that comparison.
@@ -49,7 +93,8 @@
 
 | Device check | What counts as evidence |
 | --- | --- |
-| Update and launch | App updates reports 0.24.1 after Android completes installation. Reopen and check the saved unit, language, private connection and widget. |
+| Original app | App updates reports 0.24.1 after Android completes installation. Reopen and check the saved unit, language, original connection and widget. |
+| Separate app once available | App updates shows 0.25.0, **Manual updates** and `com.talha252.x8monitor`. Check library counts, reconnection, widget ownership and retention of original data. |
 | Offline lesson | Open the book over an unsaved draft, finish or close, and check the draft survived with Live off. Check the phone keyboard and real font size. |
 | Listening | With a supported PCM source at a comfortable level, verify A, B, one release with Live on and a return to the saved sound on LYD 5 and T5 separately. |
 | Apply and recovery | First reuse an existing match. If creating a new row, confirm the original survives. Verify selection, PEQ and persistence after restart. During interruption, refresh before retrying. |

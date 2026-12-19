@@ -87,6 +87,7 @@ def run(browser, width, height, shots):
         el('#updatesTab').click()
         expect(el('#feedSetup')).to_contain_text('anahtar')
         history = [
+            ('0.25.0 · Dokunmatik EQ', 'İnce ayar'),
             ('0.24.1 · EQ rehberi', 'çevrimdışı dene'),
             ('0.24.0 · EQ düzenleyici', 'Canlı önizlemeyle'),
             ('0.23.3 · X8 dB ve profiller', 'T5 kazancını'),
@@ -159,8 +160,12 @@ def run(browser, width, height, shots):
         el('#peqLink').click()
         expect(el('#editPicked')).to_have_text('EQ düzenle')
         expect(el('#compareTab')).to_have_text('EQ karşılaştır')
-        expect(el('#pick option').first).to_have_text('Activity · X8’de seçili')
-        expect(el('#pick option').last).to_have_text('Overview')
+        expect(el('#pick')).to_contain_text('Profil değiştir')
+        el('#pick').tap()
+        expect(el('[data-eq-slot="0"] bdi')).to_have_text('Activity')
+        expect(el('[data-eq-slot="0"] small')).to_have_text('X8’de seçili')
+        expect(el('[data-eq-slot="1"] bdi')).to_have_text('Overview')
+        assert page.evaluate('x8Back()')
         el('#compareTab').click()
         expect(el('#referencePreset option').first).to_have_text('İzle · 1 · Activity')
         expect(el('.key')).to_contain_text('Activity')

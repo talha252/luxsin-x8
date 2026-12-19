@@ -40,6 +40,7 @@ window.X8Updates=function({$,icon}){
     '<details><summary>Private repository</summary><p>talha252/luxsin-x8 · main</p><button data-feed="github" class="updateLine">Create a new token'+icon('next')+'</button></details></section>'+
     '<p class="small feedScope">'+icon('lock')+'<span>Only X8 Monitor updates. X8 firmware and audio settings stay untouched.</span></p>'+
     '<h3 class="historyTitle">What’s new</h3><div class="panel pad history">'+
+    '<strong>0.25.0 · Touch EQ</strong><p>Choose a band and swipe vertically for gain or sideways for frequency. Tap a value to fine-tune it. Open More for Q and preamp.</p>'+
     '<strong>0.24.1 · EQ tutorial</strong><p>Practice editing a band, checking headroom, comparing A and B and reviewing Apply offline. Open the book in the EQ editor or find EQ tutorial in Soundware. This update also fixes preview checks and cached update notes.</p>'+
     '<strong>0.24.0 · EQ editor</strong><p>Tap the curve in Overview to edit a copy of the selected preset. Compare the original and edited sound with live preview. Apply on X8 reuses a match or creates a new preset without overwriting the original.</p>'+
     '<strong>0.23.3 · X8 dB and profiles</strong><p>The dial and widget now show X8 dB. XLR shows the LYD 5 estimate and headphones show T5 gain. Adjust the speaker model in Listening level.</p>'+
@@ -91,7 +92,7 @@ window.X8Updates=function({$,icon}){
     const known=linked&&!!s.published&&s.success>0;
     const ready=known&&!s.installing&&!!s.ready&&s.published===s.ready&&(s.result==='ready'||retry);
     const stale=known&&(!!error&&!retry&&s.result!=='older'||!!s.busy&&!s.installing);
-    put('installed','v'+(s.version||'0.24.1'));
+    put('installed','v'+(s.version||'0.25.0'));
     put('publishedLabel',stale?'Last known on GitHub':'On GitHub');
     put('published',known?'v'+s.published:'—');
     $('published').classList.toggle('historyValue',!!stale);

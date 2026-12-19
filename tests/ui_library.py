@@ -3,7 +3,7 @@ import argparse
 import math
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
-from ui_monitor import FAKE, START, check_width
+from ui_monitor import PhoneFixture, FAKE, START, check_width
 
 # sessionStorage is used only by this test fixture, never by the APK.
 PERSIST = """
@@ -22,7 +22,7 @@ def run(browser, width, height, shots):
     ctx=browser.new_context(offline=True,is_mobile=True,has_touch=True,
                             viewport={'width':width,'height':height})
     page=ctx.new_page()
-    page.add_init_script(script=FAKE+PERSIST)
+    phone = PhoneFixture(page, FAKE+PERSIST)
     page.set_default_timeout(5100)
     errors,requests=[],[]
     page.on('pageerror',lambda e:errors.append(str(e)))
@@ -49,7 +49,7 @@ def run(browser, width, height, shots):
         page.evaluate('([kind,value])=>x8FileResult(kind,true,value)',[kind,value])
 
     try:
-        page.goto(START)
+        phone.open(START)
         btn('openLibrary').click()
         assert saved()['t5']['versions'][0]['recipe']=='X8EQ1 t5 2 warmth_up'
         assert saved()['lyd5']['versions'][0]['recipe']=='X8EQ1 lyd5 2 vocal_up'
@@ -79,7 +79,7 @@ def run(browser, width, height, shots):
         btn('listenStart').click()
         btn('listenHeardA').click()
         expect(btn('listenVoteB')).to_have_count(0)
-        page.reload()
+        phone.open()
         btn('openLibrary').click()
         expect(btn('listenHeardA')).to_have_attribute('aria-pressed','true')
         btn('listenHeardB').click()
@@ -138,7 +138,7 @@ def run(browser, width, height, shots):
         expect(ui('html')).to_have_attribute('lang','tr')
         capture('library-tr')
         assert page.evaluate('window.x8Back()')
-        page.reload()
+        phone.open()
         expect(ui('html')).to_have_attribute('lang','tr')
         btn('openLibrary').click()
         expect(btn('libA')).to_have_value('v2')

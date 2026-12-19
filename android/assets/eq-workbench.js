@@ -82,7 +82,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     action('wbEdited',v=>listen(v,'b'),true);
     action('wbLive',()=>{
       live=!live;
-      notice=live?t('Release a point to hear it. Tap Edited after typing.','Noktayı bırakınca dinle. Sayı girince Düzenlenen’e dokun.'):'';
+      notice=live?t('Lift to preview · Tap B after typing.','Bırakınca dinle · Sayı girince B’ye dokun.'):'';
       guard();
     },true);
     action('wbApply',v=>request(v,'review'),true);
@@ -173,7 +173,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
         onChange(p,modified,moving){
           if(!dialog.open)return;
           gesturing=!!moving;
-          if(signature(p)!==signature(edit))notice='';
+          if(!moving&&signature(p)!==signature(edit))notice='';
           edit=p;dirty=modified||!!manual;guard();
         },
         onCommit(p){
@@ -267,7 +267,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   }
   function back(){
     if(!dialog.open)return false;
-    if(pending||reviewing())return true;
+    if(pending||reviewing()||dispose?.closeOptions?.())return true;
     if(gesturing){dispose?.cancelGesture?.();return true;}
     if(confirm){confirm=null;guard();return true;}
     if(owner.previewActive||changed())ask('close');
@@ -303,6 +303,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     say('wbRoute',(demo?'Demo · ':'')+title+' · '+mode);
     say('wbState',t('ON X8','X8’DE'));
     say('wbName',valid(active(v))?active(v).name:'—');
+    $('wbName').parentElement.hidden=source==='original'&&match&&!returned();
     $('wbRefresh').hidden=demo;
     $('wbLearn').hidden=typeof tutorial!=='function';
     $('wbLearn').disabled=!!(gesturing||pending||confirm||temporary);
@@ -336,6 +337,8 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
         leave?t('Discard','Vazgeç'):t('Switch draft','Taslağı değiştir'));
       $('wbDiscard').disabled=abandon&&!leave;
     }
+    // Keep the message height stable until a drag ends.
+    if(gesturing)return;
     let message=notice,warning=false;
     if(pending)message=t('Checking X8…','X8 kontrol ediliyor…');
     else if(routeChanged||foreign){

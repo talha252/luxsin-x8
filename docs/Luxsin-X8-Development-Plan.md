@@ -2,11 +2,11 @@
 
 [Roadmap](../ROADMAP.md) · [Engineering handover](../HANDOVER.md) · [Quality checks](../QA.md) · [Monitor guide](../GUIDE.md) · [EQ tutorial](EQ-Tutorial.md)
 
-Reviewed 18 December 2026 against the [published v0.24.1 editor and lesson](../CHANGELOG.md#v0241--18-december-2026). See the [release history](../CHANGELOG.md) for delivered work and the [private Android feed](../distribution/android/stable.json) for the promoted build. Version numbers in the firmware lab are independent.
+Reviewed 20 December 2026. The [v0.25.0 touch editor](../reports/eq-editor-25.png) is part of the separate app (2500). The [original feed](../distribution/android/stable.json) remains at [v0.24.1](../CHANGELOG.md#v0241--18-december-2026). The [release history](../CHANGELOG.md) distinguishes delivered builds from candidates. Firmware lab versions are independent.
 
 | Track | What exists | Next decision |
 | --- | --- | --- |
-| Android on stock X8 | A local HTTP client, widget, controls, editor, temporary EQ and verified bank operations. | Close the maintenance and tutorial checks, then use measured editing and recovery results to scope v0.25. |
+| Android on stock X8 | A local HTTP client, widget, controls, editor, temporary EQ and verified bank operations. | Verify local routing, EQ gestures, manual signing and [migration](../android/docs/MIGRATION.md) between installations. Check the separate build on a phone and X8. |
 | Offline controller research | An [embedded recovery simulator](../GUIDE.md#offline-firmware-lab) and a [standalone display lab](display-port.md). | Reproduce the separate power-loss work and resolve [hardware identity](hardware.md) and [recovery](stock-recovery.md) before any bench trial. |
 
 Keep the retail unit on owner-reported **1.0.31.0**. No custom firmware has run on it. The stock API offers no documented way to load our code, draw arbitrary pixels on the device or prove electrical mute.
@@ -33,6 +33,10 @@ Luxsin documents the developer API over Wi-Fi. USB can continue to carry music. 
 
 [API coverage](../android/docs/api-coverage.md) maps 50 setting names and 57 common fields. That count describes the documented surface. A particular device may omit fields, reject a write or implement a different range. Emit only validated state and make a missing capability visible. Never send a speculative write to discover support.
 
+### Installations and updates
+
+The [builder](../android/BUILD.md) uses `--side-by-side` to assign `com.talha252.x8monitor` and its own provider at link time. The Java namespace stays `com.lab.x8`. The new package has isolated Android storage and manual updates. It must never use the original app’s installer, token or approval. The original v0.24.1 feed, APK and checksums continue to describe `com.lab.x8`. Verify the source and unsigned build independently of the owner-approved signing job.
+
 ### Read, compare and refresh
 
 | Operation | Current use | Limit of the evidence |
@@ -57,6 +61,12 @@ The foreground app stages an intent in [monitor.js](../android/assets/monitor.js
 
 The EQ POST operations use a fixed endpoint and a single encoded `json` form field. [PeqLive](../android/src/com/lab/x8/PeqLive.java) checks the transaction. [PeqVault](../android/src/com/lab/x8/PeqVault.java) stores the pending-preview marker or the pre-edit snapshot. A failed backup stops a mutation. A failed readback after a write has an unknown outcome. Re-read before deciding what to do next. At 50 rows, reuse a match or stop. Never overwrite a preset to make room.
 
+### Recover a lost connection
+
+This version incorporates [PR #2](https://github.com/talha252/luxsin-x8/pull/2). Bind a job to one local network, including when Android prefers mobile data. Stop on route change and verify the unit again before control resumes. Respect the default VPN. A transient failed read can trigger one extra status check. A failed write requires readback and a new user decision. [Network recovery](../android/docs/transport.md#network-route-and-recovery) covers routing limits, Retry, discovery and page recovery.
+
+Rebuilding the page must invalidate previous session tokens. Keep only one local diagnostic note with the time, failure type and code locations. Exclude exception messages and device data. Validate the note against the native copy before clipboard export.
+
 ### Keep the draft, selection and listening state separate
 
 1. **Draft.** Capture the opening selection as A. Edit B locally. The current selection can later change without redefining A. Manual curves use one to ten bands, 20–20,000 Hz, ±15 dB gain, peak Q 0.10–10.00 or shelf Q 0.10–0.71. Manual preamp runs from −15 to 0 dB. Cover the sum of positive gains plus 0.1 dB for each nonzero shelf at Q 0.71. Model limits cannot establish measured headroom.
@@ -76,7 +86,8 @@ The EQ POST operations use a fixed endpoint and a single encoded `json` form fie
 | Scope | Engineering decision | Evidence before claiming the result |
 | --- | --- | --- |
 | v0.24.1 maintenance | Keep the workbench, local practice, tutorial, localization, examples and native checks consistent. | [QA](../QA.md) records what ran, what failed and what still needs hardware. Verify read-only startup, cancel, exact match, new preset, backup and reconnect fixtures. |
-| Proposed v0.25 | Refine precision gestures, draft recovery, headroom and A/B. Keep opt-in Live at release while measuring it. | Distinguish client timings from measured audio latency. Include state changes during rapid gestures, lock, pause, process death and lost readback. |
+| v0.25.0 separate app | Use one graph, a numbered band selector and one axis per drag. Keep Live off by default. Preview on release when enabled. | [Touch tests](../tests/ui_touch_eq.py) cover direction, cancellation, undo and release. Check fine adjustments, crowded bands and return to the original on real hardware. |
+| Editing follow-up | Measure Live timing and design local draft recovery. | Distinguish client timings from audible latency. Include rapid edits, pause, process death, route changes and lost readback. |
 | Proposed v0.26 | Review contextual AI edits, blind comparison and preference history per setup. | Demonstrate reversible drafts, label mapping, attenuation-only matching, privacy and rejection of unsupported responses. |
 | Proposed v0.27 | Extend Room import into a measured LYD 5 correction workflow. | Validate paired traces across positions, confirm repeatable peaks, bound proposed cuts and compare fresh measurements after applying. |
 

@@ -30,7 +30,7 @@ REQUIRED_ASSETS = (
     "quick-processing.css", "eq-setup.js", "eq-match.js", "controls.js", "controls.css",
     "live-eq.css", "live-eq.js", "connection.css", "connection.js", "device-tools.css",
     "device-tools.js", "live-model.js", "curve-editor.js", "curve-editor.css", "eq-workbench.js",
-    "eq-workbench.css", "tutorial.js", "tutorial.css", "preset-manager.js", "preset-manager.css",
+    "eq-workbench.css", "touch-eq.js", "touch-eq.css", "tutorial.js", "tutorial.css", "preset-manager.js", "preset-manager.css",
     "recommend.js", "modes.js", "modes.css", "simulator.html", "screen.js", "level.js", "db.js",
     "seat-memory.js", "volume-display.js", "level-model.js", "level.css", "visualizer.css",
     "visualizer.js", "meters.js", "dock.css", "dial.js", "eq-fit.css", "monitor.js", "app.css",

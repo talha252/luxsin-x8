@@ -73,6 +73,12 @@ window.X8Locale=(()=>{
     'Parametric EQ':'Parametrik EQ','Refresh presets':'Profilleri yenile','Demo presets':'Demo profilleri',
     'X8 presets':'X8 profilleri','Couldn’t load EQ':'EQ yüklenemedi','No presets reported':'Cihaz profil bildirmedi',
     'Previewing EQ leaves all X8 settings unchanged.':'EQ önizlemesi X8 ayarlarını değiştirmez.',
+    'On X8':'X8’de seçili','Change preset':'Profil değiştir','Cancel preview':'Önizlemeyi kapat',
+    'Last selection':'Son seçim','Last preset snapshot':'Son profil verisi','Preview only':'Yalnızca önizleme',
+    'Tap a preset to preview its curve.':'Eğrisini önizlemek için bir profile dokun.',
+    'Bass':'Bas','Mids':'Orta','Treble':'Tiz','Curve':'Eğri','Close':'Kapat','Clipping risk':'Kırpılma riski',
+    'No reference curve for the X8 selection.':'X8’deki seçim için referans eğrisi yok.',
+    'Drag to inspect the curve. Open Details to enter a frequency.':'Eğriyi incelemek için kaydır. Frekans girmek için Ayrıntılar’ı aç.',
     'Preview preset':'Profili önizle','Preview only. Choosing a preset here never applies it.':'Buradaki seçim yalnızca önizleme içindir.',
     'The reported format may bypass EQ. The curve is a reference only.':'Bu biçimde EQ devre dışı kalabilir. Eğri yalnızca referanstır.',
     'Last preset snapshot. Refresh to check for changes.':'Son profil verisi. Değişiklikleri görmek için yenileyin.',
@@ -234,6 +240,8 @@ window.X8Locale=(()=>{
     'Modes':'Modlar','Listening modes':'Dinleme modları',
     'Live A/B':'Canlı A/B',
     'A preview may be active. EQ presets → Live A/B → Hear A':'Önizleme açık olabilir. EQ profilleri → Canlı A/B → A’yı dinle',
+    '0.25.0 · Touch EQ':'0.25.0 · Dokunmatik EQ',
+    'Choose a band and swipe vertically for gain or sideways for frequency. Tap a value to fine-tune it. Open More for Q and preamp.':'Bant seçip kazanç için dikey, frekans için yatay kaydır. İnce ayar için değere dokun. Q ve ön kazanç için Ayarlar’ı aç.',
     '0.24.1 · EQ tutorial':'0.24.1 · EQ rehberi',
     'EQ tutorial':'EQ rehberi',
     'Practice offline':'Çevrimdışı dene',
@@ -301,13 +309,6 @@ window.X8Locale=(()=>{
   const lookup=text=>Object.prototype.hasOwnProperty.call(tr,text)?tr[text]:text;
   function translated(s,el){
     if(el.matches('.formatLine strong')&&window.Monitor?.view()?.state?.audioFormat)return s;
-    // Keep the returned name, even if it exactly matches a UI label. Only
-    // translate the app-added selection marker of the active bank entry.
-    if(el.matches('#pick option')){
-      const bank=window.Monitor?.view()?.peq;
-      if(bank?.peqSelect!==Number(el.value))return s;
-      return s.replace(/ · Demo selection$/,' · Demo seçimi').replace(/ · Selected on X8$/,' · X8’de seçili');
-    }
     if(el.matches('#referencePreset option[value="auto"]')&&s.startsWith('Follow · '))return 'İzle · '+s.slice(9);
     if(el.classList.contains('comparison')&&s.startsWith('Dashed · '))return 'Kesikli · '+s.slice(9);
     if(el.id==='aiGoals')return s.split(' · ').map(lookup).join(' · ');
