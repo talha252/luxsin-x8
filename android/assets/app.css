@@ -534,3 +534,34 @@ body[data-screen=dashboard] main #connected{
 .bannerActions button{display:flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid #6b3d36;background:#3a2622;color:#ffd9cf;font-size:12px;font-weight:600;white-space:nowrap}
 .bannerActions button:disabled{opacity:.5}
 .bannerActions .i{width:15px;height:15px}
+
+/* Use the logo slot for recovery in short landscape windows. Match the
+   unscaled header even when the dashboard shrinks in split screen. */
+@media(orientation:landscape) and (max-height:388px){
+  body[data-screen=dashboard] main:has(#banner.lost) header :is(.logo,#status span){display:none}
+  body[data-screen=dashboard] main:has(#banner.lost) #status{min-width:44px;justify-content:center}
+  body[data-screen=dashboard] #connected #banner.lost:not(:empty){
+    zoom:calc(1 / var(--fit,1));left:0;right:146px;top:calc(-1 * var(--headH));
+    height:var(--headH);display:flex;gap:5px;padding:0 0 0 6px;margin:0
+  }
+  body[data-screen=dashboard] #banner.lost #bannerText{max-height:100%;overflow-y:auto}
+  body[data-screen=dashboard] #banner.lost .bannerActions button{min-height:44px;min-width:44px;padding:0 6px;justify-content:center}
+}
+@media(orientation:landscape) and (max-height:388px) and (max-width:529px){
+  body[data-screen=dashboard] #banner.lost .bannerActions .i{display:none}
+  body[data-screen=dashboard] #banner.lost .bannerActions button{max-width:53px;white-space:normal;padding:0 3px}
+}
+
+/* Activity → Audio has room under the offline Processing card. Leave the
+   other column for the view chooser and all three dial timing stages. */
+@media(orientation:landscape) and (max-height:570px){
+  body[data-screen=events] #connected:has(#banner.lost):has(#dialTiming) #eventChooser,
+  body[data-screen=events] #connected:has(#banner.lost) #dspSummary{grid-row:1}
+  body[data-screen=events] #connected:has(#banner.lost) #dialTiming{grid-row:2/4}
+  body[data-screen=events] #connected:has(#dialTiming) #banner.lost{
+    grid-column:2;grid-row:2/4;flex-direction:column;align-items:stretch;gap:4px;padding:6px
+  }
+  body[data-screen=events] #connected:has(#dialTiming) .bannerActions button{
+    flex:1;justify-content:center;min-height:44px;padding:0 4px
+  }
+}

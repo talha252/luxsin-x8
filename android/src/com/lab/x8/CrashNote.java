@@ -11,6 +11,17 @@ final class CrashNote {
 
     private CrashNote() {}
 
+    // Keep the existing report allowlist. A suffix is valid only if it is the
+    // exact local note returned by the native bridge, including the timestamp.
+    static boolean validReport(String report, String localNote) {
+        if (X8Protocol.safeReport(report)) return true;
+        if (report == null || localNote == null || localNote.isEmpty() || localNote.length() > MAX
+                || localNote.indexOf('\n') >= 0 || localNote.indexOf('\r') >= 0) return false;
+        String suffix = "\nLast app problem " + localNote;
+        return report.length() <= 260 + suffix.length() && report.endsWith(suffix)
+                && X8Protocol.safeReport(report.substring(0, report.length() - suffix.length()));
+    }
+
     static String describe(Throwable failure, String thread) {
         StringBuilder out = new StringBuilder();
         out.append(thread == null || thread.startsWith("main") ? "main" : "worker").append(' ');

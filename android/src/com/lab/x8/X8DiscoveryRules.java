@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 
@@ -13,7 +14,7 @@ import java.util.regex.Pattern;
 final class X8DiscoveryRules {
     static final int MAX_HINTS = 6;
     static final int MAX_PACKET = 2048;
-    static final int OTHER = 0, LOCAL = 1, VPN = 2;
+    static final int UNKNOWN = 0, LOCAL = 1, VPN = 2, MOBILE = 3, OTHER = 4;
     private static final Pattern MODEL = Pattern.compile(
             "(?i)(?:^|[^a-z0-9])luxsin[ ._-]*x[ ._-]*8(?:$|[^a-z0-9])");
     private static final byte[] NAME = "\011Luxsin-X8\005local\000".getBytes(StandardCharsets.US_ASCII);
@@ -119,16 +120,44 @@ final class X8DiscoveryRules {
         return false;
     }
 
+    static final class Route<T> {
+        final T network;
+        final boolean vpn;
 
-    // Default network first. If it is mobile data (or missing), take the first
-    // connected Wi-Fi or Ethernet network. A VPN default stays authoritative.
-    static <T> T route(T preferred, ToIntFunction<T> kind, List<T> all) {
+        Route(T network, boolean vpn) {
+            this.network = network;
+            this.vpn = vpn;
+        }
+
+        boolean same(Route<T> other) {
+            return other != null && vpn == other.vpn && network.equals(other.network);
+        }
+
+        // Only a fresh identity-checked status read can move a paired session
+        // to a new local network. A different VPN needs manual confirmation.
+        boolean canFollow(Route<T> previous, boolean pinnedStateRead) {
+            return same(previous) || (pinnedStateRead && previous != null && !previous.vpn && !vpn);
+        }
+    }
+
+    // A known default is authoritative. Wi-Fi+ can move the default to mobile
+    // while leaving one local network connected. Never guess between local links.
+    static <T> Route<T> route(T preferred, ToIntFunction<T> kind, Supplier<List<T>> all, boolean manual) {
         if (preferred != null) {
             int k = kind.applyAsInt(preferred);
-            if (k == VPN) return null;
-            if (k == LOCAL) return preferred;
+            if (k == LOCAL) return new Route<>(preferred, false);
+            if (k == VPN && manual) return new Route<>(preferred, true);
+            if (k != MOBILE) return null;
         }
-        for (T network : all) if (network != null && kind.applyAsInt(network) == LOCAL) return network;
-        return null;
+        T local = null;
+        for (T network : all.get()) {
+            if (network == null) return null;
+            int k = kind.applyAsInt(network);
+            if (k == UNKNOWN || k == VPN) return null;
+            if (k != LOCAL) continue;
+            if (local != null && !local.equals(network)) return null;
+            local = network;
+        }
+        return local == null ? null : new Route<>(local, false);
     }
 }

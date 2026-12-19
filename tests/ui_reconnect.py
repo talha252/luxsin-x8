@@ -4,7 +4,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from ui_monitor import ASSETS, FAKE
+from ui_monitor import PhoneFixture, ASSETS, FAKE
 
 
 HOME = "192.168.1.100"
@@ -74,7 +74,7 @@ def exercise(browser, assets, size, lang, shots):
     page = browser.new_page(viewport=dict(width=size[0], height=size[1]),
                             offline=True, is_mobile=True, has_touch=True)
     page.set_default_timeout(4500)
-    page.add_init_script(FAKE + LINK)
+    phone = PhoneFixture(page, FAKE + LINK)
     errors, network = [], []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda req: network.append(req.url) if req.url.startswith("http") else None)
@@ -91,7 +91,7 @@ def exercise(browser, assets, size, lang, shots):
           if(link)sessionStorage.setItem('link',JSON.stringify(link));
           sessionStorage.setItem('options',JSON.stringify(opts));
         }""", [link, options])
-        page.reload()
+        phone.open()
         assert js("X8Locale.get()") == lang
 
     def fit(stage):
@@ -122,7 +122,7 @@ def exercise(browser, assets, size, lang, shots):
     old_auto = (HOME, "saved")
     try:
         # v0.21 had an address, but no native identity. Explicitly verify it once.
-        page.goto((assets / "index.html").as_uri())
+        phone.open((assets / "index.html").as_uri())
         if lang == "tr":
             tap("#quickLanguage")
         assert js("X8Locale.get()") == lang

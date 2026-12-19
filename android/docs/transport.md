@@ -33,13 +33,13 @@ Both transmitted and decompressed data are bounded. Gzip is recognized from the 
 
 ## Network route and recovery
 
-Android can make mobile data the default network while Wi-Fi stays connected, for example with Honor Wi-Fi+ or after a failed internet check on a Wi-Fi without internet. Requests to a private X8 address then leave over mobile data and fail. Every X8 request from the dashboard, lock screen dial, widget and discovery therefore goes over one chosen network:
+Android can switch to mobile data while the phone remains connected to the X8’s Wi-Fi. The dashboard, lock screen dial, widget and discovery bind each request to a specific Android network.
 
-1. If the default network is Wi-Fi or Ethernet, use it.
-2. If the default is mobile data or missing, use the first connected Wi-Fi or Ethernet network that is not a VPN.
-3. If the default is a VPN, choose nothing and keep the VPN's routing. The app never routes around a VPN. Automatic startup reports offline, and a manual address uses the default route.
+1. When Wi-Fi or Ethernet is the default, the app uses that network.
+2. When mobile data is the default or Android has no default, the app can use one unambiguous Wi-Fi or Ethernet connection. Multiple local candidates, a visible VPN or missing network information block this fallback.
+3. When a VPN is the default, enter the X8 address manually to connect through that VPN. Automatic startup, the widget and **Find X8** stay offline. A local session cannot switch to the VPN. If the VPN changes or disconnects, reconnect manually.
 
-Each job checks before every connection that the chosen network is still the one Android reports. A Wi-Fi handover mid-transaction fails the job instead of sending part of it over another network. [Routing rules](../src/com/lab/x8/X8DiscoveryRules.java) · [Tests](../tests/com/lab/x8/X8DiscoveryRulesTest.java)
+Each job checks the network before every connection and before reporting success. Losing Wi-Fi never redirects the job to mobile data. If Wi-Fi returns with a new Android network ID, the paired dashboard or lock dial must verify the X8 identity with a fresh status read before using that network for controls. A device without a saved identity needs a manual connection after that change. [Routing rules](../src/com/lab/x8/X8DiscoveryRules.java) · [Tests](../tests/com/lab/x8/X8DiscoveryRulesTest.java)
 
 Phone Wi-Fi often drops a single reply, especially with power saving. When a counter or status read fails with `offline`, `timeout` or `http` while the session is live, the dashboard repeats one full status read after 400 ms before reporting a loss. The repeat happens at most once per success, never during a pending change or its verification, and not after a failure that took 4 s or longer. Writes are never repeated. The 4.5-second counter and 30-second status freshness windows still gate every change, so a stale session cannot authorize a write during the repeat. A second failure reports the loss and backs off at 2, 4, 8 and 15 seconds. While the app is in the foreground, Android reports a returning Wi-Fi or Ethernet network, and a lost session is read again at once. Nothing is replayed after reconnection. While the session is lost, the banner offers **Retry** for an immediate read. After three failed reads in a row it also offers **Find X8**, which disconnects and runs the foreground search. A single match for the saved unit reconnects through the usual identity check. [Monitor contract tests](../../tests/check_monitor.mjs)
 

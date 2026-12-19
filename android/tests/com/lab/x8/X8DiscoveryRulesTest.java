@@ -1,11 +1,9 @@
 package com.lab.x8;
 
+import com.lab.x8.X8DiscoveryRules.Route;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
 
 /** Synthetic packets and literal addresses only. No DNS, traffic or Android services. */
 public final class X8DiscoveryRulesTest {
@@ -100,25 +98,47 @@ public final class X8DiscoveryRulesTest {
     }
 
     // Network names stand in for Android Network objects.
+    private static Route<String> choose(String preferred, boolean manual, String... all) {
+        return X8DiscoveryRules.route(preferred, n -> {
+            switch (n) {
+                case "wifi": case "wifi2": case "eth": return X8DiscoveryRules.LOCAL;
+                case "cell": return X8DiscoveryRules.MOBILE;
+                case "vpn": case "vpn2": return X8DiscoveryRules.VPN;
+                case "other": return X8DiscoveryRules.OTHER;
+                default: return X8DiscoveryRules.UNKNOWN;
+            }
+        }, () -> Arrays.asList(all), manual);
+    }
+
     private static void route() {
-        Map<String,Integer> kinds = new HashMap<>();
-        kinds.put("wifi", X8DiscoveryRules.LOCAL);
-        kinds.put("eth", X8DiscoveryRules.LOCAL);
-        kinds.put("cell", X8DiscoveryRules.OTHER);
-        kinds.put("vpn", X8DiscoveryRules.VPN);
-        java.util.function.ToIntFunction<String> kind = n -> kinds.getOrDefault(n, X8DiscoveryRules.OTHER);
-        // Wi-Fi is the default.
-        check("wifi".equals(X8DiscoveryRules.route("wifi", kind, Arrays.asList("cell", "wifi"))));
-        // Wi-Fi+ moved the default to mobile data while Wi-Fi stays connected.
-        check("wifi".equals(X8DiscoveryRules.route("cell", kind, Arrays.asList("cell", "wifi"))));
-        check("eth".equals(X8DiscoveryRules.route(null, kind, Arrays.asList(null, "cell", "eth", "wifi"))));
-        // Mobile data only, or nothing at all.
-        check(X8DiscoveryRules.route("cell", kind, Arrays.asList("cell")) == null);
-        check(X8DiscoveryRules.route(null, kind, Collections.<String>emptyList()) == null);
-        // A VPN default is never bypassed, even with Wi-Fi underneath.
-        check(X8DiscoveryRules.route("vpn", kind, Arrays.asList("vpn", "wifi")) == null);
-        // A VPN that is not the default is never chosen.
-        check("wifi".equals(X8DiscoveryRules.route("cell", kind, Arrays.asList("vpn", "wifi"))));
+        Route<String> wifi = choose("wifi", false, "cell", "eth", "wifi");
+        check("wifi".equals(wifi.network) && !wifi.vpn);
+        check(wifi.same(choose("cell", false, "cell", "wifi")));
+        check("eth".equals(choose(null, false, "cell", "eth").network));
+        for (boolean manual : new boolean[]{false, true}) {
+            check(choose(null, manual) == null);
+            check(choose("cell", manual, "cell") == null);
+            check(choose("unknown", manual, "wifi") == null);
+            check(choose("other", manual, "wifi") == null);
+            check(choose(null, manual, "wifi", "vpn") == null);
+            check(choose(null, manual, "wifi", "unknown") == null);
+            check(choose("cell", manual, "vpn", "wifi") == null);
+            check(choose("cell", manual, "eth", "wifi") == null);
+        }
+        check(choose("vpn", false, "vpn", "wifi") == null);
+        Route<String> vpn = choose("vpn", true, "vpn", "wifi");
+        check("vpn".equals(vpn.network) && vpn.vpn);
+        check(vpn.canFollow(choose("vpn", true), false));
+        check(!vpn.canFollow(choose("vpn2", true), true));
+        check(!vpn.canFollow(wifi, true) && !wifi.canFollow(vpn, true));
+        // A changed local handle cannot complete an existing job or accept
+        // a new command. A later pinned status read can re-establish the link.
+        Route<String> returned = choose("wifi2", false);
+        check(!wifi.same(null) && !wifi.same(returned));
+        check(!returned.canFollow(wifi, false));
+        check(returned.canFollow(wifi, true));
+        check(!returned.canFollow(null, true));
+        check(returned.canFollow(choose("cell", false, "wifi2"), false));
     }
 
     public static void main(String[] args) throws Exception {

@@ -37,7 +37,11 @@ jobs:
         run: make -j2 check
 
   browser:
-    name: Dashboard browser tests
+    name: Dashboard browser tests ${{ matrix.group }}/4
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [1, 2, 3, 4]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -51,22 +55,18 @@ jobs:
           "$RUNNER_TEMP/venv/bin/python" -m playwright install --with-deps chromium > /dev/null
       - name: Offline dashboard suites
         # ui_display needs the Zig-built firmware display (not part of the app).
-        # KNOWN failed on main before this workflow existed and only warn until
-        # fixed: soundware (string wait blocked by the page CSP under current
-        # Playwright), units (dial index attribute), reconnect (timing-sensitive).
-        env:
-          KNOWN: ui_soundware ui_units ui_reconnect
         run: |
           failed=0
+          index=0
           for test in tests/ui_*.py; do
             name=$(basename "$test" .py)
             [ "$name" = ui_display ] && continue
+            index=$((index + 1))
+            if (( (index - 1) % 4 + 1 != ${{ matrix.group }} )); then continue; fi
             echo "::group::$test"
             if ! "$RUNNER_TEMP/venv/bin/python" "$test"; then
-              case " $KNOWN " in
-                *" $name "*) echo "::warning file=$test::$test failed (known issue)";;
-                *) failed=1; echo "::error file=$test::$test failed";;
-              esac
+              failed=1
+              echo "::error file=$test::$test failed"
             fi
             echo "::endgroup::"
           done
