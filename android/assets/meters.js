@@ -64,10 +64,11 @@ window.X8Meters=(()=>{
   // Fill gaps, clamp ranges and drop unknown keys from a stored or chosen style.
   function normalize(raw){
     const src=raw&&typeof raw==='object'?raw:{};
-    const out={theme:themes[src.theme]||src.theme==='custom'?src.theme:'classic',
-      palette:palettes[src.palette]?src.palette:'gold'};
+    const known=(list,key)=>typeof key==='string'&&Object.prototype.hasOwnProperty.call(list,key);
+    const out={theme:known(themes,src.theme)||src.theme==='custom'?src.theme:'classic',
+      palette:known(palettes,src.palette)?src.palette:'gold'};
     for(const [k,p] of Object.entries(params)){
-      const v=Number(src[k]);
+      const v=src[k];
       out[k]=Number.isFinite(v)?clamp(+(Math.round(v/p.step)*p.step).toFixed(3),p.min,p.max):p.def;
     }
     for(const [k,list] of Object.entries(choices))out[k]=list.includes(src[k])?src[k]:list[0];
@@ -179,7 +180,7 @@ window.X8Meters=(()=>{
     return (levels,live)=>{
       const g=context(canvas);if(!g)return;
       const p=style,pal=palettes[p.palette],w=canvas.width,h=canvas.height,n=p.segments;
-      const now=performance.now(),dt=last&&live?Math.min(.1,(now-last)/1000):0;last=now;
+      const now=performance.now(),dt=last&&live?(now-last)/1000:0;last=live?now:0;
       const classic=p.barColor==='winamp',lo=-48;
       const color=i=>{
         if(!classic)return 'rgb('+ramp(pal.ramp,i/(n-1))+')';
@@ -196,7 +197,7 @@ window.X8Meters=(()=>{
         else if(held[c]>0)held[c]-=dt;
         else peak[c]=Math.max(db,peak[c]+p.peakFall*lo*dt);
         const lit=Math.round(clamp((db-lo)/-lo,0,1)*n),top=Math.round(clamp((peak[c]-lo)/-lo,0,1)*n)-1;
-        g.fillStyle='#c9d2d6';g.font='700 '+Math.round(rowH*.55)+'px Arial';
+        g.fillStyle='#c9d2d6';g.font='700 '+Math.floor(Math.min(rowH*.55,label*1.1))+'px Arial';
         g.fillText(c?'R':'L',pad+label/2,rows[c]+rowH/2);
         for(let i=0;i<n;i++){
           const on=i<lit||(p.caps&&i===top&&top>=0);
@@ -205,7 +206,7 @@ window.X8Meters=(()=>{
         }
         g.globalAlpha=1;
       });
-      g.fillStyle='#aab4b8';g.font='500 '+Math.round(h*.13)+'px monospace';
+      g.fillStyle='#aab4b8';g.font='500 '+Math.floor(Math.min(h*.13,span*.054))+'px monospace';
       for(const db of [-40,-30,-20,-12,-6,0]){
         const x=x0+(db-lo)/-lo*span;
         g.fillText(db?String(db).replace('-','−'):'0',Math.min(w-pad*1.2,x),h*.5);
@@ -214,9 +215,9 @@ window.X8Meters=(()=>{
     };
   }
 
-  // X8-style hybrid: one combined VU needle beside a signal panel.
+  // X8-style hybrid: the louder channel’s VU needle beside a signal panel.
   function hybrid(canvas){
-    const draw=needle('L+R');
+    const draw=needle('MAX');
     return (db,info)=>{
       const g=context(canvas);if(!g)return;
       const pal=palettes[style.palette],w=canvas.width,h=canvas.height,mw=Math.min(Math.round(h*400/248),Math.round(w*.62));
@@ -248,7 +249,7 @@ window.X8Meters=(()=>{
       const g=context(canvas);if(!g||!row)return;
       const p=style,pal=palettes[p.palette],n=p.bars,R=p.pixel?16:48,bw=p.pixel?3:6,W=n*(bw+1)-1;
       if(!bars||bars.length!==n){bars=new Array(n).fill(0);caps=new Array(n).fill(0);hold=new Array(n).fill(0);}
-      const now=performance.now(),dt=last&&live?Math.min(.1,(now-last)/1000):0;last=now;
+      const now=performance.now(),dt=last&&live?(now-last)/1000:0;last=live?now:0;
       for(let b=0;b<n;b++){
         const i0=Math.floor(b*row.length/n),i1=Math.max(i0+1,Math.floor((b+1)*row.length/n));
         let v=-120;for(let i=i0;i<i1;i++)v=Math.max(v,row[i]);
@@ -356,7 +357,12 @@ window.X8Meters=(()=>{
         sheet.closePath();
         g.fillStyle=paint(z,fade,Math.min(1,(.025+.065*fade)*p.fill));g.fill(sheet);
       }
-      if(!ridges&&prior)for(let i=0;i<n;i+=3)line(verts[i],prior[i],paint(z,fade,.09+.22*fade),.6*p.line);
+      if(!ridges&&prior){
+        // Connectors in a row share the same gradient and line width.
+        g.beginPath();
+        for(let i=0;i<n;i+=3){g.moveTo(...verts[i]);g.lineTo(...prior[i]);}
+        g.strokeStyle=paint(z,fade,.09+.22*fade);g.lineWidth=.6*p.line*unit;g.stroke();
+      }
       if(!r&&p.fill){
         const fill=new Path2D(ridge);
         fill.lineTo(...project(1,0,zero));fill.lineTo(...project(0,0,zero));fill.closePath();

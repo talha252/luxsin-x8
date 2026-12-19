@@ -22,6 +22,94 @@ X8.getVisualStyle=()=>window.savedStyle||'';
 X8.setVisualStyle=s=>{window.savedStyle=s;return true;};
 """
 
+def check_source_reset(browser):
+    """Stopped meters must draw the same empty frame as a new renderer."""
+    page = browser.new_page(viewport={'width': 390, 'height': 844},
+                            has_touch=True, offline=True, is_mobile=True)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.add_init_script(FAKE + AUDIO)
+    try:
+        page.goto(START)
+        click, js = page.click, page.evaluate
+        for theme in ('winamp', 'x8led'):
+            js("theme => {window.savedStyle=JSON.stringify(X8Meters.preset(theme))}", theme)
+            click('#openVis')
+            click('#visOther')  # Deliberate pause keeps the demo visible.
+            expect(page.locator('#visSource')).to_have_text('Paused')
+            active = js("visW.toDataURL()")
+            assert active == js("visW.toDataURL()")
+            click('#visStart')
+            expect(page.locator('#visDbL')).to_have_text('−∞')
+            assert active != js("visW.toDataURL()"), theme
+            empty = """() => {
+                const c=document.createElement('canvas');
+                c.getBoundingClientRect=()=>visW.getBoundingClientRect();
+                if (X8Meters.style.meter==='led') X8Meters.led(c)([-96,-96],false);
+                else X8Meters.analyzer(c)(Array(72).fill(-96),false);
+                return c.toDataURL()===visW.toDataURL();
+            }"""
+            assert js(empty), theme
+            click('#visStart')
+            js("player.status='denied'")
+            expect(page.locator('#visMessage')).to_contain_text('declined')
+            assert js(empty), theme
+            click('#visStart')
+            click('#visStart')
+            js("player.status='running'")
+            expect(page.locator('#visDbL')).to_have_text('−20.2')
+            assert not js(empty), theme
+            click('#visStart')
+            expect(page.locator('#visDbL')).to_have_text('−∞')
+            assert js(empty), theme
+            click('#visClose')
+
+        # An invalid display preference must never trap the user behind the overlay.
+        for key in ('constructor', '__proto__', 'toString'):
+            js("""key => {window.savedStyle=JSON.stringify({
+                palette:key,theme:key,rows:{toString:null}
+            })}""", key)
+            click('#openVis')
+            expect(page.locator('#visSource')).to_have_text('Demo')
+            assert js("X8Meters.style.palette==='gold' && X8Meters.style.theme==='classic' && X8Meters.style.rows===32")
+            click('#visClose')
+            assert js("!document.querySelector('main').inert")
+        click('#connect')
+        expect(page.locator('#dashboard')).to_be_visible()
+        js("""() => {
+            window.savedStyle=JSON.stringify(X8Meters.preset('x8hybrid'));
+            window.panelText=[];
+            const original=CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText=function(text,x,y,...args){
+                if(this.canvas.id==='visW'){
+                    panelText.push([text,x,this.measureText(text).width]);
+                }
+                return original.call(this,text,x,y,...args);
+            };
+        }""")
+        click('#openVis')
+        click('#visOther')
+        expect(page.locator('#visSource')).to_have_text('Paused')
+        assert js("panelText.some(row=>row[0]==='−62.5 dB')")
+        js("panelText.length=0; fixture.state.volume=150; fixture.state.msgCount++; Monitor.refresh()")
+        page.wait_for_function("() => panelText.some(row=>row[0]==='−25 dB')")
+        expect(page.locator('#visSource')).to_have_text('Paused')
+
+        # In a tall expanded LED canvas, constrain text by the gap between ticks.
+        click('#visLook')
+        click('[data-theme=x8led]')
+        click('#visStyleDone')
+        js("panelText.length=0")
+        click('#visWide')
+        ticks = js("panelText.filter(row=>row[0]!=='L' && row[0]!=='R').slice(-6)")
+        assert len(ticks) == 6 and all(a[1]+a[2]/2 < b[1]-b[2]/2 for a,b in zip(ticks,ticks[1:])), ticks
+        click('#visClose')
+        assert not errors, errors
+        print('PASS paused X8 status, LED labels, meter resets, pause, permission denial and invalid saved styles', flush=True)
+    finally:
+        page.close()
+
+
 def run(browser,w,h,tr=False):
     p=browser.new_page(viewport={'width':w,'height':h},has_touch=True,offline=True,is_mobile=True)
     errors=[]
@@ -199,6 +287,7 @@ if __name__=='__main__':
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=args.chromium,args=['--disable-dev-shm-usage'])
         try:
+            check_source_reset(browser)
             for w,h in [(390,844),(320,680),(430,932),(844,390),(640,360)]:
                 run(browser,w,h,w in (320,640))
         finally:

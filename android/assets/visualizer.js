@@ -39,7 +39,15 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     '<button id="visOther"></button><button id="visStart"></button></div></div>'+
     '<div id="visSheet" role="dialog" aria-labelledby="visSheetTitle" hidden></div></div>';
   }
+  // Each renderer owns its held peaks, overload indicator or falling bars.
+  // A source boundary discards those values. A deliberate pause keeps them.
+  function resetMeters(){
+    if(!pair)return;
+    lMeter=meters.meter($('visL'),'L');rMeter=meters.meter($('visR'),'R');
+    wMeter=meters.analyzer($('visW'));ledMeter=meters.led($('visW'));hMeter=meters.hybrid($('visW'));
+  }
   function clear(){
+    resetMeters();
     history=Array.from({length:rows},floor);peaks=null;peakAt=0;
     levelL=levelR=lastNeedle=0;left=right=-96;seq=null;rate=0;lastRead=0;quiet=0;
   }
@@ -375,7 +383,10 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   }
   // Apply a style to the canvases. Resizing history keeps the newest rows.
   function applyStyle(next){
+    const previous=style;
     style=meters.use(next);tint();
+    if(previous.meter!==style.meter||previous.offset!==style.offset||previous.x8offset!==style.x8offset)
+      resetMeters();
     meterLayout();
     if(style.rows!==rows){
       rows=style.rows;
@@ -429,7 +440,6 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     }
     style=loadStyle();rows=style.rows;sheet=false;
     root.hidden=false;template();tint();pair=root.querySelector('.visPair');meterLayout();profiles();focus='';root.dataset.focus='';root.dataset.sheet='';eq=false;
-    lMeter=meters.meter($('visL'),'L');rMeter=meters.meter($('visR'),'R');wMeter=meters.analyzer($('visW'));ledMeter=meters.led($('visW'));hMeter=meters.hybrid($('visW'));
     $('visClose').onclick=()=>close();
     $('visLook').onclick=()=>sheet?closeSheet():openSheet();
     $('visPin').onclick=pin;
@@ -473,7 +483,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     else{main.inert=false;$('tabs').inert=false;document.body.classList.remove('modalOpen');}
     cancelAnimationFrame(raf);if(source==='phone')stopAudio();
     if(saveTimer){clearTimeout(saveTimer);saveTimer=0;memo=style;try{window.X8?.setVisualStyle?.(JSON.stringify(style));}catch(e){}}
-    sheet=false;source='off';drag=null;clear();library=null;curves=null;lMeter=rMeter=wMeter=ledMeter=hMeter=pair=null;root.hidden=true;
+    sheet=false;source='off';drag=null;pair=null;clear();library=null;curves=null;lMeter=rMeter=wMeter=ledMeter=hMeter=null;root.hidden=true;
     root.textContent='';
     if(returnFocus)$('openVis').focus({preventScroll:true});
     return true;
@@ -499,5 +509,10 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     cancelAnimationFrame(raf);
     if(!document.hidden){if(source==='phone'){poll(performance.now());update();}paint();animate();}
   });
-  return {open,close,back,undock};
+  // Paused audio has no animation loop. Keep the X8 readout current.
+  function syncStatus(){
+    if(pair&&(style.meter==='hybrid'||style.x8offset)&&
+       (paused||source==='off'||source==='explain'))paint(true);
+  }
+  return {open,close,back,undock,syncStatus};
 };

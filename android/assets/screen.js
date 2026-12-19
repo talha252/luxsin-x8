@@ -492,6 +492,7 @@
     setupEQ.update(v,kind);
     workbench.update(v,kind);
     if(!v.state||kind==='pause')visualizer.undock();
+    visualizer.syncStatus();
     levels.sync(v);
     const seen=!!v.state,waiting=!seen&&v.connected&&v.busy,wasWelcome=!$('welcome').hidden;
     $('welcome').hidden=seen;$('connected').hidden=$('tabs').hidden=!seen;
