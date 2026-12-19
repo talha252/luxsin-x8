@@ -302,6 +302,18 @@ public final class MainActivity extends AssetActivity {
             return true;
         }
 
+        // Visualizer look only: theme, palette and display parameters. The page
+        // validates every field on load, so this stores an opaque bounded string.
+        @JavascriptInterface public String getVisualStyle() {
+            return prefs.getString("visualStyle", "");
+        }
+
+        @JavascriptInterface public boolean setVisualStyle(String json) {
+            if (json == null || json.length() > 2048) return false;
+            prefs.edit().putString("visualStyle", json).apply();
+            return true;
+        }
+
         // Message-free note of the last crash or renderer loss, for the read-only check report.
         @JavascriptInterface public String lastProblem() {
             return getSharedPreferences("local", MODE_PRIVATE).getString("lastProblem", "");
