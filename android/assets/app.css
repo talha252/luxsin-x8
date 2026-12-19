@@ -526,3 +526,11 @@ body[data-screen=dashboard] main #connected{
 @media(orientation:portrait) and (max-height:449px){
   body[data-screen=dashboard] main #connected{--fit:.64}
 }
+
+/* Lost-connection banner with actions. */
+#banner.lost{display:flex;align-items:center;gap:8px}
+#banner.lost #bannerText{flex:1;min-width:0}
+.bannerActions{display:flex;gap:6px;flex:none}
+.bannerActions button{display:flex;align-items:center;gap:5px;min-height:36px;padding:0 10px;border-radius:10px;border:1px solid #6b3d36;background:#3a2622;color:#ffd9cf;font-size:12px;font-weight:600;white-space:nowrap}
+.bannerActions button:disabled{opacity:.5}
+.bannerActions .i{width:15px;height:15px}

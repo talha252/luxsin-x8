@@ -63,7 +63,7 @@
     return {connected:false, demo:false, ip:'', live:false, busy:false, state:null,peq:null,
       diagnostic:null,recovered:0,peqAction:'',volumeAction:'',controlAction:'',turning:false,
       liveEqAction:'',previewActive:false,bluetooth:null,bluetoothError:false,utility:null,
-      reason:'',eqError:'',eqLoading:false,eqAt:0,events:[],checks:0,latency:null,observed:0,checked:0};
+      reason:'',misses:0,eqError:'',eqLoading:false,eqAt:0,events:[],checks:0,latency:null,observed:0,checked:0};
   }
   let v=resetData(), timer, serial=0, active=null, nativeActive=true, queued=false;
   let wantState=false, wantEq=false, eqVisible=false, failuresInRow=0, lastEqTry=0, ready=false, graceUsed=false;
@@ -559,7 +559,7 @@
       invalidateEq();
     }
     if(data.msgCount!==undefined)lastCounter=data.msgCount;
-    v.reason='';v.state=data;v.observed=v.checked=now();v.live=true;failuresInRow=0;graceUsed=false;
+    v.reason='';v.state=data;v.observed=v.checked=now();v.live=true;failuresInRow=0;v.misses=0;graceUsed=false;
     if(retryEq){wantEq=eqVisible;retriedEq=eqVisible;retryEq=false;}
   }
   w.x8Reply=function(id,ok,data){
@@ -638,7 +638,7 @@
       if(k!=='peq'||network){
         if(k!=='peq'&&(v.live||v.reason!==msg))log(msg);
         lost=true;v.live=false;v.reason=msg;wantState=true;
-        failuresInRow++;
+        failuresInRow++;v.misses=failuresInRow;
       }
       repaint('error');
       schedule(k==='peq'&&!network?1000:Math.min(15000,1000*Math.pow(2,Math.min(failuresInRow,4))));return;

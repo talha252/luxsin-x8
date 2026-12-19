@@ -319,7 +319,8 @@ window.X8Locale=(()=>{
     if(el.closest('#checkRows'))return s.replace(/^(.*) · (\d+ ms)$/,(_,a,b)=>lookup(a)+' · '+b)
       .replace(/^(\d+) presets? · (\d+) unreadable · (\d+) reconnects?$/,'$1 profil · $2 okunamadı · $3 yeniden bağlantı');
     if(el.id==='detail')return s.replace(/Last snapshot (\d+) s ago/,'Son durum $1 sn önce').replace('Use only on trusted networks. Volume, modes, PEQ and Controls can change X8 settings.','Güvenilir ağlarda kullanın. Ses, modlar, PEQ ve Ayarlar X8’i kontrol eder.');
-    if(el.id==='banner')return s.replace(/^Last known state · (\d+) s ago\. (.*)$/,(_,n,err)=>'Son durum · '+n+' sn önce. '+lookup(err));
+    if(el.id==='bannerText')return s.replace(/^Last known state · (\d+) s ago\. (.*?)( Retrying automatically\.| The address may have changed\.)$/,
+      (_,n,err,tail)=>'Son durum · '+n+' sn önce. '+lookup(el.dataset.reason||err).split('. ')[0].replace(/\.$/,'')+'.'+(tail.includes('Retrying')?' Otomatik yeniden deneniyor.':' Adres değişmiş olabilir.'));
     if(el.closest('#sessionLink,.event'))return s.replace(/^Counter changed · /,'Sayaç değişti · ').replace(/^([^·]+) · /,(_,label)=>lookup(label)+' · ');
     if(el.id==='releaseHash')return s.replace('Same package and signing certificate','Aynı paket ve imzalama sertifikası');
     if(/^Modeled EQ filter curve at /.test(s))return s.replace(/^Modeled EQ filter curve at (\d+) Hz, preamp excluded. Horizontal axis in hertz.$/,'$1 Hz’de tahmini EQ eğrisi. Ön kazanç hariç. Yatay eksen Hz cinsinden.');
