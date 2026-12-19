@@ -13,17 +13,21 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import com.lab.x8.X8DiscoveryRules.Route;
 
 import java.io.IOException;
 import java.net.DatagramPacket;
+import java.net.HttpURLConnection;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.MulticastSocket;
 import java.net.NetworkInterface;
+import java.net.Proxy;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -47,20 +51,42 @@ final class X8Discovery {
         app = context.getApplicationContext();
     }
 
+    // Discovery, the widget and automatic connections are local only.
     static Network active(Context context) {
+        Route<Network> route = route(context, false);
+        return route == null ? null : route.network;
+    }
+
+    @SuppressWarnings("deprecation") // The fallback needs a snapshot of all local links.
+    static Route<Network> route(Context context, boolean manual) {
         try {
             ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
-            Network network = cm.getActiveNetwork();
-            if (network == null) return null;
-            NetworkCapabilities caps = cm.getNetworkCapabilities(network);
-            if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return null;
-            return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? network : null;
+            return X8DiscoveryRules.route(cm.getActiveNetwork(), n -> kind(cm.getNetworkCapabilities(n)),
+                    () -> Arrays.asList(cm.getAllNetworks()), manual);
         } catch (RuntimeException unavailable) {
             return null;
         }
+    }
+
+    static boolean current(Context context, Route<Network> route) {
+        return route != null && route.same(route(context, route.vpn));
+    }
+
+    static X8Client client(Context context, Route<Network> route, String host, String kind) {
+        return new X8Client(host, kind, url -> {
+            if (!current(context, route)) throw new IOException();
+            return (HttpURLConnection) route.network.openConnection(url, Proxy.NO_PROXY);
+        });
+    }
+
+    private static int kind(NetworkCapabilities caps) {
+        if (caps == null) return X8DiscoveryRules.UNKNOWN;
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return X8DiscoveryRules.VPN;
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)) return X8DiscoveryRules.UNKNOWN;
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return X8DiscoveryRules.MOBILE;
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                ? X8DiscoveryRules.LOCAL : X8DiscoveryRules.OTHER;
     }
 
     private LinkAddress address(Network network) {

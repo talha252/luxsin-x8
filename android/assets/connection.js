@@ -177,5 +177,6 @@ window.X8Connection=function({$,ui,esc,icon}){
     if(kind==='stop'||kind==='pause'){stop();row(true);}
     if(kind==='error')row();
   }
-  return {update,back};
+  // Search from a lost session: a single saved match reconnects by itself.
+  return {update,back,search:()=>startSearch(true),canSearch:()=>enabled&&typeof api?.findX8==='function'};
 };

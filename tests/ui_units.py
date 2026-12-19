@@ -3,7 +3,7 @@ import argparse
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from ui_monitor import FAKE, START
+from ui_monitor import PhoneFixture, FAKE, START
 from ui_dial import BRIDGE
 
 
@@ -28,7 +28,7 @@ def run(browser, width, height, lang):
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.set_default_timeout(4200)
-    p.add_init_script(FAKE + BRIDGE + PREFS)
+    phone = PhoneFixture(p, FAKE + BRIDGE + PREFS)
     q = p.locator
     dial = q('#volumeDial')
     face = q('.dialFace')
@@ -69,7 +69,7 @@ def run(browser, width, height, lang):
         expect(q('button[data-unit=auto] em')).to_contain_text(text)
 
     def connect():
-        p.goto(START)
+        phone.open(START)
         p.evaluate('lang=>X8Locale.set(lang)', lang)
         p.click('#connect')
         expect(dial).to_have_attribute('aria-valuenow','75')

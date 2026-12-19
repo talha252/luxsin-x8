@@ -4,6 +4,7 @@ Run with Python 3.10+, playwright and Chromium. An optional --chromium selects a
 local browser executable. All data is synthetic. No emulator or X8 is contacted.
 """
 import argparse
+import json
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
@@ -45,6 +46,37 @@ FAKE = """
     };
 })();
 """
+
+
+class PhoneFixture:
+    """Carry only mock native storage across fresh, offline WebView documents.
+
+    Chromium can give a file URL a different sessionStorage bucket on reload.
+    Capture the values actually saved by the simulated bridge before navigation.
+    Recreate all other state, including the bridge, from scratch on each visit.
+    """
+
+    def __init__(self, page, bridge):
+        self.page = page
+        self.bridge = bridge
+        self.session = page.context.new_cdp_session(page)
+        self.session.send("Page.enable")
+        self.script_id = None
+
+    def open(self, url=None):
+        saved = {}
+        if self.script_id is not None:
+            saved = self.page.evaluate("() => ({...sessionStorage})")
+            self.session.send("Page.removeScriptToEvaluateOnNewDocument",
+                              {"identifier": self.script_id})
+        # Use one script so the snapshot is available before the bridge reads it.
+        source = "sessionStorage.clear(); Object.assign(sessionStorage, " + json.dumps(saved) + ");\n"
+        self.script_id = self.session.send("Page.addScriptToEvaluateOnNewDocument",
+                                           {"source": source + self.bridge})["identifier"]
+        if url is None:
+            self.page.reload()
+        else:
+            self.page.goto(url)
 
 
 def check_width(page, label):
@@ -318,7 +350,15 @@ def run_width(browser, width, height, shots):
         page.evaluate("fixture.fail='offline'")
         expect(ui('#status')).to_contain_text('Stale')
         expect(ui('#banner')).to_contain_text('Last known state')
+        expect(ui('#banner')).to_contain_text('Retrying automatically')
         capture('stale')
+        # The banner's own Retry recovers without opening the connection sheet.
+        page.evaluate("fixture.fail=''")
+        ui('#bannerRetry').click()
+        expect(ui('#status')).to_contain_text('Live')
+        expect(ui('#bannerRetry')).to_have_count(0)
+        page.evaluate("fixture.fail='offline'")
+        expect(ui('#status')).to_contain_text('Stale')
         page.evaluate("fixture.fail='';fixture.state.output=2;fixture.state.msgCount++")
         ui('#status').click()
         ui('#retry').click()

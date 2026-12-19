@@ -1,6 +1,7 @@
 """Check the dB dial against persisted phone settings and synthetic X8 changes."""
 import argparse
 from playwright.sync_api import expect, sync_playwright
+from ui_monitor import PhoneFixture
 from ui_level import FAKE, BRIDGES, START
 
 SETUP = """
@@ -16,13 +17,13 @@ def run(browser):
     p = browser.new_page(offline=True, is_mobile=True, has_touch=True,
                          viewport=dict(width=390, height=844))
     p.set_default_timeout(4200)
-    p.add_init_script(FAKE + BRIDGES + SETUP)
+    phone = PhoneFixture(p, FAKE + BRIDGES + SETUP)
     errors = []
     p.on('pageerror', lambda err: errors.append(str(err)))
     face = p.locator('#volumeDial .dialFace')
 
     def connect():
-        p.goto(START)
+        phone.open(START)
         p.tap('#connect')
         p.wait_for_function("()=>Monitor.view().live && !Monitor.view().busy")
         expect(face.locator('strong')).to_have_text('−32')

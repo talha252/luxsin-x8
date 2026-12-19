@@ -8,7 +8,10 @@ import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,9 +21,7 @@ import android.webkit.JavascriptInterface;
 import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
-import java.io.IOException;
-import java.net.HttpURLConnection;
-import java.net.Proxy;
+import com.lab.x8.X8DiscoveryRules.Route;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -40,6 +41,7 @@ public final class MainActivity extends AssetActivity {
     private X8Finder finder;
     private X8Link.Review review;
     private String linkedHost = "";
+    private Route<Network> linkedRoute;
     private PeqVault vault;
     private volatile String lastBank;
     private volatile int bankOutput = -1;
@@ -78,6 +80,7 @@ public final class MainActivity extends AssetActivity {
     private X8Client active;
     private Future<?> task;
     private Runnable deadline;
+    private ConnectivityManager.NetworkCallback networkWatch;
     private Runnable pendingBack;
     private Runnable unregisterBack;
     private UpdatePanel updatePanel;
@@ -310,6 +313,11 @@ public final class MainActivity extends AssetActivity {
             return true;
         }
 
+        // Message-free note of the last crash or renderer loss, for the read-only check report.
+        @JavascriptInterface public String lastProblem() {
+            return getSharedPreferences("local", MODE_PRIVATE).getString("lastProblem", "");
+        }
+
         @JavascriptInterface public String getListeningProfile() {
             return prefs.getString("listeningProfile", "");
         }
@@ -374,7 +382,7 @@ public final class MainActivity extends AssetActivity {
         }
 
         @JavascriptInterface public boolean copyReport(String text) {
-            return X8Protocol.safeReport(text) && copy("X8 connection check", text);
+            return CrashNote.validReport(text, lastProblem()) && copy("X8 connection check", text);
         }
 
         @JavascriptInterface public boolean copyDesign(String text) {
@@ -497,6 +505,8 @@ public final class MainActivity extends AssetActivity {
                             cancelJob();
                             try {
                                 startActivity(new Intent(MainActivity.this, LockDialActivity.class)
+                                        .putExtra(LockDialActivity.NETWORK, linkedRoute.network)
+                                        .putExtra(LockDialActivity.VPN, linkedRoute.vpn)
                                         .putExtra(LockDialActivity.USUAL, usualFor(expected))
                                         .putExtra(LockDialActivity.TICKET, grant.ticket));
                                 ui.postDelayed(grant::expireInvitation, 10_000);
@@ -517,7 +527,7 @@ public final class MainActivity extends AssetActivity {
             long now = SystemClock.elapsedRealtime();
             if (token == session.get() && !writing && !InstallSession.active()
                     && observed.forHost(host, now) && host.equals(getAddress())
-                    && observed.matches(expected, now)) return true;
+                    && observed.matches(expected, now) && X8Discovery.current(MainActivity.this, linkedRoute)) return true;
             dialUnavailable();
             return false;
         }
@@ -559,6 +569,7 @@ public final class MainActivity extends AssetActivity {
                     if (operation == Operation.LINK) {
                         finder.stop();
                         linkedHost = "";
+                        linkedRoute = null;
                         observed.clear();
                         if (!"replace".equals(expected)) review = null;
                     } else if (operation != Operation.READ) lastWriteId = id;
@@ -612,18 +623,17 @@ public final class MainActivity extends AssetActivity {
                        String expected, int token, long expires) {
         final boolean linking = operation == Operation.LINK;
         final boolean automatic = linking && "saved".equals(expected);
-        final Network network = automatic ? X8Discovery.active(this) : null;
-        if (automatic && network == null) {
+        final X8Link link = saved();
+        final boolean allowVpn = linking ? !automatic : linkedRoute != null && linkedRoute.vpn;
+        final Route<Network> route = X8Discovery.route(this, allowVpn);
+        final boolean pinnedRead = operation == Operation.READ && "state".equals(kind) && link.paired();
+        if (route == null || (!linking && !route.canFollow(linkedRoute, pinnedRead))) {
+            observed.clear();
             reply(id, false, "\"offline\"");
             return;
         }
-        // A Wi-Fi handover must not redirect an automatic connection or
-        // allow a response from the previous network to replace the saved IP.
-        final X8Client job = automatic ? new X8Client(host, kind, url -> {
-            if (!network.equals(X8Discovery.active(this))) throw new IOException();
-            return (HttpURLConnection) network.openConnection(url, Proxy.NO_PROXY);
-        }) : new X8Client(host, kind);
-        job.pin(linking && !automatic ? "" : saved().identity);
+        final X8Client job = X8Discovery.client(this, route, host, kind)
+                .pin(linking && !automatic ? "" : link.identity);
         // A host change replaces the window, so no prior job can contribute
         // a late sample to the newly selected X8.
         final VolumeTiming timings = volumeTiming;
@@ -646,33 +656,41 @@ public final class MainActivity extends AssetActivity {
         task = worker.submit(() -> {
             java.util.function.BooleanSupplier current = () -> foreground && session.get() == token
                     && SystemClock.elapsedRealtime() < expires;
-            final X8Client.Result result;
-            switch (operation) {
-                case LINK:
-                case READ: result = job.read(); break;
-                case ENABLE_PEQ:
-                    result = job.enablePeq(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case SELECT_PEQ:
-                    result = job.selectPeq(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case CHANGE_CONTROL:
-                    result = job.changeControl(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case DEVICE_TOOL:
-                    result = job.deviceTool(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case LIVE_EQ:
-                    result = applyEq(job, archiveKey(), expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case STEP_VOLUME: result = job.stepVolume(expected, current, System::nanoTime); break;
-                default: throw new AssertionError();
+            X8Client.Result outcome;
+            // An unexpected fault must not leave the screen waiting for the 8 s
+            // deadline. Report it at once as unconfirmed and keep a private note.
+            try {
+                switch (operation) {
+                    case LINK:
+                    case READ: outcome = job.read(); break;
+                    case ENABLE_PEQ:
+                        outcome = job.enablePeq(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case SELECT_PEQ:
+                        outcome = job.selectPeq(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case CHANGE_CONTROL:
+                        outcome = job.changeControl(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case DEVICE_TOOL:
+                        outcome = job.deviceTool(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case LIVE_EQ:
+                        outcome = applyEq(job, archiveKey(), expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case STEP_VOLUME: outcome = job.stepVolume(expected, current, System::nanoTime); break;
+                    default: throw new AssertionError();
+                }
+            } catch (RuntimeException fault) {
+                if (!Thread.currentThread().isInterrupted()) note(this, CrashNote.describe(fault, "worker"));
+                outcome = X8Client.Result.failure("invalid_data");
             }
+            final X8Client.Result result = outcome;
             ui.post(() -> {
                 if (job != active || !foreground || page == null || session.get() != token) return;
                 ui.removeCallbacks(deadline);
@@ -694,17 +712,19 @@ public final class MainActivity extends AssetActivity {
                     reply(id, false, "\"paused\"");
                     return;
                 }
+                if (result.ok && !X8Discovery.current(this, route)) {
+                    observed.clear();
+                    reply(id, false, "\"offline\"");
+                    return;
+                }
                 if (linking && result.ok) {
-                    if (automatic && !network.equals(X8Discovery.active(this))) {
-                        reply(id, false, "\"offline\"");
-                        return;
-                    }
                     String error = acceptLink(host, job.identity(), expected, now);
                     if (!error.isEmpty()) {
                         reply(id, false, Json.encode(error));
                         return;
                     }
                 }
+                if (result.ok && (linking || pinnedRead)) linkedRoute = route;
                 if (operation == Operation.STEP_VOLUME && result.ok) timings.add(job.stepTimes());
                 if (result.ok && operation == Operation.LIVE_EQ) {
                     Map<?,?> pair = (Map<?,?>) Json.parse(result.json);
@@ -715,9 +735,9 @@ public final class MainActivity extends AssetActivity {
                     X8WidgetProvider.observe(MainActivity.this, host, state);
                 } else if (result.ok && "state".equals(kind)) {
                     Object output = ((Map<?,?>) Json.parse(result.json)).get("output");
-                    int route = output instanceof Number ? ((Number) output).intValue() : -1;
-                    if (route != bankOutput) lastBank = null;
-                    bankOutput = route;
+                    int outputId = output instanceof Number ? ((Number) output).intValue() : -1;
+                    if (outputId != bankOutput) lastBank = null;
+                    bankOutput = outputId;
                 } else if ("peq".equals(kind)) {
                     lastBank = result.ok ? result.json : null;
                 }
@@ -754,6 +774,34 @@ public final class MainActivity extends AssetActivity {
         closer.execute(old::disconnect);
     }
 
+    // While in the foreground, tell the dashboard when a local network returns so a
+    // lost session is read again at once. Only reads follow; nothing is replayed.
+    private void watchNetwork(boolean on) {
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        if (cm == null) return;
+        if (networkWatch != null) {
+            try { cm.unregisterNetworkCallback(networkWatch); } catch (RuntimeException ignored) { }
+            networkWatch = null;
+        }
+        if (!on) return;
+        // This registration spans many request cancellations and reconnects.
+        // The callback object itself identifies the active registration.
+        ConnectivityManager.NetworkCallback watch = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) {
+                ui.post(() -> {
+                    if (networkWatch != this || !foreground || page == null || openingChild) return;
+                    page.evaluateJavascript("if(window.x8NetworkBack)window.x8NetworkBack()", null);
+                });
+            }
+        };
+        try {
+            cm.registerNetworkCallback(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET).build(), watch);
+            networkWatch = watch;
+        } catch (RuntimeException unavailable) { /* Too many callbacks or no permission: polling still recovers. */ }
+    }
+
     @Override protected void onResume() {
         super.onResume();
         LockDialSession.revoke();
@@ -764,6 +812,7 @@ public final class MainActivity extends AssetActivity {
         openRequestedScreen();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
         if (loadedDashboard) page.evaluateJavascript("if(window.x8StartLink)window.x8StartLink()", null);
+        watchNetwork(true);
         files.resume();
         trackLevel.resume();
         meter.resume();
@@ -771,6 +820,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override protected void onPause() {
         foreground = false;
+        watchNetwork(false);
         finder.stop();
         review = null;
         session.incrementAndGet();
@@ -793,6 +843,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override void closing() {
         foreground = false;
+        watchNetwork(false);
         finder.close();
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();

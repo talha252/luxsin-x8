@@ -509,9 +509,29 @@
     if(!seen){delete document.body.dataset.screen;dial.lock();overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
     if(wasWelcome){switchTab('dashboard');return;}
     $('banner').classList.toggle('demoStrip',v.demo);
-    $('banner').textContent=v.demo?'Sample data · No X8 connected':!v.live?
-      'Last known state · '+age(v.observed)+'. '+v.reason:
-      v.previewActive?'A preview may be active. EQ presets → Live A/B → Hear A':'';
+    const lostNow=!v.demo&&!v.live;
+    $('banner').classList.toggle('lost',lostNow);
+    if(lostNow){
+      // Actionable loss banner: retry at once, or look for a moved X8 after repeated misses.
+      const finder=v.misses>=3&&links.canSearch();
+      if($('banner').dataset.find!==String(finder)||!$('bannerRetry')){
+        $('banner').dataset.find=String(finder);
+        $('banner').innerHTML='<span id="bannerText"></span><span class="bannerActions"><button id="bannerRetry">'+icon('refresh')+
+          '<span>Retry</span></button>'+(finder?'<button id="bannerFind">'+icon('wifi')+'<span>Find X8</span></button>':'')+'</span>';
+        $('bannerRetry').onclick=e=>{if(e.isTrusted)ui.refresh();};
+        if(finder)$('bannerFind').onclick=e=>{if(!e.isTrusted)return;ui.stop();scrollTo(0,0);links.search();};
+      }
+      // Keep it short: the dashboard must still fit on one screen.
+      const first=s=>s.split('. ')[0].replace(/\.$/,'')+'.';
+      $('bannerText').dataset.reason=v.reason;
+      $('bannerText').textContent='Last known state · '+age(v.observed)+'. '+first(v.reason)+
+        (finder?' The address may have changed.':' Retrying automatically.');
+      $('bannerRetry').disabled=!!v.busy;
+    }else{
+      delete $('banner').dataset.find;
+      $('banner').textContent=v.demo?'Sample data · No X8 connected':
+        v.previewActive?'A preview may be active. EQ presets → Live A/B → Hear A':'';
+    }
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
       'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume, modes, PEQ and Controls can change X8 settings.';
     $('retry').hidden=v.demo;

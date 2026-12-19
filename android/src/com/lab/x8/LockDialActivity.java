@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.net.Network;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,6 +12,7 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import com.lab.x8.X8DiscoveryRules.Route;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -21,6 +23,9 @@ import java.util.function.BooleanSupplier;
 public final class LockDialActivity extends AssetActivity {
     static final String TICKET = "com.lab.x8.DIAL_TICKET";
     static final String USUAL = "com.lab.x8.DIAL_USUAL";
+    static final String NETWORK = "com.lab.x8.DIAL_NETWORK";
+    static final String VPN = "com.lab.x8.DIAL_VPN";
+    private Route<Network> linkedRoute;
     private int usual = -1;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -48,10 +53,14 @@ public final class LockDialActivity extends AssetActivity {
     @Override @SuppressWarnings("deprecation") void initialize() {
         power = getSystemService(PowerManager.class);
         grant = LockDialSession.claim(getIntent().getStringExtra(TICKET), now());
-        if (grant == null || power == null || InstallSession.active()) {
+        Network network = getIntent().getParcelableExtra(NETWORK);
+        if (grant == null || network == null || power == null || InstallSession.active()) {
             end();
             return;
         }
+        linkedRoute = new Route<>(network, getIntent().getBooleanExtra(VPN, false));
+        getIntent().removeExtra(NETWORK);
+        getIntent().removeExtra(VPN);
         getIntent().removeExtra(TICKET);
         usual = getIntent().getIntExtra(USUAL, -1);
         getIntent().removeExtra(USUAL);
@@ -173,8 +182,15 @@ public final class LockDialActivity extends AssetActivity {
     }
 
     private void begin(String kind, int id, boolean step, String expected, int token, long expires) {
-        X8Client job = new X8Client(grant.host, kind)
-                .pin(getSharedPreferences("local", MODE_PRIVATE).getString("x8Identity", ""));
+        String pin = getSharedPreferences("local", MODE_PRIVATE).getString("x8Identity", "");
+        final Route<Network> route = X8Discovery.route(this, linkedRoute.vpn);
+        boolean pinnedRead = !step && "state".equals(kind) && X8Identity.valid(pin);
+        if (route == null || !route.canFollow(linkedRoute, pinnedRead)) {
+            grant.live.clear();
+            reply(id, X8Client.Result.failure("offline"));
+            return;
+        }
+        X8Client job = X8Discovery.client(this, route, grant.host, kind).pin(pin);
         if (step) X8WidgetProvider.writing(job);
         current = job;
         deadline = () -> {
@@ -198,12 +214,18 @@ public final class LockDialActivity extends AssetActivity {
                 if (!result.ok || at >= expires) {
                     grant.live.clear();
                     reply(id, at >= expires ? X8Client.Result.failure("timeout") : result);
+                } else if (!X8Discovery.current(this, route)) {
+                    grant.live.clear();
+                    reply(id, X8Client.Result.failure("offline"));
                 } else if ("counter".equals(kind)) {
                     grant.live.counter(result.json, at);
                     reply(id, result);
                 } else {
                     String safe = grant.state(result.json, at);
-                    if (safe != null) X8WidgetProvider.observe(LockDialActivity.this, grant.host, result.json);
+                    if (safe != null) {
+                        linkedRoute = route;
+                        X8WidgetProvider.observe(LockDialActivity.this, grant.host, result.json);
+                    }
                     if (grant.seconds(at) == 0) end();
                     else reply(id, safe == null ? X8Client.Result.failure("changed")
                             : new X8Client.Result(true, safe));
