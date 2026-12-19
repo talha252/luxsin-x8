@@ -18,7 +18,8 @@ STUBS = {
             public final android.net.ConnectivityManager network = new android.net.ConnectivityManager();
             public Context getApplicationContext() { return this; }
             public java.io.File getFilesDir() { return new java.io.File("."); }
-            public String getPackageName() { return "com.lab.x8"; }
+            public String packageName = "com.lab.x8";
+            public String getPackageName() { return packageName; }
             public SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
             public <T> T getSystemService(Class<T> type) { return type.cast(network); }
             public android.content.pm.PackageManager getPackageManager() {

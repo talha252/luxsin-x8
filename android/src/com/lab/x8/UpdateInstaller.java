@@ -24,12 +24,12 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 
 /** A one-use handoff from the verification worker to the system installer. */
 @SuppressWarnings("deprecation")
 final class UpdateInstaller {
     private static final String READY = "updates/ready.apk";
-    private static final String AUTHORITY = "com.lab.x8.updates";
     private static final String MIME = "application/vnd.android.package-archive";
     private static final AtomicReference<Uri> approved = new AtomicReference<>();
 
@@ -63,7 +63,11 @@ final class UpdateInstaller {
         return file;
     }
 
-    private static Uri contentUri(FileInputStream input) throws IOException {
+    private static String authority(Context app) {
+        return app.getPackageName() + ".updates";
+    }
+
+    private static Uri contentUri(Context app, FileInputStream input) throws IOException {
         MessageDigest hash;
         try {
             hash = MessageDigest.getInstance("SHA-256");
@@ -74,7 +78,7 @@ final class UpdateInstaller {
         for (int n; (n = input.read(buffer)) != -1;) hash.update(buffer, 0, n);
         String id = Base64.encodeToString(hash.digest(),
                 Base64.NO_PADDING | Base64.NO_WRAP | Base64.URL_SAFE);
-        return new Uri.Builder().scheme("content").authority(AUTHORITY)
+        return new Uri.Builder().scheme("content").authority(authority(app))
                 .appendPath(id).appendPath("X8-Monitor.apk").build();
     }
 
@@ -90,7 +94,7 @@ final class UpdateInstaller {
             Uri before = null;
             if (staged) {
                 try (FileInputStream input = new FileInputStream(ready(app))) {
-                    before = contentUri(input);
+                    before = contentUri(app, input);
                 }
             }
             PackageManager pm = app.getPackageManager();
@@ -107,7 +111,7 @@ final class UpdateInstaller {
             if (!signer(installed).equals(signer(update))) throw new IOException("Signer mismatch");
             if (staged) {
                 try (FileInputStream input = new FileInputStream(ready(app))) {
-                    if (!before.equals(contentUri(input))) throw new IOException("Update changed");
+                    if (!before.equals(contentUri(app, input))) throw new IOException("Update changed");
                 }
                 approved.set(before);
             }
@@ -123,7 +127,7 @@ final class UpdateInstaller {
             PackageManager pm = activity.getPackageManager();
             if (uri == null || !new File(activity.getFilesDir(), READY).equals(apk)
                     || activity.isFinishing() || activity.isDestroyed()
-                    || !pm.canRequestPackageInstalls()) throw new IOException("Install unavailable");
+                    || !Updates.allowed(activity)) throw new IOException("Install unavailable");
             Intent intent = new Intent(Intent.ACTION_INSTALL_PACKAGE)
                     .setDataAndType(uri, MIME).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             ResolveInfo target = pm.resolveActivity(intent,
@@ -143,7 +147,7 @@ final class UpdateInstaller {
 
         private boolean valid(Uri uri) {
             return uri != null && uri.toString().matches(
-                    "content://com\\.lab\\.x8\\.updates/[A-Za-z0-9_-]{43}/X8-Monitor\\.apk");
+                    "content://" + Pattern.quote(authority(getContext())) + "/[A-Za-z0-9_-]{43}/X8-Monitor\\.apk");
         }
 
         @Override public String getType(Uri uri) { return valid(uri) ? MIME : null; }
@@ -151,7 +155,7 @@ final class UpdateInstaller {
         @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
             if (!"r".equals(mode) || !valid(uri)) throw new FileNotFoundException();
             try (FileInputStream input = new FileInputStream(ready(getContext()))) {
-                if (!uri.equals(contentUri(input))) throw new FileNotFoundException();
+                if (!uri.equals(contentUri(getContext(), input))) throw new FileNotFoundException();
                 // Share the same read-only descriptor we hashed. An atomic replacement
                 // of ready.apk cannot substitute a different file in this grant.
                 input.getChannel().position(0);

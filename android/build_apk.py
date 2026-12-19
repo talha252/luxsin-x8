@@ -18,6 +18,8 @@ DEFAULT_KEYS = (LOCAL / "signing" if (LOCAL / "sdk").exists()
                 else Path.home() / ".local" / "share" / "x8-monitor" / "signing")
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 MIN_SDK, TARGET_SDK = 26, 35
+LEGACY_ID = "com.lab.x8"
+PARALLEL_ID = "com.talha252.x8monitor"
 ASSET_EXTENSIONS = {
     ".html", ".css", ".js", ".json", ".svg", ".png", ".jpg", ".webp", ".ico",
     ".woff", ".woff2", ".ttf", ".otf", ".wasm", ".txt",
@@ -112,12 +114,26 @@ def default_output(project, manifest):
     return project.parent / "build" / f"X8-Monitor-v{version}.apk"
 
 
+def parallel_manifest(doc, destination):
+    """Keep Java and R in their source namespace. AAPT2 renames the installed package."""
+    providers = doc.findall("application/provider")
+    if (doc.get("package") != LEGACY_ID or len(providers) != 1
+            or providers[0].get(ANDROID + "authorities") != LEGACY_ID + ".updates"):
+        raise SystemExit("Unexpected source package or provider. Review side-by-side isolation.")
+    providers[0].set(ANDROID + "authorities", PARALLEL_ID + ".updates")
+    ET.register_namespace("android", ANDROID[1:-1])
+    ET.ElementTree(doc).write(destination, encoding="utf-8", xml_declaration=True)
+
+
 def build(args):
     project = args.project.resolve()
     sdk = args.sdk.expanduser().resolve()
-    keys = args.signing_dir.expanduser().resolve()
-    if keys == project.parent or project.parent in keys.parents:
-        raise SystemExit("Place the signing directory outside the source tree.")
+    if not args.unsigned:
+        keys = args.signing_dir.expanduser().resolve()
+        if keys == project.parent or project.parent in keys.parents:
+            raise SystemExit("Place the signing directory outside the source tree.")
+    if (args.side_by_side or args.unsigned) and not args.output:
+        raise SystemExit("Use --output for variant builds to keep the legacy build separate.")
     tools = sdk / "build-tools" / "35.0.0"
     android = sdk / "platforms" / "android-35" / "android.jar"
     if not android.is_file() or not (tools / "aapt2").is_file():
@@ -141,10 +157,16 @@ def build(args):
         res, assets = tmp / "res", tmp / "assets"
         stage(project / "res", res, RESOURCE_EXTENSIONS)
         stage(project / "assets", assets, ASSET_EXTENSIONS)
-        if package == "com.lab.x8":
+        if package == LEGACY_ID:
             require_assets(assets)
+        if args.side_by_side:
+            manifest = tmp / "AndroidManifest.xml"
+            parallel_manifest(doc, manifest)
+            package = PARALLEL_ID
         link = [tools / "aapt2", "link", "-I", android, "--manifest", manifest,
                 "--java", gen, "-o", unsigned]
+        if args.side_by_side:
+            link += ["--rename-manifest-package", package]
         if assets.is_dir():
             link += ["-A", assets]
         if res.is_dir() and any(p.is_file() for p in res.rglob("*")):
@@ -162,8 +184,13 @@ def build(args):
                 apk.writestr(zipfile.ZipInfo(path.name), path.read_bytes())
         aligned, signed = tmp / "aligned.apk", tmp / "signed.apk"
         run(tools / "zipalign", "-f", 4, unsigned, aligned)
-        sign(aligned, signed, tools, keys)
-        with zipfile.ZipFile(signed) as apk:
+        if args.unsigned:
+            run(tools / "zipalign", "-c", 4, aligned)
+            candidate = aligned
+        else:
+            sign(aligned, signed, tools, keys)
+            candidate = signed
+        with zipfile.ZipFile(candidate) as apk:
             if apk.testzip() or "classes.dex" not in apk.namelist():
                 raise SystemExit("APK integrity check failed.")
             packaged = {name for name in apk.namelist() if name.startswith("assets/")}
@@ -174,7 +201,7 @@ def build(args):
             for name, asset in expected.items():
                 if apk.read(name) != asset.read_bytes():
                     raise SystemExit("Packaged asset does not match " + str(asset))
-        info = run(tools / "aapt", "dump", "badging", signed,
+        info = run(tools / "aapt", "dump", "badging", candidate,
                    stdout=subprocess.PIPE, text=True).stdout
         identity = (f"package: name='{package}' versionCode='{doc.get(ANDROID + 'versionCode')}' "
                     f"versionName='{doc.get(ANDROID + 'versionName')}'")
@@ -184,7 +211,17 @@ def build(args):
             if line.startswith(("package:", "sdkVersion:", "targetSdkVersion:",
                                 "uses-permission:", "launchable-activity:")):
                 print(line)
-        os.replace(signed, output)
+        if args.side_by_side:
+            tree = run(tools / "aapt", "dump", "xmltree", candidate, "AndroidManifest.xml",
+                       stdout=subprocess.PIPE, text=True).stdout
+            if (f'"{PARALLEL_ID}.updates"' not in tree or f'"{LEGACY_ID}.updates"' in tree
+                    or f"launchable-activity: name='{LEGACY_ID}.MainActivity'" not in info):
+                raise SystemExit("Side-by-side launcher or update provider mismatch.")
+            for component in doc.findall("application/*"):
+                name = component.get(ANDROID + "name", "")
+                if name.startswith(".") and f'"{LEGACY_ID}{name}"' not in tree:
+                    raise SystemExit("Incorrect component namespace for " + name)
+        os.replace(candidate, output)
     print("APK:", output)
     print("SHA-256:", hashlib.sha256(output.read_bytes()).hexdigest())
 
@@ -192,7 +229,12 @@ def build(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, default=DEFAULT_SDK)
-    parser.add_argument("--signing-dir", type=Path, default=DEFAULT_KEYS)
+    signing = parser.add_mutually_exclusive_group()
+    signing.add_argument("--signing-dir", type=Path, default=DEFAULT_KEYS)
+    signing.add_argument("--unsigned", action="store_true",
+                         help="Build an aligned APK without accessing or creating any key")
+    parser.add_argument("--side-by-side", action="store_true",
+                        help="Use the separate X8 Monitor application ID and update authority")
     parser.add_argument("--project", type=Path, default=HERE)
     parser.add_argument("--output", type=Path, help="Defaults to build/X8-Monitor-v<versionName>.apk")
     os.umask(0o077)

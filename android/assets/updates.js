@@ -17,14 +17,15 @@ window.X8Updates=function({$,icon}){
   host.innerHTML=
     '<div class="panel pad releaseHero"><div class="row"><small>X8 MONITOR</small><span class="chip" id="feedTag"></span></div>'+
     '<div class="feedVersions"><div><span>Installed</span><strong id="installed"></strong></div>'+
-    '<div><span id="publishedLabel"></span><strong id="published"></strong></div></div>'+
+    '<div id="feedPublished"><span id="publishedLabel"></span><strong id="published"></strong></div></div>'+
+    '<p class="small" id="manualPackage" hidden></p>'+
     '<p id="feedStatus"></p>'+
     '<div class="feedDate" id="feedSuccess" hidden><span>Last successful check</span><time></time></div>'+
     '<div class="feedDate" id="feedTime" hidden><span>Last attempt</span><time></time></div></div>'+
     '<div id="readyCard" class="panel pad" hidden><small>UPDATE READY</small><h2 id="releaseName"></h2>'+
     '<p id="releaseNotes"></p><details><summary>Verification details</summary><p id="releaseHash"></p></details>'+
     '<p id="installHint" class="small"></p><button class="primary" data-feed="install"></button></div>'+
-    '<section id="feedSetup" class="panel pad"><h3>Connect GitHub</h3>'+
+    '<section id="feedSetup" class="panel pad" hidden><h3>Connect GitHub</h3>'+
     '<p>Use a fine-grained token for <strong>talha252/luxsin-x8</strong>. Select only this repository and give <strong>Contents</strong> read-only access.</p>'+
     '<button data-feed="github" class="updateLine">'+icon('lock')+'Create token on GitHub'+icon('next')+'</button>'+
     '<button data-feed="connect" class="primary">Connect on this phone</button>'+
@@ -78,7 +79,11 @@ window.X8Updates=function({$,icon}){
       day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   }
   function paint(s){
-    const available=!!s.version, linked=!!s.configured;
+    const manual=!!s.manualPackage, tr=document.documentElement.lang==='tr';
+    const available=!!s.version&&!manual, linked=available&&!!s.configured;
+    $('feedPublished').hidden=manual;
+    $('manualPackage').hidden=!manual;
+    put('manualPackage',s.manualPackage||'');
     const error=errors[s.result]||'', needsPermission=linked&&s.auto&&!s.allowed;
     // A failed check can leave a previously downloaded file on disk. Only the
     // current verified version or its pending installer retry is actionable.
@@ -92,11 +97,13 @@ window.X8Updates=function({$,icon}){
     $('published').classList.toggle('historyValue',!!stale);
     showDate('feedSuccess',known?s.success:0);
     showDate('feedTime',!known||stale?s.checked:0);
-    put('feedTag',!available?'Preview':s.installing?'Installing…':s.busy?'Checking…':error?'Review':
+    put('feedTag',manual?(tr?'Elle güncelleme':'Manual updates'):!available?'Preview':s.installing?'Installing…':s.busy?'Checking…':error?'Review':
       ready?'Verified':needsPermission?'Finish setup':s.auto?'Automatic':linked?'Paused':'Set up');
     $('feedTag').classList.toggle('ok',!error&&!s.busy&&(ready||(s.auto&&!needsPermission)));
     $('feedStatus').classList.toggle('warning',!!error&&!s.busy);
-    put('feedStatus',!available?'Open X8 Monitor on Android to manage updates.':
+    put('feedStatus',manual?(tr?'Bu uygulama ayrı kurulur. Otomatik güncelleme kullanılamaz.':
+      'This app installs separately. Automatic updates are unavailable.'):
+      !available?'Open X8 Monitor on Android to manage updates.':
       s.installing?'Android is installing the verified update. It may ask for confirmation.':
       s.busy?'Checking the private release and verifying files…':error||
       (ready?'A verified app update is ready.':!linked?'Set up automatic app updates.':
@@ -130,7 +137,7 @@ window.X8Updates=function({$,icon}){
     try { if(native){raw=native.state();s=JSON.parse(raw);} } catch(e){raw='{}';}
     const key=document.documentElement.lang+raw;
     if(key!==last){paint(s);last=key;}
-    if(native)timer=setTimeout(refresh,s.busy?650:1300);
+    if(native&&!s.manualPackage)timer=setTimeout(refresh,s.busy?650:1300);
   }
   for(const button of host.querySelectorAll('[data-feed]'))button.onclick=()=>action(button.dataset.feed);
   document.addEventListener('visibilitychange',refresh);

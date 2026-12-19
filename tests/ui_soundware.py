@@ -186,6 +186,17 @@ def run(browser, width, height, shots):
         ui('[data-feed=forget]').click()
         assert page.evaluate('calls.slice(-2)')==['install','forget']
         state(dict(configured=0,auto=0,ready='',checked=0,result='',published='',success=0))
+        # The side-by-side app must remain identifiable even at the same version.
+        state(dict(manualPackage='com.talha252.x8monitor'))
+        expect(ui('#manualPackage')).to_have_text('com.talha252.x8monitor')
+        expect(ui('#manualPackage')).to_be_visible()
+        expect(ui('#feedTag')).to_have_text('Manual updates')
+        for selector in ['#feedConfig', '#feedSetup', '#feedPublished', '#readyCard']:
+            expect(ui(selector)).to_be_hidden()
+        capture('manual')
+        state(dict(manualPackage=''))
+        expect(ui('#manualPackage')).to_be_hidden()
+        expect(ui('#feedSetup')).to_be_visible()
         page.keyboard.press('Escape')
         expect(ui('#tools')).to_be_hidden()
         assert not page.evaluate('fixture.reads.length')

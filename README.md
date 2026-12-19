@@ -6,8 +6,14 @@
 
 | Version | Where it stands |
 | --- | --- |
-| v0.24.1 · 2401 | [Verified on the private feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). Reopen the app or choose **App updates → Check now**. |
+| v0.24.1 · 2401 | [Verified on the original feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). Reopen the app or choose **App updates → Check now**. |
 | Installed on your phone | Check **App updates** on the device. [See the release history](CHANGELOG.md) for previous builds. |
+
+## Moving to the separate Android app
+
+**Keep the original installation.** The new X8 Monitor build has its own Android ID. Follow [Move your EQ library](android/docs/MIGRATION.md) before removing either installation. The published v0.24.1 feed still belongs to the original app.
+
+[Android checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml) run on pushes and pull requests. [Signing](android/BUILD.md#manual-release-build) requires a manual release run on main and owner approval. A build does not publish an update.
 
 ## Learn EQ without connecting
 

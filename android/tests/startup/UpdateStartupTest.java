@@ -103,6 +103,34 @@ public final class UpdateStartupTest extends URLStreamHandler {
         require(!Files.exists(Path.of("updates/incoming.apk")), "Temporary APK left behind");
     }
 
+    // Simulate a restored credential and a verified original APK under a different ID.
+    private void testSeparateInstall() throws Exception {
+        int before = checks, fetched = downloads, calls = callbacks;
+        long checked = app.prefs.getLong("checked", 0);
+        app.packageName = "com.talha252.x8monitor";
+        app.network.metered = false;
+        app.prefs.edit().remove("scheduled").remove("checked").apply();
+        Updates.resume(app);
+        Updates.mode(app, true);
+        require(!Updates.enabled(app) && !Updates.allowed(app) && !Updates.autoInstallable(app)
+                && !app.prefs.contains("scheduled"), "Separate app enabled legacy updates");
+        require(Json.parse(Updates.state(app)).equals(java.util.Map.of(
+                "version", "0.17.0", "manualPackage", app.packageName)), "Wrong separate app status");
+        require(!Updates.foreground(app, null, true, () -> callbacks++), "Startup check ran");
+        require(!Updates.foreground(app, null, false, () -> callbacks++), "Manual check ran");
+        require(!Updates.foreground(app, "github_pat_offline_fixture_value", false, () -> callbacks++),
+                "Legacy feed setup ran");
+        require(!Updates.background(app, new AtomicBoolean(), () -> callbacks++), "Background check ran");
+        Updates.notifyVerified(app, true);
+        Updates.confirm(app, (file, release) -> callbacks++);
+        awaitWorker();
+        require(checks == before && downloads == fetched && callbacks == calls && UpdateAlerts.delivered == 0,
+                "Separate app contacted the feed, notified or offered an install");
+        app.packageName = "com.lab.x8";
+        app.network.metered = true;
+        app.prefs.edit().putBoolean("scheduled", true).putLong("checked", checked).apply();
+    }
+
     private void test() throws Exception {
         launch("", 0, 0, 0); // Disconnected.
         app.prefs.edit().putString("credential", "fixture").apply();
@@ -120,6 +148,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
         require(UpdateAlerts.delivered == 0, "Background bypassed notification permission");
         require(Updates.autoInstallable(app), "Verified update should be eligible"); // Same day, still metered.
         require(Files.readString(READY).equals("abc"), "APK not staged");
+        testSeparateInstall();
         app.network.metered = false;
         require(!Updates.background(app, new AtomicBoolean(), () -> {}), "Recent background check ran");
         app.prefs.edit().remove("checked").apply();

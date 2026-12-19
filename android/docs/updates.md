@@ -1,6 +1,8 @@
-# X8 Monitor · private app updates
+# X8 Monitor · original app updates
 
-Reopen X8 Monitor with **Automatic updates** enabled. Startup checks run from v0.15 onward. To inspect a version or retry a failure, use **App updates** or **… → App updates** while monitoring. The app reads the [private GitHub feed](../../distribution/android/stable.json) on main. Only a promoted version with a higher version code can appear as an upgrade. Source commits, tags and the candidate manifest do not change the phone's result.
+This guide covers the original `com.lab.x8` installation. The repository is now public. The original client still requires a token. If **App updates** shows `com.talha252.x8monitor`, follow the [migration guide](MIGRATION.md). The separate Android build has no automatic feed or token setup.
+
+Reopen X8 Monitor with **Automatic updates** enabled. Startup checks run from v0.15 onward. To inspect a version or retry a failure, use **App updates** or **… → App updates** while monitoring. The app reads the [original GitHub feed](../../distribution/android/stable.json) on main. Only a promoted version with a higher version code can appear as an upgrade. Source commits, tags and the candidate manifest do not change the phone's result.
 
 Before a manual install, finish any [EQ audition](../../docs/EQ-Tutorial.md) and check the saved selection on the X8. Android may restart the app. An open editor draft lives in the current session. To keep a separate copy of saved AI EQ recipes and listening notes, [export the phone library](library.md#restore-and-privacy).
 

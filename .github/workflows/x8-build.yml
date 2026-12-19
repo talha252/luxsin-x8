@@ -1,0 +1,166 @@
+name: X8 Monitor Android
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Sign the side-by-side release on main and keep an encrypted build for 7 days
+        required: true
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  test:
+    name: Test and build unsigned APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      digest: ${{ steps.apk.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install missing Android SDK components
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/aapt" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - name: Project, firmware simulator, web and EQ library tests
+        run: |
+          python3 tests/check_project.py
+          make -j2 check
+      - name: Android and update isolation tests
+        run: python3 android/tests/run_native.py
+      - name: Build and inspect the separate Android identity without a keystore
+        id: apk
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 android/build_apk.py --unsigned --side-by-side --output build/unsigned.apk
+          echo "digest=$(sha256sum build/unsigned.apk | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Pass only a requested release candidate to the isolated signer
+        id: upload
+        if: >-
+          github.event_name == 'workflow_dispatch' && inputs.release &&
+          github.repository == 'talha252/luxsin-x8' && github.ref == 'refs/heads/main' &&
+          github.actor == 'talha252' && github.triggering_actor == 'talha252' && github.run_attempt == 1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-${{ github.run_id }}
+          path: build/unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    name: Sign and verify the owner's release
+    needs: test
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.release &&
+      github.repository == 'talha252/luxsin-x8' && github.ref == 'refs/heads/main' &&
+      github.actor == 'talha252' && github.triggering_actor == 'talha252' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: x8-android-signing
+    permissions: {}
+    steps:
+      # No checkout, build scripts, dependencies from the source tree or caches on this runner.
+      - name: Check the owner's public encryption key and tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
+          fi
+          if ! command -v age >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends age
+          fi
+          curl -fsS --proto '=https' --max-time 20 https://api.github.com/users/talha252/keys |
+            jq -er '.[] | select(.id == 154453398) | .key' > "$RUNNER_TEMP/owner.pub"
+          test "$(wc -l < "$RUNNER_TEMP/owner.pub")" -eq 1
+          test "$(ssh-keygen -lf "$RUNNER_TEMP/owner.pub" | awk '{print $2}')" = 'SHA256:i4tNP3vdMg5lX3n4d35vmiON8+tYM8hc85DhEmVUEeM'
+          age -R "$RUNNER_TEMP/owner.pub" < /dev/null > /dev/null
+      - name: Download the immutable artifact from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.test.outputs.artifact }}
+          path: ${{ runner.temp }}/candidate
+          merge-multiple: true
+      - name: Verify candidate digest, package, launcher, provider and alignment
+        env:
+          DIGEST: ${{ needs.test.outputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/candidate"
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          test -f unsigned.apk
+          test ! -L unsigned.apk
+          test "$(sha256sum unsigned.apk | cut -d' ' -f1)" = "$DIGEST"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/zipalign" -c 4 unsigned.apk
+          "$tools/aapt" dump badging unsigned.apk > "$RUNNER_TEMP/badging"
+          grep -E "^package: name='com\.talha252\.x8monitor' versionCode='[1-9][0-9]*' versionName='[0-9]+\.[0-9]+\.[0-9]+' " "$RUNNER_TEMP/badging"
+          grep -F "launchable-activity: name='com.lab.x8.MainActivity'" "$RUNNER_TEMP/badging"
+          "$tools/aapt" dump xmltree unsigned.apk AndroidManifest.xml | grep -E 'android:authorities.*="com\.talha252\.x8monitor\.updates"'
+          if "$tools/apksigner" verify unsigned.apk >/dev/null 2>&1; then
+            echo 'Unexpected signed input'
+            exit 1
+          fi
+      - name: Check certificate pin and sign in temporary storage
+        shell: bash
+        env:
+          STORE: ${{ secrets.X8_RELEASE_KEYSTORE_B64 }}
+          STORE_PASS: ${{ secrets.X8_RELEASE_STORE_PASSWORD }}
+          PIN: 6d93ec33c33115cd0d8fcffc1d497cb576eaf848dfdfba5ca7d379f6f522776d
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$STORE"
+          test -n "$STORE_PASS"
+          dir="$(mktemp -d "$RUNNER_TEMP/signing.XXXXXXXX")"
+          trap 'rm -rf -- "$dir"' EXIT
+          printf '%s' "$STORE" | base64 --decode > "$dir/monitor.p12"
+          unset STORE
+          cert="$(keytool -exportcert -keystore "$dir/monitor.p12" -storetype PKCS12 -storepass:env STORE_PASS -alias monitor | sha256sum | cut -d' ' -f1)"
+          test "$cert" = "$PIN"
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" sign --ks "$dir/monitor.p12" --ks-key-alias monitor \
+            --ks-pass env:STORE_PASS --v4-signing-enabled false \
+            --out "$dir/release.apk" "$RUNNER_TEMP/candidate/unsigned.apk"
+          unset STORE_PASS
+          rm -f "$dir/monitor.p12"
+          "$tools/zipalign" -c 4 "$dir/release.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$dir/release.apk" > "$dir/report"
+          grep -Fx 'Number of signers: 1' "$dir/report"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $PIN" "$dir/report"
+          grep -E '^Verified using v2 scheme .*: true$' "$dir/report"
+          grep -E '^Verified using v3 scheme .*: true$' "$dir/report"
+          digest="$(sha256sum "$dir/release.apk" | cut -d' ' -f1)"
+          age -R "$RUNNER_TEMP/owner.pub" -o "$RUNNER_TEMP/X8-Monitor.apk.age" "$dir/release.apk"
+          {
+            echo '## X8 Monitor · verified release build'
+            grep '^package: ' "$RUNNER_TEMP/badging" | cut -d"'" -f2,4,6 --output-delimiter=' · '
+            echo
+            echo "APK SHA-256 $digest"
+            echo
+            echo "Certificate SHA-256 $PIN"
+            echo
+            echo 'Encrypted for the owner. No update feed changed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain only the encrypted signed build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: x8-owner-${{ github.run_id }}
+          path: ${{ runner.temp }}/X8-Monitor.apk.age
+          if-no-files-found: error
+          retention-days: 7

@@ -27,7 +27,13 @@ final class Updates {
         return c.getSharedPreferences("app-updates", Context.MODE_PRIVATE);
     }
 
+    // The existing feed only publishes APKs for the original application ID.
+    static boolean supportsFeed(Context c) {
+        return "com.lab.x8".equals(c.getPackageName());
+    }
+
     static boolean enabled(Context c) {
+        if (!supportsFeed(c)) return false;
         SharedPreferences p = prefs(c);
         return p.contains("credential") && p.getBoolean("auto", false);
     }
@@ -60,6 +66,7 @@ final class Updates {
     }
 
     static void resume(Context c) {
+        if (!supportsFeed(c)) return;
         Context app = c.getApplicationContext();
         SharedPreferences p = prefs(app);
         if (p.contains("ready") && staged(app, installed(app).versionCode) == null && !busy.get()) {
@@ -72,11 +79,15 @@ final class Updates {
 
     // Only allowlisted status fields cross the bridge. Release text is displayed as plain text.
     static String state(Context c) {
-        SharedPreferences p = prefs(c);
         PackageInfo here = installed(c);
-        ReleaseFeed f = p.contains("ready") ? staged(c, here.versionCode) : null;
         Map<String,Object> s = new LinkedHashMap<>();
         s.put("version", here.versionName);
+        if (!supportsFeed(c)) {
+            s.put("manualPackage", c.getPackageName());
+            return Json.encode(s);
+        }
+        SharedPreferences p = prefs(c);
+        ReleaseFeed f = p.contains("ready") ? staged(c, here.versionCode) : null;
         s.put("configured", p.contains("credential") ? 1 : 0);
         s.put("auto", enabled(c) ? 1 : 0);
         s.put("scheduled", p.getBoolean("scheduled", false) ? 1 : 0);
@@ -99,7 +110,7 @@ final class Updates {
     }
 
     static boolean allowed(Context c) {
-        try { return c.getPackageManager().canRequestPackageInstalls(); }
+        try { return supportsFeed(c) && c.getPackageManager().canRequestPackageInstalls(); }
         catch (RuntimeException blocked) { return false; }
     }
 
@@ -122,7 +133,7 @@ final class Updates {
     }
 
     static void mode(Context c, boolean enable) {
-        if (busy.get() || InstallSession.active() || !prefs(c).contains("credential")) return;
+        if (!supportsFeed(c) || busy.get() || InstallSession.active() || !prefs(c).contains("credential")) return;
         if (!enable) UpdateAlerts.clear(c);
         prefs(c).edit().putBoolean("auto", enable).putBoolean("scheduled", UpdateJob.schedule(c, enable)).apply();
     }
@@ -165,6 +176,7 @@ final class Updates {
     // No metering or time gate in the foreground. Only a successful read of the
     // current private feed can trigger automatic installation, never stale state.
     static boolean foreground(Context c, String newToken, boolean automatic, Runnable ready) {
+        if (!supportsFeed(c)) return false;
         Context app = c.getApplicationContext();
         AtomicBoolean verified = new AtomicBoolean();
         return submit(() -> {
@@ -186,9 +198,10 @@ final class Updates {
     }
 
     static boolean autoInstallable(Context c) {
+        if (!enabled(c)) return false;
         SharedPreferences p = prefs(c);
         ReleaseFeed release = staged(c, installed(c).versionCode);
-        return enabled(c) && "ready".equals(p.getString("result", "")) && release != null
+        return "ready".equals(p.getString("result", "")) && release != null
                 && release.versionCode > p.getLong("dismissed", 0);
     }
 
@@ -260,6 +273,7 @@ final class Updates {
     interface InstallReady { void verified(File file, ReleaseFeed release); }
 
     static void confirm(Context c, InstallReady callback) {
+        if (!supportsFeed(c)) return;
         Context app = c.getApplicationContext();
         submit(() -> {
             ReleaseFeed f = staged(app, installed(app).versionCode);

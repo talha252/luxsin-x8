@@ -50,6 +50,8 @@ public final class UpdatePanel {
 
     UpdatePanel(MainActivity activity) { this.owner = activity; }
     void resume() {
+        // Leave the bridge read-only and never start polling on other variants.
+        if (!Updates.supportsFeed(owner)) return;
         active = true;
         Updates.resume(owner);
         UpdateLaunch.Next next = launch.resume(Updates.enabled(owner), Updates.allowed(owner));
