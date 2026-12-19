@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.net.Network;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,6 +12,9 @@ import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import java.io.IOException;
+import java.net.HttpURLConnection;
+import java.net.Proxy;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -173,7 +177,12 @@ public final class LockDialActivity extends AssetActivity {
     }
 
     private void begin(String kind, int id, boolean step, String expected, int token, long expires) {
-        X8Client job = new X8Client(grant.host, kind)
+        // Same local route as the dashboard: Wi-Fi+ may make mobile data the default.
+        final Network network = X8Discovery.active(this);
+        X8Client job = (network != null ? new X8Client(grant.host, kind, url -> {
+                    if (!network.equals(X8Discovery.active(this))) throw new IOException();
+                    return (HttpURLConnection) network.openConnection(url, Proxy.NO_PROXY);
+                }) : new X8Client(grant.host, kind))
                 .pin(getSharedPreferences("local", MODE_PRIVATE).getString("x8Identity", ""));
         if (step) X8WidgetProvider.writing(job);
         current = job;

@@ -54,6 +54,9 @@
     if(d.version!==null)lines.push('Firmware ID '+d.version);
     if(d.total!==null)lines.push('Presets '+d.total+' | Unreadable '+d.unreadable);
     lines.push('Reconnects '+d.recovered);
+    let problem='';
+    try{problem=String(w.X8?.lastProblem?.()||'').slice(0,600);}catch(e){}
+    if(problem)lines.push('Last app problem '+problem);
     return lines.join('\n');
   }
   function resetData(){
@@ -63,7 +66,7 @@
       reason:'',eqError:'',eqLoading:false,eqAt:0,events:[],checks:0,latency:null,observed:0,checked:0};
   }
   let v=resetData(), timer, serial=0, active=null, nativeActive=true, queued=false;
-  let wantState=false, wantEq=false, eqVisible=false, failuresInRow=0, lastEqTry=0, ready=false;
+  let wantState=false, wantEq=false, eqVisible=false, failuresInRow=0, lastEqTry=0, ready=false, graceUsed=false;
   let mismatch=false, lastCounter, retryEq=false, retriedEq=false, lost=false;
   let change=null;
   const visible=()=>nativeActive&&!document.hidden;
@@ -556,7 +559,7 @@
       invalidateEq();
     }
     if(data.msgCount!==undefined)lastCounter=data.msgCount;
-    v.reason='';v.state=data;v.observed=v.checked=now();v.live=true;failuresInRow=0;
+    v.reason='';v.state=data;v.observed=v.checked=now();v.live=true;failuresInRow=0;graceUsed=false;
     if(retryEq){wantEq=eqVisible;retriedEq=eqVisible;retryEq=false;}
   }
   w.x8Reply=function(id,ok,data){
@@ -602,6 +605,13 @@
       return;
     }
     if(!ok){
+      // Phone Wi-Fi drops single replies, especially with power saving or
+      // Wi-Fi+. Repeat one fast read quietly before reporting a loss. Writes
+      // are never repeated and the freshness windows still gate every change.
+      if((k==='counter'||k==='state')&&v.live&&!graceUsed&&!change&&!check&&v.peqAction!=='verifying'&&
+          ['timeout','offline','http'].includes(data)&&elapsed<4000){
+        graceUsed=true;wantState=true;schedule(400);return;
+      }
       clearBluetooth();
       if(change){
         if(change.selection)v.modeResult='unconfirmed';
@@ -700,7 +710,7 @@
     pump();
   }
   function connect(ip,demo,mode='manual'){
-    cancel();v=resetData();v.ip=ip;v.demo=!!demo;failuresInRow=0;eqVisible=wantEq=false;lastEqTry=0;
+    cancel();v=resetData();v.ip=ip;v.demo=!!demo;failuresInRow=0;graceUsed=false;eqVisible=wantEq=false;lastEqTry=0;
     lost=retryEq=retriedEq=mismatch=false;lastCounter=undefined;
     if(demo){
       cancelNative();
@@ -743,6 +753,12 @@
   }
   ready=visible();
   w.x8Lifecycle=on=>{nativeActive=on;resume();};
+  // Native reports a local network again. Read now instead of waiting out the
+  // back-off. Only a lost read session qualifies; no write is replayed.
+  w.x8NetworkBack=()=>{
+    if(!v.connected||v.demo||v.live||active||change||!visible())return;
+    failuresInRow=0;wantState=true;schedule(0);
+  };
   document.addEventListener('visibilitychange',resume);
   w.Monitor={
     volumeGesture,

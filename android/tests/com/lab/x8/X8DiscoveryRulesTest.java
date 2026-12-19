@@ -3,6 +3,9 @@ package com.lab.x8;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 
 /** Synthetic packets and literal addresses only. No DNS, traffic or Android services. */
 public final class X8DiscoveryRulesTest {
@@ -96,7 +99,30 @@ public final class X8DiscoveryRulesTest {
         check(!X8DiscoveryRules.mdns(longName, longName.length, 0xeafe, sender));
     }
 
+    // Network names stand in for Android Network objects.
+    private static void route() {
+        Map<String,Integer> kinds = new HashMap<>();
+        kinds.put("wifi", X8DiscoveryRules.LOCAL);
+        kinds.put("eth", X8DiscoveryRules.LOCAL);
+        kinds.put("cell", X8DiscoveryRules.OTHER);
+        kinds.put("vpn", X8DiscoveryRules.VPN);
+        java.util.function.ToIntFunction<String> kind = n -> kinds.getOrDefault(n, X8DiscoveryRules.OTHER);
+        // Wi-Fi is the default.
+        check("wifi".equals(X8DiscoveryRules.route("wifi", kind, Arrays.asList("cell", "wifi"))));
+        // Wi-Fi+ moved the default to mobile data while Wi-Fi stays connected.
+        check("wifi".equals(X8DiscoveryRules.route("cell", kind, Arrays.asList("cell", "wifi"))));
+        check("eth".equals(X8DiscoveryRules.route(null, kind, Arrays.asList(null, "cell", "eth", "wifi"))));
+        // Mobile data only, or nothing at all.
+        check(X8DiscoveryRules.route("cell", kind, Arrays.asList("cell")) == null);
+        check(X8DiscoveryRules.route(null, kind, Collections.<String>emptyList()) == null);
+        // A VPN default is never bypassed, even with Wi-Fi underneath.
+        check(X8DiscoveryRules.route("vpn", kind, Arrays.asList("vpn", "wifi")) == null);
+        // A VPN that is not the default is never chosen.
+        check("wifi".equals(X8DiscoveryRules.route("cell", kind, Arrays.asList("vpn", "wifi"))));
+    }
+
     public static void main(String[] args) throws Exception {
+        route();
         subnet();
         discovery();
         mdns();

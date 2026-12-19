@@ -4,13 +4,16 @@ import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.function.ToIntFunction;
 import java.util.regex.Pattern;
 
 /** Discovery yields hints, never a trusted identity. Only syncData can confirm a device. */
 final class X8DiscoveryRules {
     static final int MAX_HINTS = 6;
     static final int MAX_PACKET = 2048;
+    static final int OTHER = 0, LOCAL = 1, VPN = 2;
     private static final Pattern MODEL = Pattern.compile(
             "(?i)(?:^|[^a-z0-9])luxsin[ ._-]*x[ ._-]*8(?:$|[^a-z0-9])");
     private static final byte[] NAME = "\011Luxsin-X8\005local\000".getBytes(StandardCharsets.US_ASCII);
@@ -116,4 +119,16 @@ final class X8DiscoveryRules {
         return false;
     }
 
+
+    // Default network first. If it is mobile data (or missing), take the first
+    // connected Wi-Fi or Ethernet network. A VPN default stays authoritative.
+    static <T> T route(T preferred, ToIntFunction<T> kind, List<T> all) {
+        if (preferred != null) {
+            int k = kind.applyAsInt(preferred);
+            if (k == VPN) return null;
+            if (k == LOCAL) return preferred;
+        }
+        for (T network : all) if (network != null && kind.applyAsInt(network) == LOCAL) return network;
+        return null;
+    }
 }

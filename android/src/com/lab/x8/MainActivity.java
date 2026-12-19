@@ -8,7 +8,10 @@ import android.content.ClipboardManager;
 import android.content.ClipData;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -78,6 +81,7 @@ public final class MainActivity extends AssetActivity {
     private X8Client active;
     private Future<?> task;
     private Runnable deadline;
+    private ConnectivityManager.NetworkCallback networkWatch;
     private Runnable pendingBack;
     private Runnable unregisterBack;
     private UpdatePanel updatePanel;
@@ -296,6 +300,11 @@ public final class MainActivity extends AssetActivity {
             if (text.isEmpty()) prefs.edit().remove("speakerSetup").apply();
             else prefs.edit().putString("speakerSetup", text).apply();
             return true;
+        }
+
+        // Message-free note of the last crash or renderer loss, for the read-only check report.
+        @JavascriptInterface public String lastProblem() {
+            return getSharedPreferences("local", MODE_PRIVATE).getString("lastProblem", "");
         }
 
         @JavascriptInterface public String getListeningProfile() {
@@ -600,14 +609,17 @@ public final class MainActivity extends AssetActivity {
                        String expected, int token, long expires) {
         final boolean linking = operation == Operation.LINK;
         final boolean automatic = linking && "saved".equals(expected);
-        final Network network = automatic ? X8Discovery.active(this) : null;
+        // Every request goes over the local network, even when Android has
+        // moved its default to mobile data. Without one (for example behind
+        // a VPN) manual addresses keep the default route.
+        final Network network = X8Discovery.active(this);
         if (automatic && network == null) {
             reply(id, false, "\"offline\"");
             return;
         }
-        // A Wi-Fi handover must not redirect an automatic connection or
-        // allow a response from the previous network to replace the saved IP.
-        final X8Client job = automatic ? new X8Client(host, kind, url -> {
+        // A Wi-Fi handover must not redirect a job or allow a response from
+        // the previous network to replace the saved IP.
+        final X8Client job = network != null ? new X8Client(host, kind, url -> {
             if (!network.equals(X8Discovery.active(this))) throw new IOException();
             return (HttpURLConnection) network.openConnection(url, Proxy.NO_PROXY);
         }) : new X8Client(host, kind);
@@ -634,33 +646,41 @@ public final class MainActivity extends AssetActivity {
         task = worker.submit(() -> {
             java.util.function.BooleanSupplier current = () -> foreground && session.get() == token
                     && SystemClock.elapsedRealtime() < expires;
-            final X8Client.Result result;
-            switch (operation) {
-                case LINK:
-                case READ: result = job.read(); break;
-                case ENABLE_PEQ:
-                    result = job.enablePeq(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case SELECT_PEQ:
-                    result = job.selectPeq(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case CHANGE_CONTROL:
-                    result = job.changeControl(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case DEVICE_TOOL:
-                    result = job.deviceTool(expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case LIVE_EQ:
-                    result = applyEq(job, archiveKey(), expected, () -> current.getAsBoolean()
-                            && focusToken == focusLosses && unlocked());
-                    break;
-                case STEP_VOLUME: result = job.stepVolume(expected, current, System::nanoTime); break;
-                default: throw new AssertionError();
+            X8Client.Result outcome;
+            // An unexpected fault must not leave the screen waiting for the 8 s
+            // deadline. Report it at once as unconfirmed and keep a private note.
+            try {
+                switch (operation) {
+                    case LINK:
+                    case READ: outcome = job.read(); break;
+                    case ENABLE_PEQ:
+                        outcome = job.enablePeq(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case SELECT_PEQ:
+                        outcome = job.selectPeq(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case CHANGE_CONTROL:
+                        outcome = job.changeControl(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case DEVICE_TOOL:
+                        outcome = job.deviceTool(expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case LIVE_EQ:
+                        outcome = applyEq(job, archiveKey(), expected, () -> current.getAsBoolean()
+                                && focusToken == focusLosses && unlocked());
+                        break;
+                    case STEP_VOLUME: outcome = job.stepVolume(expected, current, System::nanoTime); break;
+                    default: throw new AssertionError();
+                }
+            } catch (RuntimeException fault) {
+                if (!Thread.currentThread().isInterrupted()) note(this, CrashNote.describe(fault, "worker"));
+                outcome = X8Client.Result.failure("invalid_data");
             }
+            final X8Client.Result result = outcome;
             ui.post(() -> {
                 if (job != active || !foreground || page == null || session.get() != token) return;
                 ui.removeCallbacks(deadline);
@@ -742,6 +762,33 @@ public final class MainActivity extends AssetActivity {
         closer.execute(old::disconnect);
     }
 
+    // While in the foreground, tell the dashboard when a local network returns so a
+    // lost session is read again at once. Only reads follow; nothing is replayed.
+    private void watchNetwork(boolean on) {
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        if (cm == null) return;
+        if (networkWatch != null) {
+            try { cm.unregisterNetworkCallback(networkWatch); } catch (RuntimeException ignored) { }
+            networkWatch = null;
+        }
+        if (!on) return;
+        final int token = session.get();
+        ConnectivityManager.NetworkCallback watch = new ConnectivityManager.NetworkCallback() {
+            @Override public void onAvailable(Network network) {
+                ui.post(() -> {
+                    if (networkWatch != this || !foreground || page == null || token != session.get()) return;
+                    page.evaluateJavascript("if(window.x8NetworkBack)window.x8NetworkBack()", null);
+                });
+            }
+        };
+        try {
+            cm.registerNetworkCallback(new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET).build(), watch);
+            networkWatch = watch;
+        } catch (RuntimeException unavailable) { /* Too many callbacks or no permission: polling still recovers. */ }
+    }
+
     @Override protected void onResume() {
         super.onResume();
         LockDialSession.revoke();
@@ -752,6 +799,7 @@ public final class MainActivity extends AssetActivity {
         openRequestedScreen();
         page.evaluateJavascript("if(window.x8Lifecycle)window.x8Lifecycle(true);", null);
         if (loadedDashboard) page.evaluateJavascript("if(window.x8StartLink)window.x8StartLink()", null);
+        watchNetwork(true);
         files.resume();
         trackLevel.resume();
         meter.resume();
@@ -759,6 +807,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override protected void onPause() {
         foreground = false;
+        watchNetwork(false);
         finder.stop();
         review = null;
         session.incrementAndGet();
@@ -781,6 +830,7 @@ public final class MainActivity extends AssetActivity {
 
     @Override void closing() {
         foreground = false;
+        watchNetwork(false);
         finder.close();
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();

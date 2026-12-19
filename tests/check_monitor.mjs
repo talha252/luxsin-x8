@@ -83,7 +83,7 @@ function rig({bridge=true,hidden=false,control=true}={}) {
   return {
     m, v:m.view, reads, writes, paints, saves, stops, tick, idle, answer, live, current, verifyReads,
     hide(on) { document.hidden=on; visibility(); },
-    native:window.x8Lifecycle,reply:window.x8Reply
+    native:window.x8Lifecycle,reply:window.x8Reply,networkBack:()=>window.x8NetworkBack()
   };
 }
 
@@ -200,6 +200,10 @@ test('Loss of connection keeps previous data stale, backs off and revalidates',(
   const original=r.v().observed;
   r.tick(1000);
   r.answer('counter','offline',false);
+  // The first dropped reply is repeated quietly before a loss is reported.
+  assert(r.v().live && !r.v().reason);
+  r.tick(400);
+  r.answer('state','offline',false);
   const failures=r.v().events.length;
   const delays=[2000,4000,8000,15000,15000];
   for(const [n,delay] of delays.entries()){
@@ -356,8 +360,72 @@ test('A counter change during the 4 s cooldown clears old EQ and gets a fresh sn
   assert.equal(r.v().peq.msgCount,200);
   r.tick(1000);
   r.answer('counter','offline',false);
+  r.tick(400);
+  r.answer('state','offline',false);
   assert.equal(r.v().peq,null);
   assert.equal(r.v().eqAt,0);
+});
+
+test('A single dropped read is repeated quietly once, never for a write',()=>{
+  for(const code of ['offline','timeout','http']){
+    const r=rig();
+    r.live();
+    const events=r.v().events.length,observed=r.v().observed;
+    r.tick(1000);
+    r.answer('counter',code,false);
+    assert(r.v().live && !r.v().reason);
+    assert.equal(r.v().events.length,events);
+    // The repeat is a full status read, so a missed counter change cannot hide.
+    r.idle(399);
+    r.tick(1);
+    r.answer('state',state());
+    assert(r.v().live && r.v().observed>observed);
+    assert.equal(r.v().events.length,events);
+    // The allowance resets after success; two drops in a row still report a loss.
+    r.tick(1000);
+    r.answer('counter',code,false);
+    assert(r.v().live);
+    r.tick(400);
+    r.answer('state',code,false);
+    assert(!r.v().live && r.v().reason);
+    assert.equal(r.writes.length,0);
+  }
+});
+
+test('A returning network triggers an immediate read only for a lost session',()=>{
+  const r=rig();
+  r.live();
+  // Live session: no extra read.
+  r.tick(500);
+  const count=r.reads.length;
+  r.networkBack();
+  assert.equal(r.reads.length,count);
+  r.tick(500);
+  r.answer('counter','offline',false);
+  r.tick(400);
+  r.answer('state','offline',false);
+  assert(!r.v().live);
+  // Back-off would wait 2 s; the network callback reads at once.
+  r.networkBack();
+  r.tick(0);
+  r.answer('state',state());
+  assert(r.v().live && !r.v().reason);
+  // A disconnected or demo monitor ignores the callback.
+  r.m.stop();
+  const after=r.reads.length;
+  r.networkBack();r.tick(5000);
+  assert.equal(r.reads.length,after);
+  assert.equal(r.writes.length,0);
+});
+
+test('A slow failure near the deadline reports the loss without another wait',()=>{
+  const r=rig();
+  r.live();
+  r.tick(1000);
+  const job=r.current();
+  r.idle(4000);
+  r.reply(job.id,false,'timeout');
+  assert(!r.v().live && r.v().reason);
 });
 
 test('Repeated mismatched snapshots stop after a single automatic PEQ reconciliation',()=>{

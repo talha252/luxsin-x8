@@ -24,6 +24,7 @@ import java.net.NetworkInterface;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -47,20 +48,28 @@ final class X8Discovery {
         app = context.getApplicationContext();
     }
 
+    // The network that reaches the X8. Wi-Fi+ or a failed internet check can
+    // make mobile data the default while Wi-Fi stays connected, so a local
+    // Wi-Fi or Ethernet network is used directly. A VPN default is never
+    // bypassed.
     static Network active(Context context) {
         try {
             ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
-            Network network = cm.getActiveNetwork();
-            if (network == null) return null;
-            NetworkCapabilities caps = cm.getNetworkCapabilities(network);
-            if (caps == null || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
-                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return null;
-            return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
-                    || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? network : null;
+            return X8DiscoveryRules.route(cm.getActiveNetwork(), n -> kind(cm.getNetworkCapabilities(n)),
+                    Arrays.asList(cm.getAllNetworks()));
         } catch (RuntimeException unavailable) {
             return null;
         }
+    }
+
+    private static int kind(NetworkCapabilities caps) {
+        if (caps == null) return X8DiscoveryRules.OTHER;
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return X8DiscoveryRules.VPN;
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) return X8DiscoveryRules.OTHER;
+        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+                ? X8DiscoveryRules.LOCAL : X8DiscoveryRules.OTHER;
     }
 
     private LinkAddress address(Network network) {
