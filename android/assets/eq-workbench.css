@@ -53,3 +53,61 @@ border-radius:22px;box-shadow:0 24px 100px #000b;overflow:hidden;overscroll-beha
  .wbContent{grid-row:2}.wbInfo{margin:6px 0}
 }
 @media(max-height:420px) and (max-width:609px){#eqWorkbench[open]{display:block;overflow:auto}.wbContent{overflow:visible}.wbFoot{padding-block:7px}}
+
+/* A single Studio destination. Its modes occupy the existing header inset
+   so the response plot and listening controls keep their original height. */
+body:is([data-screen=equalizer],[data-screen=studio]) header :is(.logo,#openVis,#openRack){display:none}
+body:is([data-screen=equalizer],[data-screen=studio]) main header{gap:5px}
+#studioNav{display:flex;flex:1;align-items:center;gap:2px;min-width:0;padding:2px;
+  background:#171d22;border:1px solid #333c44;border-radius:15px}
+#studioNav button{flex:1;min-width:0;min-height:44px;padding:0 4px;display:flex;align-items:center;
+  justify-content:center;gap:6px;font-size:14px;font-weight:560;white-space:nowrap;border-radius:11px;color:#b9c4cb}
+#studioNav button.active,#studioNav button[aria-pressed=true]{background:#383024;color:var(--gold)}
+#studioNav .i{width:17px;height:17px}
+#studioNav [data-tab] .i{color:var(--mint)}
+@media(max-width:454px){
+ #studioNav button{font-size:13px;padding:0 1px}
+ #studioNav .i{display:none}
+ body:is([data-screen=equalizer],[data-screen=studio]) header #status:enabled{padding:0;justify-content:center;min-width:44px}
+ body:is([data-screen=equalizer],[data-screen=studio]) header #status .i{display:none}
+}
+@media(max-width:374px){
+ body:is([data-screen=equalizer],[data-screen=studio]) header #status span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ body:is([data-screen=equalizer],[data-screen=studio]) header #status i{width:9px;height:9px}
+ #studioNav button{font-size:12px}
+}
+
+.wbTools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#eqWorkbench .wbTools button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;
+  border:1px solid #344248;background:#1c252a;color:#d3dde1;font-size:13px;padding:3px;position:relative}
+.wbTools .i{width:17px;height:17px;flex-shrink:0;color:var(--mint)}
+#eqWorkbench .wbTools #wbAssist{color:var(--mint);background:#16312a;border-color:#32574e}
+#wbHistory.wbRecover:after{content:'';position:absolute;right:3px;top:3px;width:6px;height:6px;background:var(--gold);border-radius:50%}
+#eqWorkbench .wbTools button:disabled{opacity:.48}
+@media(max-width:412px){
+ #eqWorkbench .wbTools button{gap:3px;flex-direction:column;font-size:12px;line-height:1.1}
+}
+@media(max-width:360px){
+ #eqWorkbench #wbTitle{font-size:16px}
+ #eqWorkbench .wbTools button{font-size:11px}
+}
+@media(max-height:735px){
+ #eqWorkbench .wbContent{gap:6px;padding-block:6px}
+ #eqWorkbench .wbTop,#eqWorkbench .wbFoot{padding-block:4px}
+ #eqWorkbench .wbListen{margin-bottom:5px}
+ #wbStatus{font-size:12px;margin:0 0 5px}
+}
+#bandListen{border-radius:22px;color:var(--text);background:#171f24;border:1px solid #334049;
+  width:min(390px,94vw);padding:18px;max-height:94dvh;overscroll-behavior:contain;font-variant-numeric:tabular-nums}
+#bandListen::backdrop{background:#030608cc}
+.bandHeading,.bandFilter,.bandChoices,#bandSolo{display:flex;align-items:center;gap:10px}
+.bandHeading{color:var(--gold)}
+.bandHeading h2{font-size:20px}
+.bandFilter{justify-content:space-between;border-block:1px solid var(--line);padding-block:16px;
+  margin-block:16px;color:var(--mint);font-weight:550;font-size:16px}
+.bandFilter strong{color:var(--text);font-size:19px}
+#bandListen button{font-size:14px;min-height:52px;color:var(--text);background:#253037;flex:1;border:1px solid #3b494f;padding:6px}
+#bandListen button[aria-pressed=true]{color:var(--mint);background:#14332c;border-color:#428775}
+#bandListen #bandSolo{margin-top:9px;width:100%;justify-content:center}
+#bandStatus{font-size:14px;min-height:3.8em;color:var(--muted);margin-block:14px}
+#bandListen #bandDone{background:var(--gold);color:#281910;border:0;width:100%}

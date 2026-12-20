@@ -4,7 +4,7 @@
 
 **Try one change at a time.** Imagine that a familiar voice sounds boxy. Use the example below to learn what a cut around 340 Hz looks like. Your room, speakers and headphones may need a different change.
 
-The examples show the touch editor introduced in **v0.25.0**, also used in **v0.26.0**. In the original **v0.24.1** app the gain field sits directly below the graph. [Check your installation](../android/docs/MIGRATION.md) if the controls look different. The five practice steps use simulated readings. They run silently, leave the microphone off and make no changes to the X8 or your library.
+**Using v0.27.0?** Start with the five-step practice lesson below. Then open [EQ Studio](#practice-in-eq-studio) to try the graph, history and AI tools. The earlier screenshots come from v0.24.1 and v0.25.0. [Check your installation](../android/docs/MIGRATION.md) if the controls differ. Practice runs silently, leaves the microphone off and changes nothing on the X8 or in your library.
 
 ## Practice offline
 
@@ -50,9 +50,29 @@ The example also boosts 90 Hz by **2.5 dB** and 2.1 kHz by **1.8 dB**. The app r
 
 **Finish** or **Close** clears the example. You can repeat the exercise whenever you like.
 
+## Practice in EQ Studio
+
+After the lesson, choose **Explore demo → EQ Studio → Edit** to try a longer session. The demo stays silent. On a connected X8, keep **Live** off while learning the graph.
+
+| 1 · Find the band | 2 · Expand the graph |
+| --- | --- |
+| [![Studio editor with the second band selected at 310 Hz](../reports/studio-27.png)](../reports/studio-27.png) | [![Full-screen graph with four colored band responses and a ruler](../reports/graph-27.png)](../reports/graph-27.png) |
+| This simulated preset starts with band 2 at 310 Hz, −2.2 dB and Q 1.35. | The expand icon sits beside **Look**. All three fine controls stay available in full screen. |
+
+1. Select an active peak. Tap the palette marked [**Look**](../reports/look-27.png) below the graph. Choose one of ten themes and turn on **Individual bands**. Follow the selected band's color as you adjust gain. The solid line combines all the filters. The dashed line shows the original.
+2. Tap the expand icon. Pinch around the peak, then move both fingers together to pan. Tap the zoom factor to fit the curve again. Back exits full screen. One finger still edits a band.
+3. Tap **Q** and move the ruler. Each mark changes Q by 0.01. Watch the peak narrow as Q increases. Try **Undo**. Tap **Headroom** to see the modeled peak, preamp and required trim.
+4. Open **History**, enter a name such as “Before vocals” and tap **Save**. Try an edit, then **History → Load**. Use **Resume** to recover an interrupted draft on the same X8, output and starting preset.
+5. In **Edit**, tap **AI EQ** and enter “Clearer vocals and less bass”. Tap **Review changes**, try **Gentle** and exclude one suggestion. Check the proposed trim. **Use in draft** accepts the selected changes. **Undo** reverses them together. See [how the local suggestions work](../android/docs/ai-recommendations.md).
+
+| Review a suggestion | Compare by ear |
+| --- | --- |
+| [![Three proposed adjustments and a change to the preamp](../reports/assist-27.png)](../reports/assist-27.png) | [![Blind listening screen with A selected and the mapping hidden](../reports/blind-27.png)](../reports/blind-27.png) |
+| This example includes **Softer S sounds** as a third goal. Tap its row to leave it out. Check the new preamp before accepting. | On a connected X8, listen to the same passage on A and B before voting. Even with an estimated gap of 0.00 dB, the music can sound louder on one curve. |
+
 ## Listen on the X8
 
-The next controls can change playback. Use a familiar passage at a comfortable level. The two images below show v0.25.0. The save review further down uses a one-band v0.24.1 example.
+The next controls can change playback. Use a familiar passage at a comfortable level. The preset browser images below show v0.25.0. In v0.27.0, reach it through **EQ Studio → Presets**. The save review further down uses a one-band v0.24.1 example.
 
 | Browse the saved presets | Edit a copy |
 | --- | --- |
@@ -65,7 +85,13 @@ The next controls can change playback. Use a familiar passage at a comfortable l
 4. For hands-on tuning, turn **Live** on deliberately. A valid graph or ruler drag sends its preview when you lift your finger. A ruler tap or Undo can also preview. After editing in **More**, tap **Done** inside the panel and then **B Edited**. Turn Live off before making several changes. Turning it off alone does not restore the saved sound.
 5. To leave without saving a temporary preview, use **Done → Restore & discard** when offered. An uncommitted draft can be lost when you leave.
 
-### Save only when you prefer B
+### Listen to one filter or compare blind
+
+**Band** lets you switch between **With band** and **Without band** while the other filters stay active. Try **Only this filter** to hear the music with just that filter and the same preamp. **Restore & close** sends the saved sound again.
+
+In **Blind A/B**, the letters change meaning. The app randomizes which side holds the original. Replay the same passage for each and choose **A**, **B** or **No preference**. A restore request precedes the reveal. Matching uses estimated levels. One curve may still sound louder than the other. See the [blind listening guide](../GUIDE.md#blind-comparison).
+
+### Save the edited curve
 
 | Review the differences | Check the selection after saving |
 | --- | --- |
@@ -90,7 +116,7 @@ The next controls can change playback. Use a familiar passage at a comfortable l
 
 ## Türkçe rehber
 
-**Önce çevrimdışı dene.** Aşağıdaki dokunmatik kontroller v0.25.0 ve v0.26.0 sürümlerinde geçerli. Eski uygulamada (v0.24.1) kazanç değeri grafiğin altına yazılır. Alıştırma sırasında mikrofon kapalı kalır. X8’de veya arşivinde hiçbir ayar değişmez.
+**Önce çevrimdışı dene.** Aşağıdaki görseller önceki sürümlerden. v0.27.0’da profil seçme, düzenleme ve yapay zekâ önerileri aynı ekranda. Eski uygulamada (v0.24.1) kazanç değeri grafiğin altına yazılır. Alıştırma sırasında mikrofon kapalı kalır. X8’de veya arşivinde hiçbir ayar değişmez.
 
 Açılış ekranında **TR** ile Türkçeye geç. **EQ rehberi**’ni aç. Bağlıysan üstteki **… → Ekipman → EQ rehberi** yolunu veya EQ düzenleyicideki kitap simgesini kullan. Kitap, açık taslağı korur ve Canlı’yı kapatır.
 
@@ -115,6 +141,15 @@ Açılış ekranında **TR** ile Türkçeye geç. **EQ rehberi**’ni aç. Bağl
 | --- | --- |
 | ![Düzenlenen eğri](../reports/compare-tr-0241.png) | ![Örnek profili kaydetme alıştırması](../reports/review-tr-0241.png) |
 
-**Gerçek X8’de dinlerken** önce çıkışın LYD 5 için XLR, T5 için kulaklık olduğunu doğrula. **Genel** ekranındaki eğriye dokun veya **EQ profilleri → Profil değiştir** yoluyla başka bir profili incele. Bir satır seçmek cihazdaki sesi değiştirmez. **EQ düzenle** bir kopya açar. Canlı ilk açılışta kapalıdır. Açarsan grafikte veya cetvelde parmağını kaldırdığında geçerli değişiklik geçici olarak gönderilir. Ayarlarda değer girdiysen **Bitti**’ye ve ardından **B Düzenlenen** düğmesine dokun. PEQ’yu gerekirse ayrıca aç.
+### EQ Stüdyo ile çalış
+
+- **EQ Stüdyo → Düzenle** ekranında bir bant seç. Tam ekrana geçip iki parmağınla grafiği yakınlaştır ve kaydır. Büyütme oranına dokunarak grafiğin tamamını gör. Tek parmakla sürüklemek bandı değiştirir.
+- Grafiğin altındaki [**Görünüm**](../reports/look-tr-27.png) düğmesine dokun. On temadan birini seç ve **Bant eğrileri** seçeneğini aç. **Q** cetvelinde her adım 0,01’dir. Tepe filtresinde Q’yu artırdıkça etkilenen aralık daralır. **Tepe payı** bir tahmindir.
+- **Geçmiş** ekranına bir ad yazıp **Kaydet**’e dokun. Kaydını **Yükle** ile aç. Yarım kalan çalışmana aynı cihazda, aynı çıkış ve başlangıç profiliyle **Sürdür** seçeneğinden dönebilirsin.
+- Düzenleyicide **YZ ile EQ**’yu aç. “Daha net vokal, daha az bas” yazıp **Değişiklikleri incele**’ye dokun. İstemediğin önerileri kaldır. **Taslakta kullan** seçtiklerini bir arada uygular. Tek dokunuşla geri alabilirsin.
+- **Bant** ekranında **Bant açık** ile **Bant kapalı** arasında geçiş yap. **Yalnızca bu filtre** seçeneğinde diğer filtreler devre dışı kalır. **Geri al ve kapat** ile cihazda kayıtlı sese dön.
+- **Kör A/B** her denemede orijinali rastgele A veya B’ye atar. Aynı müzik bölümünü ikisiyle de dinle. A, B veya **Fark etmez** seçeneklerinden birini seç. Uygulama kayıtlı sesi geri gönderdikten sonra hangisinin orijinal olduğunu gösterir.
+
+**Gerçek X8’de dinlerken** önce çıkışın LYD 5 için XLR, T5 için kulaklık olduğunu doğrula. **Genel** ekranındaki eğriye dokun veya **EQ Stüdyo → Profiller → Profil değiştir** yoluyla başka bir profili incele. Bir satır seçmek cihazdaki sesi değiştirmez. **EQ düzenle** bir kopya açar. Canlı ilk açılışta kapalıdır. Açarsan grafikte veya cetvelde parmağını kaldırdığında geçerli değişiklik geçici olarak gönderilir. Ayarlarda değer girdiysen **Bitti**’ye ve ardından **B Düzenlenen** düğmesine dokun. PEQ’yu gerekirse ayrıca aç.
 
 **X8’e uygula** ekranında değişiklikleri kontrol et. Eşleşen profil varsa onu seç. Yoksa yeni profil oluşturup seçimi doğrula. Mevcut profiller korunur. Kaydettikten sonra **A** ilk eğriyi dinletir. **Orijinale dön** ilk profili yeniden seçer. Bağlantı koparsa tekrar denemeden önce çıkışı, listeyi, seçili profili ve PEQ durumunu yenile.

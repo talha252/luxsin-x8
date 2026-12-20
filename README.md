@@ -6,6 +6,7 @@
 
 | Version | Where it stands |
 | --- | --- |
+| v0.27.0 · 2700 | [EQ Studio](GUIDE.md#edit-and-apply-eq) combines presets, precision controls, local AI, draft recovery and blind listening. [Release notes](android/releases/v0.27.0.md) · [Checks](QA.md) |
 | [v0.26.0 · 2600](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) | [Audio rack](reports/rack-26.png), [icon controls](reports/controls-26.png), continuous volume gestures and [checks on launch](android/docs/updates.md). [Release notes](android/releases/v0.26.0.md) |
 | v0.25.0 · 2500 | [Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0). Updates are manual. Preview the [simpler preset screen](reports/eq-home-25.png), [one-finger editor](reports/eq-editor-25.png) and [connection recovery](GUIDE.md#remember-your-x8). |
 | v0.24.1 · 2401 | [Verified on the original feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). |
@@ -13,9 +14,18 @@
 
 ## Moving to the separate Android app
 
-**Keep the original installation.** Both apps use the name X8 Monitor. The newer app uses `com.talha252.x8monitor`. Look for **Check on launch** in v0.26.0 or **Manual updates** in v0.25.0. It can run alongside the original `com.lab.x8`. Each has its own library, device pairing and settings. [Move your EQ library](android/docs/MIGRATION.md) explains how to copy recipes and votes and which backups stay in the original app.
+**Keep the original installation.** Both apps use the name X8 Monitor. The newer app uses `com.talha252.x8monitor`. Look for **Check on launch** in v0.26.0 and later or **Manual updates** in v0.25.0. It can run alongside the original `com.lab.x8`. Each has its own library, device pairing and settings. [Move your EQ library](android/docs/MIGRATION.md) explains how to copy recipes and votes and which backups stay in the original app.
 
 [Android checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml) run on pushes and pull requests. [Signing](android/BUILD.md#manual-release-build) requires a manual release run on main and owner approval. A signed build stays encrypted unless the owner explicitly requests a [public GitHub Release](android/BUILD.md#optional-public-release). Neither option changes the original feed.
+
+## Try EQ Studio
+
+Open [**EQ Studio → Presets**](reports/presets-27.png) and tap [**Edit**](reports/studio-27.png) to work on a copy. The curve on **Overview** also opens the editor. For silent practice, follow the [illustrated EQ lesson](docs/EQ-Tutorial.md).
+
+- Use one finger to edit and two to zoom or pan. Tap [**Look**](reports/look-27.png) on the [graph](reports/graph-27.png) to choose a theme or show individual bands.
+- Choose a peak and make a small cut. Tap [**Band**](reports/band-27.png) to hear the difference with and without it.
+- Try “Clearer vocals and less bass” in the editor’s [**AI EQ** tool](reports/assist-27.png). Review the proposed bands, keep the ones you want and undo the change in one step.
+- Keep a named snapshot in [**History**](reports/history-27.png). Try [Blind A/B](reports/blind-27.png) to compare the original and edited curves before deciding whether to save a preset on the X8.
 
 ## Measure the room
 
@@ -33,15 +43,15 @@ Finish any temporary EQ audition and check the saved selection before updating. 
 
 ## Edit the EQ on your X8
 
-On **Overview**, tap the curve or **Edit EQ** to copy the selected X8 preset. To edit another preset, open **EQ presets → Change preset**, preview a row and tap **Edit EQ**. Browsing leaves playback unchanged.
+On **Overview**, tap the curve or **Edit EQ** to copy the selected X8 preset. To edit another preset, open **EQ Studio → Presets → Change preset**, preview a row and tap **Edit EQ**. Browsing leaves playback unchanged.
 
-Tap a band number. Drag its point or swipe in empty graph space to keep the point visible. Up or down changes gain. Left or right changes frequency. Lift your finger to switch axes. Tap **Gain** or **Frequency**, then tap either side of the ruler for a 0.1 dB or 1 Hz step. **More** opens exact values, Q, filter type and preamp. **Done** inside that panel keeps your changes in the draft.
+Tap a band number. Drag its point or swipe in empty graph space to keep the point visible. Up or down changes gain. Left or right changes frequency. Lift your finger to switch axes. Tap **Frequency**, **Gain** or **Q**. Each ruler mark changes the selected value by 1 Hz, 0.1 dB or 0.01 Q. **More** opens exact values, filter type and preamp. **Done** inside that panel keeps your changes in the draft.
 
 **Live** starts off. Start at a low listening level. Tap **B Edited** and **A Original** to compare on a supported output. With **Live** on, a valid graph edit previews when you lift your finger. After typing a value, tap **B Edited** to hear it.
 
 Tap **Apply on X8** to review the change. Confirm **Select on X8** to reuse a matching preset or **Create & apply** to create and select a new one. The app checks the saved selection and leaves the original preset intact. If a preview is active, starting a review first sends the saved curve again. [Restore a preview or return to the original](GUIDE.md#keep-the-change-or-return).
 
-[Editor walkthrough](GUIDE.md#edit-and-apply-eq) · [Touch editor preview](reports/eq-editor-25.png) · [Apply review](reports/apply-0240.png)
+[Editor walkthrough](GUIDE.md#edit-and-apply-eq) · [Studio previews](reports/README.md) · [Apply review](reports/apply-0240.png)
 
 ## Read the dial
 
@@ -59,8 +69,8 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 | Check the unit, download a known file or test the counter | [Activity → Device → Tools](GUIDE.md#device-tools) |
 | Check the 50 settings and 57 common status fields in the reference | [Luxsin API coverage and device limits](android/docs/api-coverage.md) |
 | Remember my X8 or follow a new IP | [Find X8 and reconnect](GUIDE.md#remember-your-x8) |
-| Fine-tune an AI draft or saved phone version | [Edit EQ](GUIDE.md#edit-and-apply-eq) |
-| Compare presets and record a listening preference | [EQ presets → Live A/B](GUIDE.md#live-eq) |
+| Fine-tune an AI draft or saved phone version | [EQ Studio → Edit](GUIDE.md#edit-and-apply-eq) |
+| Compare presets and record a listening preference | [EQ Studio → Presets → Live A/B](GUIDE.md#live-eq) |
 | Save a new copy, organize presets or recover a backup | [Live A/B → Presets](GUIDE.md#manage-x8-presets) |
 | Review an input switch or check Bluetooth | [Overview → Controls → Input](GUIDE.md#x8-controls) |
 | Adjust tone, loudness, width, crossfeed or lighting | [Overview → Controls](GUIDE.md#x8-controls) |
@@ -77,12 +87,12 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 | Mark my usual volume | [Overview → Units → Mark usual](GUIDE.md#dial-units) |
 | Choose a playback meter style | [Visualizer → Look](android/docs/visualizer.md#themes-and-settings) |
 | See the 3D spectrum and stereo meters | [Gold waves → Use phone audio](android/docs/visualizer.md) |
-| Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
-| Design an EQ curve on the phone | [AI EQ → Local model](GUIDE.md#custom-requests) · [Optional MCP tools](mcp/README.md) |
+| Compare T5 and LYD 5 profiles | [EQ Studio → Presets → Compare EQ](GUIDE.md#comparing-presets) |
+| Design an EQ curve on the phone | [EQ Studio → AI EQ → Local model](GUIDE.md#custom-requests) · [Optional MCP tools](mcp/README.md) |
 | Set LYD 5 sensitivity and distance or estimate T5 level per ear | [Overview → Listening level](GUIDE.md#listening-level) |
 | Test a failed boot offline | [Lab → Scenarios](GUIDE.md#offline-firmware-lab) |
 
-The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. The X8 can confirm the saved selection. It cannot report which temporary curve you hear. **AI EQ → Save on phone** keeps a local design. A draft in the editor lasts for the editing session. The visualizer reads eligible phone playback. It cannot measure acoustic output.
+The app checks the X8 before each setting change and verifies the resulting value when the firmware reports it. The X8 can confirm the saved selection. It cannot report which temporary curve you hear. **AI EQ → Save on phone** keeps a local design. Studio snapshots and interrupted drafts stay on this phone, separately from library exports. The visualizer reads eligible phone playback. It cannot measure acoustic output.
 
 ## Development
 

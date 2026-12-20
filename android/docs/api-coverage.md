@@ -11,7 +11,7 @@ Each row gives the actual wire identifiers. The **Controls** screen reviews one 
 | Screen | Setting names | Behavior |
 | --- | --- | --- |
 | Overview | `volume` | A gesture sends verified steps. Fixed output blocks dial changes. |
-| EQ presets, Modes, Edit EQ and processing controls | `peqSelect`, `peqEnable` | Verify a slot selection separately from enabling PEQ. Check the selected name before switching PEQ on. |
+| EQ Studio, Modes and processing controls | `peqSelect`, `peqEnable` | Verify a slot selection separately from enabling PEQ. Check the selected name before switching PEQ on. |
 | Controls → Audio | `dsp_enable`, `audio_enable`, `balance` | DSP path, processing switch and left/right balance. |
 | Audio → Tone | `color_enable`, `color_bass_gain`, `color_mid_gain`, `color_treble_gain` | Three gains in 0.1 dB units. |
 | Audio → Loudness | `loudness_enable`, `loudness_bass_gain`, `loudness_treble_gain`, `loudness_threshold_gain` | The threshold uses the X8’s raw −40 to 0 scale. |

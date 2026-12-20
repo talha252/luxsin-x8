@@ -81,6 +81,7 @@ def run(browser, width, height, shots):
         ui('#updatesTab').click()
         expect(ui('#installed')).to_have_text('v0.17.0')
         for index, (title, excerpt) in enumerate([
+                ('0.27.0 · EQ Studio', 'blind A/B'),
                 ('0.26.0 · Audio rack', 'signed updates on launch'),
                 ('0.25.0 · Touch EQ', 'swipe vertically for gain'),
                 ('0.24.1 · EQ tutorial', 'reviewing Apply offline'),
@@ -192,8 +193,8 @@ def run(browser, width, height, shots):
         # Public updates need no private setup. A running poll of the local bridge
         # only refreshes these labels and cannot trigger a network check or install.
         actions = page.evaluate('calls.length')
-        state(dict(publicPackage='com.talha252.x8monitor', version='0.26.0', auto=1, configured=1,
-                   scheduled=0, notifications=0, allowed=0, result='current', published='0.26.0',
+        state(dict(publicPackage='com.talha252.x8monitor', version='0.27.0', auto=1, configured=1,
+                   scheduled=0, notifications=0, allowed=0, result='current', published='0.27.0',
                    checked=1797541200000, success=1797541200000))
         expect(ui('#manualPackage')).to_have_text('com.talha252.x8monitor')
         expect(ui('#manualPackage')).to_be_visible()
@@ -213,7 +214,7 @@ def run(browser, width, height, shots):
         page.evaluate("X8Locale.set('en')")
         state(dict(result='access'))
         expect(ui('#feedStatus')).to_contain_text('release unavailable')
-        state(dict(result='ready', ready='0.26.1', published='0.26.1', sha='0'*64,
+        state(dict(result='ready', ready='0.27.1', published='0.27.1', sha='0'*64,
                    size=123456, notes='Test release · simulated package only'))
         expect(ui('#readyCard')).to_be_visible()
         expect(ui('[data-feed=install]')).to_have_text('Open Android settings')
@@ -223,7 +224,7 @@ def run(browser, width, height, shots):
         assert page.evaluate('calls.length') == actions
         ui('[data-feed=install]').click()
         ui('#feedAuto').click()
-        state(dict(auto=0, result='current', ready='', published='0.26.0'))
+        state(dict(auto=0, result='current', ready='', published='0.27.0'))
         expect(ui('#feedTag')).to_have_text('Paused')
         ui('[data-feed=check]').click()
         assert page.evaluate('calls.slice(-3)') == ['install', 'pause', 'check']

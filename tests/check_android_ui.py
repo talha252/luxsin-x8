@@ -11,7 +11,10 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 LAB = {'ui_bench', 'ui_lab_locale', 'ui_display'}
-PICTURES = {'ui_tutorial', 'ui_workbench', 'ui_quick_processing', 'ui_overview_fit'}
+PICTURES = {
+    'ui_tutorial', 'ui_workbench', 'ui_quick_processing', 'ui_overview_fit',
+    'ui_eq_studio', 'ui_graph_studio', 'ui_eq_history', 'ui_eq_assist', 'ui_blind',
+}
 
 
 def unpack(apk, target):
@@ -60,8 +63,9 @@ def main():
         unpack(args.apk, target)
         shutil.copytree(ROOT / 'tests', target / 'tests', ignore=shutil.ignore_patterns('__pycache__'))
         tests = [p for p in (target / 'tests').glob('ui_*.py') if p.stem not in LAB]
-        if not PICTURES.issubset({p.stem for p in tests}):
-            raise SystemExit('Missing expected UI suites')
+        missing = PICTURES.difference(p.stem for p in tests)
+        if missing:
+            raise SystemExit('Missing expected UI suites: ' + ', '.join(sorted(missing)))
         tests.sort(key=lambda p: (p.stem not in PICTURES, p.stem))
         with ThreadPoolExecutor(args.jobs) as pool:
             failed = list(filter(None, pool.map(run, tests)))

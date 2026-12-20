@@ -274,9 +274,11 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     }
   }
   $('restoreDraft').onclick=()=>loadVersion(collection.get().data[device].versions[0]);
-  $('editDraft').onclick=e=>{
-    if(e.isTrusted&&connected&&draft&&!$('studio').hidden)editCurve({preset:draft.preset,device:draft.device});
-  };
+  function editCurrent(){
+    if(connected&&!$('studio').hidden)
+      editCurve(draft?{preset:draft.preset,device:draft.device}:null);
+  }
+  $('editDraft').onclick=e=>{if(e.isTrusted&&draft)editCurrent();};
   $('auditionAI').onclick=e=>{
     if(e.isTrusted&&connected&&draft&&!$('studio').hidden)audition(draft);
   };
@@ -291,6 +293,7 @@ window.X8Studio=function({chart,filterTable,stats,compare,invalidate,collection,
     if(!ok)$('exportDetails').scrollIntoView({block:'nearest'});
   };
   return {
+    editCurrent,
     show(v){
       connected=!!v.state;
       canApply=!!(connected&&!v.demo&&v.connected&&setup);

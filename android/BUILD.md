@@ -1,6 +1,6 @@
 # X8 Monitor · Android build
 
-**X8 Monitor v0.26.0 (2600)** · Use `--side-by-side` for the separate app. The original [approval](approved.json), [build report](../reports/apk.txt) and [feed](../distribution/android/stable.json) remain at v0.24.1 (2401). Keep development packages and signing material out of Git.
+**X8 Monitor v0.27.0 (2700)** · Use `--side-by-side` for the separate app. The original [approval](approved.json), [build report](../reports/apk.txt) and [feed](../distribution/android/stable.json) remain at v0.24.1 (2401). Keep development packages and signing material out of Git.
 
 The builder uses Android SDK tools directly. After installing the dependencies, builds run offline. The SDK, signing key and compiled intermediates stay outside the source archive.
 
@@ -15,7 +15,7 @@ The [Android workflow](../.github/workflows/x8-build.yml) tests every push and p
 
 AAPT2 assigns the second application ID at link time. Both build modes use the same Java namespace, app name and version from the current source. The Android package and provider distinguish them. [Transfer the EQ library](docs/MIGRATION.md) before removing the original app.
 
-1. Review the exact main commit, especially workflow changes. Under [Actions → X8 Monitor Android](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml), choose **Run workflow**, select **main**, enable the signing checkbox and leave **publish_version** empty for an encrypted build. For a public release only, type the exact version (for example `0.26.0`) before starting the run. A rerun cannot sign.
+1. Review the exact main commit, especially workflow changes. Under [Actions → X8 Monitor Android](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml), choose **Run workflow**, select **main**, enable the signing checkbox and leave **publish_version** empty for an encrypted build. For a public release only, type the exact version (for example `0.27.0`) before starting the run. A rerun cannot sign.
 2. Once tests pass, check the run and approve **x8-android-signing** under **Review deployments**. Only the owner can request signing in this workflow. The environment is restricted to main, with the owner as the required reviewer and self-review allowed.
 3. The signing job runs on a fresh runner without a checkout. It checks the unsigned artifact, certificate pin, APK alignment and v2/v3 signatures. Check the signed APK SHA-256 and the signer fingerprint in the run summary. The signing job has no write access. The original update feed is always untouched.
 4. A manual release run keeps the unsigned intermediate for one day. The signed APK is encrypted using [age](https://github.com/FiloSottile/age#ssh-keys) and kept in a separate Actions artifact for seven days. Artifacts in this repository are publicly readable to signed-in GitHub users. Only the matching SSH private key can open the encrypted file. The workflow pins the fingerprint of the owner's public Ed25519 key and stops before signing if it changes. Never paste a private key into Actions inputs. When retrieving a build, compare its decrypted SHA-256 with the summary.
@@ -24,11 +24,11 @@ AAPT2 assigns the second application ID at link time. Both build modes use the s
 
 When the owner enters a matching **publish_version**, the signing job transfers the verified APK through a public artifact retained for one day. A separate publishing job with repository write access checks the digest and current main revision. Only approved public runs create a tag and a [GitHub Release](https://github.com/talha252/luxsin-x8/releases). Automatic build runs cannot publish.
 
-For each new release, increase both version name and integer code. Start each [versioned release note](releases/v0.26.0.md) with a single plain-text line of up to 500 characters. Commit the file as `android/releases/vX.Y.Z.md` in the reviewed revision. The workflow uses that line for in-app notes. It creates three assets for v0.26.0 and later.
+For each new release, increase both version name and integer code. Start each [versioned release note](releases/v0.27.0.md) with a single plain-text line of up to 500 characters. Commit the file as `android/releases/vX.Y.Z.md` in the reviewed revision. The workflow uses that line for in-app notes. It creates three assets for v0.26.0 and later.
 
 | Asset | How to verify |
 | --- | --- |
-| `X8-Monitor-v0.26.0.apk` | Check the exact signed bytes against the signing job summary and the certificate below. Use the matching version in future filenames. |
+| `X8-Monitor-v0.27.0.apk` | Check the exact signed bytes against the signing job summary and the certificate below. Use the matching version in future filenames. |
 | `X8-Monitor.json` | Check schema 1, package `com.talha252.x8monitor`, version name, code, byte count, APK SHA-256 and notes. The app derives the download location from the version. |
 | `SHA256SUMS` | Run `sha256sum -c SHA256SUMS` from the folder containing the downloaded assets. It covers both the APK and the JSON manifest. |
 
@@ -36,7 +36,7 @@ Verify that the tag points to the reviewed revision and that GitHub identifies i
 
 The first public build, v0.25.0 (2500), had no release manifest. The workflow uses code 2500 as the baseline for the first transition. For the following release it reads the previous code from the latest release manifest.
 
-For an offline replay, compile [Json](src/com/lab/x8/Json.java), [ReleaseFeed](src/com/lab/x8/ReleaseFeed.java) and [VerifyPublicRelease](tests/com/lab/x8/VerifyPublicRelease.java) together. Run `com.lab.x8.VerifyPublicRelease DIRECTORY 0.26.0 2600` in a fresh JVM with the downloaded manifest and APK in DIRECTORY. This tests the app reader against those files using simulated redirects. Check the actual public URLs, signing identity and Android installation separately.
+For an offline replay, compile [Json](src/com/lab/x8/Json.java), [ReleaseFeed](src/com/lab/x8/ReleaseFeed.java) and [VerifyPublicRelease](tests/com/lab/x8/VerifyPublicRelease.java) together. Run `com.lab.x8.VerifyPublicRelease DIRECTORY 0.27.0 2700` in a fresh JVM with the downloaded manifest and APK in DIRECTORY. This tests the app reader against those files using simulated redirects. Check the actual public URLs, signing identity and Android installation separately.
 
 ### Signing identity
 

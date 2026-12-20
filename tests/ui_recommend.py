@@ -53,6 +53,7 @@ def run(browser, assets, lang, width, height, shots):
         assert not page.evaluate('fixture.reads.length')
         page.tap('#studioBack')
         page.tap('#connect')
+        page.tap('[data-tab=equalizer]')
         page.tap('[data-tab=studio]')
         expect(el('#setupEQ')).to_be_visible()
         expect(el('#copyBatch')).to_be_hidden()

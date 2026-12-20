@@ -47,7 +47,7 @@ class BuildInputsTest(unittest.TestCase):
                     with self.assertRaises(SystemExit):
                         parallel_manifest(doc, target)
 
-    def test_tutorial_is_required_in_staged_assets(self):
+    def test_tutorial_and_studio_require_all_staged_assets(self):
         with tempfile.TemporaryDirectory() as tmp:
             source, target = Path(tmp) / "source", Path(tmp) / "target"
             source.mkdir()
@@ -55,7 +55,9 @@ class BuildInputsTest(unittest.TestCase):
                 (source / name).write_bytes(b"fixture")
             stage(source, target, ASSET_EXTENSIONS)
             require_assets(target)
-            for name in ("tutorial.css", "tutorial.js"):
+            for name in ("tutorial.css", "tutorial.js", "graph-studio.js", "eq-history.js",
+                         "eq-history.css", "eq-assist.js", "eq-assist.css", "blind-test.js",
+                         "blind-test.css"):
                 with self.subTest(asset=name):
                     path = target / name
                     path.unlink()

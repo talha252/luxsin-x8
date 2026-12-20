@@ -4,6 +4,15 @@
 
 The original app reads the stable feed on main. Its published entries record promotion and verification. The separate app started with manual updates and checks public releases on launch from v0.26.0. A source change or a build alone does not establish delivery.
 
+## v0.27.0 · 20 December 2026
+
+**EQ Studio** · 2700 · [Release notes](android/releases/v0.27.0.md) · [Quality checks](QA.md)
+
+- Browse presets, edit a working copy and review local AI suggestions from [one workspace](GUIDE.md#edit-and-apply-eq). Accept a subset of the proposed bands as one undoable change.
+- Enlarge the graph, pinch to zoom, pan with two fingers and switch among frequency, gain and Q rulers. Choose a theme, inspect individual curves and compare modeled headroom with conservative preamp requirements.
+- Try one band in context. Use [blind A/B](GUIDE.md#blind-comparison) to compare the original and edited curves with estimated level matching. Hardware volume stays fixed.
+- Resume an interrupted edit, save named snapshots and undo or redo during a session. The [phone library](android/docs/library.md), snapshots and X8 bank are separate.
+
 ## v0.26.0 · 20 December 2026
 
 **Published** · 2600 · [GitHub Release](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) · [Signed build](https://github.com/talha252/luxsin-x8/actions/runs/50560607786) · [Verification report](reports/Android-v0.26.0.md)

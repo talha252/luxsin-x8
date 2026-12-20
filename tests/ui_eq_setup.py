@@ -173,6 +173,7 @@ def exercise(b, assets, lang, w, h, shots):
         tap('#status')
         tap('#stop')
         tap('#demo')
+        tap('[data-tab=equalizer]')
         tap('[data-tab=studio]')
         tap('[data-preset=speech]')
         expect(el('#setupEQ')).to_be_hidden()

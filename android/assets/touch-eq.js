@@ -19,12 +19,12 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
  const gain=t('Gain','Kazanç'),freq=t('Frequency','Frekans'),mute=t('Bypassed','Devre dışı');
  const names={4:t('Peak','Tepe'),5:t('Low shelf','Bas rafı'),6:t('High shelf','Tiz rafı')};
  let doc=clone(originalDraft), selected=0, axis='gain', pointer=null, frame=0, positions=[], geometry=null;
- let history=[],future=[], alive=true;
+ let history=[],future=[],alive=true,nav=null,expanded=false;
  const band=()=>doc.filters[selected];
  const snapshot=()=>({doc:clone(doc),selected,axis});
  const save=prev=>{
    if(JSON.stringify(prev.doc)===JSON.stringify(doc))return;
-   history.push(prev);if(history.length>64)history.shift();
+   history.push(prev);
    future=[];
  };
  const use=s=>{doc=clone(s.doc);selected=s.selected;axis=s.axis};
@@ -35,6 +35,10 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
  }
  const symbols={
   gain:'M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5',fc:'M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5',
+  q:'M2 17h3c4 0 3-12 7-12s3 12 7 12h3',
+  look:'M12 3a9 9 0 0 0 0 18c2 0 3-1.5 2-3.5s0-3.5 2-3.5h2c5 0 4-11-6-11ZM7 10v.4M11 7v.4M16 8v.4M7 15v.4',
+  full:'M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6',
+  shrink:'M10 4v6H4M20 10h-6V4M14 20v-6h6M4 14h6v6',
   more:'M5 3v7m0 4v7m7-18v2m0 4v12m7-18v10m0 4v4M3 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 15a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
   undo:'M9 5l-6 6 6 6M3 11h10q8 0 8 9'};
  const svgIcon=id=>'<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="'+symbols[id]+'"/></svg>';
@@ -44,8 +48,11 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
  root.className='ceUnified';
  const title=t('More','Ayarlar');
  root.innerHTML=
-  '<div class="touchFace"><div class="touchVisual"><div class="touchValues">'+values('fc',freq)+values('gain',gain)+'</div>'+
-  '<div class="canvasWrap"><svg id="'+id('touchGraph')+'" class="txtouchGraph" aria-label="'+t('EQ curve before preamp. Swipe vertically for gain or horizontally for frequency.','Ön kazanç hariç eğri. Kazanç için dikey, frekans için yatay kaydır.')+'" role="img"></svg>'+
+  '<div class="touchFace"><div class="touchVisual"><div class="touchValues">'+values('fc',freq)+values('gain',gain)+values('q','Q')+'</div>'+
+  '<div class="canvasWrap"><svg id="'+id('touchGraph')+'" tabindex="0" class="txtouchGraph" aria-label="'+t('EQ before preamp. Swipe for gain or frequency. Pinch or use plus and minus to zoom, two fingers or arrows to pan, zero to fit.','Ön kazanç hariç EQ. Kazanç veya frekans için kaydır. İki parmakla ya da artı ve eksiyle yakınlaştır, iki parmak veya oklarla kaydır. Sıfırla sığdır.')+'" role="img"></svg>'+
+  '<div class="txGraphBar"><button data-touch="margin"><span>'+t('Headroom','Tepe payı')+'</span><output></output></button>'+
+  '<button data-touch="fitView" aria-label="'+t('Reset zoom','Yakınlaştırmayı sıfırla')+'" hidden></button>'+
+  tool('look',t('Look','Görünüm'))+(unit?'':tool('full',t('Full screen','Tam ekran')))+'</div>'+
   '<p id="'+id('touchHint')+'" class="txtouchHint"></p></div></div>'+
   '<div class="touchTools"><div class="bandRow"><span>'+label+'</span><div  id="'+id('chips')+'" class="txchips" role="group" aria-label="'+label+'"></div></div>'+
   '<div class="tune"><div class="fineLabel"><span id="'+id('fineName')+'" class="txfineName"></span><span id="'+id('fineStep')+'" class="txfineStep"></span></div>'+
@@ -66,6 +73,20 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
  const face=root.firstElementChild,graph=$('touchGraph'),ruler=$('ruler'),chips=$('chips');
  const options=root.querySelector('.eqOptions'),u=face.querySelector('[data-touch=undo]');
  u.dataset.ce='undo';
+ const plot=window.X8GraphStudio({root,graph,t,id,format,practice:!!unit});
+ const host=root.closest('#eqWorkbench');
+ const full=face.querySelector('[data-touch=full]');
+ function expand(on){
+   if(!host||!full)return;
+   expanded=on;
+   host.classList.toggle('txFullscreen',on);
+   root.classList.toggle('txExpanded',on);
+   full.innerHTML=svgIcon(on?'shrink':'full');
+   full.setAttribute('aria-label',on?t('Exit full screen','Tam ekrandan çık'):t('Full screen','Tam ekran'));
+   full.setAttribute('aria-pressed',String(on));
+   full.focus({preventScroll:true});
+   draw();
+ }
  const controls=Array.from(face.querySelectorAll('[data-axis]'));
  const btn=key=>options.querySelector('[data-ce="'+key+'"]');
  const fields=Array.from(options.querySelectorAll('input'));
@@ -99,85 +120,62 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
     const f=doc.filters[i];e.setAttribute('aria-pressed',String(selected===i));
     e.setAttribute('aria-label',label+' '+(i+1)+', '+f.fc+' Hz, '+(f.off?mute:gainText(f.gain)+' dB'));
     e.classList.toggle('muted',!!f.off);
+    e.style.setProperty('--band',plot.colors[i]);
   });
   if(ensure){
     const c=chips.children[selected],l=c.getBoundingClientRect(),r=chips.getBoundingClientRect();
     if(l.left<r.left||l.right>r.right)chips.scrollLeft+=l.left+l.width/2-r.left-r.width/2;
   }
  }
+ function scale(){
+    const [lo,hi,n]=limits[axis];
+    return [lo,axis==='q'&&band().type!==4?.71:hi,n];
+ }
+ function stepBy(value,n){
+   const [lo,hi,precision]=scale();
+   band()[axis]=clip((Math.round(value*precision)+n)/precision,lo,hi);
+ }
  function drawWheel(){
-  const w=ruler.clientWidth,h=ruler.clientHeight,fc=axis==='fc',v=band()[axis],step=fc?1:.1;
+  const [lo,hi,precision]=scale();
+  const w=ruler.clientWidth,h=ruler.clientHeight,fc=axis==='fc',v=band()[axis],step=1/precision;
   if(w<=0||h<=0)return;
   const k=Math.round(v/step),space=11,n=Math.ceil(w/(space*2))+1;
   let html='';
   for(let j=-n;j<=n;j++){
     const x=w/2+j*space,value=(k+j)*step;
-    if(fc?value<20||value>20000:value< -15||value>15)continue;
+    if(value<lo||value>hi)continue;
     const tall=(k+j)%5===0, len=tall?24:13;
     const alpha=Math.max(0,1-(2*Math.abs(j)*space/w)**2);
     html+='<path stroke="'+(tall?'#c2d0d7':'#71808b')+'" stroke-width="'+(tall?2:1.5)+'" opacity="'+alpha+'" d="M'+x+' '+(h-len)/2+'v'+len+'"/>';
   }
   $('wheel').innerHTML=html+'<rect x="'+(w/2-2.5)+'" y="8" width="5" height="'+(h-16)+'" rx="2.5" fill="#89e7c7"/>'+
   '<g fill="none" stroke="#c8d0d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 '+(h/2-5)+'l-5 5 5 5M'+(w-19)+' '+(h/2-5)+'l5 5-5 5"/></g>';
-  for(const [key,val] of Object.entries({valuemin:fc?20:-15,valuemax:fc?20000:15,valuenow:v,
-    valuetext:fc?v+' Hz':gainText(v)+' dB',disabled:!!band().off}))ruler.setAttribute('aria-'+key,val);
+  for(const [key,val] of Object.entries({valuemin:lo,valuemax:hi,valuenow:v,
+    valuetext:fc?v+' Hz':axis==='q'?'Q '+format(v,2):gainText(v)+' dB',disabled:!!band().off}))ruler.setAttribute('aria-'+key,val);
  }
- function drawCurve(){
-   const w=graph.clientWidth,h=graph.clientHeight;
-   if(!w||!h)return;
-   const m=X8EQ.response({...effective(),preamp:0},sampleRate);
-   const all=[...m.points,...reference.points];
-   const peak=Math.max(...all.map(p=>Math.abs(p[1])));
-   const range=pointer?.geo?.range||[6,12,18,24,36,48,72].find(n=>n>=peak)||Math.ceil(peak);
-   const x0=30,x1=w-21,y0=21,y1=h-32;
-   const x=f=>x0+(x1-x0)*Math.log10(f/20)/3;
-   const y=db=>(y0+y1)/2-clip(db,-range,range)*(y1-y0)/(range*2);
-   const path=curve=>curve.points.length===0?'':'M'+curve.points.map(([f,g])=>x(f).toFixed(1)+' '+y(g).toFixed(1)).join('L');
-   geometry={w,h,range,width:x1-x0,height:y1-y0};
-   let grid='';
-   for(const f of [20,100,1000,10000,20000]){
-    const a=f===20000?'end':f===10000?'end':'middle';
-    grid+='<path d="M'+x(f)+' '+y0+'V'+y1+'" stroke="#29353a"/><text text-anchor="'+a+'" x="'+x(f)+'" y="'+(h-11)+'">'+(f<1000?f:f/1000+'k')+'</text>';
-   }
-   for(const g of [range,0,-range]){
-    grid+='<path d="M'+x0+' '+y(g)+'H'+x1+'" stroke="'+(g===0?'#637278':'#2e393e')+'" '+(g===0?'stroke-dasharray="4 4"':'')+'/><text text-anchor="end" x="24" y="'+(y(g)+4)+'">'+(g>0?'+':'')+g+'</text>';
-   }
-   positions=doc.filters.map((f,i)=>({i,x:x(f.fc),y:y(m.gainAt?.(f.fc)??f.gain),off:!!f.off}));
-   const point=positions[selected];
-   const d=path(m);
-   const nodes=[...positions].sort((a,b)=>Number(a.i===selected)-Number(b.i===selected)).map(p=>{
-    const chosen=p.i===selected;
-    const crowded=!chosen&&Math.hypot(p.x-point.x,p.y-point.y)<27;
-    const color=p.off?'#8a989d':'#8fe7c9';
-    return '<g class="'+(chosen?'ceSelected':'')+'" data-node="'+p.i+'" transform="translate('+p.x+','+p.y+')">'+
-     (chosen?'<circle r="21" fill="#89e7c7" opacity=".14"/>':'')+
-     '<circle r="'+(chosen?14:crowded?6:10.5)+'" fill="'+(chosen?color:'#142528')+'" stroke="'+(chosen?'#0e181a':color)+'" stroke-width="1.7" '+(p.off?'stroke-dasharray="4 3"':'')+'/>'+
-     (crowded?'':'<text text-anchor="middle" y="4" font-size="'+(chosen?13:11)+'" font-weight="650" fill="'+(chosen?'#0a2620':color)+'">'+(p.i+1)+'</text>')+'</g>';
-   }).join('');
-   graph.innerHTML='<defs><linearGradient id="'+id('shadeFill')+'" x2="0" y2="1"><stop stop-color="#ffc377" stop-opacity=".26"/><stop offset="1" stop-color="#ffc377" stop-opacity=".01"/></linearGradient></defs>'+
-    '<g fill="#a2adb5">'+grid+'</g>'+(d?'<path fill="url(#'+id('shadeFill')+')" d="'+d+' L'+x(m.points[m.points.length-1][0])+' '+y1+'H'+x0+'Z"/>':'')+
-    '<path class="ceOriginal" fill="none" stroke="#b9c9d0" stroke-dasharray="4 5" stroke-width="1.8" opacity=".8" d="'+path(reference)+'"/>'+
-    '<path stroke="#78dabc" stroke-dasharray="3 5" opacity=".5" d="M'+point.x+' '+y0+'V'+y1+'"/>'+
-    '<path class="ceLine" fill="none" stroke="#f7c077" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" d="'+d+'"/>'+'<g class="cePoints">'+nodes+'</g>';
- }
- function draw(){
+ function draw(reveal=false){
   if(!alive)return;
-  drawCurve();drawWheel();
+  const docForPlot={...doc,filters:doc.filters.map(f=>f.off?{...f,gain:0}:f)};
+  const result=plot.draw({doc:docForPlot,reference,rate:sampleRate,selected,lock:!!(pointer||nav),reveal,cost:total()});
+  if(result)({positions,geometry}=result);
+  drawWheel();
  }
  function refresh(ensure=false){
   const f=band(),isHz=axis==='fc',cost=total(),unsafe=cost+Math.round(10*doc.preamp)>0;
   if(!options.open)sync();
   const bad=invalid(),inRange=doc.filters.every(b=>b.fc<sampleRate/2);
-  graph.dataset.frequency=String(f.fc);graph.dataset.gain=String(f.gain);
+  graph.dataset.frequency=String(f.fc);graph.dataset.gain=String(f.gain);graph.dataset.q=String(f.q);
+  $('vq').textContent=format(f.q,2);
   $('vfc').innerHTML=f.fc+' <small>Hz</small>';
   $('vgain').innerHTML=gainText(f.gain)+' <small>dB</small>';
   controls.forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.axis===axis)));
-  $('fineName').textContent=isHz?t('Fine frequency','Hassas frekans'):t('Fine gain','Hassas kazanç');
-  $('fineStep').textContent=isHz?t('1 Hz per tick','Her çizgi 1 Hz'):t('0.1 dB per tick','Her çizgi 0,1 dB');
+  $('fineName').textContent=axis==='q'?t('Width · Q','Genişlik · Q'):isHz?t('Fine frequency','Hassas frekans'):t('Fine gain','Hassas kazanç');
+  $('fineStep').textContent=axis==='q'?t('0.01 per tick','Her çizgi 0,01'):isHz?t('1 Hz per tick','Her çizgi 1 Hz'):t('0.1 dB per tick','Her çizgi 0,1 dB');
   const hint=$('touchHint');
+  hint.hidden=!!(inRange&&!f.off&&!pointer?.locked);
   hint.classList.toggle('changing',!!pointer?.locked);
   hint.textContent=f.off?t('Band bypassed · Tap More to enable','Bant kapalı · Ayarlar’dan aç'):
-   pointer?.locked?(isHz?t('Frequency only','Yalnız frekans'):t('Gain only','Yalnız kazanç')):
+   pointer?.locked?(axis==='q'?t('Q only','Yalnız Q'):isHz?t('Frequency only','Yalnız frekans'):t('Gain only','Yalnız kazanç')):
    t('Drag a point or swipe on the graph','Noktayı sürükle veya grafikte kaydır');
   if(!inRange)hint.textContent=t('Set frequencies below ','Frekans üst sınırı · ')+local(sampleRate/2)+' Hz';
   paintChips(ensure);
@@ -209,11 +207,12 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
   }
   status.classList.toggle('ceWarn',!!bad||unsafe||!inRange);
   u.disabled=!history.length||!!pointer;
-  canPreview=!bad&&!unsafe&&inRange&&!pointer;
-  onChange(canPreview?effective():null,dirty,!!pointer);
+  const moving=!!(pointer||nav);
+  canPreview=!bad&&!unsafe&&inRange&&!moving;
+  onChange(canPreview?effective():null,dirty,moving,bad||moving?null:snapshot(),{undo:history.length,redo:future.length});
   if(frame)cancelAnimationFrame(frame);
-  if(pointer)frame=requestAnimationFrame(draw);
-  else draw();
+  if(moving)frame=requestAnimationFrame(()=>draw());
+  else draw(ensure);
  }
  function audition(event,previous){
    if(canPreview&&event?.isTrusted&&alive&&root.isConnected&&!options.open&&
@@ -224,25 +223,36 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
   const x=e.clientX-box.left,y=e.clientY-box.top;
   let dist=28,best=selected;
   for(const p of [positions[selected],...positions]){
+    if(!p?.visible)continue;
     const d=Math.hypot(p.x-x,p.y-y);
     if(d<dist){best=p.i;dist=d}
   }
   return best;
  }
  function begin(e){
-  if(!e.isTrusted||!e.isPrimary||pointer||options.open||e.button!==0||!geometry)return;
+  if(!e.isTrusted||!e.isPrimary||pointer||nav||options.open||e.button!==0||!geometry)return;
   const el=e.currentTarget;
   e.preventDefault();
   if(el===graph)selected=pickPoint(e);
-  if(band().off){refresh(true);return}
+  if(band().off&&el!==graph){refresh(true);return}
   const start=snapshot();
-  pointer={el,id:e.pointerId,from:start,x:e.clientX,y:e.clientY,geo:geometry,locked:'',moved:false};
+  pointer={el,id:e.pointerId,from:start,x:e.clientX,y:e.clientY,last:{x:e.clientX,y:e.clientY},geo:geometry,locked:'',moved:false};
   el.setPointerCapture(e.pointerId);
   refresh(true);
  }
  function move(e){
   const g=pointer;
+  if(nav){
+    if(!nav.points.has(e.pointerId))return;
+    nav.points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    plot.pinch(nav.geo,nav.start,[...nav.points.values()]);
+    if(frame)cancelAnimationFrame(frame);
+    frame=requestAnimationFrame(()=>draw());
+    return;
+  }
   if(!g||g.id!==e.pointerId||g.locked==='ignore')return;
+  g.last={x:e.clientX,y:e.clientY};
+  if(band().off)return;
   const dx=e.clientX-g.x,dy=e.clientY-g.y,ax=Math.abs(dx),ay=Math.abs(dy);
   const start=g.from.doc.filters[selected];
   if(!g.locked){
@@ -257,23 +267,27 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
   const f=band();
   if(g.el===ruler){
     const steps=Math.round(dx/11);
-    if(axis==='fc')f.fc=clip(start.fc+steps,20,20000);
-    else f.gain=clip(roundDb(start.gain+steps/10),-15,15);
+    stepBy(start[axis],steps);
   }else if(axis==='fc'){
-    f.fc=clip(Math.round(start.fc*10**(dx*3/g.geo.width)),20,20000);
+    f.fc=clip(Math.round(start.fc*10**(dx*3*g.geo.sx/g.geo.width)),20,20000);
   }else{
-    f.gain=clip(roundDb(start.gain-dy*2*g.geo.range/g.geo.height),-15,15);
+    f.gain=clip(roundDb(start.gain-dy*2*g.geo.range*g.geo.sy/g.geo.height),-15,15);
   }
   refresh();
  }
  function nudge(sign,event){
-   if(band().off||pointer)return;
+   if(band().off||pointer||nav)return;
    const prev=snapshot();
-   if(axis==='gain')band().gain=clip(roundDb(band().gain+sign/10),-15,15);
-   else band().fc=clip(band().fc+sign,20,20000);
+   stepBy(band()[axis],sign);
    save(prev);refresh();audition(event,prev);
  }
  function finish(ok=false,e=null){
+  if(nav){
+    if(e&&!nav.points.has(e.pointerId))return;
+    const points=nav.points;nav=null;
+    for(const pid of points.keys())if(graph.hasPointerCapture(pid))graph.releasePointerCapture(pid);
+    refresh();return;
+  }
   const g=pointer;if(!g||e&&g.id!==e.pointerId)return;
   pointer=null;
   if(g.el.hasPointerCapture(g.id))g.el.releasePointerCapture(g.id);
@@ -298,11 +312,26 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
  }
  // A second contact, app switch, or loss of capture must not commit a half gesture.
  window.addEventListener('pointerdown',e=>{
-   if(pointer&&pointer.id!==e.pointerId){cancel();e.preventDefault();e.stopImmediatePropagation()}
+   if(nav){cancel();e.preventDefault();e.stopImmediatePropagation();return}
+   if(!pointer||pointer.id===e.pointerId)return;
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!e.isTrusted||e.pointerType!=='touch'||pointer.el!==graph||e.target!==graph){
+     cancel();return;
+   }
+   // A second finger converts a tentative edit into pure navigation. Keep capture
+   // on both contacts and roll the edit back before computing the new viewport.
+   const g=pointer;pointer=null;
+   graph.setPointerCapture(e.pointerId);
+   const points=new Map([[g.id,g.last],[e.pointerId,{x:e.clientX,y:e.clientY}]]);
+   nav={geo:g.geo,points,start:[...points.values()]};
+   use(g.from);delete graph.dataset.moving;refresh();
  },{capture:true,...opt});
  window.addEventListener('blur',cancel,opt);
  window.addEventListener('pagehide',cancel,opt);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()},opt);
+ graph.onkeydown=e=>{
+   if(!pointer&&!nav&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&plot.key(e)){e.preventDefault();draw()}
+ };
  ruler.onkeydown=e=>{
     const delta={ArrowLeft:-1,ArrowDown:-1,ArrowUp:1,ArrowRight:1,PageUp:10,PageDown:-10}[e.key];
     if(delta){e.preventDefault();nudge(delta,e)}
@@ -329,8 +358,12 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
    return prev;
  }
  function closeOptions(){
+   if(plot.closeSheet())return true;
    if(fix.open){fix.close();return true}
-   if(!options.open)return false;
+   if(!options.open){
+     if(expanded&&!pointer&&!nav){expand(false);return true}
+     return false;
+   }
    if(invalid()){sync();refresh()}
    options.close();return true;
  }
@@ -392,7 +425,7 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
    fix.showModal();
  }
  face.onclick=e=>{
-   if(pointer||!alive||options.open||fix.open)return;
+   if(pointer||nav||!alive||options.open||fix.open||plot.isOpen())return;
    const b=e.target.closest('button');if(!b||b.disabled)return;
    const x=b.dataset;
    if(x.touch==='undo'){
@@ -400,21 +433,42 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
    }
    if(x.touch==='more'){sync();options.showModal();options.scrollTop=0}
    if(x.touch==='fit')fit(e);
+   if(x.touch==='look'||x.touch==='margin')plot.openSheet(x.touch==='look',draw,fit);
+   if(x.touch==='full')expand(!expanded);
+   if(x.touch==='fitView'){plot.reset();draw();graph.focus({preventScroll:true})}
    if(x.band!==undefined){selected=Number(x.band);refresh(true)}
    if(x.axis){axis=x.axis;refresh();ruler.focus({preventScroll:true})}
  };
  const observer=new ResizeObserver(()=>{
-   if(pointer&&(graph.clientWidth!==pointer.geo.w||graph.clientHeight!==pointer.geo.h))cancel();
+   const g=pointer||nav;
+   if(g&&(graph.clientWidth!==g.geo.w||graph.clientHeight!==g.geo.h))cancel();
    draw();
  });
  observer.observe(graph);observer.observe(ruler);
  const cleanup=()=>{
    alive=false;events.abort();observer.disconnect();cancelAnimationFrame(frame);
+   if(expanded)host.classList.remove('txFullscreen');
+   plot.closeSheet();
    if(options.open)options.close();
    if(fix.open)fix.close();
    root.remove();
  };
+ const available=()=>alive&&!pointer&&!nav&&!options.open&&!fix.open&&!plot.isOpen()&&!invalid();
+ cleanup.snapshot=()=>available()?snapshot():null;
+ cleanup.steps=()=>({undo:history.length,redo:future.length});
+ cleanup.selected=()=>selected;
+ cleanup.load=raw=>{
+   if(!available())return false;
+   const state=window.X8CurveEditor.snapshot(raw);
+   if(!state)return false;
+   change(()=>use(state));
+   return true;
+ };
+ cleanup.replaceDraft=raw=>cleanup.load({doc:raw,selected:Math.min(selected,(raw?.filters?.length||1)-1),axis});
+ cleanup.undo=()=>{if(!available()||!history.length)return false;undo();return true};
+ cleanup.redo=()=>{if(!available()||!future.length)return false;undo(false);return true};
  cleanup.cancelGesture=cancel;
+ cleanup.exitFullscreen=()=>{if(expanded)expand(false)};
  cleanup.setRate=hz=>{cancel();setRate(hz);refresh()};
  cleanup.closeOptions=closeOptions;
  setRate(rate);sync();refresh(true);

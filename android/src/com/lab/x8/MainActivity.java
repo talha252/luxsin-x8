@@ -311,6 +311,33 @@ public final class MainActivity extends AssetActivity {
             return true;
         }
 
+        // Never use caller-provided names to read connection or update preferences.
+        private final SharedPreferences studio = getSharedPreferences("studio", MODE_PRIVATE);
+
+        @JavascriptInterface public String getStudio(String name) {
+            String key = StudioStore.key(name, saved());
+            return key == null ? "" : studio.getString(key, "");
+        }
+
+        @JavascriptInterface public boolean setStudio(String name, String json) {
+            if (!foreground || !StudioStore.fits(json)) return false;
+            String key = StudioStore.key(name, saved());
+            if (key == null) return false;
+            if (json.isEmpty()) studio.edit().remove(key).apply();
+            else studio.edit().putString(key, json).apply();
+            return true;
+        }
+
+        @JavascriptInterface public String getStudioStyle() {
+            return studio.getString("style", "");
+        }
+
+        @JavascriptInterface public boolean setStudioStyle(String json) {
+            if (json == null || json.length() > 2048) return false;
+            studio.edit().putString("style", json).apply();
+            return true;
+        }
+
         // Message-free note of the last crash or renderer loss, for the read-only check report.
         @JavascriptInterface public String lastProblem() {
             return getSharedPreferences("local", MODE_PRIVATE).getString("lastProblem", "");

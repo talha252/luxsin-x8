@@ -202,6 +202,7 @@ def run(browser, width, height, lang, shots):
         page.evaluate('lang => X8Locale.set(lang)', lang)
         el('#studioBack').click()
         el('#demo').click()
+        el('[data-tab=equalizer]').click()
         el('[data-tab=studio]').click()
         el('#localMode').click()
         el('#aiLyd').click()
@@ -212,6 +213,7 @@ def run(browser, width, height, lang, shots):
         el('#status').click()
         el('#stop').click()
         el('#connect').click()
+        el('[data-tab=equalizer]').click()
         el('[data-tab=studio]').click()
         if not el('#chatMode').is_visible():
             el('#editWish').click()

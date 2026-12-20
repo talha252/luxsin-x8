@@ -320,9 +320,18 @@ public final class UpdateStartupTest extends URLStreamHandler {
         Updates.mode(app, true);
         launch("current", 1, 0, 0);
         require(!Files.exists(READY), "Old staged copy survived update");
+        // Upgrade from the first public launch-check build directly to EQ Studio.
+        app.installedCode = 2600;
         version = 2700;
         launch("ready", 1, 1, 1);
+        require("0.27.0".equals(app.prefs.getString("published", "")), "Wrong EQ Studio version");
         require(!Updates.autoInstallable(app), "New minor version silently installed");
+        app.installedCode = version;
+        launch("current", 1, 0, 0);
+        require(!Files.exists(READY), "Studio APK remained staged after installing");
+        version = 2600;
+        launch("older", 1, 0, 0);
+        require(!Files.exists(READY), "Old public APK offered as an update");
     }
 
     public static void main(String[] args) throws Exception {

@@ -304,6 +304,25 @@
   }
   editor.canEdit = preset => !!copyDraft(preset);
   editor.canEditUnified = preset => !!copyDraft(preset, true);
+  editor.manualDraft = preset => preset && copyDraft(preset, true);
+  editor.requiredTenths = preset => preset.filters.reduce((sum,b) => sum + reserve(b), 0);
+  // Local snapshots keep the gain behind bypassed bands. Reconstruct a fresh
+  // draft from known fields so storage cannot inject device instructions.
+  editor.snapshot = raw => {
+    const p = raw?.doc;
+    if (!Array.isArray(p?.filters) || !p.filters.length ||
+        !Number.isInteger(raw.selected) || raw.selected < 0 || raw.selected >= p.filters.length ||
+        !['fc','gain','q'].includes(raw.axis) || typeof p.name !== 'string' ||
+        !p.name.trim() || p.name.length > 192 ||
+        /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069\ud800-\udfff]/u.test(p.name)) return null;
+    const doc = copyDraft(p, true);
+    if (!doc) return null;
+    for (const [i,f] of p.filters.entries()) {
+      if (f.off !== undefined && typeof f.off !== 'boolean') return null;
+      if (f.off) doc.filters[i].off = true;
+    }
+    return {doc, selected:raw.selected, axis:raw.axis};
+  };
   // Auto compensation is opaque. Offer a separate manual draft only when
   // every original filter can be represented without coercion.
   editor.manualCopy = preset => {

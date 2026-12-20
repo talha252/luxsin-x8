@@ -91,6 +91,7 @@ check: test
 	node tests/check_profiles.mjs
 	node tests/check_monitor.mjs
 	node tests/check_live_model.mjs
+	node tests/check_blind.mjs
 	node tests/check_level.mjs
 	node tests/check_seat_memory.mjs
 	node tests/check_volume.mjs

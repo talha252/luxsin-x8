@@ -8,7 +8,7 @@
 | v0.26.0 (2600) or later · `com.talha252.x8monitor` | Leave **Check on launch** on or tap **Check now**. Review the available version and approve the installation in Android. [Update guide](../../GUIDE.md#app-updates) |
 | v0.24.1 (2401) · `com.lab.x8` | **Keep the original app installed.** Follow the transfer steps below. Its [original feed](../../distribution/android/stable.json) stops at v0.24.1. The new app can sit alongside it. |
 
-Before updating, finish any temporary audition, check your saved preset and export a private copy of the library. If Android rejects an in-place update, keep both the app and its data. Check the package, version and [signing identity](../BUILD.md#signing-identity) before retrying. After updating from v0.25.0, check the installed version, library, widget and settings before changing anything. Importing an older backup would replace newer local edits.
+Before updating, finish any temporary audition, check your saved preset and export a private copy of the library. From v0.27.0, [Studio snapshots, interrupted drafts and blind history](library.md#studio-data) stay in the installation. A library backup excludes them. If Android rejects an in-place update, keep both the app and its data. Check the package, version and [signing identity](../BUILD.md#signing-identity) before retrying. After updating from v0.25.0, check the installed version, library, widget and settings before changing anything. Importing an older backup would replace newer local edits.
 
 ## In the original app
 
@@ -27,7 +27,7 @@ If a preset exists only in a snapshot, keep the original app until you decide wh
 
 ## In the new app
 
-1. Open **App updates** and look for `com.talha252.x8monitor`. Version 0.26.0 shows **Check on launch** (**Açılışta kontrol et**). Version 0.25.0 shows **Manual updates** (**Elle güncelleme**). Neither needs a GitHub token. Export any existing destination library to a separate file first.
+1. Open **App updates** and look for `com.talha252.x8monitor`. Version 0.26.0 and later show **Check on launch** (**Açılışta kontrol et**). Version 0.25.0 shows **Manual updates** (**Elle güncelleme**). Neither needs a GitHub token. Export any existing destination library to a separate file first.
 2. Open **EQ library → Backup → Choose a backup**. Select the original file and verify the four counts. **Replace library** replaces the entire destination library without merging. It leaves the X8 unchanged.
 3. Check **Versions** and **A/B** for each model and **Room** for imported traces. Reconnect to the same unit with **Find X8** or its IP address and check the saved preset on each output. Relaunch and confirm the address and imported library remain available. Use one app at a time while auditioning or applying EQ.
 

@@ -15,8 +15,8 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   const group=s=>s.output===2?'t5':s.output===0?'lyd5':null;
   const same=(a,b)=>valid(a)&&valid(b)&&model.same(a,b);
   const signature=p=>p?JSON.stringify([p.preamp,p.filters.map(f=>[f.type,f.fc,f.gain,f.q])]):'';
-  const stamp=v=>JSON.stringify([v.state,v.peq,signature(edit),source,v.previewActive]);
-  const reviewing=()=>$('eqSetup')?.open||$('eqTutorial')?.open;
+  const stamp=v=>JSON.stringify([v.state,v.peq,signature(edit),source,v.previewActive,dispose?.selected?.()]);
+  const reviewing=()=>$('eqSetup')?.open||$('eqTutorial')?.open||assist?.isOpen()||hist?.isOpen();
   const view=()=>ui.view();
   const session=()=>dialog.open&&owner===view()&&!document.hidden&&!reviewing()&&!gesturing;
   const say=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value;};
@@ -24,10 +24,17 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   let owner,focus,timer,binding,initial,origin,selected,expected,dispose,source,sources,previousRate;
   let pending,confirm,edit,dirty,baseline,live,heard,notice,interrupted,loading,draftDevice;
   let gesturing=false,heardPreview=false,stale=false;
+  let hist,assist,blind,gear;
   const wrongProfile=v=>source==='draft'&&draftDevice!==group(v.state);
   function trackSelection(v){
     selected=copy(active(v));
     expected=copy(v.peq.peq);
+  }
+  function bindHistory(v){
+    hist?.destroy();
+    hist=gear?window.X8History(v,selected):null;
+    const current=dispose?.snapshot();
+    if(current)hist?.observe(current,false);
   }
   function unchanged(v){
     return !!(origin&&route(v.state)===binding&&same(active(v),selected)&&
@@ -37,17 +44,115 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   const play=(v,p)=>valid(p)&&model.playable(v.state,p);
   const changed=()=>baseline?signature(edit)!==baseline:dirty;
   const returned=()=>selected&&!same(selected,origin);
+  const band=bandComparison();
+  function interruptTools(){
+    dispose?.exitFullscreen();
+    assist?.close();hist?.close();
+    if(blind?.isOpen())blind.interrupt();
+    band.interrupt();
+  }
+  // Audition copies only. The draft, gain, trim, saved bank and undo stack
+  // stay untouched. Back restores the saved slot after a successful preview.
+  function bandComparison(){
+    const panel=document.createElement('dialog');
+    panel.id='bandListen';panel.setAttribute('translate','no');
+    panel.setAttribute('aria-labelledby','bandTitle');document.body.append(panel);
+    let trial;
+    const actions=['bandFull','bandOut','bandSolo'];
+    function paint(message){
+      if(!trial)return;
+      say('bandStatus',message);
+      for(const id of actions){
+        $(id).disabled=!!(trial.stop||trial.wait||trial.neutral);
+        press(id,trial.hearing===id);
+      }
+      $('bandDone').disabled=!!trial.wait;
+      say('bandDone',trial.hearing&&!trial.stop?t('Restore & close','Geri al ve kapat'):t('Done','Bitti'));
+    }
+    function close(){
+      if(!trial)return;
+      trial=null;panel.close();panel.replaceChildren();guard();
+    }
+    function interrupt(){
+      if(!trial)return;
+      trial.stop=true;trial.wait=null;trial.hearing=null;heard='';
+      paint(t('Interrupted. Check the X8 and restore Original if needed.',
+        'Kesildi. X8’i kontrol et. Gerekirse Orijinal’e dön.'));
+    }
+    function result(ok,active){
+      if(!trial)return;
+      if(!ok||!trial.wait||active===(trial.wait==='restore')){interrupt();return;}
+      if(!active){notice=t('Saved selection sent.','Kayıtlı seçim gönderildi.');close();return;}
+      trial.hearing=trial.wait;trial.wait=null;
+      paint(owner.demo?t('Silent demo. No audio sent.','Sessiz demo. Ses gönderilmedi.'):
+        t('Temporary EQ sent. Listen to compare.','Geçici EQ gönderildi. Dinleyip karşılaştır.'));
+    }
+    function audition(id){
+      const v=view();
+      if(!trial||trial.wait||trial.stop)return;
+      const restore=id==='restore';
+      if(!ready(v)||!play(v,selected)||model.rate(v.state)!==trial.rate||
+          !restore&&!play(v,trial[id])||v.previewActive!==!!trial.hearing){interrupt();return;}
+      trial.wait=id;paint(t('Checking X8…','X8 kontrol ediliyor…'));
+      const op=restore?{op:'restore'}:{op:'audition',preset:copy(trial[id])};
+      if(!send(v,op,null,'band'))interrupt();
+    }
+    function back(){
+      if(!trial)return false;
+      if(!trial.wait){if(trial.hearing&&!trial.stop)audition('restore');else close();}
+      return true;
+    }
+    panel.oncancel=e=>{e.preventDefault();back();};
+    function open(v){
+      const i=dispose?.snapshot()?.selected,f=edit?.filters[i];
+      if(!f||trial||!ready(v)||!play(v,edit)||!play(v,selected)||v.previewActive)return;
+      live=false;notice='';guard();
+      trial={bandFull:copy(edit),bandOut:copy(edit),bandSolo:copy(edit),rate:model.rate(v.state),neutral:f.gain===0};
+      trial.bandOut.filters[i].gain=0;
+      trial.bandSolo.filters=[copy(f)];
+      panel.lang=window.X8Locale.get();
+      panel.innerHTML='<div class="bandHeading">'+icon('hp')+'<h2 id="bandTitle">'+t('Band ','Bant ')+(i+1)+'</h2></div>'+
+        '<div class="bandFilter"><strong>'+f.fc+' Hz</strong><span>'+(f.gain>0?'+':'')+f.gain+' dB</span><span>Q '+f.q+'</span></div>'+
+        '<div class="bandChoices"><button id="bandFull">'+t('With band','Bant açık')+'</button>'+
+        '<button id="bandOut">'+t('Without band','Bant kapalı')+'</button></div>'+
+        '<button id="bandSolo">'+icon('activity')+t('Only this filter','Yalnızca bu filtre')+'</button>'+
+        '<p id="bandStatus" role="status"></p><button id="bandDone"></button>';
+      for(const id of [...actions,'bandDone']){
+        let down;
+        $(id).onpointerdown=e=>{down=e.isTrusted&&e.isPrimary?stamp(view()):null;};
+        $(id).onpointercancel=()=>{down=null;};
+        $(id).onclick=e=>{
+          if(!e.isTrusted||!trial||!panel.open||trial.wait)return;
+          if(e.detail&&down!==stamp(view())){paint(t('State changed. Tap again.','Durum değişti. Yeniden dokun.'));return;}
+          if(id==='bandDone')back();else if(!trial.neutral)audition(id);
+        };
+      }
+      paint(trial.neutral?t('This band is bypassed or has zero gain. Choose an active band.',
+        'Bant kapalı veya kazanç sıfır. Etkin bir bant seç.'):
+        t('Compare the full draft with this band bypassed, or hear this filter alone. Preamp stays at ',
+          'Bandı açıp kapat veya yalnız bu filtreyi dinle. Sabit ön kazanç ')+edit.preamp+' dB.');
+      panel.showModal();
+    }
+    return {open,back,result,interrupt,close};
+  }
+  function makeTools(){
+    const make=(id,glyph,en,tr)=>'<button id="'+id+'" aria-label="'+t(en,tr)+'" aria-haspopup="dialog">'+
+      icon(glyph)+'<span>'+t(en,tr)+'</span></button>';
+    return '<div class="wbTools">'+make('wbAssist','spark','AI EQ','YZ ile EQ')+
+      make('wbBand','hp','Band','Bant')+make('wbBlind','blindVote','Blind A/B','Kör A/B')+
+      make('wbHistory','historyMark','History','Geçmiş')+'</div>';
+  }
   function shell(){
     dialog.lang=window.X8Locale.get();
     dialog.innerHTML=
-      '<div class="wbTop"><div><h2 id="wbTitle">'+t('EQ editor','EQ düzenleyici')+'</h2><span id="wbRoute"></span></div>'+
+      '<div class="wbTop"><div><h2 id="wbTitle">'+t('EQ Studio','EQ Stüdyosu')+'</h2><span id="wbRoute"></span></div>'+
       '<button id="wbLearn" aria-haspopup="dialog" aria-label="'+t('EQ tutorial','EQ rehberi')+'">'+icon('learn')+'</button>'+
       '<button id="wbRefresh" aria-label="'+t('Refresh X8','X8’i yenile')+'">'+icon('refresh')+'</button>'+
       '<button id="wbClose">'+t('Done','Bitti')+'</button></div>'+
       '<section class="wbContent"><div class="wbInfo"><span id="wbState"></span><bdi id="wbName" translate="no"></bdi></div>'+
       '<div class="wbPicker"><select id="wbSource" aria-label="'+t('Edit a copy of','Kopyasını düzenle')+'"></select>'+
       '<button id="wbLive" aria-pressed="false"><i></i>'+t('Live','Canlı')+'</button></div>'+
-      '<div class="wbCanvas" id="wbCanvas"></div></section>'+
+      makeTools()+'<div class="wbCanvas" id="wbCanvas"></div></section>'+
       '<div class="wbFoot"><div class="wbAlert" id="wbAlert" hidden><p id="wbQuestion"></p>'+
       '<div><button id="wbStay">'+t('Keep editing','Düzenlemeye dön')+'</button><button id="wbDiscard"></button></div></div>'+
       '<div class="wbNote"><p id="wbStatus" role="status"></p><button id="wbEnable" hidden>'+t('Enable PEQ','PEQ’yu aç')+'</button></div>'+
@@ -61,7 +166,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
       button.onpointerdown=e=>{down=e.isTrusted&&e.isPrimary?stamp(view()):null;};
       button.onpointercancel=()=>{down=null;};
       button.onclick=e=>{
-        if(!e.isTrusted||!session()||pending||button.disabled||button.hidden||
+        if(!e.isTrusted||!session()||pending||button.disabled||button.hidden||blind?.isOpen()||
            (confirm&&!['wbDiscard','wbStay'].includes(id)))return;
         const start=down;down=null;
         if(check&&e.detail&&start!==stamp(view())){
@@ -80,6 +185,17 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     });
     action('wbOriginal',v=>listen(v,'a'),true);
     action('wbEdited',v=>listen(v,'b'),true);
+    action('wbAssist',()=>{
+      live=false;notice='';guard();
+      assist.open({device:source==='draft'?draftDevice:gear,rate:previousRate,
+        snapshot:()=>dispose.snapshot(),load:snap=>dispose.load(snap),onClose:guard});
+    });
+    action('wbHistory',()=>{
+      live=false;notice='';guard();
+      hist.open(dispose,()=>{live=false;guard();});
+    });
+    action('wbBlind',v=>request(v,'blind'),true);
+    action('wbBand',v=>request(v,'band'),true);
     action('wbLive',()=>{
       live=!live;
       notice=live?t('Lift to preview · Tap B after typing.','Bırakınca dinle · Sayı girince B’ye dokun.'):'';
@@ -129,6 +245,8 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
       }
     }
     const device=group(v.state);
+    gear=device;
+    bindHistory(v);
     if(device)for(const row of collection.choices(device)){
       if(initial?.device===device&&initial.phoneId===row.id)continue;
       addSource('p'+row.id,row.preset,t('Phone','Telefon'));
@@ -138,6 +256,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     choose(first);
   }
   function choose(key,manual=null){
+    hist?.start();
     dispose?.();dispose=null;
     const preset=manual||sources.get(key),canvas=$('wbCanvas');
     if(source)notice='';
@@ -170,16 +289,19 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
       previousRate=model.rate(owner.state)||null;
       dispose=window.X8CurveEditor(canvas,{
         preset:copy(preset),original:copy(origin),rate:previousRate,
-        onChange(p,modified,moving){
+        onChange(p,modified,moving,snapshot){
           if(!dialog.open)return;
           gesturing=!!moving;
           if(!moving&&signature(p)!==signature(edit))notice='';
-          edit=p;dirty=modified||!!manual;guard();
+          edit=p;dirty=modified||!!manual;
+          if(!moving&&snapshot&&!wrongProfile(owner))hist?.observe(snapshot,changed());
+          guard();
         },
         onCommit(p){
           if(!session()||!live||confirm||pending||!p||!edit||signature(p)!==signature(edit))return;
           const v=view();
           if(!ready(v)||!play(v,edit)||!play(v,selected)){
+            dispose?.exitFullscreen();
             live=false;notice=t('Preview paused. Tap Edited when ready.','Dinleme durdu. Hazır olunca Düzenlenen’e dokun.');guard();return;
           }
           listen(v,'b');
@@ -195,6 +317,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     pending={op,next,side,tone:signature(edit)};
     notice='';
     if(ui.liveEq(op))return true;
+    dispose?.exitFullscreen();
     pending=null;live=false;notice=t('Check the X8 and try again.','X8’i kontrol edip tekrar dene.');guard();
     return false;
   }
@@ -218,6 +341,15 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   }
   function complete(v,next){
     if(!session())return;
+    if(next==='band'){band.open(v);return;}
+    if(next==='blind'){
+      if(edit&&ready(v)&&!v.previewActive&&play(v,edit)&&play(v,origin)&&play(v,selected)){
+        notice='';
+        blind.open({original:copy(origin),edited:copy(edit),device:gear,rate:model.rate(v.state),demo:v.demo});
+      }
+      guard();return;
+    }
+    if(changed()&&(next==='close'||sources?.has(next))&&!wrongProfile(v))hist?.discardCurrent();
     if(next==='close'){end();return;}
     if(sources?.has(next)){choose(next);return;}
     if(!ready(v)||v.previewActive){guard();return;}
@@ -230,7 +362,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
         if(!session())return;
         const now=view();
         if(row&&route(now.state)===binding&&same(active(now),row)){
-          trackSelection(now);baseline=applied;heard='';
+          trackSelection(now);baseline=applied;heard='';hist?.discardCurrent();bindHistory(now);
           if(![...sources].some(([key,p])=>(key==='original'||key.startsWith('x'))&&same(p,row)))
             addSource('xNew'+sources.size,row,'X8');
           notice=t('Selection verified on X8.','Seçim X8’de doğrulandı.');
@@ -244,8 +376,16 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   function finish(v){
     const job=pending;pending=null;
     if(!session()||!job)return;
+    if(job.side==='blind'||job.side==='band'){
+      const success=v.liveEqAction==='sent'&&unchanged(v)&&model.rate(v.state)===previousRate;
+      interrupted=!success;heard=success&&v.previewActive?job.side:'';
+      heardPreview=v.previewActive;
+      (job.side==='blind'?blind:band).result(success,v.previewActive);
+      guard();return;
+    }
     if(job.op.op==='select'&&v.liveEqAction==='verified'&&same(active(v),origin)&&route(v.state)===binding){
-      trackSelection(v);heard='';notice=t('Original selection verified.','Orijinal seçim doğrulandı.');
+      trackSelection(v);baseline=signature(origin);bindHistory(v);
+      heard='';notice=t('Original selection verified.','Orijinal seçim doğrulandı.');
     }else if(v.liveEqAction==='sent'&&unchanged(v)){
       interrupted=false;
       heard=job.side==='b'?job.tone:job.side==='a'?'original':'';
@@ -257,6 +397,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
       if(job.next&&job.op.op==='restore'&&!v.previewActive)complete(v,job.next);
     }else{
       live=false;heard='';interrupted=true;
+      dispose?.exitFullscreen();
       notice=t('Change unconfirmed. Refresh and check the X8.','Değişiklik doğrulanamadı. Yenile ve X8’i kontrol et.');
     }
     guard();
@@ -267,6 +408,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   }
   function back(){
     if(!dialog.open)return false;
+    if(assist?.back()||hist?.back()||blind?.back()||band.back())return true;
     if(pending||reviewing()||dispose?.closeOptions?.())return true;
     if(gesturing){dispose?.cancelGesture?.();return true;}
     if(confirm){confirm=null;guard();return true;}
@@ -275,7 +417,10 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     return true;
   }
   function end(){
-    clearInterval(timer);dispose?.();dispose=null;
+    clearInterval(timer);
+    assist?.close();hist?.destroy();hist=null;
+    blind?.close();band.close();
+    dispose?.();dispose=null;
     gesturing=false;
     dialog.close();dialog.replaceChildren();
     if(focus?.isConnected)focus.focus({preventScroll:true});
@@ -310,6 +455,12 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     $('wbRefresh').disabled=!!(gesturing||pending||confirm||v.eqLoading);
     $('wbClose').disabled=!!(gesturing||pending);
     const asking=!!confirm;
+    const toolBusy=!!(gesturing||asking||pending||!dispose);
+    $('wbHistory').disabled=toolBusy||!hist||wrongProfile(v)||temporary;
+    $('wbHistory').classList.toggle('wbRecover',!!hist?.canResume()&&!wrongProfile(v));
+    $('wbAssist').disabled=toolBusy||!assist||!gear||!dispose?.snapshot?.()||routeChanged||wrongProfile(v);
+    $('wbBlind').disabled=toolBusy||!blind||!canEdit;
+    $('wbBand').disabled=toolBusy||!canEdit;
     $('wbSource').disabled=!!(gesturing||asking||pending||!origin);
     $('wbCanvas').inert=!!pending||asking;
     $('wbLive').disabled=!!(pending||asking||!origin||!canListen||unsafePreview||!dispose&&!edit);
@@ -380,6 +531,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     if(!v.connected||!v.state||v!==owner){end();return;}
     if(kind==='pause'||kind==='error'||document.hidden){
       live=false;pending=null;heard='';interrupted=true;
+      interruptTools();
       dispose?.cancelGesture?.();
       notice=t('Paused. Check the X8 before listening.','Duraklatıldı. Dinlemeden önce X8’i kontrol et.');
     }
@@ -396,6 +548,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     // must leave local-only edits alone while device actions stay locked.
     if(!pending&&(changedDevice&&!stale||changedRate)){
       live=false;heard='';notice='';
+      interruptTools();
       dispose?.cancelGesture?.();
     }
     if(!pending&&(changedDevice||active(v)))stale=!!changedDevice;
@@ -410,6 +563,11 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     owner=v;focus=document.activeElement;binding=route(v.state);
     initial=value?copy(value):null;
     live=interrupted=dirty=stale=false;notice=heard='';loading=!v.demo;draftDevice=null;
+    gear=null;
+    assist??=window.X8EQAssist();
+    blind??=window.X8BlindTest({icon,
+      send:op=>send(view(),op,null,'blind'),done:guard,
+      allowed:()=>ready(view())&&play(view(),selected)&&play(view(),origin)&&play(view(),edit)});
     shell();dialog.showModal();
     timer=setInterval(guard,600);
     // Always resolve the X8's actual selection, even when the browser has

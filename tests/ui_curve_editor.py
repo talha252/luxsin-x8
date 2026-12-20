@@ -48,7 +48,8 @@ def run(browser, width, height, lang, shots):
         page.set_content(PAGE)
         for f in ['app.css', 'curve-editor.css', 'touch-eq.css']:
             page.add_style_tag(path=ASSETS / f)
-        for f in ['locale.js', 'eq.js', 'profiles.js', 'touch-eq.js', 'curve-editor.js']:
+        for f in ['locale.js', 'eq.js', 'profiles.js', 'meters.js', 'graph-studio.js',
+                  'touch-eq.js', 'curve-editor.js']:
             page.add_script_tag(path=ASSETS / f)
         page.evaluate(MOUNT, lang)
         expect(action('done')).to_have_text('B olarak kullan' if lang == 'tr' else 'Use as B')

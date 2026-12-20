@@ -1,5 +1,24 @@
 # X8 Monitor · Quality report
 
+## v0.27.0 · EQ Studio · 20 December 2026
+
+The target package is `com.talha252.x8monitor`, version code 2700. Verify the [separate app](HANDOVER.md#separate-android-build) against the [v0.26.0 signer](reports/Android-v0.26.0.md). The original app and its v0.24.1 update feed stay independent.
+
+**Local build.** The unsigned SDK 35 APK is 787,934 bytes with SHA-256 `2a02aea59c4464f306b4e31efbea2e403ac63ac59409441f9e534999c0abbc5a`. All 81 packaged web assets matched the source. This digest applies only to the unsigned test build.
+
+- The host checks and all 26 Java suites passed, including 209 simulated live EQ transactions, Studio storage isolation and a simulated upgrade from v0.26.0. The local API registry checks passed. The optional vendor reference file was unavailable.
+- All 40 offline Chromium suites passed across the batch and one rerun on the same APK. Of the 40, 39 passed together. The history fixture selected the first of two same-name drafts when testing damaged storage. After targeting the manual draft explicitly, the complete history suite passed in English and Turkish. The earlier standalone curve fixture now loads its graph dependencies and passed all five layouts in the batch.
+- The five new Studio suites exercised the [combined editor](tests/ui_eq_studio.py), [graph](tests/ui_graph_studio.py), [offline AI review](tests/ui_eq_assist.py), [history](tests/ui_eq_history.py) and [blind comparison](tests/ui_blind.py) with simulated X8 responses. The [previews](reports/README.md) show synthetic presets.
+- Follow the [combined build checks](#checks-for-the-combined-build) with **Check on launch** enabled for the upgrade test. Actual installation on the Honor, audio changes, level matching by ear and persistence after an X8 restart still need [physical checks](#still-needs-the-honor-and-x8).
+
+| Area | Acceptance checks |
+| --- | --- |
+| Studio and graph | Open Presets, Edit and AI EQ in English and Turkish, portrait and landscape. Check all three rulers, cancellation, full screen, two-finger navigation, themes and overlapping filters. Navigation alone cannot preview a change. |
+| Draft integrity | Save and resume a snapshot, recover after interruption, change route and repeat the offline lesson. Verify local scope, undisturbed original, Live off and separate undo history. |
+| Local AI | Accept a subset of proposed filters and undo once. Check preserved bands, preamp limits and rejection of an eleventh band. No external service or playback request is needed. |
+| Listening | Compare a band and its bypass. Check blind assignments, level estimates, ties, identical curves, failed restore, changed output and interrupted listening. Never count an invalid trial. Keep LYD 5 and T5 histories separate. |
+| Release | Run host and native suites, then the [packaged UI tests](tests/check_android_ui.py). Verify the signed download and live manifest separately. Confirm actual installation and playback on the [phone and X8](#still-needs-the-honor-and-x8). |
+
 ## v0.26.0 · Audio rack and public updates · 20 December 2026
 
 **[Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0).** The [release checks](reports/Android-v0.26.0.md) verified the download and live feed for `com.talha252.x8monitor` version code 2600. The package and signer match v0.25.0. The original app remains on the v0.24.1 channel.
@@ -29,7 +48,7 @@ The project and host checks passed, along with 22 native Java suites, the startu
 | Area | Acceptance criteria |
 | --- | --- |
 | Source and native tests | Run `python3 tests/check_project.py`, `make check` and `python3 android/tests/run_native.py` with [SDK 35](android/BUILD.md). Include [network selection](android/tests/com/lab/x8/X8DiscoveryRulesTest.java), [diagnostics](android/tests/com/lab/x8/CrashNoteTest.java) and startup isolation. |
-| Separate package | Build with `python3 android/build_apk.py --unsigned --side-by-side --output build/unsigned.apk`. Confirm ID, provider, launcher, version and assets. **App updates** must show **Manual updates** without asking for credentials or scheduling installation. |
+| Separate package | Build with `python3 android/build_apk.py --unsigned --side-by-side --output build/unsigned.apk`. Confirm ID, provider, launcher, version and assets. **App updates** shows **Manual updates** in v0.25.0 and **Check on launch** from v0.26.0. Neither needs credentials. Android prompts before installation. |
 | Packaged UI | Run `python3 tests/check_android_ui.py build/unsigned.apk --jobs 4`. Exercise both languages, one-finger gestures, Live on release, A/B, restored playback state, Apply review, the offline lesson and lost-session controls. Recheck landscape seat calibration. |
 | Recovery | Simulate a short failed read, repeated loss, Wi-Fi return, an ambiguous route, an active VPN and changed identity. Verify **Retry** and **Find X8**. Confirm no write is repeated after a failure, navigation or renderer restart. Validate local crash-note privacy and clipboard rejection of altered text. |
 | Owner build | Follow [isolated signing](android/BUILD.md#manual-release-build) when authorized. Verify the actual artifact against the workflow summary and signing pin. Repeat the asset and interface checks on the exact signed bytes. If public delivery is requested, verify the tag revision, checksum and downloaded bytes separately. |
@@ -108,12 +127,14 @@ These steps reproduce **v0.24.1 only**. Use the [matching release revision](andr
 | Device check | What counts as evidence |
 | --- | --- |
 | Original app | App updates reports 0.24.1 after Android completes installation. Reopen and check the saved unit, language, original connection and widget. |
-| In-place upgrade | Update v0.25.0 to v0.26.0. Check the existing library and widget, **Check on launch**, the reported GitHub version, a manual refresh and the off switch. |
+| In-place upgrade | Update v0.26.0 to v0.27.0. Check the existing library and widget, **Check on launch**, the reported GitHub version, a manual refresh and the off switch. |
 | Audio rack | Test permission denial and retry, the active mic route, a quiet room, steady reference sound, clipping, screen lock and switching to another app. Check the approximate calibrated level at several levels against the same external meter. |
 | Continuous dial | At low listening level, turn in both directions and lift. Verify the X8 follows verified steps and stops. Check display and control after losing and regaining the network. |
 | Offline lesson | Open the book over an unsaved draft, finish or close, and check the draft survived with Live off. Check the phone keyboard and real font size. |
+| Studio | Run a pinch and pan across several bands, fine-tune Q, save a snapshot and restart during an edit. Recover the copy and confirm no temporary change was sent. |
+| Blind comparison | Use the same passage twice. Keep playback volume fixed and verify a completed trial restores the saved sound. Leave a trial early. Check for any unwanted vote or automatic restore. |
 | Listening | With a supported PCM source at a comfortable level, verify A, B, one release with Live on and a return to the saved sound on LYD 5 and T5 separately. |
 | Apply and recovery | First reuse an existing match. If creating a new row, confirm the original survives. Verify selection, PEQ and persistence after restart. During interruption, refresh before retrying. |
 | Device-specific controls | Check volume, fixed output warnings, real launcher layout, front-panel changes and the separate input confirmation. Keep personal data out of reports. |
 
-Use the [full acceptance matrix](ROADMAP.md#honor-and-x8-regression-checks) before expanding the editor. A failed readback means the outcome needs checking.
+Use the [full acceptance matrix](ROADMAP.md#honor-and-x8-regression-checks) for on-device checks. A failed readback means the outcome needs checking.

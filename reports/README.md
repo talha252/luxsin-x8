@@ -2,9 +2,24 @@
 
 [Quality report](../QA.md) · [EQ tutorial](../docs/EQ-Tutorial.md) · [Release history](../CHANGELOG.md) · [Original feed](../distribution/android/stable.json)
 
-Open the [v0.26.0 verification report](Android-v0.26.0.md) for the signed APK, launch feed, tagged source and live retrieval checks.
+## v0.27.0 previews
+
+| Open the screen | What to check |
+| --- | --- |
+| [Presets](presets-27.png) | Current X8 selection and the single switch between Presets, Edit and AI EQ |
+| [EQ Studio](studio-27.png) | Selected band, active ruler, Live status and separate Apply action |
+| [Full-screen graph](graph-27.png) | Individual responses, combined curve, modeled headroom and Look |
+| [Look](look-27.png) · [Görünüm](look-tr-27.png) | Ten graph themes and the switch for individual band curves |
+| [Band](band-27.png) | Hear a filter in context, bypass it or apply it alone |
+| [History](history-27.png) | Undo, redo, working draft and named snapshots |
+| [AI EQ](assist-27.png) | Current draft, proposed bands, preamp adjustment and local acceptance |
+| [Blind A/B](blind-27.png) | Concealed order, estimated level gap and voting controls |
+
+The [illustrated tutorial](../docs/EQ-Tutorial.md#practice-in-eq-studio) uses a simulated LYD 5 setup. These images demonstrate interface behavior. Listening and device persistence require a physical check.
 
 ## v0.26.0 previews
+
+Open the [v0.26.0 verification report](Android-v0.26.0.md) for the signed APK, launch feed, tagged source and live retrieval checks.
 
 The [rack](rack-26.png), [spectrum in landscape](spectrum-26.png) and [Turkish rack](rack-tr-26.png) use the silent demo. The [Overview](overview-26.png), [Audio](controls-26.png), [Display](display-26.png), [Turkish advanced settings](advanced-tr-26.png) and [launch checks](updates-26.png) show simulated readings and dates. The Overview dial uses a simulated listening profile. No screenshots use a recording, private address or real device report.
 

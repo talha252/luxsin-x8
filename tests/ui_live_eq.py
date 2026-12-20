@@ -66,6 +66,7 @@ def check(browser, assets, size, lang, shots):
             js(extra + ";void 0")
         tap("#demo" if demo else "#connect")
         if ai:
+            tap("[data-tab=equalizer]")
             tap("[data-tab=studio]")
             tap("#chatMode")
             q("#aiReply").fill("X8EQ1 t5 2 vocal_up bass_down")

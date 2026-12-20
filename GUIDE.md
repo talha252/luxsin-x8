@@ -2,7 +2,7 @@
 
 [Project home](README.md) · [EQ tutorial](docs/EQ-Tutorial.md) · [App updates](#app-updates) · [Move your library](android/docs/MIGRATION.md) · [Quality checks](QA.md) · [Roadmap](ROADMAP.md) · [Handover](HANDOVER.md)
 
-**X8 Monitor v0.26.0 (2600)** adds an [audio rack](#audio-rack) for the phone microphone, icon-based settings, continuous dial gestures and update checks when you open the app. If you already use v0.25.0, [upgrade in place once](#app-updates). Both versions use `com.talha252.x8monitor`.
+**X8 Monitor v0.27.0 (2700)** brings [presets, precision editing and local AI](#edit-and-apply-eq) into EQ Studio. Start with the [illustrated tutorial](docs/EQ-Tutorial.md) or go straight to [blind listening](#blind-comparison). From v0.26.0, check [App updates](#app-updates) for a newer release of `com.talha252.x8monitor`.
 
 **Keep v0.24.1 (2401) installed** while you [copy its EQ library](android/docs/MIGRATION.md) to the new app. It remains on the [original feed](distribution/android/stable.json) for `com.lab.x8`. [Delivery passed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). This version uses a preset dropdown and numeric fields under the graph.
 
@@ -46,11 +46,11 @@ This separate exercise also works on v0.24.0. The demo uses a different preset.
 ## First session
 
 1. Open **… → App updates**. Check the installed version and package before importing anything. Each installation remembers its own X8, library and settings.
-2. [Practice an EQ change](#eq-tutorial) without hardware. For a separate graph check, choose **Explore demo → EQ presets → Change preset → Overlapping peaks**. The demo uses fictional readings. Tap **Details** and type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
+2. [Practice an EQ change](#eq-tutorial) without hardware. For a separate graph check, choose **Explore demo → EQ Studio → Presets → Change preset → Overlapping peaks**. The demo uses fictional readings. Tap **Details** and type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. Put the phone on the same trusted network as the X8. If the app has already reconnected, check the displayed unit and output. If you see a prefilled address, compare it with **About → Mobile Control** and tap **Connect**. Otherwise tap **Find X8** and choose your device, or paste its address and tap **Connect**. [How reconnection works](#remember-your-x8)
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
-5. Compare the input, output group and format with the front panel. Open **EQ presets**. Check the selected name against Luxsin’s interface. Use **Change preset** to preview another curve. Leave **Select on X8** untouched and check that the device selection is unchanged. There is no need to change sources, play sound or adjust the volume.
-6. Select **EQ presets → Compare EQ**. Choose **T5 Vocal** or **LYD5 Vocal**, then choose a reference. To check the calculations without hardware, compare T5 Vocal against Flat reference in the demo. At 2400 Hz expect +3.36 dB with Filters only and −1.64 dB with the preamp.
+5. Compare the input, output group and format with the front panel. Open **EQ Studio → Presets**. Check the selected name against Luxsin’s interface. Use **Change preset** to preview another curve. Leave **Select on X8** untouched and check that the device selection is unchanged. There is no need to change sources, play sound or adjust the volume.
+6. Select **EQ Studio → Presets → Compare EQ**. Choose **T5 Vocal** or **LYD5 Vocal**, then choose a reference. To check the calculations without hardware, compare T5 Vocal against Flat reference in the demo. At 2400 Hz expect +3.36 dB with Filters only and −1.64 dB with the preamp.
 7. Tap **Lab** to suspend monitoring. Android Back returns to the dashboard. **Firmware lab** is also accessible before connecting.
 
 In an earlier check the owner’s browser showed **199** at the counter endpoint. This is one sample of a state-change counter. It can change or reset. It says nothing about the level, number of presets, device identity or firmware version. The app still requires a valid model and numeric version from a separate status response. Earlier [offline checks](reports/monitor-test.txt) used simulated responses. Live device results must be verified separately.
@@ -71,7 +71,7 @@ An address change for the same recognized X8 keeps your EQ backups, speaker setu
 
 ## App updates
 
-Before an install, finish any temporary audition and verify the saved selection. Android can restart the app and discard an open editor draft.
+Finish any temporary audition and verify the saved selection before installing. Android can restart the app. Save important work first. On v0.27.0, use [History](#studio-history) for local snapshots.
 
 **Upgrading from v0.25.0** · If you see **Manual updates**, get the first update from [GitHub Releases](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0). Keep it installed. Android can update `com.talha252.x8monitor` in place with the same signer. No library import is needed.
 
@@ -88,29 +88,30 @@ If a check fails, keep the current installation. Verify the internet connection 
 
 ## Edit and apply EQ
 
-Tap **Edit EQ** or the curve on **Overview**. The editor starts with a copy of the preset selected on the X8, even if you last browsed another preset. Opening the editor leaves playback unchanged.
+Open **EQ Studio** from the bottom bar after connecting or entering Demo. For an immediate copy of the X8 selection, tap the curve or **Edit EQ** on **Overview**.
 
-| 1 · Browse a preset | 2 · Edit a copy |
-| --- | --- |
-| ![Preset screen with Change preset and Edit EQ](reports/eq-home-25.png) | ![Direction-locked editor with numbered bands and the fine ruler](reports/eq-editor-25.png) |
-
-Both previews show v0.25.0 with simulated data. The **EQ presets** graph lets you inspect the response. Open **Edit EQ** to move bands. In the preset browser, **Details** shows the filter list and exact frequency probe. In the editor, **More** changes the draft.
+- **Presets** shows the saved selection. Tap **Change preset** to inspect another curve, then **Edit** to work on its copy. **Details** shows the filter list and frequency probe. Browsing leaves the saved selection alone.
+- **Edit** opens the selected source. The source picker includes X8 presets, compatible phone versions and **New · Flat**. During ordinary listening, **A Original** always refers to the preset selected when the editor opened. **B Edited** follows the draft.
+- **AI EQ** designs a separate recipe. Once it has a result, tap **Edit** to work on that copy. To modify an existing draft directly, use [AI EQ inside Edit](#suggest-changes-to-the-current-curve).
 
 | Goal | Use | What changes |
 | --- | --- | --- |
-| Shape a draft | **Edit EQ**, Live off | Only the open draft. Closing it can discard unsaved changes. |
+| Keep a draft on the phone | **Edit → History** | Named snapshots remain local to this setup. |
+| Run a concealed listening trial | [Blind A/B](#blind-comparison) | The X8 receives temporary curves. Completed trials have their own history. |
 | Listen temporarily | **B Edited**, **A Original** or **Live** | The X8 receives a temporary curve. The selected preset stays saved. |
 | Keep a selection on the X8 | **Apply on X8** and review | The app reuses a match or creates a new preset after confirmation. |
 | Keep a generated design on the phone | **AI EQ → Save on phone** | The phone library stores the generated design. Later edits in the editor remain separate. |
-| Vote, back up or manage the bank | [**EQ presets → Live A/B**](#live-eq) | Listening votes and backups stay on the phone. Confirmed changes to the bank reach the X8. |
+| Vote, back up or manage the bank | [**EQ Studio → Presets → Live A/B**](#live-eq) | Listening votes and backups stay on the phone. Confirmed changes to the bank reach the X8. |
 
 ### Change one band
 
-1. Check the output and preset name. The editor dropdown chooses the draft source. Try an X8 preset, a phone profile or **New · Flat**. You can also start from **EQ presets → Edit EQ**, an **AI EQ** result or **EQ library → Versions**.
+1. Check the output and preset name. The editor dropdown chooses the draft source. Try an X8 preset, a phone profile or **New · Flat**. You can also start from **EQ Studio → Presets → Edit EQ**, an **AI EQ** result or **EQ library → Versions**.
 2. Tap a band number. If the row extends past the screen, swipe along it to reveal more bands. Drag the point itself or start on empty graph space to keep your finger clear of it. The first direction locks the gesture. Swipe up to boost, down to cut, left for a lower frequency or right for a higher one. Lift before switching axes.
-3. Tap the **Gain** or **Frequency** readout. The highlighted value follows the horizontal ruler. Tap left or right of center for a single step of **0.1 dB** or **1 Hz**, or slide across several marks. To reduce a peak from +2.0 to +1.0 dB without changing its frequency, select Gain and move ten steps left.
+3. Tap **Frequency**, **Gain** or **Q**. Tap left or right of the ruler center for one step of **1 Hz**, **0.1 dB** or **0.01 Q**, or slide across several marks. To reduce a peak from +2.0 to +1.0 dB without changing its frequency, select Gain and move ten steps left.
 4. Open **More** for exact numbers, filter type, Q, preamp and band management. **Bypass** sets that band to zero gain while retaining its value in the draft. **Done** inside More closes the panel. **Undo** reverses one edit. **More → Redo** reapplies it. **More → Reset all** returns to the starting draft.
 5. The editor graph shows filter shape before preamp. Compare the solid draft to the dashed original. Tap **Set to** for the suggested trim when prompted. If the required trim exceeds 15 dB, reduce the boosts manually or choose **Review fix**. Read the new gains and preamp, then choose **Adjust copy** to change the draft or **Cancel** to leave it alone.
+
+Expand the graph for more space. Pinch to zoom, pan with two fingers and tap the zoom factor to fit the whole curve. Back exits full screen. Tap **Look** to open **Graph style**. Choose one of ten palettes and toggle **Individual bands**. These settings are separate from [Visualizer themes](android/docs/visualizer.md#themes-and-settings). Changing the view or palette leaves the filters intact. Tap **Headroom** to compare the modeled peak after preamp with the conservative trim required for playback. The graph cannot detect actual clipping.
 
 Manual drafts support one to ten bands. A **Peak** shapes a region around its center frequency. Higher peak Q makes the change narrower. A **Low shelf** adjusts bass below the transition and a **High shelf** adjusts treble above it.
 
@@ -123,6 +124,20 @@ Manual drafts support one to ten bands. A **Peak** shapes a region around its ce
 
 If the preset uses automatic preamp, choose **Edit a manual copy** to retain compatible bands and start with the displayed manual trim. Loudness may differ. For unsupported filters or incompatible values, choose another source or **New · Flat**. The original stays intact. [Filter limits and preamp rules](android/docs/transport.md#live-eq)
 
+### Suggest changes to the current curve
+
+1. Open **AI EQ** inside **Edit**. Try “Clearer vocals and less bass” or “Daha net vokal, daha az bas”. You can also choose up to four goals. The [offline model](docs/intent-model.md) interprets the words on this phone.
+2. Tap **Review changes**. Try **Gentle**, **Standard** or **Strong**. Inspect the band numbers, frequencies and proposed gains. Tap a row to exclude or restore it. The graph compares the filter shapes before preamp. Check the proposed preamp separately.
+3. Tap **Use in draft**. This changes the local copy with Live off. One **Undo** reverses the group. If a temporary preview was already playing, **B Edited** sends the new version when you choose to hear it. If the proposal exceeds the band or trim limits, reduce its strength or deselect changes. See [how suggestions fit the current draft](android/docs/ai-recommendations.md).
+
+### Studio history
+
+Inside **Edit**, open **History**. Give a snapshot a name and tap **Save** before trying a different approach. Use **Load** to bring it back or **Resume** to retrieve an interrupted draft. If History is unavailable during a preview, restore the saved sound first.
+
+- Select the same X8, output and starting preset. The snapshot includes the selected band, ruler, bypass flags, preamp and filter settings. Loading it keeps Live off and adds one undo step. Check the result before listening.
+- Undo and redo track edits in this session. Reopening the app starts a fresh undo history. The interrupted draft is cleared on explicit discard or successful Apply. Named snapshots remain until removed.
+- These copies stay on the phone and are outside [library exports](android/docs/library.md). They are separate from [X8 bank backups](#manage-x8-presets).
+
 ### Listen without saving
 
 The **Live** label on Overview describes the connection. **Live** in the editor controls automatic preview. Start at a low volume. Preview needs variable XLR or headphones, PEQ and audio processing switched on, active DSP and supported PCM from 8 to 192 kHz. If PEQ is off, tap **Enable PEQ** and review the saved selection. The draft stays local. For a fair comparison, replay the same passage. Loudness can differ between curves.
@@ -130,7 +145,22 @@ The **Live** label on Overview describes the connection. **Live** in the editor 
 - **Live** starts off. Tap **B Edited** to hear the draft or **A Original** to hear the preset selected when you opened the editor. A stays fixed even if you change the draft source. The X8 reports its saved preset list but cannot confirm which temporary curve you hear.
 - With **Live** on, a valid change can preview when you lift your finger from the graph or ruler. A cancelled swipe sends nothing. A ruler tap, **Undo** or **Set to** can also preview a valid change. Edits inside **More** and **Adjust copy** stay local. Tap **B Edited** to listen to them. Switching draft source or leaving the app turns Live off. Turning Live off stops automatic previews. A temporary curve may still be playing.
 - To stop without applying, tap **Done**. If a preview is active, choose **Restore & discard** to send the current saved selection again and discard the draft. **Keep editing** returns to the draft. **Leave anyway** can leave a preview active if the X8 is unreachable.
-- After a lost connection, check the device, output and selected name before restoring the saved curve. The app does not replay commands on reconnect. If the editor is closed, use **EQ presets → Live A/B → Hear A** to restore the currently selected preset.
+- After a lost connection, check the device, output and selected name before restoring the saved curve. The app does not replay commands on reconnect. If the editor is closed, use **EQ Studio → Presets → Live A/B → Hear A** to restore the currently selected preset.
+
+### Check one filter
+
+Select a band with nonzero gain and tap **Band**. The editor turns Live off. It restores the current saved selection before starting if you already have a preview running.
+
+- **With band** plays the whole draft. **Without band** removes just the selected filter’s gain.
+- **Only this filter** applies that one filter to the full music signal. The rest of the EQ is flat. All three options keep the same draft preamp.
+- Use **Restore & close** to send the current saved sound again. These actions leave your draft and preset list intact.
+
+### Blind comparison
+
+1. Use two compatible curves with manual preamps, a supported PCM signal and active PEQ. Open **Blind A/B** inside **Edit**. If a preview is active, the app restores the current saved selection first. Keep the source, output and volume steady.
+2. Tap **A** and **B** and replay the same music passage for both. The app randomizes which letter means Original for each trial. **Estimated level gap** uses a [pink-noise model](android/docs/transport.md#blind-level-matching). It only lowers temporary preamps. The actual track may still sound louder with one curve.
+3. Choose **A**, **B** or **No preference**. The app requests a restore of the current saved preset before revealing the order. **Restore & close** ends the trial without voting. Check the audible result on the X8. The device cannot read back the temporary sound.
+4. Open **History** inside Blind A/B to review or remove results for this output. Demo, identical filter shapes and interrupted trials save no votes. If the session breaks, check the output and selected preset, then [restore explicitly](#listen-without-saving).
 
 ### Keep the change or return
 
@@ -143,13 +173,13 @@ If the output, gain, input or preset bank changes elsewhere, stop and check the 
 
 ## Live EQ
 
-Use **EQ presets → Live A/B** for listening votes, preset management and backups. **AI EQ → Live A/B** starts with an AI draft as B. To change the selected preset directly, use [Edit EQ](#edit-and-apply-eq). Choose **Explore demo** for a silent practice session. The comparison screenshots below show the earlier v0.21 interface with simulated readings.
+Use **EQ Studio → Presets → Live A/B** for listening votes, preset management and backups. **AI EQ → Live A/B** starts with an AI draft as B. To change the selected preset directly, use [Edit EQ](#edit-and-apply-eq). Choose **Explore demo** for a silent practice session. The comparison screenshots below show the earlier v0.21 interface with simulated readings.
 
 | Compare | Edit a copy | Check the saved row |
 | --- | --- | --- |
 | ![A and B curves for two sample presets](reports/live-eq-021.png) | ![One peaking band and a matched preamp](reports/edit-eq-021.png) | ![A third preset saved separately](reports/presets-021.png) |
 
-1. Start at a comfortable low level. Use headphones for the T5 or variable XLR for the LYD 5. Confirm the actual connected equipment. Listening needs active DSP, audio processing and PEQ with PCM from 8 to 192 kHz. Use **EQ presets → Enable PEQ** if needed. The app leaves the volume, input, gain and processing switches alone.
+1. Start at a comfortable low level. Use headphones for the T5 or variable XLR for the LYD 5. Confirm the actual connected equipment. Listening needs active DSP, audio processing and PEQ with PCM from 8 to 192 kHz. Use **EQ Studio → Presets → Enable PEQ** if needed. The app leaves the volume, input, gain and processing switches alone.
 2. **A** is the selected X8 preset. Choose **B** from the other X8 presets, phone profiles, saved designs or a new flat curve. An AI draft needs the matching output. Choosing B and dragging points only change the comparison on the phone. The graph includes the listed preamps. Actual loudness can differ, especially with automatic preamp.
 3. Play the same passage and tap **Hear B** and **Hear A** to alternate. Each tap sends one temporary curve. The app checks that the saved list is unchanged. The X8 cannot report which temporary curve you hear, so check by listening. After both taps, you can record **A**, **Tie** or **B** in the current model’s listening history. This is a sighted comparison with no automatic loudness matching.
 4. For a manual peaking curve choose **Edit B**. Drag a point or enter frequency, gain and Q. Add or remove bands, up to ten. **Set to** lowers preamp when needed to cover the sum of positive gains. **Hear edit** auditions the validated curve without leaving the editor. **Use as B** brings it back to the comparison. Cancel discards local edits and sends no command.
@@ -190,7 +220,7 @@ Tap **…** at the end of the processing row on Overview for the full **Processi
 
 Tap **Controls** above the dial or inside the Processing card. The icons group settings by function. Check the label and current value, then tap the setting to adjust it. Tap the input name on Overview to go directly to **Input**.
 
-- **Audio** includes DSP, audio processing, PEQ off, tone, loudness, balance, width, crossfeed and effect presets. Turn PEQ back on using the **PEQ** icon or **EQ presets → Enable PEQ**. Use the slider or ± to preview one value, then tap **Apply**.
+- **Audio** includes DSP, audio processing, PEQ off, tone, loudness, balance, width, crossfeed and effect presets. Turn PEQ back on using the **PEQ** icon or **EQ Studio → Presets → Enable PEQ**. Use the slider or ± to preview one value, then tap **Apply**.
 - **Input** shows both the current and target sources. Check the new source’s playback level before tapping **Apply**. A connected Bluetooth source offers previous, play/pause, next and [track details](reports/bluetooth-023.png). Track information appears on request and clears when you leave the view.
 - **Display** includes brightness, button lighting, RGB channels, VU style and offset, timers and the X8 display language. Try a brightness change first. **Undo** opens a new review for an eligible verified change.
 - [**Advanced**](reports/advanced-023.png) includes the PCM filter, dynamic range, physical knob step, analog outputs, headphone gain and impedance, XLR polarity, USB class, I²S, startup settings and power off. For routing, digital input and power changes, tap **Review**, read the [second confirmation](reports/confirm-023.png), then confirm or cancel. If a label is only a code, check its function on your firmware first.
@@ -214,8 +244,8 @@ With the X8 connected, open **Overview → Modes**. Use **Speech** for YouTube n
 
 - **Switch** selects a saved X8 preset with the matching filters and manual preamp. Loudness can change. The app checks the result. **Undo** returns to the previous preset while the relevant readings and slots still match.
 - If the mode is missing, tap **Apply on X8** to [review the proposed preset](#listening-presets). **Create & apply** saves the curve in a new slot, selects it and verifies the result. Tap **Done** to return to Modes.
-- **Review** appears when several other slots match. Check the first matching preset before selecting it, or choose another in **EQ presets**. **Check** means the app cannot safely confirm a switch from the available readings. Check the output, active slot and preamp, then refresh.
-- **Selected** identifies the chosen slot. If PEQ is off, tap **EQ presets → Enable PEQ** separately. Check bypass on the X8 if the sound has not changed. The app cannot detect what you hear.
+- **Review** appears when several other slots match. Check the first matching preset before selecting it, or choose another in **EQ Studio → Presets**. **Check** means the app cannot safely confirm a switch from the available readings. Check the output, active slot and preamp, then refresh.
+- **Selected** identifies the chosen slot. If PEQ is off, tap **EQ Studio → Presets → Enable PEQ** separately. Check bypass on the X8 if the sound has not changed. The app cannot detect what you hear.
 
 ## Dial timing
 
@@ -270,7 +300,7 @@ At index zero the dial shows a dash and **Minimum**. Check mute on the X8 itself
 
 **Check the X8 scale.** For a measured speaker reference, choose **Units → Check X8 display** with passthrough off. Tap **Yes, follow** only if the suggested dB value matches the X8. If it differs, use [two matched readings](android/docs/levels.md#following-the-volume-setting). **Save speaker setup** and **Same setup · Reuse** keep this optional two-point calibration separate from the automatic speaker model.
 
-The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. Tap **Details** in **EQ presets** and **Curve** to restore the graph. In **Compare EQ**, use **Filter bank** and **Response model**. Long details, generated results and enlarged text may still scroll.
+The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. Tap **Details** in **EQ Studio → Presets** and **Curve** to restore the graph. In **Compare EQ**, use **Filter bank** and **Response model**. Long details, generated results and enlarged text may still scroll.
 
 ## Audio rack
 
@@ -307,7 +337,7 @@ Open **Soundware** on the welcome screen or tap the top **…** while connected.
 
 ## Enabling PEQ and checking LYD 5 switches
 
-**EQ presets → Compare EQ** shows the output and the preset selected on the X8. If the switch is off, check the name and tap **Enable PEQ** once. The app verifies the setting on the device. Changing the local curve, choosing a different reference or browsing presets only changes the preview. Neither the app nor the updater automatically enables PEQ. [How readback works and what bypass means](android/docs/transport.md#enabling-peq).
+**EQ Studio → Presets → Compare EQ** shows the output and the preset selected on the X8. If the switch is off, check the name and tap **Enable PEQ** once. The app verifies the setting on the device. Changing the local curve, choosing a different reference or browsing presets only changes the preview. Neither the app nor the updater automatically enables PEQ. [How readback works and what bypass means](android/docs/transport.md#enabling-peq).
 
 **Soundware → LYD 5 → Rear panel** shows the five physical switches. Tap one, then choose a position to see its effect. The illustration works offline. The values are examples and the speakers cannot report switch positions over their analog connection.
 
@@ -317,11 +347,11 @@ Open **Soundware** on the welcome screen or tap the top **…** while connected.
 
 ## Comparing presets
 
-**EQ presets** opens on the saved selection. Tap **Change preset** and choose a row to preview its curve locally. Look for **Preview only** and check the original name under **On X8**. If the two curves are available, the dashed line shows the saved selection. Tap **Cancel preview** to return to it.
+**EQ Studio → Presets** opens on the saved selection. Tap **Change preset** and choose a row to preview its curve locally. Look for **Preview only** and check the original name under **On X8**. If the two curves are available, the dashed line shows the saved selection. Tap **Cancel preview** to return to it.
 
 - [Edit EQ](#edit-and-apply-eq) starts from a copy of the visible preset. A still refers to the original X8 selection.
 - To use an existing preset unchanged, tap **Select on X8**, review both names, confirm the selection and wait for the readback. Browsing and **Cancel preview** never send a new curve. If you have already auditioned a temporary curve, use the [restore controls](#listen-without-saving).
-- **EQ presets → Compare EQ** overlays any of six [local profiles](profiles/README.md) on a reported X8 preset. Follow the device selection or pin an individual slot. A changed or replaced pin must be selected again. If the device goes offline the reference curve and difference disappear.
+- **EQ Studio → Presets → Compare EQ** overlays any of six [local profiles](profiles/README.md) on a reported X8 preset. Follow the device selection or pin an individual slot. A changed or replaced pin must be selected again. If the device goes offline the reference curve and difference disappear.
 - **Filters only** compares tonal balance. **With preamp** includes both digital trims. The number under the cursor is local gain minus reference gain in dB. Positive means the local model adds more gain at that frequency. Tapping a frequency button moves the cursor to a filter center. No selection in this view is sent to the X8.
 
 ## Reading the graph
@@ -351,6 +381,8 @@ See the [app guide, backup contents and device checks](android/docs/library.md).
 | ![Version comparison](reports/library.png) | ![Manual listening session](reports/listen.png) | ![Synthetic measurement and prediction](reports/room.png) |
 
 ## AI EQ
+
+Open **EQ Studio → AI EQ** to design and save a new recipe. The same generator is available from the welcome screen without a connection. To propose changes to the curve you are editing, choose [AI EQ in Edit](#suggest-changes-to-the-current-curve).
 
 Use [Edit EQ](#edit-and-apply-eq) to adjust the result before applying it. To use the design as proposed, choose **Apply on X8**. [Live A/B](#live-eq) opens the advanced comparison and **Save on phone** keeps a local version. Designing a curve leaves the X8 unchanged.
 
@@ -459,6 +491,7 @@ Use Make, a C11 compiler, Python 3.9 or newer and Node 20 or newer for the host 
 | `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |
 | `tests/ui_overview_fit.py`, `tests/ui_quick_processing.py` and `tests/ui_eq_setup.py` | Check dial position and fit in both orientations, processing switch readback and direct preset application with simulated X8 replies. |
 | `tests/ui_modes.py`, `tests/ui_processing.py`, `tests/ui_dial_motion.py` | Exercise mode selection and Undo, timing and processing, and turns with an active curve. Use Python Playwright and `--chromium` with a Chromium executable. |
+| [EQ Studio](tests/ui_eq_studio.py), [graph](tests/ui_graph_studio.py), [history](tests/ui_eq_history.py), [AI](tests/ui_eq_assist.py) and [blind comparison](tests/ui_blind.py) | Check navigation, filter audition, zoom, draft recovery, selective edits and matched listening with synthetic state and local storage. |
 | `tests/ui_workbench.py`, `tests/ui_live_eq.py`, `tests/ui_curve_editor.py`, `tests/ui_preset_manager.py` and `node tests/check_live_model.mjs` | Check the editor, temporary auditions, recovery, copy-only saving, UI guards and readback against synthetic presets. |
 | `tests/ui_controls.py`, `tests/ui_recommend.py`, `tests/ui_level.py` | Check input review, confirmed edits, local suggestions and measured references in English and Turkish. Use Python Playwright with `--chromium`. |
 | `python3 -B tests/ui_tutorial.py` | Exercise the [five-step lesson](android/assets/tutorial.js), language choices, three entry points and draft isolation. On a phone, also check that the book is disabled during preview and opening it keeps the draft and turns Live off. |

@@ -66,6 +66,8 @@ Expand either panel for a larger view. Android Back first restores both panels. 
 
 ## Themes and settings
 
+For the graph you edit, open **EQ Studio → Edit** and tap **Look** for **Graph style**. Its ten palettes and individual band display are independent of the playback visualizer. The gold waves open the visualizer controls below.
+
 Tap the sliders icon beside the source badge to open **Look**. The graph stays visible while you adjust it. Every option only changes the drawing on this phone. None of them reach the analyzer, playback or the X8.
 
 - **Themes** set a palette and all parameters at once: Classic (the original gold), Ocean, Neon, Ridgeline, Ember, Aurora, Prism, Winamp, X8 analog, X8 LED and X8 hybrid. Changing anything afterwards makes the look custom.

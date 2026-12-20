@@ -1,0 +1,43 @@
+#eqHistory{width:min(100vw,448px);max-width:100vw;max-height:91vh;max-height:91dvh;
+  padding:12px 16px max(16px,env(safe-area-inset-bottom));background:#141a1f;color:var(--text);
+  border:1px solid #344148;border-radius:22px;overflow:auto;overscroll-behavior:contain;
+  font-variant-numeric:tabular-nums;box-shadow:0 18px 40px #0008}
+#eqHistory::backdrop{background:#04090ccc}
+#eqHistory :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#eqHistory button,#histName{border-radius:12px;min-width:0;padding:0 12px;font-size:14px;min-height:46px}
+#eqHistory button{background:#212a30;border:1px solid #344048}
+.histHead,.histEntry,.histSteps,.histRow,.histRow>div{display:flex;align-items:center;gap:8px}
+.histHead{justify-content:space-between}
+#eqHistory #histClose{background:transparent;color:var(--gold);border-color:transparent}
+.histSteps{margin:8px 0 14px}
+.histSteps button{flex:1}
+#histName{flex:1;background:#0d1216;border:1px solid #344048;font-size:16px;cursor:text}
+#eqHistory #histSave{color:#251809;background:var(--gold);border-color:var(--gold);padding-inline:18px}
+#histStatus{font-size:13px;margin:8px 0 0;padding:0 2px}
+#histStatus.histError{color:var(--red)}
+#histRows{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#histRows:not(:empty){margin-top:14px}
+.histRow{border:1px solid #2b383e;background:#1b2329;border-radius:15px;padding:10px 8px 10px 12px}
+.histRow>div{min-width:0;flex:1}
+.histRow>div>div{min-width:0}
+.histRow bdi,.histRow time{display:block}
+.histRow bdi{font-weight:550;overflow-wrap:anywhere;line-height:1.25}
+.histRow time{font-size:12px;color:var(--muted);margin-top:3px}
+.histPlot{flex:none;width:64px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round}
+.histPlot path{stroke:#506169;stroke-width:1;stroke-dasharray:3 3}
+#eqHistory [data-hist=load],#eqHistory [data-hist=resume]{color:var(--mint);background:#1c322e;border-color:#365c53}
+#eqHistory [data-hist=remove]{display:grid;place-items:center;width:44px;padding:0;border-color:transparent;
+  background:none;color:var(--muted)}
+#eqHistory [data-hist=remove] .i{width:18px}
+#eqHistory [data-hist=confirm]{color:var(--red)}
+.histDraft{background:#152a26;border-color:#365b53}
+.histDraft .histPlot{stroke:var(--mint)}
+@media(max-width:480px){
+ #eqHistory{margin:auto auto 0;border-radius:22px 22px 0 0}
+}
+@media(max-width:370px){
+ #eqHistory{padding-inline:10px}
+ .histRow{gap:4px}
+ .histPlot{display:none}
+ #eqHistory [data-hist]{padding-inline:8px}
+}

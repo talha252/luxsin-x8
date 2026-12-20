@@ -82,7 +82,7 @@ public final class TransportTest {
             block.append("\nFilter ").append(i).append(": ON PEAK Fc 150 Hz Gain -2.5 dB Q 0.8");
         check(X8Protocol.designText(block.toString()));
         check(!X8Protocol.designText(block + "\nextra data"));
-        String report = "X8 Monitor 0.26.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
+        String report = "X8 Monitor 0.27.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
                 + "syncPeq ok 120 ms\nFirmware ID 4294967295\nPresets 512 | Unreadable 1\nReconnects 2";
         check(X8Protocol.safeReport(report));
         String problem = "2026-12-20 02:00 page renderer stopped for memory in MainActivity";
@@ -97,7 +97,7 @@ public final class TransportTest {
         String longNote = new String(new char[CrashNote.MAX]).replace('\0', 'a');
         check(CrashNote.validReport(report + "\nLast app problem " + longNote, longNote));
         check(!CrashNote.validReport(report + "\nLast app problem " + longNote + "x", longNote + "x"));
-        check(X8Protocol.safeReport("X8 Monitor 0.26.0 | Read-only check\nsyncData timeout 9000 ms\n"
+        check(X8Protocol.safeReport("X8 Monitor 0.27.0 | Read-only check\nsyncData timeout 9000 ms\n"
                 + "msgCount skipped\nsyncPeq skipped\nReconnects 0"));
         check(X8Protocol.safeReport(report.replace("ok 120", "conflict 120")));
         check(!X8Protocol.safeReport(null));

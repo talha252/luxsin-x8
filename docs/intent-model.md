@@ -17,6 +17,12 @@ The embedded model is a supervised nearest-neighbor text classifier. It runs ent
 | Reduce sibilance | Less sibilance | S seslerini yumuşat |
 | Add impact | More punch | Daha vurucu |
 
+## Two ways to use the same model
+
+In **EQ Studio → Edit → AI EQ**, [review suggestions](../android/docs/ai-recommendations.md#edit-an-existing-draft) against the current filters and decide which changes to keep. The selected bands and preamp become a single local undo step. This works offline. The input to the classifier is the text request. The separate design stage handles current filter values and hardware limits.
+
+The recipe workflow below starts from **EQ Studio → AI EQ** or the welcome screen. It also supports the optional external assistant handoff.
+
 ## From request to a listening test
 
 1. In **AI EQ**, select the intended output model. Enter a short request and choose **Design EQ**. Review each interpreted goal. If the model declines a request, split it into simpler clauses and remove numerical settings.

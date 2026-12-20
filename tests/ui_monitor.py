@@ -276,6 +276,7 @@ def run_width(browser, width, height, shots):
         assert page.evaluate('fixture.reads[0].kind') == 'state'
         assert not page.evaluate("fixture.reads.some(r=>r.kind==='peq')")
         capture('fixture')
+        ui('[data-tab=equalizer]').click()
         ui('[data-tab=studio]').click()
         ui('#restoreDraft').click()
         expect(ui('#setupEQ')).to_have_text('Apply on X8')

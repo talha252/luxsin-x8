@@ -18,7 +18,7 @@
   window.X8Locale.start(collection.get().lang);
   let tab='dashboard',choice=null,lastList='',lastRender='';
   const local=window.X8Profiles;
-  let draftPreset=null;
+  let draftPreset=null, editPicked=null;
   const newComparison=()=>({open:false,profile:0,withTrim:false,pin:null});
   let compare=newComparison();
   const dial=window.X8Dial({$,ui,icon});
@@ -344,11 +344,12 @@
     const output=v.state.output;
     const currentRow=e=>e.isTrusted&&tab==='equalizer'&&v===ui.view()&&output===v.state.output&&
       current===v.peq?.peqSelect&&JSON.stringify(p)===JSON.stringify(v.peq?.peq?.[slot]);
-    $('editPicked').onclick=e=>{
+    editPicked=e=>{
       if(!currentRow(e))return;
       if(!preview)workbench.open();
       else workbench.open({preset:p,device:output===0?'lyd5':output===2?'t5':null,saved:true});
     };
+    $('editPicked').onclick=editPicked;
     if($('selectOnX8'))$('selectOnX8').onclick=e=>{
       if(currentRow(e)&&v.live&&v.eqAt)setupEQ.open({preset:p,device:output===0?'lyd5':'t5',saved:true});
     };
@@ -578,11 +579,14 @@
     $('eventChooser').hidden=tab!=='events';$('historyPages').hidden=true;
     if(tab==='events'){eventView=ui.view().demo?'history':'check';eventOffset=0;}
     document.body.dataset.screen=tab;
+    $('studioNav').hidden=next!=='equalizer'&&next!=='studio';
+    $('studioPresets').setAttribute('aria-pressed',String(next==='equalizer'));
     $('dashTools').hidden=next!=='dashboard';
     $('connected').classList.toggle('studioTab',next==='studio');
     document.querySelectorAll('[data-tab]').forEach(b=>{
-      const selected=b.dataset.tab===next;
-      b.classList.toggle('active',selected);$(b.dataset.tab).hidden=!selected;
+      const own=b.dataset.tab===next;
+      const selected=own||b.dataset.tab==='equalizer'&&next==='studio';
+      b.classList.toggle('active',selected);$(b.dataset.tab).hidden=!own;
       if(selected)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     });
     ui.eq(tab==='equalizer'||tab==='studio');paint(ui.view(),'tab');scrollTo(0,0);
@@ -598,6 +602,7 @@
     visualizer.syncStatus();
     levels.sync(v);
     const seen=!!v.state,waiting=!seen&&v.connected&&v.busy,wasWelcome=!$('welcome').hidden;
+    if(!seen)$('studioNav').hidden=true;
     $('welcome').hidden=seen;$('connected').hidden=$('tabs').hidden=!seen;
     $('connect').disabled=waiting;$('host').disabled=waiting;
     $('openStudio').disabled=waiting;
@@ -633,7 +638,7 @@
     }else{
       delete $('banner').dataset.find;
       $('banner').textContent=v.demo?'Sample data · No X8 connected':
-        v.previewActive?'A preview may be active. EQ presets → Live A/B → Hear A':'';
+        v.previewActive?'A preview may be active. EQ Studio → Live A/B → Hear A':'';
     }
     $('detail').textContent=v.demo?'Demo uses fictional device data. No X8 is connected.':
       'Luxsin X8 · '+v.ip+'\nLast snapshot '+age(v.observed)+'\nUse only on trusted networks. Volume, modes, PEQ and Controls can change X8 settings.';
@@ -754,6 +759,14 @@
   $('openVis').onclick=()=>visualizer.open();
   $('openLab').onclick=$('navLab').onclick=()=>{if(window.X8)window.X8.openSimulator();else location.href='simulator.html';};
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+  $('studioPresets').onclick=()=>{compare.open=false;switchTab('equalizer');};
+  $('studioEdit').onclick=e=>{
+    if(!e.isTrusted||$('studioNav').hidden)return;
+    if(tab==='studio')studio.editCurrent();
+    else if(tab==='equalizer'&&!compare.open&&$('editPicked')&&!$('editPicked').disabled)
+      editPicked(e);
+    else workbench.open();
+  };
   window.onMonitorChange=paint;
   setInterval(()=>{const v=ui.view();if(v.live&&tab==='dashboard'&&$('levelTool').hidden)levels.sync(v);if(v.state&&!v.demo&&(!v.live||!$('shade').hidden||tab==='events'))paint(v,'age');},1000);
   paint(ui.view(),'start');

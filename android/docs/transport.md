@@ -53,7 +53,7 @@ The [EQ editor](../assets/eq-workbench.js) and [advanced Live A/B](../assets/liv
 
 | Gesture | X8 request | Evidence returned |
 | --- | --- | --- |
-| Edited, Live preview or Original. Advanced controls include Hear B, Hear edit and Hear A. | `peqApply` under the selected preset name, with the draft or saved curve | HTTP success and an unchanged saved bank. The audible curve remains unobservable. |
+| Edited, Live preview, Original, Band or Blind A/B. Advanced controls include Hear B, Hear edit and Hear A. | `peqApply` under the selected preset name, with the draft or saved curve | HTTP success and an unchanged saved bank. The audible curve remains unobservable. |
 | Create, duplicate or recover | `peqChange` with a fresh, normalized name | All prior rows in their original order plus exactly one new record. The selected row must be either the previous row or the new one. |
 | Rename, move or delete | `peqRename`, `peqSoft` with updated selection, or `peqRemove` | Exact expected rows, order, contents and selection. Only user rows can be targeted. Rename and move require reported firmware ID 29 or higher. The selected row cannot be deleted. |
 | Select | Fixed `GET /dev/info.cgi?action=setting&peqSelect=N` | The requested slot and unchanged preset contents. |
@@ -69,6 +69,21 @@ New manual curves allow one to ten bands, integer frequencies from 20 to 20,000 
 For a compatible automatic-preamp preset the user can choose **Edit a manual copy** and check the proposed trim. The original retains its automatic setting. Unsupported filter types, precision or shelf Q require a different source or **New · Flat**. Changing source replaces the working draft. The [phone library](library.md) stores AI EQ recipes separately.
 
 The client saves a possible-preview marker before audition, scoped to the saved X8 and output. A successful explicit restore clears it. It never replays on resume. For bank mutations, a matching preflight is followed by an atomic [pre-edit snapshot](../src/com/lab/x8/PeqVault.java). If the backup fails the mutation stops. Manual snapshots must match a native readback. The phone retains up to 32 separate snapshots across routes, with one manual and one pre-edit copy per route. At capacity a new route is refused. Restoring creates a new row. The check and POST are separate on stock firmware, so concurrent clients can still race.
+
+### Band listening
+
+The [Studio workbench](../assets/eq-workbench.js) selects a filter by its current index. The audition uses a temporary copy of the entire draft, the draft with that gain set to zero, or a one-filter copy. All three retain the draft preamp. A bypassed or zero-gain filter is ineligible. This auditions a filter’s effect on a full-range signal. It does not isolate a narrow slice of the input audio.
+
+### Blind level matching
+
+[Blind A/B](../assets/blind-test.js) randomizes the original and edited order for each trial. If a temporary preview is already active, both Band and Blind A/B first request the current saved selection. A failed restore stops the operation.
+
+1. Use compatible manual curves at the same verified PCM rate. Lower each temporary preamp as needed to satisfy the conservative filter budget.
+2. Evaluate filter gain at 512 logarithmically spaced midpoints from 20 Hz to the lower of 20 kHz and 0.49 times the sample rate. Average the linear power ratios, convert the mean to dB and add the preamp. This models equal energy per octave. It cannot establish equal loudness for a particular recording.
+3. Lower the louder temporary curve’s preamp in 0.1 dB steps. Reject a pair if the remaining modeled gap would exceed 0.05 dB within the −15 dB preamp limit. Show the residual estimate and preserve the hardware volume.
+4. Allow a choice after both auditions succeed. Reveal the mapping after the restore succeeds. End a trial without a vote if the state changes, transport fails, the session is interrupted, the curves have identical filter shapes or the device is simulated. A successful response confirms the command and saved bank state. Actual playback needs a listening check.
+
+The [Studio history](library.md#studio-data) stays on the phone. A recovered draft or accepted [AI suggestion](ai-recommendations.md) cannot start an audition.
 
 ### Interrupted operations
 
@@ -161,7 +176,7 @@ Selection and processing are checked separately. A confirmed active draft requir
 
 ## Enabling PEQ
 
-In **EQ presets**, **Compare EQ** or after applying a draft, check the output and selected name, then tap **Enable PEQ**. In **Edit EQ**, the activation review targets the selected saved preset and leaves the draft unapplied. The hardware selection can differ from both profiles in the comparison. Enabling PEQ leaves the output, DSP master, preset selection and filters unchanged. Demo and offline modes stay isolated.
+In **EQ Studio → Presets**, **Compare EQ** or after applying a draft, check the output and selected name, then tap **Enable PEQ**. In **Edit EQ**, the activation review targets the selected saved preset and leaves the draft unapplied. The hardware selection can differ from both profiles in the comparison. Enabling PEQ leaves the output, DSP master, preset selection and filters unchanged. Demo and offline modes stay isolated.
 
 1. Activation requires a live foreground session, readable selected slot, known output, explicit off flag, and status and bank both less than 30 seconds old. The app ignores scripted clicks. No connection, page visit, poll or resume triggers a setting.
 2. Android checks the saved host and serializes the operation. Within one 8-second deadline it reads **syncData → syncPeq → syncData**. It checks model, version, output, slot, raw name and available counters. Missing selectors can be supplied by the other reply. Malformed or conflicting ones fail closed. If already on, the app proceeds to readback without sending a setting.
