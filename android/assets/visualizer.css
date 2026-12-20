@@ -203,3 +203,23 @@
 #visualizer[data-focus=meters] .visPair.wide .visChannel{width:auto;justify-content:center}
 .visMeters:has(.visPair:is([data-meter=winamp],[data-meter=led])) .visTop small,#overviewMeters:has(.visPair:is([data-meter=winamp],[data-meter=led])) .visTop small{visibility:hidden}
 #visMeterTitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+
+/* Rack and playback meters stay separate, even on the offline welcome screen. */
+#openRack{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:44px;color:var(--mint);font-size:12px;padding-inline:6px}
+#openRack .i{width:21px;height:21px}
+#visRack{color:var(--mint)}
+.visHead #visTitle{white-space:nowrap;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.visHead #visSource{white-space:nowrap}
+@media(max-width:480px){#openRack span,#openVis span{display:none}main header{gap:1px}}
+@media(max-width:420px){header .logo{font-size:16px;gap:3px;white-space:nowrap}header .logo .i{margin-right:0}}
+@media(max-width:379px){header .logo span{display:none}}
+@media(max-width:350px){header #status:enabled{padding-inline:6px}main header{gap:0}}
+@media(max-width:395px){.visHead{gap:0}.visHead #visTitle{font-size:16px}.visHead #visSource{font-size:11px;padding-inline:7px}}
+@media(orientation:landscape) and (min-width:560px) and (max-width:960px){
+  .visHead{gap:0}.visHead #visTitle{display:none}.visHead #visSource{margin-left:0;font-size:11px;padding-inline:6px}
+  #visMessage{max-width:23vw}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-width:679px){
+  .visBottom{gap:5px}#visMessage{max-width:18vw;font-size:10px}
+  #visualizer .visActions button,#visualizer #visStart{padding-inline:7px;font-size:11px}
+}

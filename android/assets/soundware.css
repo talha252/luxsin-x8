@@ -144,3 +144,11 @@ main header{gap:4px}
   .unitsLink{grid-column:2;grid-row:1;margin-top:0}
   #unitsPanel>.unitNote,#unitNotice{grid-column:1/-1}
 }
+
+/* Keep all three destinations visible, including with a longer Turkish label. */
+.toolhead #toolsDone{display:grid;place-items:center;min-width:44px;padding:0}
+#tools .toolhead{gap:5px}
+#tools .views button{display:flex;flex-direction:column;gap:3px;align-items:center;justify-content:center;padding:6px 1px;min-width:0;white-space:normal;font-size:12px}
+#tools .views button .si{width:20px;height:20px}
+@media(max-width:355px){#tools .toolhead{gap:0;margin-inline:-5px}#tools .views button{font-size:11px;letter-spacing:-.2px}}
+@media(max-height:455px){#tools .toolhead{padding-block:4px}#tools .views button{flex-direction:row;gap:6px}}

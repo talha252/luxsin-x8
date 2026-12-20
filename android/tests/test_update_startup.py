@@ -19,11 +19,12 @@ STUBS = {
             public Context getApplicationContext() { return this; }
             public java.io.File getFilesDir() { return new java.io.File("."); }
             public String packageName = "com.lab.x8";
+            public int installedCode = 1700;
             public String getPackageName() { return packageName; }
             public SharedPreferences getSharedPreferences(String name, int mode) { return prefs; }
             public <T> T getSystemService(Class<T> type) { return type.cast(network); }
             public android.content.pm.PackageManager getPackageManager() {
-                return new android.content.pm.PackageManager();
+                return new android.content.pm.PackageManager(installedCode);
             }
         }
     """,
@@ -49,9 +50,14 @@ STUBS = {
     """,
     "android.content.pm.PackageManager": """
         public class PackageManager {
+            private final int code;
+            public PackageManager(int code) { this.code = code; }
             public static class NameNotFoundException extends Exception {}
             public PackageInfo getPackageInfo(String name, int flags) throws NameNotFoundException {
-                return new PackageInfo();
+                PackageInfo info = new PackageInfo();
+                info.versionCode = code;
+                info.versionName = "0." + (code / 100) + "." + (code % 100);
+                return info;
             }
             public boolean canRequestPackageInstalls() { return true; }
         }

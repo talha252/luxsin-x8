@@ -92,6 +92,8 @@ def exercise(browser, assets, size, lang, shots):
             .map(n=>[n.id||n.dataset.edit||n.textContent,n.scrollWidth,n.clientWidth]);
         }""")
         assert not bad, (name, lang, size, bad)
+        assert js("""[...document.querySelectorAll('#controls [data-edit],#controls [data-bt]')].every(el=>
+          el.getAttribute('aria-label')&&el.title&&el.querySelector('.si[aria-hidden=true]').getBBox().width>0)""")
         if capture and shots:
             p.screenshot(path=shots / f"advanced-{name}-{size[0]}-{lang}.png",
                          animations="disabled")
@@ -170,7 +172,7 @@ def exercise(browser, assets, size, lang, shots):
 
     try:
         start()
-        fit("audio")
+        fit("audio", True)
         assert not q("[data-edit^=scene]").count()
         send("balance", -1)
         pane("display")

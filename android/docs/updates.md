@@ -1,6 +1,27 @@
-# X8 Monitor · original app updates
+# X8 Monitor app updates
 
-This guide covers the original `com.lab.x8` installation. The repository is now public. The original client still requires a token. If **App updates** shows `com.talha252.x8monitor`, follow the [migration guide](MIGRATION.md). The separate Android build has no automatic feed or token setup.
+## v0.26.0 and later
+
+**App updates → Check on launch** checks the [latest public GitHub release](https://github.com/talha252/luxsin-x8/releases/latest) when X8 Monitor starts or reopens after stopping. This is on by default for `com.talha252.x8monitor`. You need no GitHub account, access token or X8 connection. The app does not poll for releases on a timer or schedule background checks. **Check now** works even with the switch off.
+
+- **Coming from v0.25.0.** This version has manual updates. Use the [v0.26.0 release](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) once to update the same package. Keep your existing installation and its data.
+- **Coming from the original v0.24.1 app.** Keep it installed. Its original feed cannot deliver this separate Android package. Follow the [migration guide](MIGRATION.md) to copy the library. The two apps have separate settings.
+- **When a new version is available.** The app downloads it on your current connection, including mobile data. A short message appears once for each verified newer version. Open **App updates** to review the version, notes and digest. Finish any EQ audition before installing. If required, tap **Open Android settings**, allow X8 Monitor as an installation source and return. Tap **Install update** and confirm in Android. Reopen the app and check **Installed**.
+- **If a check fails.** Use **Retry** when connected. If GitHub has no public index yet, the app reports the release as unavailable. Older releases and failed checks leave the installed app unchanged. A previously cached file cannot be installed after a failed check until verification succeeds.
+
+### Public release verification
+
+For an independent network check, compile [VerifyPublicRelease.java](../tests/com/lab/x8/VerifyPublicRelease.java) with the production Json.java and ReleaseFeed.java. Run its main class with `--live VERSION CODE SHA256` using the digest from the signing run. It checks the latest index and downloads the matching APK to a temporary file. Without network access, use `DIRECTORY VERSION CODE` to replay the downloaded index and APK. Verify the actual Android signer independently.
+
+The app requests [X8-Monitor.json](https://github.com/talha252/luxsin-x8/releases/latest/download/X8-Monitor.json). The index includes the package, version code, three-part version name, file size, SHA-256 and a short note. The app derives the tagged APK path locally. It only accepts HTTPS redirects to this repository’s versioned index and release asset storage. The requests include no GitHub credential, audio, microphone measurements, presets or device address. Like any direct download, GitHub sees the phone’s public network address.
+
+The index is limited to 16 KiB and the APK to 16 MiB. The updater verifies the size and SHA-256, Android package, current signing certificate, minimum Android version and both version fields. The code must increase. These checks repeat before handoff. On Android 12 or later, the installer session also verifies its own copy and explicitly [requires user action](https://developer.android.com/reference/android/content/pm/PackageInstaller.SessionParams#setRequireUserAction(int)). Older versions use a read-only content URI with the system installer. The app never runs a public installation merely because a check succeeded.
+
+The [manual release workflow](../../.github/workflows/x8-build.yml) attaches the index, APK and checksums together. Retrieve them from the published release and compare both files with `SHA256SUMS`. Run [VerifyPublicRelease](../tests/com/lab/x8/VerifyPublicRelease.java) with the download directory, version and integer code to replay the public reader offline. Compile it with [Json](../src/com/lab/x8/Json.java) and [ReleaseFeed](../src/com/lab/x8/ReleaseFeed.java). Verify the downloaded certificate independently with Android Build Tools. [PublicReleaseTest](../tests/com/lab/x8/PublicReleaseTest.java) covers invalid destinations and manifests. [Startup tests](../tests/test_update_startup.py) cover launch checks, manual approval, pause, missing releases, stale downloads and rejection of a simulated signer mismatch. Actual installation requires a separate phone check.
+
+## Original app archive
+
+The rest of this guide describes the historical `com.lab.x8` client and its original feed, which remains at v0.24.1. These token and installer instructions apply only to that installation. The current repository is public. Never enter a token in the separate app.
 
 Reopen X8 Monitor with **Automatic updates** enabled. Startup checks run from v0.15 onward. To inspect a version or retry a failure, use **App updates** or **… → App updates** while monitoring. The app reads the [original GitHub feed](../../distribution/android/stable.json) on main. Only a promoted version with a higher version code can appear as an upgrade. Source commits, tags and the candidate manifest do not change the phone's result.
 

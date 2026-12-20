@@ -23,7 +23,7 @@ public final class UpdateJob extends JobService {
         try {
             JobScheduler jobs = context.getSystemService(JobScheduler.class);
             if (jobs == null) return false;
-            if (!enabled) { jobs.cancel(ID); return false; }
+            if (!enabled || Updates.publicFeed(context)) { jobs.cancel(ID); return false; }
             if (jobs.getPendingJob(ID) != null) return true;
             JobInfo info = new JobInfo.Builder(ID, new ComponentName(context, UpdateJob.class))
                     .setRequiredNetworkType(JobInfo.NETWORK_TYPE_UNMETERED)
@@ -33,7 +33,7 @@ public final class UpdateJob extends JobService {
     }
 
     @Override public boolean onStartJob(JobParameters params) {
-        if (!Updates.enabled(this)) return false;
+        if (Updates.publicFeed(this) || !Updates.enabled(this)) return false;
         ConnectivityManager cm = getSystemService(ConnectivityManager.class);
         if (cm == null || (Build.VERSION.SDK_INT >= 28 && (params.getNetwork() == null
                 || !params.getNetwork().equals(cm.getActiveNetwork())))) return false;

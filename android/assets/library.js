@@ -22,6 +22,8 @@ window.X8Library=function({$,esc,icon,collection:db,ui,studio,edit,editCurve}){
     const next=t('tr','en');
     const saved=db.preferences({lang:next});
     window.X8Locale.set(next);labels();
+    // Repaint controls that generate their own icon labels even in the offline demo.
+    if(ui.view().state)window.onMonitorChange?.(ui.view(),'language');
     if(!hub.hidden){
       draw();if(!saved)fault();
     }

@@ -6,14 +6,15 @@ Plan reviewed 20 December 2026. Android and the offline firmware lab have indepe
 
 ## Android · X8 Monitor
 
-The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at [v0.24.1](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). X8 Monitor v0.25.0 uses the separate ID `com.talha252.x8monitor` and manual updates. See [build and signing](HANDOVER.md#separate-android-build) and [library migration](android/docs/MIGRATION.md).
+X8 Monitor v0.26.0 (2600) shares `com.talha252.x8monitor` with [v0.25.0](reports/Android-v0.25.0.md). Make one manual in-place upgrade from v0.25.0. Later updates use [checks when the app opens](GUIDE.md#app-updates) and Android approval. The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at [v0.24.1](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). See [build and signing](HANDOVER.md#separate-android-build) and [library migration](android/docs/MIGRATION.md).
 
 | Milestone | Goal | Evidence to collect |
 | --- | --- | --- |
 | v0.24.1 · Published | Teach the existing EQ workflow and check the full app before expanding it. | [Quality checks](QA.md), reproducible examples, signed artifact checks for release. |
 | v0.25.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0) | Simplify EQ, recover from lost connections and run alongside the original app. | [Signed download verified](reports/Android-v0.25.0.md). Confirm library transfer and [device checks](#honor-and-x8-regression-checks). |
-| v0.26 · Proposed | Suggest explainable edits and learn from blind comparisons. | Reversible drafts, comparison integrity and independent listening histories. |
-| v0.27 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
+| v0.26.0 · [Audio rack](GUIDE.md#audio-rack) | Meter phone mic input, simplify settings, remove app volume locks and check updates when the app opens. | [Release history](CHANGELOG.md), signed package and public manifest checks, device calibration and gesture trials. |
+| v0.27 · Proposed | Improve precision editing, suggest explainable edits and learn from blind comparisons. | Reversible drafts, comparison integrity and independent listening histories. |
+| v0.28 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
 
 ### v0.24.1 · Maintenance and EQ tutorial
 
@@ -32,6 +33,13 @@ The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at 
 - [Connection recovery from PR #2](https://github.com/talha252/luxsin-x8/pull/2). Check local Wi-Fi while mobile data is active, VPN routing, failed reads, a changed IP and a page restart. Verify **Retry**, **Find X8**, identity checks, no repeated writes and the limited diagnostics note.
 - **Separate package.** The signed package passed [release checks](reports/Android-v0.25.0.md). Test migration alongside the original app. Keep the legacy approval, feed and release evidence intact.
 
+### v0.26.0 · Audio rack and controls
+
+- **Meter a room.** Start with labelled demo data. Require an explicit microphone start, show relative levels and enable an estimated dB(A) reading only after [reference calibration](android/docs/visualizer.md#calibrate-a-room-reading). Keep calibration in the active session. Test source changes, loss of audio and interruption without retaining microphone recordings.
+- **Operate by icon.** Fit settings and current values on phone and landscape screens. Retain accessible names, the active source and the target input before **Apply**. Use both English and Turkish fixtures.
+- **Turn continuously.** Remove manual volume locks and per-gesture step caps. Preserve the X8 range, fixed-output behavior and readback. Check that releasing the dial prevents further requests and a stale widget cannot change an unverified route.
+- **Update on open.** Read the public GitHub release manifest on launch, or on **Check now**. Verify the package, version, digest and signer. Require an install tap and Android confirmation. Keep the legacy app’s feed and release files unchanged.
+
 ### Precision editing follow-up proposals
 
 | Work | Behavior to design | Acceptance test |
@@ -45,7 +53,7 @@ The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at 
 
 Start with the [device checks](#honor-and-x8-regression-checks). Resolve unstable preview or restore behavior before optimizing response time. Continuous sends during dragging require a separate design decision and hardware evidence.
 
-### v0.26 · Proposed AI EQ and blind comparisons
+### v0.27 · Proposed precision editing, AI EQ and blind comparisons
 
 Build on the existing [local strength suggestions](android/docs/ai-recommendations.md) and named votes in **Live A/B** and **EQ library**. The unified editor’s **Original** and **Edited** buttons currently record no votes.
 
@@ -54,13 +62,13 @@ Build on the existing [local strength suggestions](android/docs/ai-recommendatio
 3. Keep votes and suggestions local and separate for LYD 5 and T5. Offer review, correction and reset. A preference can suggest a curve. Applying it always requires a deliberate choice.
 4. Test the label mapping with a known sequence and identical curves. Exercise malformed suggestions, over-budget filters, stale device state, a changed output and lost connectivity. Verify that none produces an unreviewed save or a vote for the wrong setup.
 
-### v0.27 · Proposed LYD 5 room correction
+### v0.28 · Proposed LYD 5 room correction
 
 Use repeated measurements at the listening position to identify bass peaks, compare a proposed correction and measure the result. The existing Room importer is the starting point. Multi-position fitting and guided remeasurement remain future work.
 
 #### What we can reuse
 
-- [Room](android/docs/library.md) imports a left/right pair of REW text or CSV frequency responses and plots a prediction. [Listening level](GUIDE.md#dial-units) can use a meter reading at the seat. A single level reading cannot supply a frequency response.
+- [Room](android/docs/library.md) imports a left/right pair of REW text or CSV frequency responses and plots a prediction. [Listening level](GUIDE.md#dial-units) can use a meter reading at the seat. A single level reading cannot supply a frequency response. The rack spectrum shows current microphone input and does not replace a reference sweep.
 - [Live A/B](GUIDE.md#live-eq) already sends temporary curves. [Apply on X8](GUIDE.md#listening-presets) checks the preset list and resulting selection. The stock API reports saved settings. Acoustic evidence comes from a measuring microphone and fresh measurements.
 - Keep Overview at one screen with six direct switches. Open calibration from **EQ library → Room**. Keep numeric settings and input changes behind a separate **Apply** step.
 
@@ -115,11 +123,14 @@ Run the relevant cases after the automated checks. Keep listening levels low. Pa
 
 | Area | What to do | Expected result |
 | --- | --- | --- |
-| First separate install | Check **App updates → Manual updates** and the package ID. [Move the library](android/docs/MIGRATION.md) and restart both installations. | The original data stays available. Compare recipes, votes and traces. Set up the new app's connection, preferences and widget separately. |
-| Later manual upgrade | Verify the same application ID and signing certificate, then reopen and check the version. | The installed version advances and the separate app keeps its library and settings. |
+| First separate install | Check **App updates** for `com.talha252.x8monitor`. [Move the library](android/docs/MIGRATION.md) from v0.24.1 and restart both installations. | The original data stays available. Compare recipes, votes and traces. Set up the new app’s connection, preferences and widget separately. |
+| In-place upgrade | Check the package and signer, upgrade v0.25.0 manually once and reopen. | Version 0.26.0 (2600) retains the existing library and preferences. No library replacement is required. |
+| Launch check | Check **App updates** on launch, on returning from Android settings and with **Check on launch** off. Try **Check now** and a newer release fixture. | No token, periodic polling, background updater or silent install. A newer verified build can be installed only after explicit approval. |
+| Microphone | Test Demo, decline and then grant permission, start capture, reset, switch apps and return. | The source is visible. Leaving stops capture and clears calibration. Returning never starts live input automatically. |
+| Calibration | Compare a steady sound against a nearby A-weighted reference. Change the level slightly, check drift, then end the session. | Record the difference and microphone path. Without calibration, use relative levels only. The speaker profile remains unchanged. |
 | Connection | Use a manual address once, reopen and interrupt Wi-Fi. Check **Retry**, **Find X8**, fallback with mobile data active and the default VPN case. Present a different unit in a fixture. | The saved unit is recognized. A changed identity never inherits write permission. No change is replayed or rerouted to mobile data. |
 | Screen recovery | Simulate renderer loss, then repeat within 30 seconds. Inspect **Activity → Run check** with synthetic inputs. | The first loss rebuilds the screen, the second closes it. No change is replayed. The local note excludes personal data and exception messages. |
-| Overview and widget | Check English and Turkish, both orientations, loaded EQ and a 4 × 4 widget. Open Overview from the dial, lock volume and try a stale widget. | No page scroll or volume jump. The widget reflects the lock. Stale actions refresh before acting. |
+| Overview and widget | Check both languages and orientations, loaded EQ and a 4 × 4 widget. Open Overview from the dial, try a continuous turn in Demo and test a stale widget. | No page scroll, volume unlock or eight-step stop. Lifting ends new commands. A stale widget refreshes before acting. |
 | Display and input | Change brightness one step on the panel and restore it. Stage an input and cancel. Only if safe, review both names, apply explicitly and restore. | Status follows the device. Selecting or cancelling an input alone leaves it unchanged. |
 | Controls and privacy | Compare a processing switch with the front panel, then put it back. Review Device tools without requesting Bluetooth details. | The icon follows verified state. Optional Bluetooth text stays hidden until requested. |
 | Profiles | Compare the X8, app and widget at the same volume. Check LYD 5 distance, rear switches and any saved seat reference. Switch to T5 with playback paused. | At the owner's 68% example, the dial reads −32 dB. The widget uses the speaker model. T5 shows reported gain without a claim of measured SPL. |
@@ -146,6 +157,7 @@ Each run links to repository evidence. Phone, launcher, audio and persistence ch
 | **v0.23.3 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50310369783)** | [X8 dB display](reports/overview-0233.png), [automatic output profiles and saved speaker settings](android/docs/levels.md). | The v0.23.2 updater staged the verified release in simulation. Compare both displays with the front panel. |
 | **v0.24.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)** | [Edit a copy](reports/editor-0240.png), opt-in Live preview, Original and Edited, [review and apply](reports/apply-0240.png), Return to original. | The previous updater staged the downloaded bytes in simulation. Verify the audible transitions and saved selection on the X8. |
 | **v0.24.1 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50325280738)** | [Five-step EQ practice](docs/EQ-Tutorial.md), English and Turkish, [16 previews](reports/README.md), interrupted edits and cached update notes. | The remote APK matched the verified build. Check the physical phone and X8 using the [QA list](QA.md#still-needs-the-honor-and-x8). |
+| **v0.25.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50556580627)** | [Touch EQ](docs/EQ-Tutorial.md), visualizer improvements, connection recovery and the first separate Android package. | [Signed download and public source](reports/Android-v0.25.0.md) verified. Check the manual transition to v0.26.0 on the phone. |
 
 ## Firmware · Offline only
 

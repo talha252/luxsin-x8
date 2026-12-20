@@ -1,6 +1,14 @@
 # Move your EQ library between X8 Monitor installations
 
-**Keep the original app installed.** X8 Monitor v0.25.0 (2500) uses `com.talha252.x8monitor`. It can sit alongside v0.24.1 (`com.lab.x8`) under the same name, **X8 Monitor**. The [original feed](../../distribution/android/stable.json) stays at v0.24.1 (2401). **Check now** in the original app cannot install the separate app.
+**Check the installed version first.** Open **… → App updates**. Both apps use the name X8 Monitor. Only the original installation needs a library transfer.
+
+| Your installed version | What to do |
+| --- | --- |
+| v0.25.0 (2500) · `com.talha252.x8monitor` | Make one manual in-place upgrade to [v0.26.0](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0). Keep the app installed. The package and signing identity stay the same, so you can skip the import below. |
+| v0.26.0 (2600) or later · `com.talha252.x8monitor` | Leave **Check on launch** on or tap **Check now**. Review the available version and approve the installation in Android. [Update guide](../../GUIDE.md#app-updates) |
+| v0.24.1 (2401) · `com.lab.x8` | **Keep the original app installed.** Follow the transfer steps below. Its [original feed](../../distribution/android/stable.json) stops at v0.24.1. The new app can sit alongside it. |
+
+Before updating, finish any temporary audition, check your saved preset and export a private copy of the library. If Android rejects an in-place update, keep both the app and its data. Check the package, version and [signing identity](../BUILD.md#signing-identity) before retrying. After updating from v0.25.0, check the installed version, library, widget and settings before changing anything. Importing an older backup would replace newer local edits.
 
 ## In the original app
 
@@ -19,7 +27,7 @@ If a preset exists only in a snapshot, keep the original app until you decide wh
 
 ## In the new app
 
-1. Open **App updates** and look for **Manual updates** (**Elle güncelleme**) and `com.talha252.x8monitor`. This installation needs no GitHub token. Identify it by package even if both apps show the same version. Export any existing destination library to a separate file first.
+1. Open **App updates** and look for `com.talha252.x8monitor`. Version 0.26.0 shows **Check on launch** (**Açılışta kontrol et**). Version 0.25.0 shows **Manual updates** (**Elle güncelleme**). Neither needs a GitHub token. Export any existing destination library to a separate file first.
 2. Open **EQ library → Backup → Choose a backup**. Select the original file and verify the four counts. **Replace library** replaces the entire destination library without merging. It leaves the X8 unchanged.
 3. Check **Versions** and **A/B** for each model and **Room** for imported traces. Reconnect to the same unit with **Find X8** or its IP address and check the saved preset on each output. Relaunch and confirm the address and imported library remain available. Use one app at a time while auditioning or applying EQ.
 

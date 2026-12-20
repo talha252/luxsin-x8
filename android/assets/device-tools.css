@@ -5,22 +5,28 @@
 #deviceTools::backdrop{background:#070a0dd9}
 #deviceTools .toolHead{display:flex;align-items:center;gap:10px;padding:9px 16px;background:#1a2025;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:1}
 #deviceTools h2{font-size:19px}
-#deviceTools .toolHead .i,#deviceTools summary{color:var(--gold)}
-#deviceTools button{color:var(--mint);font-size:14px;line-height:1.3;min-height:44px;border-radius:11px}
-#deviceTools .toolHead button{margin-left:auto;padding:0}
+#deviceTools .toolHead .i,#deviceTools h3 .si{color:var(--gold)}
+#deviceTools button,#deviceTools h3{display:flex;align-items:center;gap:7px;min-width:0}
+#deviceTools button{color:var(--mint);font-size:14px;line-height:1.3;min-height:44px;justify-content:center;border-radius:11px}
+#deviceTools :focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+#deviceTools .toolHead button{margin-left:auto;padding:0;width:44px;margin-right:-8px}
 #deviceTools article{margin:14px;background:#1e262c;border:1px solid #313b42;padding:13px;border-radius:15px}
 #deviceTools article p{margin-top:6px;font-size:13px}
 #deviceTools article button{margin-top:10px;background:#203932;border:1px solid #36564c;width:100%}
-#deviceTools .toolWeb{display:flex;align-items:center;gap:7px;width:100%;justify-content:space-between;background:none;border:0;border-top:1px solid #35434a;border-radius:0;padding:10px 0 0;color:var(--text)}
-#deviceTools small{color:var(--mint);letter-spacing:1px}
-#deviceTools summary{cursor:pointer;font-weight:600;line-height:30px}
+#deviceTools .deviceActions button{flex-direction:column;padding:10px 3px;font-size:13px}
+#deviceTools .toolWeb{background:#273139;border-color:#3a4852;color:var(--text)}
+#deviceTools small{color:var(--mint);letter-spacing:1px;white-space:nowrap}
 #deviceTools input{background:var(--base);border:1px solid #3f484d;letter-spacing:0;font-size:15px;padding-inline:11px;border-radius:10px;margin-top:12px}
 #deviceTools input:focus{border-color:var(--mint)}
 #deviceTools [role=status]{display:block;color:var(--mint);font-size:13px;margin-top:10px;overflow-wrap:anywhere}
 #deviceTools [role=status]:empty{display:none}
-#deviceTools .reviewLine{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#deviceTools .reviewLine,#deviceTools .deviceActions,#deviceOptional{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #deviceTools #confirmCounter{background:var(--gold);border-color:var(--gold);color:#261d0d}
-#deviceTools .readout{display:flex;justify-content:space-between;gap:6px;font-size:13px;line-height:1.4;padding:9px 0;border-bottom:1px solid var(--line)}
-#deviceTools .readout span{color:#bdc5cb}
-#deviceTools .readout b{text-align:right}
+#deviceOptional{margin-top:10px}
+#deviceTools .readout{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 8px;padding:8px;
+ border-radius:10px;background:#151b20;font-size:14px;font-variant-numeric:tabular-nums}
+#deviceTools .readout:last-child:nth-child(odd){grid-column:1/-1}
+#deviceTools .readout .si{grid-row:span 2;color:var(--gold);width:18px;height:18px}
+#deviceTools .readout span{color:#bdc5cb;font-size:12px;line-height:1.3}
+#deviceTools .readout b{overflow-wrap:anywhere}
 @media(max-width:350px){#deviceTools article{margin:10px;padding:11px}#events .deviceTitle h2{font-size:15px}#openDeviceTools{font-size:12px}}

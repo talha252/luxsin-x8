@@ -95,7 +95,7 @@ final class DialReading {
         } catch (RuntimeException invalid) { return -1; }
     }
 
-    static DialReading of(WidgetState s, String profile, boolean locked) {
+    static DialReading of(WidgetState s, String profile) {
         boolean tr = s.tr;
         if ("unpaired".equals(s.status))
             return new DialReading(tr ? "KURULUM" : "SETUP", "X8", tr ? "Bağlan" : "Connect", -1, false);
@@ -109,7 +109,6 @@ final class DialReading {
             return new DialReading(heading, "—", n == 0 ? (tr ? "En düşük" : "Minimum") : "X8", -1, false);
         String caption = tr ? "X8 ayarı" : "X8 setting";
         if (!fresh) caption = tr ? "X8’i kontrol et" : "Check X8";
-        else if (locked) caption = tr ? "Kilitli" : "Locked";
         else if (route == 2) {
             String[] gains = tr ? new String[]{"Düşük kazanç","Orta kazanç","Yüksek kazanç","Kazanç 3"}
                     : new String[]{"Low gain","Medium gain","High gain","Gain 3"};

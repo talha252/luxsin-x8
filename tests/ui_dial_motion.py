@@ -59,8 +59,8 @@ def measure(browser, url=START):
         clockwise=trace(half)
         down=trace([(dt,-angle) for dt,angle in half])
         uneven=trace(wobble)
-        vertical=trace([(50,6*i) for i in range(1,27)],True)
-        lower=trace([(50,-6*i) for i in range(1,27)],True)
+        vertical=trace([(50,6*i) for i in range(1,33)],True)
+        lower=trace([(50,-6*i) for i in range(1,33)],True)
         bottom=trace([(100,28)],origin=180)
         rest=trace([(100,26),(610,40),(50,44)])
         return dict(short=short,short_center=center,up=clockwise,down=down,wobble=uneven,
@@ -69,14 +69,12 @@ def measure(browser, url=START):
         p.close()
 
 
-def delayed(browser, url=START, old=False):
+def delayed(browser, url=START):
     """Drive a 1 s half turn independently of the previous request's completion."""
     p=browser.new_page(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True,offline=True)
     p.add_init_script(FAKE+BRIDGE)
     p.goto(url)
     p.click('#connect')
-    if old:
-        p.click('#volLock')
     knob=p.locator('#volumeDial')
     expect(knob).to_have_attribute('aria-disabled','false')
     r=knob.bounding_box()
@@ -181,9 +179,9 @@ def curve_during_turn(browser, url=START):
 
 def check(result):
     assert not result['short'] and not result['short_center'], result
-    for key,d in [('up',1),('down',-1),('slide_up',1),('slide_down',-1)]:
+    for key,d,n in [('up',1,12),('down',-1,12),('slide_up',1,10),('slide_down',-1,10)]:
         values=result[key]
-        assert len(values)==8 and set(values)=={d}, (key,values)
+        assert len(values)==n and set(values)=={d}, (key,values)
     assert len(result['wobble'])>=2 and set(result['wobble'])=={1}, result
     assert result['bottom']==[1] and result['rest']==[1], result
 

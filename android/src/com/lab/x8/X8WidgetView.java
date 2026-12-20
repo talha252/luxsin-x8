@@ -129,7 +129,7 @@ final class X8WidgetView {
 
     private void dial() {
         DialReading reading = DialReading.of(state, context.getSharedPreferences("local", Context.MODE_PRIVATE)
-                .getString("listeningProfile", ""), X8WidgetProvider.volumeLocked(context));
+                .getString("listeningProfile", ""));
         views.setImageViewBitmap(R.id.widget_dial, knob(reading));
         tap(R.id.widget_dial, pair ? "open" : "dial", pair ? reading.caption :
                 t(state, "Open dial", "Ses düğmesini aç") + "  " + reading.heading + "  "

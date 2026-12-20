@@ -31,15 +31,15 @@ public final class DialReadingTest {
         for (int i = 0; i < indices.length; i++) {
             int n = indices[i];
             check(Math.abs(DialReading.fraction(n) - fractions[i]) < 1e-9, "angle " + n);
-            DialReading face = DialReading.of(snapshot(n, 0, 0, 0), "", false);
+            DialReading face = DialReading.of(snapshot(n, 0, 0, 0), "");
             check(face.number.equals(labels[i]) && face.showDb == (n > 0), "display " + n);
             if (n == 0) check(face.value == -1 && face.caption.equals("Minimum"), "minimum");
         }
         for (int n = 1; n <= 200; n++) {
             check(DialReading.fraction(n) > DialReading.fraction(n - 1), "non-increasing dial " + n);
             WidgetState state = snapshot(n, 0, 0, 0);
-            DialReading en = DialReading.of(state, "", false);
-            DialReading tr = DialReading.of(WidgetState.decode(state.encode(), true), "", false);
+            DialReading en = DialReading.of(state, "");
+            DialReading tr = DialReading.of(WidgetState.decode(state.encode(), true), "");
             check(en.showDb && en.value == n && tr.showDb && tr.value == n, "index " + n);
             check(Double.parseDouble(en.number.replace('−', '-')) == n * .5 - 100, "dB " + n);
             check(tr.number.equals(en.number.replace('.', ',')), "localized dB " + n);
@@ -87,34 +87,33 @@ public final class DialReadingTest {
     private static void routes() {
         WidgetState xlr = snapshot(136, 0, 0, 0);
         String cached = xlr.encode();
-        DialReading speakers = DialReading.of(xlr, PROFILE, false);
+        DialReading speakers = DialReading.of(xlr, PROFILE);
         check(speakers.heading.equals("LYD 5") && speakers.caption.equals("≈54 dB SPL"), "XLR");
-        check(DialReading.of(xlr, PROFILE, true).caption.equals("Locked"), "locked");
         for (String status : new String[]{"stale", "offline", "busy", "preview", "unconfirmed"}) {
-            DialReading last = DialReading.of(xlr.withStatus(status), PROFILE, false);
+            DialReading last = DialReading.of(xlr.withStatus(status), PROFILE);
             check(last.heading.equals("LAST KNOWN") && last.value == -1
                     && !last.caption.contains("SPL"), status);
         }
         for (int direct : new int[]{1, 2}) {
-            DialReading fixed = DialReading.of(snapshot(136, 0, direct, 0), PROFILE, false);
+            DialReading fixed = DialReading.of(snapshot(136, 0, direct, 0), PROFILE);
             check(!fixed.showDb && fixed.value == -1 && !fixed.caption.contains("SPL"), "fixed");
         }
         for (int output : new int[]{-1, 1, 3}) {
-            DialReading other = DialReading.of(snapshot(136, output, 0, 0), PROFILE, false);
+            DialReading other = DialReading.of(snapshot(136, output, 0, 0), PROFILE);
             check(!other.heading.equals("LYD 5") && !other.heading.equals("T5")
                     && !other.caption.contains("SPL"), "unknown or non-XLR " + output);
         }
-        check(!DialReading.of(snapshot(136, 0, -1, 0), PROFILE, false).caption.contains("SPL"),
+        check(!DialReading.of(snapshot(136, 0, -1, 0), PROFILE).caption.contains("SPL"),
                 "unknown direct mode");
-        check(!DialReading.of(snapshot(-1, 0, 0, 0), PROFILE, false).showDb, "unknown volume");
+        check(!DialReading.of(snapshot(-1, 0, 0, 0), PROFILE).showDb, "unknown volume");
         String[] gains = {"Headphones", "Low gain", "Medium gain", "High gain", "Gain 3"};
         for (int gain = -1; gain <= 3; gain++) {
             WidgetState hp = snapshot(136, 2, 1, gain);
-            DialReading t5 = DialReading.of(WidgetState.decode(hp.encode(), false), PROFILE, false);
+            DialReading t5 = DialReading.of(WidgetState.decode(hp.encode(), false), PROFILE);
             check(t5.heading.equals("T5") && t5.showDb && t5.number.equals("−32")
                     && t5.caption.equals(gains[gain + 1]), "headphone gain " + gain);
         }
-        check(DialReading.of(xlr, "", false).caption.equals(speakers.caption), "return to XLR");
+        check(DialReading.of(xlr, "").caption.equals(speakers.caption), "return to XLR");
         check(xlr.encode().equals(cached), "render mutated widget snapshot");
         for (String key : new String[]{"switchDb", "metres", "signal", "trim", "signature",
                 "refVol", "reading", LINK.ip, LINK.identity})

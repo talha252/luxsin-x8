@@ -77,11 +77,17 @@ def check(browser, assets, size, lang, shots):
         # Short landscape dialogs may scroll vertically. All choices must fit horizontally.
         bad = js("""() => {
           const box=document.getElementById('controls');
-          const clipped=[box,...box.querySelectorAll('button,.ctlCompare,#controlStatus')]
+          const clipped=[box,...box.querySelectorAll('button,.ctlCompare,#controlStatus,.ctlGrid,#controlContent,.ctlTags')]
             .filter(b=>b.getClientRects().length && b.scrollWidth>b.clientWidth+1);
           return clipped.map(b=>[b.id||b.textContent,b.scrollWidth,b.clientWidth]);
         }""")
         assert not bad, (name, size, lang, bad)
+        assert js("""() => [...document.querySelectorAll(
+          '#controls [data-pane],#controls [data-source],#controls [data-edit],#controlCancel,#controlApply'
+        )].every(b => {
+          const icon=b.querySelector('.si[aria-hidden=true]');
+          return icon && icon.getBBox().width>0 && (b.innerText.trim()||b.getAttribute('aria-label'));
+        })"""), (name, 'missing icon or accessible name')
         if shots:
             p.screenshot(path=shots / f"controls-{name}-{size[0]}-{lang}.png")
 
@@ -95,6 +101,8 @@ def check(browser, assets, size, lang, shots):
         start()
         expect(q(".ctlSource")).to_contain_text("Duraklatıldı" if tr else "Paused")
         expect(q('[data-source="1"]')).to_be_disabled()
+        expect(q('#controlDone')).to_have_accessible_name('Bitti' if tr else 'Done')
+        fit("inputs")
         source()
         fit("review")
         js("document.querySelector('#controlApply').click()")
@@ -114,6 +122,10 @@ def check(browser, assets, size, lang, shots):
         verified(2, "input", 1)
         tap('[data-pane="audio"]')
         expect(q("[data-edit=crossfeed_enable]")).to_be_disabled()
+        expect(q('[data-edit=color_bass_gain]')).to_have_accessible_name(
+            "Ton · Bas · −1,0 dB" if tr else "Tone · Bass · −1.0 dB")
+        expect(q('[data-edit=loudness_bass_gain]')).to_have_accessible_name(
+            "Loudness · Bas · +2,0 dB" if tr else "Loudness · Bass · +2.0 dB")
         fit("audio")
         tap("[data-edit=color_bass_gain]")
         expect(q("#controlApply")).to_be_disabled()

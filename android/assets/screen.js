@@ -23,18 +23,30 @@
   let compare=newComparison();
   const dial=window.X8Dial({$,ui,icon});
   const levels=window.X8Level({$,ui,icon});
-  const visualizer=window.X8Visualizer({$,ui,icon,dial});
+  for(const [id,glyph] of Object.entries({openRack:'rack',specTab:'headphones',unitsTab:'meter',updatesTab:'update',toolsDone:'check'})){
+    $(id).insertAdjacentHTML('afterbegin',window.X8Icons.svg(glyph));
+  }
+  // The phone playback capture and the built-in microphone are distinct sources.
+  // Opening the rack itself must not request a microphone permission.
+  function openRack(e){
+    if(!e.isTrusted||window.X8Rack.isOpen())return;
+    dial.cancel();
+    visualizer.close(false);
+    $('openRack').focus({preventScroll:true});
+    window.X8Rack.open();
+  }
+  const visualizer=window.X8Visualizer({$,ui,icon,dial,openRack});
   const overview=window.X8Overview({$,esc,icon,age,format,names,routes,yes,processing:v=>quick.render(v),actions:{
-    units(){dial.lock();tools.units();},
+    units(){dial.cancel();tools.units();},
     bank(){choice=null;compare.open=false;switchTab('equalizer');},
     edit(e){
       if(!e.isTrusted||tab!=='dashboard'||!ui.view().state)return;
-      dial.lock();workbench.open();
+      dial.cancel();workbench.open();
     },
     studio(){switchTab('studio');},
 
-    controls(e,pane){if(e.isTrusted){dial.lock();controls.open(pane);}},
-    modes(e){if(e.isTrusted){dial.lock();modes.open();}},
+    controls(e,pane){if(e.isTrusted){dial.cancel();controls.open(pane);}},
+    modes(e){if(e.isTrusted){dial.cancel();modes.open();}},
     load(){ui.eq(true);}
   }});
   let probeHz=1000;
@@ -557,7 +569,7 @@
   function switchTab(next){
     closePicker();
     if(next!=='dashboard')visualizer.undock();
-    dial.lock();
+    dial.cancel();
     if(next==='studio'){
       $('equalizer').textContent='';
       studio.show(ui.view());
@@ -597,7 +609,7 @@
     $('status').querySelector('span').textContent=v.demo?'Demo':v.live?'Live':seen?'Stale':waiting?'Connecting':'Offline';
     $('status').disabled=!seen;
     paintCheck(v);
-    if(!seen){closePicker();delete document.body.dataset.screen;dial.lock();overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
+    if(!seen){closePicker();delete document.body.dataset.screen;dial.cancel();overview.reset();$('shade').hidden=true;$('studio').hidden=true;studio.hide();for(const id of ['dashboard','events','equalizer','banner','detail'])$(id).textContent='';choice=null;lastList=lastRender='';compare=newComparison();return;}
     if(wasWelcome){switchTab('dashboard');return;}
     $('banner').classList.toggle('demoStrip',v.demo);
     const lostNow=!v.demo&&!v.live;
@@ -643,6 +655,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
+    if(window.X8Rack?.isOpen()){window.X8Rack.back();return true;}
     if(closePicker())return true;
     if(tutorial.back()||setupEQ.close()||workbench.back())return true;
     if(quick.close())return true;
@@ -674,7 +687,7 @@
   const deviceTools=window.X8DeviceTools({$,ui,icon,esc});
   const controls=window.X8Controls({$,ui,icon,format});
   const quick=window.X8QuickProcessing({$,ui,icon,format,details:processing,
-    controls(){dial.lock();controls.open('audio');}});
+    controls(){dial.cancel();controls.open('audio');}});
   const liveEq=window.X8LiveEq({$,ui,icon,esc,collection});
   const setupEQ=window.X8EqSetup({$,ui,icon});
   const tutorial=window.X8Tutorial({icon});
@@ -721,7 +734,7 @@
     if(!e.isTrusted||$('shade').hidden||v.demo||!v.live||typeof window.X8?.openLockDial!=='function'||
        !(ui.canStepVolume(-1)||ui.canStepVolume(1)))return;
     const {version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}=v.state;
-    dial.lock();hide();
+    dial.cancel();hide();
     // Android confirms this one session while the phone is unlocked.
     window.X8.openLockDial(JSON.stringify({version,input,output,volume,msgCount,soundStep,dacGain,dacVolumeDirect}));
   };
@@ -737,6 +750,7 @@
   };
   $('demo').onclick=()=>ui.connect('',true);
   $('openLevel').onclick=()=>levels.open();
+  $('openRack').onclick=openRack;
   $('openVis').onclick=()=>visualizer.open();
   $('openLab').onclick=$('navLab').onclick=()=>{if(window.X8)window.X8.openSimulator();else location.href='simulator.html';};
   document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));

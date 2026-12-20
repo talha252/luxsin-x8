@@ -115,9 +115,7 @@ def remote(browser, assets, lang, width, height, shots):
 
     def hidden():
         blocked()
-        expect(el('#volLock')).to_be_disabled()
-        expect(el('#volLock')).to_be_hidden()
-        expect(el('#volLock')).to_have_attribute('aria-pressed','false')
+        expect(el('#volLock')).to_have_count(0)
         expect(el('#output')).to_have_text('—')
         expect(el('.dialFace strong')).to_have_text('—')
         assert knob.get_attribute('aria-valuenow') is None
@@ -148,13 +146,8 @@ def remote(browser, assets, lang, width, height, shots):
     assert p.evaluate("Object.keys(X8).sort()")==['read','saveAddress','stepVolume','stop']
     assert not p.evaluate('window.X8Files||window.X8Audio||window.AppUpdates||window.TrackLevel')
     assert not el('a,input,textarea,iframe,nav,#aiResult,#peqLink').count()
-    el('#volLock').evaluate('el=>el.click()')
+    expect(el('#volLock')).to_have_count(0)
     expect(knob).to_have_attribute('aria-disabled', 'false')
-    p.tap('#volLock')
-    blocked()
-    p.tap('#volLock')
-    expect(knob).to_have_attribute('aria-disabled', 'false')
-    check('armed')
     knob.evaluate("el=>el.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'}))")
     assert not p.evaluate('fixture.steps.length')
 
@@ -202,10 +195,8 @@ def remote(browser, assets, lang, width, height, shots):
         p.evaluate("""fixture.waitRead=false;fixture.waitStep=false;fixture.state.volume=65;
             x8Reply(fixture.readId,true,{...fixture.state})""")
         level(65)
-        # Sleep interrupted a write with an unknown result. Require
-        # acknowledgement, then check that an ordinary wake needs no unlock.
-        blocked()
-        p.tap('#volLock')
+        # An interrupted step never replays. A fresh reading allows new movement.
+        assert p.evaluate('fixture.steps.length')==3
         expect(knob).to_have_attribute('aria-disabled', 'false')
         p.evaluate('x8Lifecycle(false)')
         hidden()
@@ -219,9 +210,24 @@ def remote(browser, assets, lang, width, height, shots):
         knob.press('ArrowUp')
         expect(el('#volState')).to_have_text('X8 changed' if lang=='en' else 'X8 durumu değişti')
         level(65)
-        blocked()
+        expect(knob).to_have_attribute('aria-disabled', 'false')
         assert p.evaluate('fixture.steps.length')==4
-        p.tap('#volLock')
+        # A new contact can cover the device's remaining range and reverse
+        # without lifting. The old eight-step cap and lock do not return.
+        p.evaluate('fixture.reject=false;fixture.state.volume=190;fixture.state.msgCount++;Monitor.refresh()')
+        level(190)
+        p.mouse.move(*point(0))
+        p.mouse.down()
+        for i in range(1,11):
+            p.mouse.move(*point(i*28))
+            level(190+i)
+        p.mouse.move(*point(308))
+        level(200)
+        assert p.evaluate('fixture.steps.length')==14
+        p.mouse.move(*point(280))
+        level(199)
+        p.mouse.up()
+        assert p.evaluate('fixture.steps.length')==15
         p.evaluate('fixture.waitRead=true; Monitor.view().checked=Date.now()-5000')
         hidden()
         p.evaluate('fixture.left=0')

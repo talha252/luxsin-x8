@@ -1,17 +1,48 @@
-# X8 Monitor · Visualizer
+# X8 Monitor · Audio rack and visualizer
 
-Open the gold waves in the top bar. This works even before you connect an X8. **Demo** generates silent sample data so you can explore the controls. Nothing you do on this screen changes playback, volume, PEQ or firmware.
+Open **Audio rack** in the top bar for the phone’s microphone. Tap the gold waves for the playback visualizer. Both views open without an X8 connection. The demo uses silent, simulated data. Opening either view leaves X8 settings alone.
 
 ## Which view answers my question?
 
-- **3D spectrum** and **Stereo VU** show simulated data or permitted phone playback. If your source is a TV connected directly to the X8, the phone cannot meter it.
+- [**Audio rack**](#audio-rack) measures the signal at the phone’s microphone. You can compare sound at your listening position even when a TV feeds the X8 directly. This includes room noise and every other sound reaching the phone.
+- **3D spectrum** and **Stereo VU** show simulated data or permitted [playback on this phone](#phone-audio). They cannot access a TV’s direct digital connection to the X8.
 - **EQ curves** shows a calculated response for a local profile or an X8 snapshot. It does not follow temporary edits or confirm an audition.
 - For **Original** and **Edited**, use [Edit EQ](../../docs/EQ-Tutorial.md). Compare the same passage at similar perceived loudness and check the selected preset separately.
+
+## Audio rack
+
+Tap the rack icon in the app header or the microphone in **Visualizer**. **Demo** lets you explore the display without microphone access. **Start mic** requests Android audio permission and starts a live session. The rack and phone playback visualizer use separate audio sources. Switching to the rack ends playback capture.
+
+| Readout | Practical use |
+| --- | --- |
+| **400 ms** · LUFS | Follow a syllable or a short burst. |
+| **3 s** · LUFS | Compare a phrase or musical line with less fluctuation. |
+| **Integrated** · LUFS | Compare whole passages. Reset before replaying the same section so earlier material does not carry over. Very quiet blocks can be excluded by loudness gating. |
+| **RMS** and **Peak** · dBFS | Read the RMS level and largest sampled amplitude over the latest 100 ms, relative to digital full scale. **CLIP** stays lit after a full-scale sample until reset. A clipped microphone signal cannot reveal whether audio inside the X8 clipped. |
+| **True peak** and **Max** · dBTP | Inspect estimated peaks between samples and the highest value held since reset. |
+| **History** and **Spectrum** | Follow up to 30 seconds of momentary loudness or view bands from 30 Hz to 16 kHz. The spectrum includes the effects of the microphone, room and current program. |
+
+Tap a loudness interval to enlarge it. A dash means a reading is unavailable or the meter is still collecting enough samples. To compare two settings, play the same passage twice with the phone in the same place and orientation. Tap the circular arrow to reset before each pass. A phone can process microphone gain automatically, so these readings can vary with the phone and its audio path. The rack cannot infer the original track’s mastering loudness, the T5’s in-ear level or an EQ correction from this signal.
+
+### Calibrate a room reading
+
+1. Place a reference sound level meter close to the phone at the listening position. Select A-weighting on the reference meter. Keep both microphones unobstructed.
+2. Once **Mic on** appears, use a steady sound at a comfortable level. Tap the target icon for **Calibrate**. Enter the reference meter’s reading in **dB(A)**. The field accepts 20–120, including decimal values. A dial setting such as −32 dB, a speaker sensitivity switch or a LUFS reading cannot supply this reference.
+3. Allow three steady seconds without clipping. When **Steady** appears, tap **Calibrate**. Compare the estimate with the reference again. If it drifts or clips, stop and check the placement and the microphone signal.
+4. Tap the **dB(A)** tile again to adjust the reference or choose **Remove**. **Reset measurements** clears meter history and held peaks while preserving the reference for this session.
+
+This is a one-point estimate for the current signal path. It cannot correct the phone microphone’s frequency response or automatic gain changes. Use the reference meter for absolute measurements. The rack never writes this offset to the [LYD 5 seat model](levels.md) or to the X8.
+
+### End a session
+
+Tap **Stop mic** or **Demo** to stop measuring and clear the calibration. Leaving the rack, sending the app to the background or losing the microphone also ends the session. Tap **Start mic** again when you return.
+
+The phone processes audio locally and passes only numerical results and status to the display. It discards the samples after analysis. If the microphone is unavailable, check Android’s microphone permission and system microphone switch, then close other apps using the microphone and retry. You can still explore Demo with permission denied.
 
 ## Phone audio
 
 1. Start music playing on this phone, then open X8 Monitor.
-2. Tap the waves, **Use phone audio** and **Start**. Android asks for audio access and a media projection grant. Android can describe the second permission as sharing the screen. X8 Monitor requests media playback samples only. It never creates a video display, reads the microphone or saves a recording.
+2. Tap the waves, **Use phone audio** and **Start**. Android asks for audio access and a media projection grant. Android can describe the second permission as sharing the screen. This mode requests media playback samples only. It leaves the microphone off, creates no video display and saves no recording.
 3. Check the source badge. **Phone audio** shows permitted playback. **No signal** means the app received silence or stopped receiving fresh frames. A player can block capture. Music playing on another device, even if controlled by this phone, is outside this meter's signal path.
 4. Choose **Stop**, **Demo** or back out of the visualizer to end capture. Leaving the app or revoking the Android grant also ends an active session. Start again to obtain a fresh grant.
 
@@ -50,6 +81,10 @@ Pausing the demo holds the display while the X8 status continues to update. Swit
 
 ## Signal processing and checks
 
-The native worker requests 48 kHz stereo signed 16-bit PCM with media usage. The analyzer runs every 1,920 stereo frames. The FFT uses 4,096 Hann-windowed frames, zero-padded to 8,192 points. It combines left and right spectral powers so opposing signals stay visible. The level calculation uses full-wave rectification and two first-order filters with a combined 99% rise time of approximately 300 ms. The drawing code interpolates needle positions while preserving the measured numerical values.
+The [rack analyzer](../src/com/lab/x8/MicLoudness.java) processes 48 kHz mono samples in 100 ms blocks. It uses K-weighted energy for LUFS, 400 ms blocks with a 100 ms hop for gated integrated loudness, and 4× interpolation for true peak. The room display uses a one-second A-weighted energy average plus the offset derived during calibration. The [microphone worker](../src/com/lab/x8/MicMeter.java) prefers an unprocessed input when available. It checks that Android is using a built-in microphone and ends the session on an unexpected route change.
+
+The playback visualizer requests 48 kHz stereo signed 16-bit PCM with media usage. The analyzer runs every 1,920 stereo frames. The FFT uses 4,096 Hann-windowed frames, zero-padded to 8,192 points. It combines left and right spectral powers so opposing signals stay visible. The level calculation uses full-wave rectification and two first-order filters with a combined 99% rise time of approximately 300 ms. The drawing code interpolates needle positions while preserving the measured numerical values.
+
+The [signal tests](../tests/com/lab/x8/MicLoudnessTest.java) exercise known levels and the [session tests](../tests/com/lab/x8/MicSessionTest.java) exercise permission, cancellation and late callbacks. On a phone, try permission denial, start, reset, calibration, interruption and explicit restart. Check in both orientations and languages. Compare the live display with a reference meter on the actual phone. Simulated levels cannot establish microphone accuracy.
 
 [Analyzer checks](../tests/com/lab/x8/SpectrumTest.java) cover tone level and location, channel separation, silence and timing. [Browser checks](../../tests/ui_visualizer.py) use a simulated Android source for consent, fresh audio, loss of signal, stop and return. A phone test is still required for the Honor's permission flow, actual player support, frame rate and Bluetooth routing. For a repeatable offline check, start **Demo**, pin the meters, then stop and confirm the preset preview returns without a permission request.

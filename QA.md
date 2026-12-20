@@ -1,5 +1,16 @@
 # X8 Monitor · Quality report
 
+## v0.26.0 · Audio rack and public updates · 20 December 2026
+
+The release target is `com.talha252.x8monitor` version code 2600. The package and signer must match v0.25.0. The original app remains on the v0.24.1 channel.
+
+- The Android SDK 35 build, host tests and 25 Java suites passed. The local Luxsin registry checks ran. The optional comparison against the vendor file was skipped.
+- [Microphone DSP](android/tests/com/lab/x8/MicLoudnessTest.java) passed 70 synthetic checks. Session checks cover permission results after cancellation, reset and shutdown. A simulated Android bridge exercises calibration, interrupted measurements and the transition from phone playback without starting the mic automatically.
+- Dial tests exercise more than eight increases per touch, reversal, the 0–200 boundaries, lost responses and stopping on release. A simulated one-second half-turn produced 12 verified steps with prompt responses and six with 150 ms replies. The X8 determines real response time.
+- The public update tests cover launch-only checks, optional manual refresh, disabled automatic checks, rejected signatures, rollback attempts, network failure, strict redirects and separate credentials. The build workflow generates the public index from the actual APK identity, signed digest and release summary.
+
+See the [device checks](#still-needs-the-honor-and-x8) and [simulated previews](reports/README.md).
+
 ## v0.25.0 · Separate Android app · 20 December 2026
 
 **[Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0).** See [signed APK verification](reports/Android-v0.25.0.md) for the exact digest, signing certificate and release run. The combined source targets `com.talha252.x8monitor` with version code 2500 and manual updates. It combines the touch editor and visualizer with [PR #2 recovery](https://github.com/talha252/luxsin-x8/pull/2) and the separate package. The earlier EQ test results below apply only to their recorded APK. The [original feed](distribution/android/stable.json), [approval](android/approved.json) and [build report](reports/apk.txt) remain at v0.24.1.
@@ -96,7 +107,9 @@ These steps reproduce **v0.24.1 only**. Use the [matching release revision](andr
 | Device check | What counts as evidence |
 | --- | --- |
 | Original app | App updates reports 0.24.1 after Android completes installation. Reopen and check the saved unit, language, original connection and widget. |
-| Separate app once available | App updates shows 0.25.0, **Manual updates** and `com.talha252.x8monitor`. Check library counts, reconnection, widget ownership and retention of original data. |
+| In-place upgrade | Update v0.25.0 to v0.26.0. Check the existing library and widget, **Check on launch**, the reported GitHub version, a manual refresh and the off switch. |
+| Audio rack | Test permission denial and retry, the active mic route, a quiet room, steady reference sound, clipping, screen lock and switching to another app. Check the approximate calibrated level at several levels against the same external meter. |
+| Continuous dial | At low listening level, turn in both directions and lift. Verify the X8 follows verified steps and stops. Check display and control after losing and regaining the network. |
 | Offline lesson | Open the book over an unsaved draft, finish or close, and check the draft survived with Live off. Check the phone keyboard and real font size. |
 | Listening | With a supported PCM source at a comfortable level, verify A, B, one release with Live on and a return to the saved sound on LYD 5 and T5 separately. |
 | Apply and recovery | First reuse an existing match. If creating a new row, confirm the original survives. Verify selection, PEQ and persistence after restart. During interruption, refresh before retrying. |

@@ -16,8 +16,6 @@ body{background:radial-gradient(ellipse at center,#1c2123,#0c1013 76%);min-heigh
 #remote:not(.live) .path b{color:var(--muted)}
 #remote .instrument{--dial:clamp(140px,calc(var(--screenH) - 434px),340px);padding-inline:3px}
 #remote #volHint{min-height:48px}
-#remote #volHint button{min-height:48px;font-size:14px}
-#remote #volHint #volLock[aria-pressed=false]:enabled{border-radius:16px;background:#ffbf7212;padding:0 18px}
 #remote footer{display:grid;justify-items:center;gap:10px}
 #remote footer div{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px}
 #remote footer .i{width:16px;height:16px}
@@ -28,7 +26,6 @@ body{background:radial-gradient(ellipse at center,#1c2123,#0c1013 76%);min-heigh
  #remote:has(#remoteProblem:not([hidden])) .instrument{--dial:clamp(115px,calc(var(--screenH) - 472px),340px)}
 }
 @media(max-width:365px){
- #remote #volHint button{font-size:12px}
  #remote #volHint{font-size:11px}
 }
 @media(max-height:689px){

@@ -1,5 +1,5 @@
 'use strict';
-window.X8Visualizer=function({$,ui,icon,dial}){
+window.X8Visualizer=function({$,ui,icon,dial,openRack}){
   const root=$('visualizer'),main=document.querySelector('main');
   const t=(en,tr)=>window.X8Locale.get()==='tr'?tr:en;
   const api=window.X8Audio,meters=window.X8Meters;
@@ -18,6 +18,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     root.innerHTML='<div class="visPage">'+
     '<div class="visHead"><button id="visClose" aria-label="'+t('Back','Geri')+'">'+icon('next')+'</button>'+
     '<h2 id="visTitle">'+t('Visualizer','Görselleştirici')+'</h2><span id="visSource"></span>'+
+    '<button id="visRack" aria-haspopup="dialog" aria-label="'+t('Audio rack','Ses paneli')+'">'+window.X8Icons.svg('mic')+'</button>'+
     '<button id="visLook" aria-haspopup="dialog" aria-expanded="false" aria-label="'+t('Themes and settings','Temalar ve ayarlar')+'">'+icon('mix')+'</button></div>'+
     '<div class="visBody">'+
     '<section class="visGraph"><div class="visTop"><div class="visModes">'+
@@ -259,7 +260,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   }
   function pin(){
     if(root.hidden||!canDock()||$('visPin').disabled)return;
-    dial.lock();
+    dial.cancel();
     dock=document.createElement('section');
     dock.id='overviewMeters';dock.className='panel';dock.translate=false;
     dock.setAttribute('aria-label',t('Stereo VU meters','Stereo VU göstergeleri'));
@@ -428,7 +429,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   }
   function open(){
     if(!root.hidden||main.inert)return;
-    dial.lock();main.inert=true;$('tabs').inert=true;document.body.classList.add('modalOpen');
+    dial.cancel();main.inert=true;$('tabs').inert=true;document.body.classList.add('modalOpen');
     if(dock){
       // A volume readback may have invalidated the X8 preset since pinning.
       const chosen=$('visPreset').selectedIndex;
@@ -441,6 +442,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
     style=loadStyle();rows=style.rows;sheet=false;
     root.hidden=false;template();tint();pair=root.querySelector('.visPair');meterLayout();profiles();focus='';root.dataset.focus='';root.dataset.sheet='';eq=false;
     $('visClose').onclick=()=>close();
+    $('visRack').onclick=openRack;
     $('visLook').onclick=()=>sheet?closeSheet():openSheet();
     $('visPin').onclick=pin;
     $('visOther').onclick=()=>{
@@ -479,7 +481,7 @@ window.X8Visualizer=function({$,ui,icon,dial}){
   }
   function close(returnFocus=true){
     if(root.hidden&&!dock)return false;
-    if(dock){dial.lock();restore();}
+    if(dock){dial.cancel();restore();}
     else{main.inert=false;$('tabs').inert=false;document.body.classList.remove('modalOpen');}
     cancelAnimationFrame(raf);if(source==='phone')stopAudio();
     if(saveTimer){clearTimeout(saveTimer);saveTimer=0;memo=style;try{window.X8?.setVisualStyle?.(JSON.stringify(style));}catch(e){}}

@@ -267,16 +267,16 @@ def run(browser,w,h,tr=False):
         p.click('#connect')
         p.click('#loadCurve')
         expect(q('#openCurve')).to_be_visible()
-        p.click('#volLock')
+        expect(q('#volLock')).to_have_count(0)
         p.click('#openVis')
         p.click('#visEQ')
         expect(q('#visPreset option')).to_have_count(7)
         expect(q('#visPreset')).to_have_value('6')
         expect(q('#visualizer [data-probe]')).to_have_count(0)
         p.click('#visClose')
-        expect(q('#volumeDial')).to_have_attribute('aria-disabled','true')
+        expect(q('#volumeDial')).to_have_attribute('aria-disabled','false')
         assert not errors,errors
-        print('PASS',w,h,'tr' if tr else 'en','demo, drag, look sheet, winamp, X8 meters, zoom, EQ, permission, audio levels, Stop, Back, re-lock',flush=True)
+        print('PASS',w,h,'tr' if tr else 'en','demo, drag, look sheet, winamp, X8 meters, zoom, EQ, permission, audio levels, Stop, Back, direct dial',flush=True)
     finally:
         p.close()
 

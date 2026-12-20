@@ -20,6 +20,9 @@ public final class PlaybackMeter {
     private volatile Session current;
     private volatile boolean resumed, closed;
 
+    private volatile MicMeter microphone;
+    void setMic(MicMeter meter) { microphone = meter; }
+
     PlaybackMeter(MainActivity owner) { this.owner = owner; }
 
     // No Activity, WebView or PCM references in the service handoff. Permission
@@ -61,7 +64,8 @@ public final class PlaybackMeter {
     }
 
     @JavascriptInterface public synchronized boolean start() {
-        if (Build.VERSION.SDK_INT < 29 || !resumed || closed || (current != null && !current.ended))
+        if (Build.VERSION.SDK_INT < 29 || !resumed || closed || (microphone != null && microphone.active())
+                || (current != null && !current.ended))
             return false;
         Session s = current = new Session();
         ui.post(() -> {

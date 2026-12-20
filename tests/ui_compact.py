@@ -48,7 +48,7 @@ def run(browser,w,h,lang):
     try:
         check('setup')
         p.click('#connect')
-        expect(q('#volLock')).to_be_enabled()
+        expect(q('#volumeDial')).to_have_attribute('aria-disabled','false')
         check('status')
         p.click('#loadCurve')
         expect(q('.miniCurve')).to_be_visible()

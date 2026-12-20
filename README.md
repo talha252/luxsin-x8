@@ -6,15 +6,20 @@
 
 | Version | Where it stands |
 | --- | --- |
+| v0.26.0 · 2600 | [Audio rack](reports/rack-26.png), [icon controls](reports/controls-26.png), continuous volume gestures and [checks on launch](android/docs/updates.md). [Release notes](android/releases/v0.26.0.md) |
 | v0.25.0 · 2500 | [Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0). Updates are manual. Preview the [simpler preset screen](reports/eq-home-25.png), [one-finger editor](reports/eq-editor-25.png) and [connection recovery](GUIDE.md#remember-your-x8). |
 | v0.24.1 · 2401 | [Verified on the original feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). |
 | Installed on your phone | Check **App updates** on the device. [See the release history](CHANGELOG.md) for previous builds. |
 
 ## Moving to the separate Android app
 
-**Keep the original installation.** Both apps use the name X8 Monitor. The new app uses `com.talha252.x8monitor` and shows **Manual updates** under **App updates**. It can run alongside the original `com.lab.x8`. Each has its own library, device pairing and settings. [Move your EQ library](android/docs/MIGRATION.md) explains how to copy recipes and votes and which backups stay in the original app.
+**Keep the original installation.** Both apps use the name X8 Monitor. The newer app uses `com.talha252.x8monitor`. Look for **Check on launch** in v0.26.0 or **Manual updates** in v0.25.0. It can run alongside the original `com.lab.x8`. Each has its own library, device pairing and settings. [Move your EQ library](android/docs/MIGRATION.md) explains how to copy recipes and votes and which backups stay in the original app.
 
 [Android checks](https://github.com/talha252/luxsin-x8/actions/workflows/x8-build.yml) run on pushes and pull requests. [Signing](android/BUILD.md#manual-release-build) requires a manual release run on main and owner approval. A signed build stays encrypted unless the owner explicitly requests a [public GitHub Release](android/BUILD.md#optional-public-release). Neither option changes the original feed.
+
+## Measure the room
+
+Use the mint rack icon in the top bar. The [audio rack](android/docs/visualizer.md#audio-rack) opens in a silent demo. Tap **Start mic** to measure through the built-in microphone. Watch LUFS, RMS, sample and estimated true peaks, then switch between [30-second history](reports/rack-26.png) and [spectrum](reports/spectrum-26.png). Tap **dB(A)** with a reference SPL meter beside the phone for a session-only room estimate. The phone discards audio after analysis.
 
 ## Learn EQ without connecting
 
@@ -24,11 +29,11 @@ Open **EQ tutorial** (**EQ rehberi**) in English or Turkish from the welcome scr
 
 ## Update X8 Monitor
 
-Finish any temporary EQ audition and check the saved selection before updating. The separate app has no automatic feed and needs no GitHub token. The [original feed](distribution/android/stable.json) stays at v0.24.1. **Check now** in the original app checks that feed only. See [update help](GUIDE.md#app-updates) for the differences.
+Finish any temporary EQ audition and check the saved selection before updating. Upgrade v0.25.0 in place once via [v0.26.0 on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0). From v0.26.0 the app checks for updates when you open it. It needs no GitHub token. You can disable **Check on launch** or use **Check now**. Review verified downloads and confirm installation in Android. The [original feed](distribution/android/stable.json) stays at v0.24.1. **Check now** in the original app checks that feed only. See [update help](GUIDE.md#app-updates) for the differences.
 
 ## Edit the EQ on your X8
 
-On **Overview**, tap the curve or **Edit EQ** to copy the selected X8 preset. To edit another preset in v0.25.0, open **EQ presets → Change preset**, preview a row and tap **Edit EQ**. Browsing leaves playback unchanged.
+On **Overview**, tap the curve or **Edit EQ** to copy the selected X8 preset. To edit another preset, open **EQ presets → Change preset**, preview a row and tap **Edit EQ**. Browsing leaves playback unchanged.
 
 Tap a band number. Drag its point or swipe in empty graph space to keep the point visible. Up or down changes gain. Left or right changes frequency. Lift your finger to switch axes. Tap **Gain** or **Frequency**, then tap either side of the ruler for a 0.1 dB or 1 Hz step. **More** opens exact values, Q, filter type and preamp. **Done** inside that panel keeps your changes in the draft.
 
@@ -46,6 +51,7 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 
 | I want to | Start here |
 | --- | --- |
+| Measure loudness with the phone | [Audio rack → Start mic](android/docs/visualizer.md#audio-rack) |
 | Open the dial or switch effects from the Android home screen | [Widgets → X8 · Volume dial](GUIDE.md#home-screen-widget) |
 | Switch PEQ, tone or effects with one tap | [Overview → Processing icons](GUIDE.md#x8-controls) |
 | See the exact gains, threshold and balance | [Overview → … in the processing row](GUIDE.md#x8-controls) |
@@ -69,7 +75,7 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 | Check signal, route and processing | [Overview](GUIDE.md#overview) |
 | Try the continuous dial offline | [Explore demo → Volume](GUIDE.md#volume) |
 | Mark my usual volume | [Overview → Units → Mark usual](GUIDE.md#dial-units) |
-| Choose a meter style in v0.25.0 | [Visualizer → Look](android/docs/visualizer.md#themes-and-settings) |
+| Choose a playback meter style | [Visualizer → Look](android/docs/visualizer.md#themes-and-settings) |
 | See the 3D spectrum and stereo meters | [Gold waves → Use phone audio](android/docs/visualizer.md) |
 | Compare T5 and LYD 5 profiles | [EQ presets → Compare EQ](GUIDE.md#comparing-presets) |
 | Design an EQ curve on the phone | [AI EQ → Local model](GUIDE.md#custom-requests) · [Optional MCP tools](mcp/README.md) |

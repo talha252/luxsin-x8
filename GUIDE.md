@@ -2,16 +2,16 @@
 
 [Project home](README.md) · [EQ tutorial](docs/EQ-Tutorial.md) · [App updates](#app-updates) · [Move your library](android/docs/MIGRATION.md) · [Quality checks](QA.md) · [Roadmap](ROADMAP.md) · [Handover](HANDOVER.md)
 
-**X8 Monitor v0.25.0 (2500)** The [new preset picker](reports/eq-home-25.png), [one-finger editor](reports/eq-editor-25.png) and connection recovery below describe the separate app, `com.talha252.x8monitor`. It uses manual updates and keeps its own settings. Keep the original app installed and [export your EQ library](android/docs/MIGRATION.md) before switching.
+**X8 Monitor v0.26.0 (2600)** adds an [audio rack](#audio-rack) for the phone microphone, icon-based settings, continuous dial gestures and update checks when you open the app. If you already use v0.25.0, [upgrade in place once](#app-updates). Both versions use `com.talha252.x8monitor`.
 
-**v0.24.1 (2401)** remains on the [original feed](distribution/android/stable.json) for `com.lab.x8`. [Delivery passed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). This version uses a preset dropdown and numeric fields under the graph.
+**Keep v0.24.1 (2401) installed** while you [copy its EQ library](android/docs/MIGRATION.md) to the new app. It remains on the [original feed](distribution/android/stable.json) for `com.lab.x8`. [Delivery passed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). This version uses a preset dropdown and numeric fields under the graph.
 
 | On your phone | Sound and EQ | Development |
 | --- | --- | --- |
 | [Connect](#first-session) | [Practice offline](#eq-tutorial) · [Edit and apply EQ](#edit-and-apply-eq) · [Listening level](#listening-level) | [Recovery simulator](#offline-firmware-lab) |
 | [Control volume](#volume) · [Home screen widget](#home-screen-widget) | [Live EQ](#live-eq) · [Compare presets](#comparing-presets) | [Display lab](#display-lab) |
 | [Controls](#x8-controls) · [Device tools](#device-tools) | [EQ library](#eq-library) · [Preset backups](#manage-x8-presets) | [Reproduce checks](#reproducing-the-checks) |
-| [Visualizer](#visualizer) · [Dial units](#dial-units) | [Soundware](#soundware) · [Listening modes](#listening-modes) | [API coverage](android/docs/api-coverage.md) |
+| [Audio rack](#audio-rack) · [Visualizer](#visualizer) · [Dial units](#dial-units) | [Soundware](#soundware) · [Listening modes](#listening-modes) | [API coverage](android/docs/api-coverage.md) |
 | [Troubleshoot a connection](#connection-diagnostics) | [AI EQ](#ai-eq) | [Evidence](#evidence) |
 
 ## EQ tutorial
@@ -29,7 +29,7 @@ The lesson uses example values. It sends no commands and saves no presets. If th
 ### Follow the five in-app steps
 
 1. Tap **Try the editor**. The lesson uses a synthetic preset named **Studio**.
-2. At **340 Hz**, set band 1 gain to **−4 dB**. In v0.25.0, tap **1**, swipe down in empty graph space, then tap **Gain** and use the ruler to finish. **Show me the edit** demonstrates the change. Tap **Next**.
+2. At **340 Hz**, set band 1 gain to **−4 dB**. Tap **1**, swipe down in empty graph space, then tap **Gain** and use the ruler to finish. **Show me the edit** demonstrates the change. Tap **Next**.
 3. The lesson moves preamp to 0 dB. Tap **Set to**. With the other bands untouched, +2.5 and +1.8 dB of boost call for **−4.3 dB** of trim.
 4. Tap **B Edited**, then **A Original**. Compare the dip around 340 Hz visually. The solid line follows your choice.
 5. Under **Practice only**, try creating a copy, returning to the original and selecting the copy again. The simulated count stays at two presets. **Finish** closes the lesson and clears its example.
@@ -45,11 +45,11 @@ This separate exercise also works on v0.24.0. The demo uses a different preset.
 
 ## First session
 
-1. Open **… → App updates** to identify the installation. **Manual updates** (**Elle güncelleme**) means you have the separate app. Each installation remembers its own X8, library and settings.
-2. [Practice an EQ change](#eq-tutorial) without hardware. For a separate graph check, choose **Explore demo → EQ presets → Change preset → Overlapping peaks** in v0.25.0. The demo uses fictional readings. Tap **Details** and type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
+1. Open **… → App updates**. Check the installed version and package before importing anything. Each installation remembers its own X8, library and settings.
+2. [Practice an EQ change](#eq-tutorial) without hardware. For a separate graph check, choose **Explore demo → EQ presets → Change preset → Overlapping peaks**. The demo uses fictional readings. Tap **Details** and type **1117** in the Hz box. At the demo rate of 96 kHz the preview should show **+3.00 dB**, with the dashed reference at **−2.77 dB**. Tap the status indicator to exit the demo.
 3. Put the phone on the same trusted network as the X8. If the app has already reconnected, check the displayed unit and output. If you see a prefilled address, compare it with **About → Mobile Control** and tap **Connect**. Otherwise tap **Find X8** and choose your device, or paste its address and tap **Connect**. [How reconnection works](#remember-your-x8)
 4. Open **Activity → Run check**. Keep the X8 idle until the report appears. If it shows **Review**, use **Copy report** to share the short error codes. The report stays fixed until another check, a new connection or a disconnect.
-5. Compare the input, output group and format with the front panel. Open **EQ presets**. Check the selected name against Luxsin’s interface. Use **Change preset** in v0.25.0 to preview another curve. Leave **Select on X8** untouched and check that the device selection is unchanged. There is no need to change sources, play sound or adjust the volume.
+5. Compare the input, output group and format with the front panel. Open **EQ presets**. Check the selected name against Luxsin’s interface. Use **Change preset** to preview another curve. Leave **Select on X8** untouched and check that the device selection is unchanged. There is no need to change sources, play sound or adjust the volume.
 6. Select **EQ presets → Compare EQ**. Choose **T5 Vocal** or **LYD5 Vocal**, then choose a reference. To check the calculations without hardware, compare T5 Vocal against Flat reference in the demo. At 2400 Hz expect +3.36 dB with Filters only and −1.64 dB with the preamp.
 7. Tap **Lab** to suspend monitoring. Android Back returns to the dashboard. **Firmware lab** is also accessible before connecting.
 
@@ -61,7 +61,7 @@ After a successful connection, X8 Monitor saves the address on this phone. A fai
 
 If the router changes the IP, the app tries the saved address first on launch. If that fails, it looks for X8 announcements and follows a single matching device after another status check. To find it yourself, disconnect and tap **Find X8**. If no device appears, check Wi-Fi and VPN routing, then copy the new address from **About → Mobile Control**. You can paste the local HTTP address or enter just the IP. An optional DHCP reservation on your router can keep the IP stable. No port forwarding or router UPnP setting is required.
 
-In v0.25.0 a short network failure can trigger one extra status read. If the connection drops, tap **Retry** to check immediately. After three missed reads, **Find X8** ends the previous session and searches again when available. A single match for the saved X8 reconnects after verification. The app also checks again when Wi-Fi returns in the foreground. It never repeats a setting change automatically. If a change was in progress, confirm the actual selection and settings before trying again.
+A short network failure can trigger one extra status read. If the connection drops, tap **Retry** to check immediately. After three missed reads, **Find X8** ends the previous session and searches again when available. A single match for the saved X8 reconnects after verification. The app also checks again when Wi-Fi returns in the foreground. It never repeats a setting change automatically. If a change was in progress, confirm the actual selection and settings before trying again.
 
 When Android switches to mobile data, the app can still use a single available local Wi-Fi or Ethernet network. With a VPN as the default, connect manually through that VPN. Automatic startup, widget access and search stay offline in that case. See [network recovery](android/docs/transport.md#network-route-and-recovery).
 
@@ -73,13 +73,18 @@ An address change for the same recognized X8 keeps your EQ backups, speaker setu
 
 Before an install, finish any temporary audition and verify the saved selection. Android can restart the app and discard an open editor draft.
 
-**Separate app.** Look for `com.talha252.x8monitor` under **App updates**. No automatic feed or GitHub token is used. If a [GitHub Release](https://github.com/talha252/luxsin-x8/releases) is published, its notes identify the package and APK checksum. An in-place update must match this installation’s package and signer. Moving from the original app requires a [library transfer](android/docs/MIGRATION.md). Saved connections, speaker settings and preset snapshots stay with the installation that created them.
+**Upgrading from v0.25.0** · If you see **Manual updates**, get the first update from [GitHub Releases](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0). Keep it installed. Android can update `com.talha252.x8monitor` in place with the same signer. No library import is needed.
 
-**Original app.** Keep `com.lab.x8` installed to retain its local library and backups. **Check now** checks the [original feed](distribution/android/stable.json) only. On v0.14 choose **Check now → Install update** for the first upgrade. See [one-time setup](android/docs/updates.md#one-time-connection-on-the-phone) for permission and access errors.
+**From v0.26.0 onward** · Open **… → App updates**. The public version needs no GitHub account or token.
 
-In the original app, connect the feed once, leave **Automatic updates** on and choose **Allow installs in Android** if prompted. Every launch then checks the feed on the current connection, including mobile data. The app verifies a newer release and asks Android to install it. Android may still need your approval. When the app is closed, the daily job can download an update on an unmetered connection and hold it for the next launch. [Update setup and release checks](android/docs/updates.md).
+1. **Check on launch** is on by default. The app checks for a new release when you open it or return after Android stopped it. It never polls on a timer or schedules background update checks.
+2. A newer APK can download on your current connection, including mobile data. To choose when to check, turn off **Check on launch** and tap **Check now** on Wi-Fi.
+3. When a verified update is ready, open **App updates**. If prompted, choose **Open Android settings**, grant the requested install permission and return to X8 Monitor.
+4. Tap **Install update** and confirm in Android. Reopen **App updates** to check the installed version. A download alone leaves the installed version unchanged.
 
-From v0.17.1 onward, the app checks every 15 minutes while open. You can keep listening. A newly verified release gets one notice and installation can wait until the next launch. For a quiet Android notification, choose **App updates → Allow quiet notifications** if shown. Without permission, you get a brief message in the foreground. The dashboard stays clear. **App updates** shows your installed version, the last version seen on GitHub and when the check succeeded.
+**From v0.24.1** · **Check now** in `com.lab.x8` checks the [original feed](distribution/android/stable.json) only. Use [library transfer](android/docs/MIGRATION.md) to move saved EQ work to the separate app. Keep the original for local preset snapshots and settings.
+
+If a check fails, keep the current installation. Verify the internet connection and package name, then tap **Retry** or **Check now**. See the [update guide](android/docs/updates.md) for details.
 
 ## Edit and apply EQ
 
@@ -173,7 +178,7 @@ The widget shows the last check. X8 Monitor shares new readings while open. With
 
 - **Changed** or an expired reading means the tap only refreshed the display. Review the new values before tapping again.
 - **Recheck** means a command may have reached the X8. Check the front panel and refresh before another tap. **Preview** means a temporary EQ audition needs attention in [Live A/B](#live-eq).
-- The widget shows **Locked** when you lock volume in Overview. Opening the dial leaves the listening level unchanged. The lock survives an app restart. Tap **Unlock X8 volume** in the app to resume adjustment. The [lock screen dial](#lock-screen-dial) is a separate, timed session.
+- Tapping the widget dial opens the app without changing the listening level. The app no longer requires a volume unlock. The [Android lock screen dial](#lock-screen-dial) remains an optional, timed session.
 
 ## X8 controls
 
@@ -183,7 +188,7 @@ On Overview or the widget, tap a processing icon once to switch it on or off. In
 
 Tap **…** at the end of the processing row on Overview for the full **Processing** card. It shows tone and loudness gains, the raw threshold, balance, width, crossfeed, effect, scene and PEQ status. **Activity → Audio** shows the same readings. Scene is read-only.
 
-For detailed changes, tap **Controls** above the dial or inside the Processing card. Tap the input name to go directly to **Input**.
+Tap **Controls** above the dial or inside the Processing card. The icons group settings by function. Check the label and current value, then tap the setting to adjust it. Tap the input name on Overview to go directly to **Input**.
 
 - **Audio** includes DSP, audio processing, PEQ off, tone, loudness, balance, width, crossfeed and effect presets. Turn PEQ back on using the **PEQ** icon or **EQ presets → Enable PEQ**. Use the slider or ± to preview one value, then tap **Apply**.
 - **Input** shows both the current and target sources. Check the new source’s playback level before tapping **Apply**. A connected Bluetooth source offers previous, play/pause, next and [track details](reports/bluetooth-023.png). Track information appears on request and clears when you leave the view.
@@ -234,7 +239,9 @@ The [layout checks](tests/ui_overview_fit.py) test the full dashboard before and
 
 Try **Explore demo** offline first. On a real X8, confirm the output on **Overview** and wait for **Live**. Turn the rim clockwise to raise the volume or counterclockwise to lower it. You can also slide up or down from the center. Both gestures need a deliberate first movement. Keep moving in the same direction for smaller steps of finger travel. The mint arc follows a turn. The gold pointer shows the last confirmed setting.
 
-Each touch allows **eight increases**. Lift and start again to raise further. Lowering stays available after verification. Stop moving or lift to stop new requests. The X8 can still finish a step already sent. A slow reply limits the rate of change. For a single step with a keyboard, focus the dial and press an arrow key. There is no idle lock. Tap **Lock volume** to disable the controls. After an unconfirmed change, check the X8 before tapping **Unlock X8 volume**. **Fixed** means the X8 reports pre-out passthrough. **Activity → Device** shows the physical knob step and passthrough mode when reported. [Control behavior](android/docs/transport.md#changing-volume)
+**Keep turning without lifting your finger.** The dial responds directly, with no unlock step or eight-step cap. The X8 sets the adjustment range. Each live step needs fresh motion and a verified response before the next step. Stop moving or lift to end the turn. A step already sent can still finish. On a keyboard, focus the dial and press an arrow key for a single step.
+
+If the connection drops, check the X8 and wait for **Live** before starting a new gesture. **Fixed** means the X8 reports pre-out passthrough. **Activity → Device** shows the physical knob step and passthrough mode when reported. [Control behavior](android/docs/transport.md#changing-volume)
 
 ### Lock screen dial
 
@@ -263,13 +270,24 @@ At index zero the dial shows a dash and **Minimum**. Check mute on the X8 itself
 
 **Check the X8 scale.** For a measured speaker reference, choose **Units → Check X8 display** with passthrough off. Tap **Yes, follow** only if the suggested dB value matches the X8. If it differs, use [two matched readings](android/docs/levels.md#following-the-volume-setting). **Save speaker setup** and **Same setup · Reuse** keep this optional two-point calibration separate from the automatic speaker model.
 
-The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. In v0.25.0, tap **Details** in **EQ presets** and **Curve** to restore the graph. In **Compare EQ**, use **Filter bank** and **Response model**. Long details, generated results and enlarged text may still scroll.
+The primary screens fit the tested phone windows without page scrolling. Tap the status indicator for USB mode, processing and the latest read. **Activity** separates the check, device properties and recent events. Tap **Details** in **EQ presets** and **Curve** to restore the graph. In **Compare EQ**, use **Filter bank** and **Response model**. Long details, generated results and enlarged text may still scroll.
+
+## Audio rack
+
+Place your phone at your listening position and tap the mint rack icon in the top bar. You can also open **Audio rack** from the microphone icon in **Visualizer**. A connected X8 is optional.
+
+1. **Demo** shows simulated levels. Tap **Start mic**, grant Android microphone access and wait for **Mic on**. Keep the phone still and its microphone clear.
+2. Choose **400 ms** for changes within a phrase, **3 s** for a steadier comparison or **Integrated** for the passage since the last reset. These LUFS values describe the microphone signal. The X8's volume setting and its **Loudness** switch are separate.
+3. For an estimate in **dB(A)**, tap the **dB(A)** tile and match a [reference sound level meter](android/docs/visualizer.md#calibrate-a-room-reading). Without a reference, use the relative readings to compare two passages with the phone in the same position. This setup cannot measure sound pressure at your ears inside the T5s.
+4. Tap **Stop mic** to end the session. Leaving the rack or sending the app to the background also stops capture and clears the reference. No audio file is saved.
+
+See [rack meters and calibration](android/docs/visualizer.md#audio-rack) for the peak values, history, spectrum and session limits.
 
 ## Visualizer
 
 Tap the gold waves at the top for a [rotatable spectrum, EQ models and dual VU meters](android/docs/visualizer.md). The silent demo works offline. To use your own music, start playback on this phone and choose **Use phone audio → Start**. The player must permit capture. From the connected dashboard, tap **Overview** inside the visualizer to put the stereo meters below the volume dial. **Stop** restores the EQ preview. The app processes the signal locally and stops when you leave. These readings describe the phone signal. The X8 and speakers can alter the sound downstream.
 
-In v0.25.0, tap the sliders beside the visualizer's source label to open [Look](android/docs/visualizer.md#themes-and-settings). Try **Winamp** for falling bars, **X8 LED** for separate channels or **X8 hybrid** to put the louder channel beside the X8 volume setting. The large dB value comes from the X8. The two dBFS values come from the audio source on the phone. **Reset** restores Classic. These choices affect only the display.
+Tap the sliders beside the visualizer's source label to open [Look](android/docs/visualizer.md#themes-and-settings). Try **Winamp** for falling bars, **X8 LED** for separate channels or **X8 hybrid** to put the louder channel beside the X8 volume setting. The large dB value comes from the X8. The two dBFS values come from the audio source on the phone. **Reset** restores Classic. These choices affect only the display.
 
 ## Listening level
 
@@ -281,7 +299,7 @@ Open **Overview → Listening level**. The calculator follows the active X8 outp
 
 ## Soundware
 
-Open **Soundware** on the welcome screen or tap the top **…** while connected. In v0.24.1, **EQ tutorial** opens [offline practice](#eq-tutorial) above the model selector. Switch between models to inspect specifications, connector details and LYD 5 switches. The cards link to each model’s three local profile comparisons in a demo or connected session. Tap **Listening on** in AI EQ to view your selected model. See [sources and next priorities](docs/soundware.md).
+Open **Soundware** on the welcome screen or tap the top **…** while connected. **EQ tutorial** opens [offline practice](#eq-tutorial) above the model selector. Switch between models to inspect specifications, connector details and LYD 5 switches. The cards link to each model’s three local profile comparisons in a demo or connected session. Tap **Listening on** in AI EQ to view your selected model. See [sources and next priorities](docs/soundware.md).
 
 | Dynaudio LYD 5 | beyerdynamic T5, third generation | Original app update setup |
 | --- | --- | --- |
@@ -299,7 +317,7 @@ Open **Soundware** on the welcome screen or tap the top **…** while connected.
 
 ## Comparing presets
 
-In v0.25.0, **EQ presets** opens on the saved selection. Tap **Change preset** and choose a row to preview its curve locally. Look for **Preview only** and check the original name under **On X8**. If the two curves are available, the dashed line shows the saved selection. Tap **Cancel preview** to return to it.
+**EQ presets** opens on the saved selection. Tap **Change preset** and choose a row to preview its curve locally. Look for **Preview only** and check the original name under **On X8**. If the two curves are available, the dashed line shows the saved selection. Tap **Cancel preview** to return to it.
 
 - [Edit EQ](#edit-and-apply-eq) starts from a copy of the visible preset. A still refers to the original X8 selection.
 - To use an existing preset unchanged, tap **Select on X8**, review both names, confirm the selection and wait for the readback. Browsing and **Cancel preview** never send a new curve. If you have already auditioned a temporary curve, use the [restore controls](#listen-without-saving).
@@ -374,7 +392,7 @@ A reply selects up to four tonal goals. The app rejects unknown goals, opposing 
 | --- | --- |
 | Live | A filtered status snapshot passed validation. The volume field is a raw index. Physical mute and jack identity remain unknown. |
 | No X8 found | Some X8 firmware or networks may offer no compatible announcements. Enter the address from **About → Mobile Control** once. |
-| Stale | The previous data is retained for reference. Check the device IP, Wi-Fi, VPN routing and network isolation. In v0.25.0 tap **Retry**. If the address changed, try **Find X8** when it appears. |
+| Stale | The previous data is retained for reference. Check the device IP, Wi-Fi, VPN routing and network isolation. Tap **Retry**. If the address changed, try **Find X8** when it appears. |
 | Status works but no EQ | Reopen the EQ tab or use refresh. Preset schema support must be checked separately. A rejected entry keeps its original index. The viewer hides the curve if the result cannot be modeled. |
 | X8 unreachable or unexpected format | Record the short UI error, firmware and whether the counter still opens. Avoid sharing raw configuration responses, MAC addresses or network captures. |
 | No X8 available | Use the [written tutorial](docs/EQ-Tutorial.md), silent demo or offline lab. Both versions include offline practice. |
@@ -384,7 +402,7 @@ The [native transport](android/docs/transport.md) uses fixed endpoints for reads
 ## Checking a connection
 
 - **Activity → Run check** reads status, the change counter and presets in sequence. **Copy report** puts the result on the Android clipboard. If the initial status read fails, the same copy button appears below the connection error. The app never sends a report. It omits the IP, preset names, settings, playback metadata and raw replies.
-- In v0.25.0 the report can include **Last app problem**. This is one local note with the time and a brief description of a page loss or exception types and code locations. Exception messages and X8 data are excluded. Review the report before sharing it.
+- The report can include **Last app problem**. This is one local note with the time and a brief description of a page loss or exception types and code locations. Exception messages and X8 data are excluded. Review the report before sharing it.
 - If Android stops the page renderer, the app rebuilds the screen once. A second loss within 30 seconds closes it. Check the unit and saved selection after reopening. Unsaved drafts may be lost. If a temporary audition may still be playing, [restore the saved sound](#keep-the-change-or-return).
 - A network failure during a preset read marks the dashboard stale. The app checks status again and retries presets once if that view is still open. Leaving the foreground cancels outstanding reads.
 - **Lab → Startup → Run rehearsal** runs [six simulated cold start checks](docs/startup-rehearsal.md) in separate memory. It exercises the first-failure rollback policy and verifies the clock display across a minute boundary. Try either additional fault to see where the diagnostic stops.
@@ -435,7 +453,7 @@ Use Make, a C11 compiler, Python 3.9 or newer and Node 20 or newer for the host 
 | --- | --- |
 | `make check` | Run the C, Python, Node, WebAssembly, profile, AI model and MCP tests. The HTTP tests use temporary loopback listeners. No Android SDK is needed. |
 | `make test` | Run eleven native C binaries and the Python tests under `tests/`. The Android fixtures run separately. |
-| `python3 android/tests/run_native.py` | With the [Android toolchain](android/BUILD.md) configured, compile production sources and run Java fixtures, startup, build-input and API coverage tests. `--api` compares with a local copy of the reference. Reserve `--approved` for a staged signed candidate. |
+| `python3 android/tests/run_native.py` | With the [Android toolchain](android/BUILD.md) configured, compile production sources and run Java fixtures, startup, build-input and API coverage tests. `--api` compares with a local copy of the reference. Reserve `--approved` for the matching original release revision. |
 | `node tests/check_eq_match.mjs` | Verify matching of manual preamp and active filters before reusing a preset. |
 | `node tests/check_eq.mjs` and `node tests/check_monitor.mjs` | Check the curve math, frequency probe, retry timing, snapshot consistency and lifecycle using synthetic fixtures. |
 | `tests/ui_monitor.py`, `tests/ui_dashboard.py`, `tests/ui_soundware.py`, `tests/ui_library.py`, `tests/ui_locale.py` and `tests/ui_bench.py` | Run with Python Playwright. All accept `--chromium` and `--shots`. The browser runs offline. |

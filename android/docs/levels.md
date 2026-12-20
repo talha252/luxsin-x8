@@ -9,7 +9,7 @@ The large number on the dial is the X8 volume setting. Look for **≈** and **dB
 | RCA | No automatic speaker or headphone estimate. Select RCA in the LYD 5 calculator for manual use. |
 | XLR + RCA | The dial shows X8. The app does not assume which transducers are connected. |
 
-A locked widget can display **Locked** instead of an estimate or gain. A stale reading shows **Last known**. Check freshness before comparing.
+On the widget, **Locked** refers to the phone's lock screen. A stale reading shows **Last known**. Open the dial from the widget and wait for a fresh reading to start turning.
 
 Open **Listening level** on the dashboard or **Soundware → LYD 5 → Listening level** to check the assumptions. The phone chooses a profile from the reported output. It cannot identify the connected equipment or read the switches on your speakers. This feature never changes the X8 output, volume, gain or EQ. Neither silence, mute nor the level reaching your ears can be inferred from the dial. These estimates cannot establish hearing safety or noise dose.
 

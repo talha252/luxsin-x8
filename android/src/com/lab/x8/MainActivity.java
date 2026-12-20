@@ -87,6 +87,7 @@ public final class MainActivity extends AssetActivity {
     private LibraryBridge files;
     private TrackLevel trackLevel;
     private PlaybackMeter meter;
+    private MicMeter mic;
 
     @Override boolean simulator() { return false; }
 
@@ -103,6 +104,9 @@ public final class MainActivity extends AssetActivity {
         page.addJavascriptInterface(files, "X8Files");
         meter = new PlaybackMeter(this);
         page.addJavascriptInterface(meter, "X8Audio");
+        mic = new MicMeter(this, meter);
+        meter.setMic(mic);
+        page.addJavascriptInterface(mic, "X8Mic");
         trackLevel = new TrackLevel(this);
         page.addJavascriptInterface(trackLevel, "TrackLevel");
         if (Build.VERSION.SDK_INT >= 33) unregisterBack = PlatformBack.register(this);
@@ -120,7 +124,10 @@ public final class MainActivity extends AssetActivity {
                                                      int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         updatePanel.returning();
-        if (requestCode != UpdateAlerts.PERMISSION) meter.permission(requestCode, grantResults);
+        if (requestCode != UpdateAlerts.PERMISSION) {
+            meter.permission(requestCode, grantResults);
+            mic.permission(requestCode, grantResults);
+        }
     }
 
     // Isolate the API 33 types so Android 8–12 can load MainActivity.
@@ -238,15 +245,6 @@ public final class MainActivity extends AssetActivity {
             // Upgrade existing percentage users to the X8 scale once. An explicit
             // selection after the upgrade still persists across restarts.
             return prefs.getString("dialUnitDb", "auto");
-        }
-
-        @JavascriptInterface public boolean isVolumeLocked() {
-            return X8WidgetProvider.volumeLocked(MainActivity.this);
-        }
-
-        @JavascriptInterface public void setVolumeLocked(boolean locked) {
-            prefs.edit().putBoolean("volumeLocked", locked).apply();
-            ui.post(() -> X8WidgetProvider.preferencesChanged(MainActivity.this));
         }
 
         @JavascriptInterface public String getVolumeTiming() {
@@ -545,8 +543,6 @@ public final class MainActivity extends AssetActivity {
             ui.post(() -> {
                 if (page == null) return;
                 if (!foreground || openingChild || token != session.get()) reply(id, false, "\"paused\"");
-                else if (operation == Operation.STEP_VOLUME && isVolumeLocked())
-                    reply(id, false, "\"paused\"");
                 else if ((operation == Operation.SELECT_PEQ || operation == Operation.ENABLE_PEQ
                         || operation == Operation.CHANGE_CONTROL
                         || operation == Operation.DEVICE_TOOL || "bluetooth".equals(kind)
@@ -816,6 +812,7 @@ public final class MainActivity extends AssetActivity {
         files.resume();
         trackLevel.resume();
         meter.resume();
+        mic.resume();
     }
 
     @Override protected void onPause() {
@@ -827,6 +824,7 @@ public final class MainActivity extends AssetActivity {
         observed.clear();
         if (dialConsent != null) dialConsent.dismiss();
         cancelJob();
+        mic.pause();
         meter.pause();
         trackLevel.pause();
         files.pause();
@@ -848,6 +846,8 @@ public final class MainActivity extends AssetActivity {
         finishBack(true);
         if (unregisterBack != null) unregisterBack.run();
         cancelJob();
+        mic.close();
+        page.removeJavascriptInterface("X8Mic");
         meter.close();
         page.removeJavascriptInterface("X8Audio");
         trackLevel.close();

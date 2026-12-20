@@ -341,19 +341,14 @@ body[data-screen=dashboard] main #connected{
   position:absolute;bottom:0;left:4%;right:4%;min-height:44px;pointer-events:none;
   display:flex;gap:3px;line-height:1.2;justify-content:center
 }
-#connected #dashboard #volLock{flex:none;min-width:44px;pointer-events:auto;padding-inline:6px}
 #connected #dashboard #volState{font-size:11px;line-height:1.15}
-#connected #dashboard #volLock .i{width:19px;height:19px}
 #connected #dashboard #volState:is([data-hint="Turn or slide"],[data-hint="Last known state"]){display:none}
-#connected #dashboard #volHint:has(#volState.warn) #volLock{font-size:0;gap:0;padding:0}
 @container instrument (max-height:280px) or (max-width:319px){
   #connected #dashboard .dialWrap,#connected #dashboard #volumeDial{--clearance:33px}
   #connected #dashboard #volHint{bottom:0}
-  #connected #dashboard #volHint:has(#volState:not(:empty)) #volLock{font-size:0;gap:0;padding:0}
 }
 @container instrument (max-width:250px){
   #connected #dashboard .dialWrap,#connected #dashboard #volumeDial{--clearance:37px}
-  #connected #dashboard #volHint #volLock{font-size:0;gap:0;padding:0}
   #connected #dashboard #volHint #volState{font-size:10px}
 }
 
@@ -361,7 +356,6 @@ body[data-screen=dashboard] main #connected{
   @container instrument (min-aspect-ratio:1.44/1) and (max-height:330px){
     #connected #dashboard .dialWrap,#connected #dashboard #volumeDial{--clearance:0px}
     #connected #dashboard #volHint{left:4%;right:4%;justify-content:space-between}
-    #connected #dashboard #volHint #volLock{font-size:0;gap:0;padding:0}
     #connected #dashboard #volHint #volState{max-width:22%;padding:0;font-size:10px}
   }
 }

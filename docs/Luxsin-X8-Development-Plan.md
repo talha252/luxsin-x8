@@ -2,11 +2,12 @@
 
 [Roadmap](../ROADMAP.md) · [Engineering handover](../HANDOVER.md) · [Quality checks](../QA.md) · [Monitor guide](../GUIDE.md) · [EQ tutorial](EQ-Tutorial.md)
 
-Reviewed 20 December 2026. The [v0.25.0 touch editor](../reports/eq-editor-25.png) is part of the separate app (2500). The [original feed](../distribution/android/stable.json) remains at [v0.24.1](../CHANGELOG.md#v0241--18-december-2026). The [release history](../CHANGELOG.md) distinguishes delivered builds from candidates. Firmware lab versions are independent.
+Reviewed 20 December 2026. X8 Monitor v0.26.0 (2600) adds a [microphone rack](../android/docs/visualizer.md#audio-rack), icon-based controls and launch checks to the separate app introduced in v0.25.0. The [original feed](../distribution/android/stable.json) remains at [v0.24.1](../CHANGELOG.md#v0241--18-december-2026). The [release history](../CHANGELOG.md) distinguishes delivered builds from candidates. Firmware lab versions are independent.
 
 | Track | What exists | Next decision |
 | --- | --- | --- |
-| Android on stock X8 | A local HTTP client, widget, controls, editor, temporary EQ and verified bank operations. | Verify local routing, EQ gestures, manual signing and [migration](../android/docs/MIGRATION.md) between installations. Check the separate build on a phone and X8. |
+| Android on stock X8 | A local HTTP client, widget, icon-based controls, touch EQ and verified bank operations. | Verify local routing, continuous turns and [migration](../android/docs/MIGRATION.md). Compare real X8 readback with the phone. |
+| Phone audio | Playback visualization, a foreground microphone rack, loudness history and optional one-point calibration. | Check Honor microphone routing and gain, reference stability, clipping indicators and capture interruption. |
 | Offline controller research | An [embedded recovery simulator](../GUIDE.md#offline-firmware-lab) and a [standalone display lab](display-port.md). | Reproduce the separate power-loss work and resolve [hardware identity](hardware.md) and [recovery](stock-recovery.md) before any bench trial. |
 
 Keep the retail unit on owner-reported **1.0.31.0**. No custom firmware has run on it. The stock API offers no documented way to load our code, draw arbitrary pixels on the device or prove electrical mute.
@@ -35,7 +36,9 @@ Luxsin documents the developer API over Wi-Fi. USB can continue to carry music. 
 
 ### Installations and updates
 
-The [builder](../android/BUILD.md) uses `--side-by-side` to assign `com.talha252.x8monitor` and its own provider at link time. The Java namespace stays `com.lab.x8`. The new package has isolated Android storage and manual updates. It must never use the original app’s installer, token or approval. The original v0.24.1 feed, APK and checksums continue to describe `com.lab.x8`. Verify the source and unsigned build independently of the owner-approved signing job.
+The [builder](../android/BUILD.md) uses `--side-by-side` to assign `com.talha252.x8monitor` and its own provider at link time. The Java namespace stays `com.lab.x8`. The new package has isolated Android storage. Version 0.25.0 needs one manual upgrade in place. From v0.26.0 the app checks the public [release manifest](https://github.com/talha252/luxsin-x8/releases/latest/download/X8-Monitor.json) at launch, or when the user selects **Check now**. It needs no token or scheduled background job. Verify size, digest, package, version and signing identity before offering installation. The user initiates the install and approves it in Android.
+
+Keep the original v0.24.1 feed, APK and checksums for `com.lab.x8` unchanged. Verify the source and unsigned build independently of the owner-approved signing job. [Release procedure](../android/BUILD.md#optional-public-release)
 
 ### Read, compare and refresh
 
@@ -72,14 +75,20 @@ Rebuilding the page must invalidate previous session tokens. Keep only one local
 1. **Draft.** Capture the opening selection as A. Edit B locally. The current selection can later change without redefining A. Manual curves use one to ten bands, 20–20,000 Hz, ±15 dB gain, peak Q 0.10–10.00 or shelf Q 0.10–0.71. Manual preamp runs from −15 to 0 dB. Cover the sum of positive gains plus 0.1 dB for each nonzero shelf at Q 0.71. Model limits cannot establish measured headroom.
 2. **Audition.** Live starts off. A completed drag with Live enabled can preview on release. Deliberate band actions may also preview. Numeric edits wait for **Edited**. Require a recent check under 4.5 seconds and state and bank under 30 seconds, a valid output, active processing and PEQ, supported PCM at 8–192 kHz and active bands below Nyquist. A 48 kHz reference plot cannot authorize playback.
 3. **Apply.** Restore the saved selection after a preview before reviewing the target. Verify the device, output, selection and bank again. Match all relevant curve parameters, including preamp. Use a new name if needed. Handle PEQ enable separately. **Return to original** reselects A after verification. It leaves the new row intact.
-4. **Recover.** Losing focus, unlock, identity or valid state invalidates outstanding work. A marker records that a temporary audition may remain. Confirm the device, route and saved selection, then explicitly restore. See the [tutorial](EQ-Tutorial.md) and [transaction rules](../android/docs/transport.md#live-eq).
+4. **Recover.** Invalidate outstanding work when the app loses focus, the phone locks or the device identity or state becomes invalid. A marker records that a temporary audition may remain. Confirm the device, route and saved selection, then explicitly restore. See the [tutorial](EQ-Tutorial.md) and [transaction rules](../android/docs/transport.md#live-eq).
 
 ### Display and control limits
 
 - The reported output is 0 XLR, 1 RCA, 2 headphones or 3 XLR + RCA. Apply the LYD 5 profile to variable XLR and the T5 profile to headphones. A profile label cannot identify the physical speaker, plug or headphone model.
-- Preserve the raw volume index 0–200. For 1–200 display `index / 2 − 100` dB. Treat zero as the minimum. The owner's reference at 68% is index 136, or −32 dB. The dial's travel is intentionally nonlinear. Confirm other points against the panel. Send at most one checked index step per command and never raise volume to match an EQ.
+- Preserve the raw volume index 0–200. For 1–200 display `index / 2 − 100` dB. Treat zero as the minimum. The owner's reference at 68% is index 136, or −32 dB. The dial's travel is intentionally nonlinear. Confirm other points against the panel. Continuous gestures have no app volume lock or per-touch step ceiling. Send one checked index step per command, stop on release or interruption and never raise volume to match an EQ. Fixed output bypasses volume.
 - Treat the −6 dB LYD 5 sensitivity switch as a speaker model input. It does not change the X8 dial. Show T5 gain, with headphone SPL estimation confined to the manual calculator. A speaker estimate, a linked seat reading and a measured frequency response answer different questions. See [listening levels](../android/docs/levels.md).
 - Preserve the signal format separately from PEQ enable. Native DSD and PCM above 192 kHz can bypass processing. A changed selection proves neither an audible change nor persistence after restart. Earlier vendor notes describe delayed per-output persistence. A saved bank snapshot covers only the known preset data.
+
+### Phone microphone and playback meters
+
+The [audio rack](../android/docs/visualizer.md#audio-rack) and the playback visualizer have separate signal paths. Enter the rack in Demo. Request permission only for an explicit microphone start. Process mono microphone samples locally and pass the UI numerical levels, band data and session state. Clear input history and the calibration offset when capture ends. A return from the background must never resume the mic on its own.
+
+LUFS and dBFS refer to the digital signal at the microphone. Use an A-weighted reference sound level meter to estimate room dB(A) for the current session. The estimate is independent of the speaker model, EQ draft, X8 setting and headphone calculator. A steady reference alone cannot calibrate a frequency response.
 
 ## 4. Development sequence and evidence
 
@@ -87,9 +96,10 @@ Rebuilding the page must invalidate previous session tokens. Keep only one local
 | --- | --- | --- |
 | v0.24.1 maintenance | Keep the workbench, local practice, tutorial, localization, examples and native checks consistent. | [QA](../QA.md) records what ran, what failed and what still needs hardware. Verify read-only startup, cancel, exact match, new preset, backup and reconnect fixtures. |
 | v0.25.0 separate app | Use one graph, a numbered band selector and one axis per drag. Keep Live off by default. Preview on release when enabled. | [Touch tests](../tests/ui_touch_eq.py) cover direction, cancellation, undo and release. Check fine adjustments, crowded bands and return to the original on real hardware. |
+| v0.26.0 audio rack | Meter microphone input, simplify controls and update on launch. | Validate loudness and peaks with known signals. Check denied permission, interruption, reference reset, long dial gestures, both locales and rejection of a mismatched APK. Verify signed downloads separately. |
 | Editing follow-up | Measure Live timing and design local draft recovery. | Distinguish client timings from audible latency. Include rapid edits, pause, process death, route changes and lost readback. |
-| Proposed v0.26 | Review contextual AI edits, blind comparison and preference history per setup. | Demonstrate reversible drafts, label mapping, attenuation-only matching, privacy and rejection of unsupported responses. |
-| Proposed v0.27 | Extend Room import into a measured LYD 5 correction workflow. | Validate paired traces across positions, confirm repeatable peaks, bound proposed cuts and compare fresh measurements after applying. |
+| Proposed v0.27 | Review precision editing, contextual AI edits, blind comparison and preference history per setup. | Demonstrate reversible drafts, label mapping, attenuation-only matching, privacy and rejection of unsupported responses. |
+| Proposed v0.28 | Extend Room import into a measured LYD 5 correction workflow. | Validate paired traces across positions, confirm repeatable peaks, bound proposed cuts and compare fresh measurements after applying. |
 
 The [roadmap](../ROADMAP.md) carries the full acceptance cases. For a low-impact live check, use the front panel to move brightness one step and restore it. Observe the dashboard, disconnect the phone from Wi-Fi, confirm stale state, then reconnect. Verify that no setting was sent during recovery. Keep simulation, live readback, listening and electrical measurements separate in the results.
 

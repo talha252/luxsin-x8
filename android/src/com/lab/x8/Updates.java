@@ -27,14 +27,18 @@ final class Updates {
         return c.getSharedPreferences("app-updates", Context.MODE_PRIVATE);
     }
 
-    // The existing feed only publishes APKs for the original application ID.
+    static boolean publicFeed(Context c) {
+        return ReleaseFeed.PUBLIC_ID.equals(c.getPackageName());
+    }
+
     static boolean supportsFeed(Context c) {
-        return "com.lab.x8".equals(c.getPackageName());
+        return publicFeed(c) || "com.lab.x8".equals(c.getPackageName());
     }
 
     static boolean enabled(Context c) {
         if (!supportsFeed(c)) return false;
         SharedPreferences p = prefs(c);
+        if (publicFeed(c)) return p.getBoolean("auto", true);
         return p.contains("credential") && p.getBoolean("auto", false);
     }
 
@@ -52,7 +56,7 @@ final class Updates {
 
     private static ReleaseFeed staged(Context c, int current) {
         try {
-            ReleaseFeed f = ReleaseFeed.parse(prefs(c).getString("ready", ""));
+            ReleaseFeed f = ReleaseFeed.parse(prefs(c).getString("ready", ""), publicFeed(c));
             return f.versionCode > current && ready(c).isFile() && ready(c).length() == f.size ? f : null;
         } catch (IOException | RuntimeException e) { return null; }
     }
@@ -73,6 +77,15 @@ final class Updates {
             clearReady(app);
             p.edit().remove("result").remove("checked").apply();
         }
+        // The public app has no job or background polling. Clean up an obsolete
+        // schedule if app settings have been restored from an older build.
+        if (publicFeed(app)) {
+            if (p.getBoolean("scheduled", false)) {
+                UpdateJob.schedule(app, false);
+                p.edit().remove("scheduled").apply();
+            }
+            return;
+        }
         if (!enabled(app)) return;
         p.edit().putBoolean("scheduled", UpdateJob.schedule(app, true)).apply();
     }
@@ -88,7 +101,8 @@ final class Updates {
         }
         SharedPreferences p = prefs(c);
         ReleaseFeed f = p.contains("ready") ? staged(c, here.versionCode) : null;
-        s.put("configured", p.contains("credential") ? 1 : 0);
+        if (publicFeed(c)) s.put("publicPackage", c.getPackageName());
+        s.put("configured", publicFeed(c) || p.contains("credential") ? 1 : 0);
         s.put("auto", enabled(c) ? 1 : 0);
         s.put("scheduled", p.getBoolean("scheduled", false) ? 1 : 0);
         boolean installing = InstallSession.active();
@@ -133,12 +147,18 @@ final class Updates {
     }
 
     static void mode(Context c, boolean enable) {
-        if (!supportsFeed(c) || busy.get() || InstallSession.active() || !prefs(c).contains("credential")) return;
+        if (!supportsFeed(c) || busy.get() || InstallSession.active()) return;
+        if (publicFeed(c)) {
+            prefs(c).edit().putBoolean("auto", enable).apply();
+            return;
+        }
+        if (!prefs(c).contains("credential")) return;
         if (!enable) UpdateAlerts.clear(c);
         prefs(c).edit().putBoolean("auto", enable).putBoolean("scheduled", UpdateJob.schedule(c, enable)).apply();
     }
 
     static void forget(Context c) {
+        if (publicFeed(c)) return;
         Context app = c.getApplicationContext();
         submit(() -> {
             UpdateJob.schedule(app, false);
@@ -165,7 +185,7 @@ final class Updates {
 
     static boolean background(Context c, AtomicBoolean cancelled, Runnable done) {
         Context app = c.getApplicationContext();
-        if (!enabled(app) || !unmetered(app)) return false;
+        if (publicFeed(app) || !enabled(app) || !unmetered(app)) return false;
         long elapsed = System.currentTimeMillis() - prefs(app).getLong("checked", 0);
         if (elapsed >= 0 && elapsed < UpdateJob.DAY / 2) return false;
         return submit(() -> {
@@ -176,7 +196,7 @@ final class Updates {
     // No metering or time gate in the foreground. Only a successful read of the
     // current private feed can trigger automatic installation, never stale state.
     static boolean foreground(Context c, String newToken, boolean automatic, Runnable ready) {
-        if (!supportsFeed(c)) return false;
+        if (!supportsFeed(c) || (publicFeed(c) && newToken != null)) return false;
         Context app = c.getApplicationContext();
         AtomicBoolean verified = new AtomicBoolean();
         return submit(() -> {
@@ -188,7 +208,7 @@ final class Updates {
     // foreground polling and JobScheduler. A blocked background post consumes
     // nothing. Only a new successful verification can retry in the foreground.
     static synchronized void notifyVerified(Context c, boolean foreground) {
-        if (!enabled(c)) return;
+        if (!enabled(c) || (publicFeed(c) && !foreground)) return;
         SharedPreferences p = prefs(c);
         if (!"ready".equals(p.getString("result", ""))) return;
         ReleaseFeed release = staged(c, installed(c).versionCode);
@@ -198,7 +218,7 @@ final class Updates {
     }
 
     static boolean autoInstallable(Context c) {
-        if (!enabled(c)) return false;
+        if (publicFeed(c) || !enabled(c)) return false;
         SharedPreferences p = prefs(c);
         ReleaseFeed release = staged(c, installed(c).versionCode);
         return "ready".equals(p.getString("result", "")) && release != null
@@ -213,12 +233,13 @@ final class Updates {
         SharedPreferences p = prefs(app);
         File tmp = file(app, "incoming.apk");
         try {
-            if (stopped(app, cancel) || (fresh == null && !p.contains("credential"))) return false;
+            boolean publicChannel = publicFeed(app);
+            if (stopped(app, cancel) || (!publicChannel && fresh == null && !p.contains("credential"))) return false;
             p.edit().putLong("checked", System.currentTimeMillis()).apply();
-            String token = fresh != null ? fresh : UpdateSecret.open(p.getString("credential", ""));
-            ReleaseFeed next = ReleaseFeed.latest(token);
+            String token = publicChannel ? null : fresh != null ? fresh : UpdateSecret.open(p.getString("credential", ""));
+            ReleaseFeed next = publicChannel ? ReleaseFeed.latestPublic() : ReleaseFeed.latest(token);
             if (stopped(app, cancel)) return false;
-            if (fresh != null) {
+            if (!publicChannel && fresh != null) {
                 // Only persist a credential after a successful read of the private feed.
                 String vault = UpdateSecret.seal(token);
                 if (!p.edit().putString("credential", vault).putBoolean("auto", true).commit()) {
@@ -278,6 +299,14 @@ final class Updates {
         submit(() -> {
             ReleaseFeed f = staged(app, installed(app).versionCode);
             if (f == null) { clearReady(app); result(app, "invalid"); return; }
+            // A stale cached file must not become installable through a bridge call.
+            if (publicFeed(app)) {
+                SharedPreferences p = prefs(app);
+                String state = p.getString("result", "");
+                if (!f.versionName.equals(p.getString("published", ""))
+                        || !("ready".equals(state) || "cancelled".equals(state) || "installer".equals(state)))
+                    return;
+            }
             try {
                 File apk = ready(app);
                 f.verifyBytes(apk);

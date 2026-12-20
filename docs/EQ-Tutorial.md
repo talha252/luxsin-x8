@@ -4,7 +4,7 @@
 
 **Try one change at a time.** Imagine that a familiar voice sounds boxy. Use the example below to learn what a cut around 340 Hz looks like. Your room, speakers and headphones may need a different change.
 
-The new controls and images of steps 2 and 3 show **X8 Monitor v0.25.0**. The update feed still offers **v0.24.1**. In that version the gain field is directly below the graph. All examples use simulated readings. The five practice steps have no audio, use no microphone and make no changes to the X8 or your library.
+The examples show the touch editor introduced in **v0.25.0**, also used in **v0.26.0**. In the original **v0.24.1** app the gain field sits directly below the graph. [Check your installation](../android/docs/MIGRATION.md) if the controls look different. The five practice steps use simulated readings. They run silently, leave the microphone off and make no changes to the X8 or your library.
 
 ## Practice offline
 
@@ -90,7 +90,7 @@ The next controls can change playback. Use a familiar passage at a comfortable l
 
 ## Türkçe rehber
 
-**Önce çevrimdışı dene.** Aşağıdaki dokunmatik kontroller v0.25.0 sürümüne ait. Güncelleme kanalındaki v0.24.1’de kazanç değeri grafiğin altına yazılır.
+**Önce çevrimdışı dene.** Aşağıdaki dokunmatik kontroller v0.25.0 ve v0.26.0 sürümlerinde geçerli. Eski uygulamada (v0.24.1) kazanç değeri grafiğin altına yazılır. Alıştırma sırasında mikrofon kapalı kalır. X8’de veya arşivinde hiçbir ayar değişmez.
 
 Açılış ekranında **TR** ile Türkçeye geç. **EQ rehberi**’ni aç. Bağlıysan üstteki **… → Ekipman → EQ rehberi** yolunu veya EQ düzenleyicideki kitap simgesini kullan. Kitap, açık taslağı korur ve Canlı’yı kapatır.
 

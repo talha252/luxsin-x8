@@ -39,7 +39,7 @@ def run(browser, width, height, lang, shots, wide=None):
             page.screenshot(path=shots/f'meters-{width}-{height}-{lang}{"-" + wide if wide else ""}-{label}.png')
         assert result[0] <= 1 and result[1] <= 1 and result[2:] == [0, []], (width, height, lang, label, result)
 
-    def start(locked=False):
+    def start():
         page.tap('#openVis')
         page.tap('#visStart')
         expect(el('#visPin')).to_be_disabled()
@@ -51,7 +51,7 @@ def run(browser, width, height, lang, shots, wide=None):
         expect(el('#overviewSource')).to_have_text('Phone audio' if lang == 'en' else 'Telefon sesi')
         expect(el('#visDbL')).to_have_text('−20.2')
         expect(el('#visDbR')).to_have_text('−26.7')
-        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'true' if locked else 'false')
+        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'false')
         assert page.evaluate("!document.querySelector('main').inert && !tabs.inert")
 
     try:
@@ -61,13 +61,13 @@ def run(browser, width, height, lang, shots, wide=None):
         page.tap('#connect')
         page.tap('#loadCurve')
         expect(el('#openCurve')).to_be_visible()
-        page.tap('#volLock')
+        expect(el('#volLock')).to_have_count(0)
         page.tap('#openVis')
         expect(el('#visPin')).to_be_enabled()
         check('picker', True)
         page.tap('#visPin')
         expect(el('#overviewSource')).to_have_text('Demo')
-        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'true')
+        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'false')
         expect(el('#openCurve')).to_be_hidden()
         assert page.evaluate('!player.starts && !fixture.steps.length')
         if wide:
@@ -76,15 +76,18 @@ def run(browser, width, height, lang, shots, wide=None):
         check('demo')
         page.keyboard.press('Escape')
         expect(el('#openCurve')).to_be_visible()
-        start(locked=True)
+        start()
         check('phone')
         page.evaluate("window.knob=volumeDial;window.face=visL;fixture.state.msgCount++;Monitor.refresh()")
         expect(el('#visDbR')).to_have_text('−26.7')
-        page.tap('#volLock')
+        # The meter can repaint while the X8 status read is still in flight.
+        # Wait for that exact state before making a new manual adjustment.
+        page.wait_for_function('() => Monitor.view().state.msgCount === fixture.state.msgCount && Monitor.canStepVolume(-1)')
+        expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'false')
         el('#volumeDial').press('ArrowDown')
         expect(el('#volumeDial')).to_have_attribute('aria-valuenow', '74')
         assert page.evaluate('knob===volumeDial && face===visL && fixture.steps.length===1')
-        check('unlocked')
+        check('adjusted')
         page.tap('#overviewExpand')
         expect(el('#visualizer #visW' if wide else '#visualizer #visL')).to_be_visible()
         page.tap('#visPin')
@@ -95,7 +98,6 @@ def run(browser, width, height, lang, shots, wide=None):
         expect(el('#visDbL')).to_have_text('−20.2')
         check('stale')
         page.evaluate("fixture.fail='';Monitor.refresh()")
-        expect(el('#volLock')).to_be_enabled()
         expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'false')
         if (width, height) == (390, 844):
             page.evaluate('player.freeze=true')
@@ -131,7 +133,7 @@ def run(browser, width, height, lang, shots, wide=None):
                 assert page.evaluate('player.starts===player.stops+1'), trigger
                 if trigger == 'pause':
                     page.evaluate('x8Lifecycle(true)')
-                    expect(el('#volLock')).to_be_enabled()
+                    expect(el('#volumeDial')).to_have_attribute('aria-disabled', 'false')
                 elif trigger != 'disconnect':
                     if trigger in ('#more', '#openLevel'):
                         assert page.evaluate("document.querySelector('main').inert")

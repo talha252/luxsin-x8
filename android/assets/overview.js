@@ -81,7 +81,7 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
     const preset=bank?.peq[selected];
     if(!$('volumeDial')){
       dashboard.innerHTML='<div class="panel signalPanel"><div class="ports"></div>'+
-        '<div class="instrument">'+gauge()+'<div id="volHint"><button id="volLock" disabled></button><span id="volState" role="status"></span></div></div>'+
+        '<div class="instrument">'+gauge()+'<div id="volHint"><span id="volState" role="status"></span></div></div>'+
         '<div class="formatLine"></div></div><div class="overviewStack"><div class="panel presetCard"></div>'+
         (processing?'<div id="overviewProcessing" translate="no"></div>':'')+'</div>';
       dashboard.scrollTop=0;

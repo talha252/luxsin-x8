@@ -20,8 +20,8 @@ def check_controls(page, label, minimum=44):
     # scroll anything into view.
     bad = page.evaluate("""([state,minimum])=>{
         const problems=[];
-        if (document.querySelector('#volMinus,#volPlus'))
-            problems.push(['unexpected volume step buttons']);
+        if (document.querySelector('#volMinus,#volPlus,#volLock'))
+            problems.push(['unexpected volume step or lock buttons']);
         const required=['#quickInput','#quickControls','#quickUnits','#volumeDial',
             '#peqLink','#quickEdit','#quickStudio','#openLevel',
             '#dashTools [data-tools=gear]','#dashTools [data-library]','#overviewProcessing',
@@ -29,7 +29,7 @@ def check_controls(page, label, minimum=44):
         const keys=['peqEnable','color_enable','loudness_enable','width_enable',
                     'crossfeed_enable','effect_enable'];
         for (const key of keys) required.push('#overviewProcessing [data-quick-key="'+key+'"]');
-        if (state!=='demo') required.push('#volLock','#quickModes');
+        if (state!=='demo') required.push('#quickModes');
         if (state==='pending') required.push('#loadCurve');
         if (state==='loaded'||state==='demo') required.push('#openCurve','.miniCurve');
         if (state==='stale'||state==='demo') required.push('#banner');

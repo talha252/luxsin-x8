@@ -109,7 +109,7 @@ window.X8Soundware=function({$,esc,icon,ui,levels,compareProfile}){
     return true;
   }
   window.x8OpenUpdates=()=>{
-    if(document.querySelector('dialog[open]')||['visualizer','shade','levelTool','listeningHub'].some(id=>!$(id).hidden))return false;
+    if(window.X8Rack?.isOpen()||document.querySelector('dialog[open]')||['visualizer','shade','levelTool','listeningHub'].some(id=>!$(id).hidden))return false;
     open('updates');
     return true;
   };

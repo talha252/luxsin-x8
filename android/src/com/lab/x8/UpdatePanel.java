@@ -29,7 +29,7 @@ public final class UpdatePanel {
     private volatile AlertDialog dialog;
     private final Runnable poll = new Runnable() {
         @Override public void run() {
-            if (!active || !Updates.enabled(owner) || owner.isDestroyed() || owner.isFinishing()) return;
+            if (!active || Updates.publicFeed(owner) || !Updates.enabled(owner) || owner.isDestroyed() || owner.isFinishing()) return;
             int request = launch.token();
             if (!canInstall(request) || InstallSession.active()) {
                 ui.postDelayed(this, 30000L);
@@ -45,7 +45,7 @@ public final class UpdatePanel {
 
     private void schedulePoll() {
         ui.removeCallbacks(poll);
-        if (active) ui.postDelayed(poll, UpdateLaunch.CHECK_INTERVAL);
+        if (active && !Updates.publicFeed(owner)) ui.postDelayed(poll, UpdateLaunch.CHECK_INTERVAL);
     }
 
     UpdatePanel(MainActivity activity) { this.owner = activity; }
@@ -82,6 +82,9 @@ public final class UpdatePanel {
         owner.runOnUiThread(() -> {
             if (!active || owner.isFinishing() || owner.isDestroyed() || dialog != null) return;
             try {
+                // Credential, notification and external setup actions are private-feed only.
+                if (Updates.publicFeed(owner) && !("check".equals(name) || "pause".equals(name)
+                        || "resume".equals(name) || "install".equals(name))) return;
                 switch (name) {
                     case "github":
                         owner.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(TEMPLATE)));
@@ -89,7 +92,10 @@ public final class UpdatePanel {
                     case "connect": connect(); break;
                     case "check": check(null, false); break;
                     case "pause": Updates.mode(owner, false); ui.removeCallbacks(poll); break;
-                    case "resume": Updates.mode(owner, true); check(null, true); schedulePoll(); break;
+                    case "resume":
+                        Updates.mode(owner, true);
+                        if (!Updates.publicFeed(owner)) { check(null, true); schedulePoll(); }
+                        break;
                     case "notifications": UpdateAlerts.settings(owner); returning(); break;
                     case "forget": forget(); break;
                     case "permission": permission(false); break;
@@ -165,7 +171,7 @@ public final class UpdatePanel {
         boolean started = Updates.foreground(owner, token, startup, () -> ui.post(() -> {
             if (!launch.valid(request)) return;
             Updates.notifyVerified(owner, true);
-            if (canInstall(request) && Updates.allowed(owner)
+            if (!Updates.publicFeed(owner) && canInstall(request) && Updates.allowed(owner)
                     && launch.claim(request, Updates.autoInstallable(owner))) install(true);
         }));
         // A running background download must not swallow a new launch check.
@@ -197,14 +203,14 @@ public final class UpdatePanel {
     }
 
     private void install(boolean automatic) {
-        if (automatic && !Updates.enabled(owner)) return;
+        if (automatic && (Updates.publicFeed(owner) || !Updates.enabled(owner))) return;
         if (!Updates.allowed(owner)) {
-            if (!automatic) permission(true);
+            if (!automatic) permission(!Updates.publicFeed(owner));
             return;
         }
         int request = launch.token();
         Updates.confirm(owner, (file, release) -> {
-            if (automatic && Build.VERSION.SDK_INT >= 31) {
+            if ((automatic || Updates.publicFeed(owner)) && Build.VERSION.SDK_INT >= 31) {
                 InstallSession.begin(owner.getApplicationContext(), this, request, file, release);
                 return;
             }

@@ -14,7 +14,7 @@
   let resumed=false,ended=false,seconds=0,failed=false,active=false;
   const visiblePanel=()=>active&&!ended&&resumed&&!document.hidden&&seconds>0;
   $('volHint').insertAdjacentHTML('beforebegin',display.gauge());
-  const dial=window.X8Dial({$,ui,icon,visiblePanel});
+  const dial=window.X8Dial({$,ui,visiblePanel});
   const knob=$('volumeDial');
   const relative=window.X8RelativeVolume({getUsual:()=>api?.getUsual?.()});
   const lifecycle=window.x8Lifecycle;
@@ -48,9 +48,6 @@
     relative.render(knob,valid?v:{},{lockedScreen:true});
     dial.sync();
     if(!valid){
-      $('volLock').disabled=true;
-      $('volLock').hidden=true;
-      $('volLock').setAttribute('aria-pressed','false');
       knob.setAttribute('aria-disabled','true');
       knob.tabIndex=-1;
       $('volState').textContent='';
@@ -60,7 +57,7 @@
   window.onMonitorChange=render;
   function suspend(){
     active=false;failed=false;
-    lifecycle(false);ui.stop();dial.lock();
+    lifecycle(false);ui.stop();dial.cancel();
     render(ui.view(),'pause');
   }
   function end(){

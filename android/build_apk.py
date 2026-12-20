@@ -26,6 +26,7 @@ ASSET_EXTENSIONS = {
 }
 RESOURCE_EXTENSIONS = {".xml", ".png", ".webp", ".jpg", ".ttf", ".otf"}
 REQUIRED_ASSETS = (
+    "settings-icons.js", "settings-icons.css", "rack.js", "rack.css",
     "index.html", "lock.html", "lock.css", "lock.js", "quick-processing.js",
     "quick-processing.css", "eq-setup.js", "eq-match.js", "controls.js", "controls.css",
     "live-eq.css", "live-eq.js", "connection.css", "connection.js", "device-tools.css",

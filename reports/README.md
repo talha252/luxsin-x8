@@ -2,6 +2,12 @@
 
 [Quality report](../QA.md) · [EQ tutorial](../docs/EQ-Tutorial.md) · [Release history](../CHANGELOG.md) · [Original feed](../distribution/android/stable.json)
 
+## v0.26.0 previews
+
+The [rack](rack-26.png), [spectrum in landscape](spectrum-26.png) and [Turkish rack](rack-tr-26.png) use the silent demo. The [Overview](overview-26.png), [Audio](controls-26.png), [Display](display-26.png), [Turkish advanced settings](advanced-tr-26.png) and [launch checks](updates-26.png) show simulated readings and dates. The Overview dial uses a simulated listening profile. No screenshots use a recording, private address or real device report.
+
+## Earlier releases
+
 Open the [v0.25.0 release report](Android-v0.25.0.md) for the signed APK digest, certificate, source and original feed checks.
 
 For the **v0.25.0 EQ interface**, see [EQ presets](eq-home-25.png), the [editor](eq-editor-25.png), [practice in English](practice-25.png) and [Turkish](practice-tr-25.png), and the headroom step in [English](headroom-25.png) and [Turkish](headroom-tr-25.png). These browser captures use synthetic data from the [earlier EQ and visualizer test](../QA.md#earlier-eq-and-visualizer-test). They illustrate the interface only. See [combined checks](../QA.md#checks-for-the-combined-build) for the separate `com.talha252.x8monitor` build with network recovery. Physical phone and X8 checks remain open.
@@ -15,4 +21,4 @@ For **v0.24.1**, start with the [APK report](apk.txt), [approved candidate](../a
 | Older Android screenshots and text logs | Historical snapshots. Use the version in each filename, the linked release or the Git revision to identify their scope. Reproduce current tests using [QA](../QA.md). |
 | Firmware maps, inventories and simulator evidence | Historical inputs and offline experiments. Preserve original hashes, labels, test results and unknowns. See [hardware boundaries](../docs/hardware.md) and [regression matrix](../docs/regressions.md). |
 
-The [feed](../distribution/android/stable.json) identifies the version available to the original app. The separate app uses manual updates. **App updates** on the phone identifies the installation. Screenshots cannot establish an installation, a device write or an audible change.
+The [feed](../distribution/android/stable.json) identifies the version available to the original app. The separate app uses manual updates in v0.25.0. From v0.26.0 it checks [public releases](../android/docs/updates.md) when opened. **App updates** on the phone identifies the installation. Screenshots cannot establish an installation, a device write or an audible change.

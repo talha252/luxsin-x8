@@ -17,7 +17,10 @@ final class InstallSession {
 
 final class UpdateJob {
     static final long DAY = 86400000L;
-    static boolean schedule(Context context, boolean enable) { return enable; }
+    static boolean schedule(Context context, boolean enable) {
+        if (enable && Updates.publicFeed(context)) throw new AssertionError("Scheduled a public job");
+        return enable;
+    }
 }
 
 final class UpdateSecret {
@@ -55,6 +58,7 @@ public final class UpdateStartupTest extends URLStreamHandler {
     private final ExecutorService worker;
     private int status = 200, version = 1700, checks, downloads, callbacks;
     private String body = "abc", notes = "Test";
+    private boolean wrongPackage;
 
     private UpdateStartupTest() throws ReflectiveOperationException {
         // A queue barrier observes completion even when a check must NOT run its success callback.
@@ -76,17 +80,30 @@ public final class UpdateStartupTest extends URLStreamHandler {
     }
 
     @Override protected URLConnection openConnection(URL url, Proxy proxy) {
-        boolean feed = url.getPath().endsWith("/stable.json");
+        boolean pub = Updates.publicFeed(app);
+        boolean feed = url.getPath().endsWith(pub ? "/X8-Monitor.json" : "/stable.json");
+        if (pub) {
+            String label = "v0." + version / 100 + "." + version % 100;
+            String path = feed ? "latest/download/X8-Monitor.json" :
+                    "download/" + label + "/X8-Monitor-" + label + ".apk";
+            require(url.toString().equals("https://github.com/talha252/luxsin-x8/releases/" + path),
+                    "Public updater used a different URL");
+        }
         if (feed) checks++;
         else downloads++;
-        String response = feed ? "{\"schema\":1,\"package\":\"com.lab.x8\",\"size\":3,\"notes\":" + Json.encode(notes) + ","
+        String packageName = pub && !wrongPackage ? ReleaseFeed.PUBLIC_ID : "com.lab.x8";
+        String response = feed ? "{\"schema\":1,\"package\":" + Json.encode(packageName)
+                + ",\"size\":3,\"notes\":" + Json.encode(notes) + ","
                 + "\"versionCode\":" + version + ",\"versionName\":\"0." + version / 100
                 + "." + version % 100 + "\",\"sha256\":\"" + SHA + "\"}" : body;
         return new HttpURLConnection(url) {
             @Override public void connect() { throw new AssertionError("No network"); }
             @Override public boolean usingProxy() { return false; }
             @Override public void disconnect() {}
-            @Override public int getResponseCode() { return status; }
+            @Override public int getResponseCode() {
+                if (pub) require(getRequestProperty("Authorization") == null, "Public credentials sent");
+                return status;
+            }
             @Override public InputStream getInputStream() { return new ByteArrayInputStream(response.getBytes(UTF_8)); }
         };
     }
@@ -103,11 +120,11 @@ public final class UpdateStartupTest extends URLStreamHandler {
         require(!Files.exists(Path.of("updates/incoming.apk")), "Temporary APK left behind");
     }
 
-    // Simulate a restored credential and a verified original APK under a different ID.
+    // A development variant must never fetch or install either channel.
     private void testSeparateInstall() throws Exception {
         int before = checks, fetched = downloads, calls = callbacks;
         long checked = app.prefs.getLong("checked", 0);
-        app.packageName = "com.talha252.x8monitor";
+        app.packageName = "com.example.other";
         app.network.metered = false;
         app.prefs.edit().remove("scheduled").remove("checked").apply();
         Updates.resume(app);
@@ -245,11 +262,76 @@ public final class UpdateStartupTest extends URLStreamHandler {
         require(!Files.exists(READY), "Previously staged APK survived a withdrawn release");
     }
 
+    private void publicApp() throws Exception {
+        app.packageName = ReleaseFeed.PUBLIC_ID;
+        app.installedCode = version = 2600;
+        app.prefs.edit().clear().apply();
+        UpdateAlerts.delivered = 0;
+        UpdateAlerts.permission = true;
+        require(Updates.enabled(app), "Launch checks should default on without credentials");
+        require(!Updates.foreground(app, "github_pat_offline_fixture_value", false, () -> callbacks++),
+                "Legacy setup accepted");
+        require(!Updates.background(app, new AtomicBoolean(), () -> {}), "Unexpected background job");
+        launch("current", 1, 0, 0);
+        require(!app.prefs.contains("scheduled") && !app.prefs.contains("credential"), "Unexpected config");
+        require(Updates.state(app).contains("\"publicPackage\":\"com.talha252.x8monitor\""),
+                "Missing public identifier");
+
+        // v0.25.0 has no public manifest. Do not fall back to the original feed.
+        status = 404;
+        launch("access", 1, 0, 0);
+        status = 200;
+        version = 2500;
+        launch("older", 1, 0, 0);
+        version = 2601;
+        wrongPackage = true;
+        launch("invalid", 1, 0, 0);
+        wrongPackage = false;
+        body = "xyz";
+        launch("invalid", 1, 1, 0);
+        body = "abc";
+        UpdateInstaller.accepted = false;
+        launch("invalid", 1, 1, 0);
+        UpdateInstaller.accepted = true;
+        launch("ready", 1, 1, 1);
+        require(!Updates.autoInstallable(app), "Public APK would silently install");
+        Updates.notifyVerified(app, false);
+        require(UpdateAlerts.delivered == 0, "Public background notice");
+        Updates.notifyVerified(app, true);
+        launch("ready", 1, 0, 1);
+        Updates.notifyVerified(app, true);
+        require(UpdateAlerts.delivered == 1, "Missing or duplicate notice");
+        status = 404;
+        launch("access", 1, 0, 0);
+        int before = callbacks;
+        Updates.confirm(app, (file, release) -> callbacks++);
+        awaitWorker();
+        require(before == callbacks, "Stale cached update could install");
+        status = 200;
+        Updates.mode(app, false);
+        launch("access", 0, 0, 0);
+        require(Updates.foreground(app, null, false, () -> callbacks++), "Check now unavailable");
+        awaitWorker();
+        require(callbacks == before + 1 && !Updates.enabled(app), "Manual verification failed");
+        Updates.confirm(app, (file, release) -> callbacks++);
+        awaitWorker();
+        require(callbacks == before + 2, "Manual installation blocked when auto check paused");
+        app.installedCode = 2601;
+        Updates.mode(app, true);
+        launch("current", 1, 0, 0);
+        require(!Files.exists(READY), "Old staged copy survived update");
+        version = 2700;
+        launch("ready", 1, 1, 1);
+        require(!Updates.autoInstallable(app), "New minor version silently installed");
+    }
+
     public static void main(String[] args) throws Exception {
         UpdateStartupTest test = new UpdateStartupTest();
         URL.setURLStreamHandlerFactory(protocol -> test);
         try {
             test.test();
+            test.publicApp();
+            System.out.println("PASS public launch checks, isolation, explicit installs, no background requests, no credentials");
             System.out.println("PASS foreground/background release changes, deduplication, dismissals, timestamps, cache, access, digest and signer rejection");
         } finally {
             test.worker.shutdownNow();

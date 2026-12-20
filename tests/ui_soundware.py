@@ -80,13 +80,14 @@ def run(browser, width, height, shots):
         capture('t5')
         ui('#updatesTab').click()
         expect(ui('#installed')).to_have_text('v0.17.0')
-        expect(ui('#updates .history strong').first).to_have_text('0.25.0 · Touch EQ')
-        expect(ui('#updates .history p').first).to_contain_text('swipe vertically for gain')
-        expect(ui('#updates .history strong').nth(1)).to_have_text('0.24.1 · EQ tutorial')
-        expect(ui('#updates .history p').nth(1)).to_contain_text('reviewing Apply offline')
-        expect(ui('#updates .history strong').nth(2)).to_have_text('0.24.0 · EQ editor')
-        expect(ui('#updates .history p').nth(2)).to_contain_text('without overwriting the original')
-        expect(ui('#updates .history strong').nth(3)).to_have_text('0.23.3 · X8 dB and profiles')
+        for index, (title, excerpt) in enumerate([
+                ('0.26.0 · Audio rack', 'signed updates on launch'),
+                ('0.25.0 · Touch EQ', 'swipe vertically for gain'),
+                ('0.24.1 · EQ tutorial', 'reviewing Apply offline'),
+                ('0.24.0 · EQ editor', 'without overwriting the original'),
+                ('0.23.3 · X8 dB and profiles', 'T5 gain')]):
+            expect(ui('#updates .history strong').nth(index)).to_have_text(title)
+            expect(ui('#updates .history p').nth(index)).to_contain_text(excerpt)
         expect(ui('#feedSetup')).to_be_visible()
         expect(ui('#updates input')).to_have_count(0)
         expect(ui('[data-feed=permission]')).to_be_hidden()
@@ -188,15 +189,45 @@ def run(browser, width, height, shots):
         ui('[data-feed=forget]').click()
         assert page.evaluate('calls.slice(-2)')==['install','forget']
         state(dict(configured=0,auto=0,ready='',checked=0,result='',published='',success=0))
-        # The side-by-side app must remain identifiable even at the same version.
-        state(dict(manualPackage='com.talha252.x8monitor'))
+        # Public updates need no private setup. A running poll of the local bridge
+        # only refreshes these labels and cannot trigger a network check or install.
+        actions = page.evaluate('calls.length')
+        state(dict(publicPackage='com.talha252.x8monitor', version='0.26.0', auto=1, configured=1,
+                   scheduled=0, notifications=0, allowed=0, result='current', published='0.26.0',
+                   checked=1797541200000, success=1797541200000))
         expect(ui('#manualPackage')).to_have_text('com.talha252.x8monitor')
         expect(ui('#manualPackage')).to_be_visible()
-        expect(ui('#feedTag')).to_have_text('Manual updates')
-        for selector in ['#feedConfig', '#feedSetup', '#feedPublished', '#readyCard']:
+        expect(ui('#feedTag')).to_have_text('Automatic')
+        expect(ui('#autoLabel')).to_have_text('Check on launch')
+        expect(ui('#autoHint')).to_contain_text('when the app opens')
+        expect(ui('#feedStatus')).to_contain_text('latest release')
+        for selector in ['#feedSetup', '#privateFeed', '#readyCard', '#jobHint', '.feedLinks',
+                         '[data-feed=notifications]', '[data-feed=permission]']:
             expect(ui(selector)).to_be_hidden()
-        capture('manual')
-        state(dict(manualPackage=''))
+        page.evaluate('tools.scrollTop = 0')
+        capture('public')
+        page.evaluate("X8Locale.set('tr')")
+        expect(ui('#autoLabel')).to_have_text('Açılışta kontrol et')
+        expect(ui('#autoHint')).to_contain_text('Açılışta')
+        expect(ui('[data-feed=check]')).to_have_text('Şimdi kontrol et')
+        page.evaluate("X8Locale.set('en')")
+        state(dict(result='access'))
+        expect(ui('#feedStatus')).to_contain_text('release unavailable')
+        state(dict(result='ready', ready='0.26.1', published='0.26.1', sha='0'*64,
+                   size=123456, notes='Test release · simulated package only'))
+        expect(ui('#readyCard')).to_be_visible()
+        expect(ui('[data-feed=install]')).to_have_text('Open Android settings')
+        state(dict(allowed=1))
+        expect(ui('[data-feed=install]')).to_have_text('Install update')
+        expect(ui('#installHint')).to_contain_text('Confirm installation')
+        assert page.evaluate('calls.length') == actions
+        ui('[data-feed=install]').click()
+        ui('#feedAuto').click()
+        state(dict(auto=0, result='current', ready='', published='0.26.0'))
+        expect(ui('#feedTag')).to_have_text('Paused')
+        ui('[data-feed=check]').click()
+        assert page.evaluate('calls.slice(-3)') == ['install', 'pause', 'check']
+        state(dict(publicPackage='', configured=0, success=0, published=''))
         expect(ui('#manualPackage')).to_be_hidden()
         expect(ui('#feedSetup')).to_be_visible()
         page.keyboard.press('Escape')

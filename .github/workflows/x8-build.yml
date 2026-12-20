@@ -78,6 +78,7 @@ jobs:
     outputs:
       release_artifact: ${{ steps.public.outputs.artifact-id }}
       apk_digest: ${{ steps.signed.outputs.apk_digest }}
+      version_code: ${{ steps.identity.outputs.code }}
     permissions: {}
     steps:
       # No checkout, build scripts, dependencies from the source tree or caches on this runner.
@@ -104,6 +105,7 @@ jobs:
           path: ${{ runner.temp }}/candidate
           merge-multiple: true
       - name: Verify candidate digest, package, launcher, provider and alignment
+        id: identity
         env:
           DIGEST: ${{ needs.test.outputs.digest }}
           VERSION: ${{ inputs.publish_version }}
@@ -121,6 +123,9 @@ jobs:
           grep -E "^package: name='com\.talha252\.x8monitor' versionCode='[1-9][0-9]*' versionName='[0-9]+\.[0-9]+\.[0-9]+' " "$RUNNER_TEMP/badging"
           grep -F "launchable-activity: name='com.lab.x8.MainActivity'" "$RUNNER_TEMP/badging"
           "$tools/aapt" dump xmltree unsigned.apk AndroidManifest.xml | grep -E 'android:authorities.*="com\.talha252\.x8monitor\.updates"'
+          code="$(grep '^package: ' "$RUNNER_TEMP/badging" | cut -d"'" -f4)"
+          [[ "$code" =~ ^[1-9][0-9]{0,9}$ ]]
+          echo "code=$code" >> "$GITHUB_OUTPUT"
           if [[ -n "$VERSION" ]]; then
             [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
             test "$(grep '^package: ' "$RUNNER_TEMP/badging" | cut -d"'" -f6)" = "$VERSION"
@@ -218,6 +223,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ inputs.publish_version }}
           DIGEST: ${{ needs.sign.outputs.apk_digest }}
+          VERSION_CODE: ${{ needs.sign.outputs.version_code }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/verified"
@@ -233,13 +239,39 @@ jobs:
           gh api -H 'Accept: application/vnd.github.raw+json' \
             "repos/$GH_REPO/contents/android/releases/$tag.md?ref=$GITHUB_SHA" > release.md
           test -s release.md
+          # Migration baseline: the last manual-only release has no public index.
+          previous="$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)"
+          if [[ "$previous" == "v0.25.0" ]]; then
+            prior_code=2500
+          else
+            [[ "$previous" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            gh release download "$previous" --pattern X8-Monitor.json --dir previous
+            prior_code="$(jq -er '.versionCode' previous/X8-Monitor.json)"
+          fi
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,9}$ && "$prior_code" =~ ^[1-9][0-9]{0,9}$ ]]
+          (( VERSION_CODE > prior_code && VERSION_CODE <= 2100000000 ))
+          [[ "$(printf '%s\n' "$previous" "$tag" | sort -V | tail -1)" == "$tag" ]]
+          size="$(stat -c %s "$file")"
+          (( size > 0 && size <= 16777216 ))
+          # The release summary is plain text. The client chooses its own download URL.
+          summary="$(head -1 release.md)"
+          [[ -n "$summary" && ${#summary} -le 500 ]]
+          jq -n --arg version "$VERSION" --argjson code "$VERSION_CODE" --argjson size "$size" \
+            --arg sha "$DIGEST" --arg notes "$summary" \
+            '{schema:1,package:"com.talha252.x8monitor",versionName:$version,versionCode:$code,
+              size:$size,sha256:$sha,notes:$notes}' > X8-Monitor.json
+          sha256sum X8-Monitor.json >> SHA256SUMS
           printf '\nAPK SHA-256 %s\n' "$DIGEST" >> release.md
           # Do not replace an existing tag, release or attachment.
           test "$(gh api "repos/$GH_REPO/git/matching-refs/tags/$tag" \
             --jq "map(select(.ref == \"refs/tags/$tag\")) | length")" = 0
-          gh release create "$tag" "$file" SHA256SUMS --target "$GITHUB_SHA" \
+          gh release create "$tag" "$file" X8-Monitor.json SHA256SUMS --latest --target "$GITHUB_SHA" \
             --title "X8 Monitor $tag" --notes-file release.md
           test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
-          gh release download "$tag" --pattern "$file" --dir downloaded
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$tag"
+          gh release download "$tag" --pattern "$file" --pattern X8-Monitor.json --pattern SHA256SUMS --dir downloaded
+          cmp X8-Monitor.json downloaded/X8-Monitor.json
+          cmp SHA256SUMS downloaded/SHA256SUMS
+          (cd downloaded && sha256sum -c SHA256SUMS)
           cmp "$file" "downloaded/$file"
           gh release view "$tag" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

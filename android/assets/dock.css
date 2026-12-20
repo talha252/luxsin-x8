@@ -147,8 +147,6 @@ body[data-screen=dashboard] #banner.demoStrip{padding:0;line-height:20px}
  #welcome p{font-size:13px}
  #welcome #error:empty{margin:0}
 }
-#volHint #volLock{padding:0 9px;line-height:1.2;display:flex;align-items:center;gap:6px;justify-content:center;color:var(--gold);font-size:12px;font-weight:550}
-#volHint #volLock[aria-pressed=true]{color:var(--mint)}
 #volHint #volState:empty{display:none}
 #volState.warn{color:var(--red)}
 #volumeDial[aria-disabled=true]{cursor:default}
@@ -181,9 +179,7 @@ body[data-screen=dashboard] #banner.demoStrip{padding:0;line-height:20px}
  #volumeDial .dialMotion,#volumeDial .dialCap{transition:none}
 }
 @media(max-width:365px){
- #volHint,#volHint #volLock{font-size:11px}
- #volHint{gap:3px}
- #volHint #volLock{padding-inline:4px}
+ #volHint{font-size:11px}
 }
 /* Diagnostics, properties and a paginated event history share one area. */
 body[data-screen=events] #connected{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto}

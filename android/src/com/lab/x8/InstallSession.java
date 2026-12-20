@@ -51,7 +51,9 @@ public final class InstallSession extends BroadcastReceiver {
                     PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             params.setAppPackageName(app.getPackageName());
             params.setSize(release.size);
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            params.setRequireUserAction(Updates.publicFeed(app)
+                    ? PackageInstaller.SessionParams.USER_ACTION_REQUIRED
+                    : PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             int id = installer.createSession(params);
             attempt = new Attempt(id, panel, generation);
             if (!current.compareAndSet(null, attempt)) return;
@@ -70,7 +72,8 @@ public final class InstallSession extends BroadcastReceiver {
                 Intent result = new Intent(app, InstallSession.class).setAction(ACTION + id);
                 PendingIntent callback = PendingIntent.getBroadcast(app, id, result,
                         PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_MUTABLE);
-                if (!panel.canInstall(generation) || !Updates.enabled(app) || !Updates.allowed(app))
+                if (!panel.canInstall(generation) || !Updates.allowed(app)
+                        || (!Updates.publicFeed(app) && !Updates.enabled(app)))
                     return;
                 session.commit(callback.getIntentSender());
                 committed = true;
@@ -109,7 +112,7 @@ public final class InstallSession extends BroadcastReceiver {
             attempt.prompted = true;
             UpdatePanel panel = attempt.panel.get();
             Intent prompt = result.getParcelableExtra(Intent.EXTRA_INTENT);
-            if (panel != null && prompt != null && Updates.enabled(app)
+            if (panel != null && prompt != null && (Updates.publicFeed(app) || Updates.enabled(app))
                     && panel.approve(attempt.generation, prompt)) return;
             if (current.compareAndSet(attempt, null)) {
                 abandon(app, id);

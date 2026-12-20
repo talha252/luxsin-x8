@@ -40,6 +40,10 @@ def run(browser, size, lang, shots):
         tap('[data-event-view=values]')
         tap('#openDeviceTools')
         expect(q('#deviceOptional')).to_contain_text('170 / 200')
+        expect(q('#closeDeviceTools')).to_have_accessible_name('Bitti' if lang=='tr' else 'Done')
+        assert js("""[...document.querySelectorAll('#deviceTools button,#deviceOptional .readout')].every(el=>
+          el.querySelector('.si[aria-hidden=true]')&&(el.textContent.trim()||el.getAttribute('aria-label'))&&
+          el.scrollWidth<=el.clientWidth+1)""")
         assert js("!fixture.tools.length && !fixture.web.length")
         js("document.querySelector('#verifyIdentity').click()")
         assert js("!fixture.tools.length")

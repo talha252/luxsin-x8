@@ -7,8 +7,9 @@ from ui_monitor import START, FAKE
 
 BRIDGE = """
 fixture.steps=[];
-X8.isVolumeLocked=()=>localStorage.getItem('manualLock')==='true';
-X8.setVolumeLocked=value=>localStorage.setItem('manualLock',String(value));
+// A stale pre-upgrade preference cannot interfere with the dial.
+X8.isVolumeLocked=()=>true;
+X8.setVolumeLocked=()=>{throw Error('Retired volume preference');};
 fixture.hold=false;
 fixture.tick=0;
 Object.defineProperty(performance, 'now', {value:()=>fixture.tick});
@@ -96,12 +97,12 @@ def run(browser):
         advance()
         move(21+20*i)
         index(85+i)
-    expect(q('#volState')).to_have_text('Lift to raise more')
-    advance()
-    move(141)
-    index(90)
+    expect(q('#volState')).to_have_text('Turn to try')
+    for i in range(16):
+        move(141+20*i)
+        index(91+i)
     p.mouse.up()
-    index(90)
+    index(106)
     count(0)
     assert not p.evaluate('fixture.reads.length')
     p.click('#status')
@@ -110,14 +111,7 @@ def run(browser):
     index(75)
     expect(q('#volMinus,#volPlus')).to_have_count(0)
     ready()
-    p.tap('#volLock')
-    ready(False)
-    stroke(-60)
-    p.evaluate("document.getElementById('volLock').click()")
-    ready(False)
-    count(0)
-    p.tap('#volLock')
-    ready()
+    expect(q('#volLock')).to_have_count(0)
     knob.dispatch_event('keydown', {'key':'ArrowUp'})  # Untrusted input.
     count(0)
     knob.click()
@@ -137,14 +131,14 @@ def run(browser):
     ready()
     knob.press('ArrowLeft')
     index(75)
-    knob.press('ArrowRight')
     count(2)
-    advance()
+    # A verified keyboard step needs no cooldown before a new turn.
     rotate()
     index(76)
     count(3)
     advance()
-    stroke(70)
+    # A 32px slide crosses one detent regardless of bridge response time.
+    stroke(32)
     index(75)
     count(4)
     advance()
@@ -177,15 +171,14 @@ def run(browser):
     p.evaluate('fixture.reject=true')
     knob.press('ArrowLeft')
     expect(q('#volState')).to_have_text('X8 changed')
-    ready(False)
+    ready()  # A fresh status restores control without retrying the write.
     index(70)
     count(6)
     p.evaluate('fixture.reject=false')
-    p.click('#volLock')
     p.evaluate('x8Lifecycle(false)')
     ready(False)
     p.evaluate('x8Lifecycle(true)')
-    expect(q('#volLock')).to_be_enabled()
+    expect(q('#volLock')).to_have_count(0)
     ready()
     # At either end of the scale the knob remains available for the
     # opposite direction. No out-of-range keypress may reach the X8.
@@ -245,34 +238,27 @@ def run(browser):
     move(439)
     index(72)
     count(8)
-    advance(84)
-    move(460)
+    # Tiny motions stay below one detent even after verification. An
+    # immediate additional turn can advance without a fixed cooldown.
+    move(449)
     count(8)
-    advance(1)
-    move(461)
+    move(450)
     count(8)
     move(477)
     index(73)
     count(9)
-    # Eight raises total per touch. Lowering works through the same gesture
-    # and does not replenish the upward budget.
-    for i in range(5):
-        advance()
+    # Ten increases, a decrease and another increase in one contact.
+    for i in range(7):
         move(497+i*20)
         index(74+i)
-    expect(q('#volState')).to_have_text('Lift to raise more')
-    advance()
-    move(609)
-    count(14)
-    index(78)
-    for i in range(9):
-        advance()
+    count(16)
+    expect(q('#volState')).to_have_text('Turn or slide')
+    for i in range(6):
         move(583-i*20)
-        index(77-i)
-    advance()
-    move(455)
+        index(79-i)
+    move(510)
     count(23)
-    index(69)
+    index(75)
     p.mouse.up()
     count(23)
     assert not knob.evaluate("el=>el.hasAttribute('data-rim')")
@@ -282,7 +268,7 @@ def run(browser):
     move(1)
     count(23)
     move(23)
-    index(70)
+    index(76)
     count(24)
     advance()
     update(dict(volume=60))
@@ -358,7 +344,7 @@ def run(browser):
     move(49)
     p.mouse.up()
     count(30)
-    # No manual unlock after a route change or idle. Manual locks persist.
+    # A new touch works immediately after a route change or idle.
     advance(120000)
     ready()
     rotate()
@@ -375,23 +361,19 @@ def run(browser):
     rotate()
     count(31)
     update(dict(dacVolumeDirect=0))
-    p.click('#volLock')
+    expect(q('#volLock')).to_have_count(0)
     p.click('[data-tab=events]')
     p.click('[data-event-view=values]')
     expect(q('.eventReport')).to_contain_text('X8 knob step')
     expect(q('.eventReport')).to_contain_text('2 dB')
     p.click('[data-tab=dashboard]')
-    ready(False)
-    advance()
+    ready()
     rotate()
-    count(31)
-    assert p.evaluate("X8.isVolumeLocked()")
+    index(62)
+    count(32)
     p.reload()
     p.click('#connect')
-    expect(q('#volLock')).to_be_enabled()
-    ready(False)
-    p.click('#volLock')
-    assert not p.evaluate("X8.isVolumeLocked()")
+    expect(q('#volLock')).to_have_count(0)
     ready()
     count(0)
     # Stretching the arc around −32 dB does not multiply a gesture's steps.
@@ -404,7 +386,7 @@ def run(browser):
     count(1)
     assert p.evaluate('fixture.steps[0].direction')==1
     assert not errors,errors
-    print('PASS  Continuous turns, eight-raise limit, unlimited reversal, no backlog, center drag, keyboard, unlock, demo, readback, throttle, multitouch, route, external changes, bounds, errors, manual lock, idle, route change and lifecycle')
+    print('PASS  Continuous and reversed turns beyond eight steps, no backlog, center drag, keyboard, demo, readback, multitouch, route, external changes, bounds, recovery, idle and lifecycle')
     p.close()
 
 if __name__=='__main__':

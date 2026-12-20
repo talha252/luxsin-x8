@@ -67,7 +67,10 @@ final class UpdateAlerts {
     static boolean show(Context c, String version, boolean foreground) {
         boolean tr = LibraryBridge.turkish();
         String title = "X8 Monitor " + version + (tr ? " hazır" : " ready");
-        if (allowed(c)) {
+        if (Updates.publicFeed(c)) {
+            if (!foreground) return false;
+            title += tr ? " · Güncellemeler’i açın" : " · Open App updates";
+        } else if (allowed(c)) {
             try {
                 NotificationManager manager = c.getSystemService(NotificationManager.class);
                 NotificationChannel ch = new NotificationChannel(CHANNEL,
