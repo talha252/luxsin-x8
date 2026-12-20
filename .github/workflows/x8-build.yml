@@ -83,6 +83,9 @@ jobs:
     steps:
       # No checkout, build scripts, dependencies from the source tree or caches on this runner.
       - name: Check the owner's public encryption key and tools
+        env:
+          # Authenticate public metadata requests to avoid the runner IP's shared anonymous limit.
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
@@ -93,7 +96,7 @@ jobs:
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends age
           fi
-          curl -fsS --proto '=https' --max-time 20 https://api.github.com/users/talha252/keys |
+          gh api users/talha252/keys |
             jq -er '.[] | select(.id == 154453398) | .key' > "$RUNNER_TEMP/owner.pub"
           test "$(wc -l < "$RUNNER_TEMP/owner.pub")" -eq 1
           test "$(ssh-keygen -lf "$RUNNER_TEMP/owner.pub" | awk '{print $2}')" = 'SHA256:i4tNP3vdMg5lX3n4d35vmiON8+tYM8hc85DhEmVUEeM'
