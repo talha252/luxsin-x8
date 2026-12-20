@@ -4,6 +4,8 @@
 
 ## v0.28.0 previews
 
+[Signed release verification and Live EQ dispatch comparison](Android-v0.28.0.md)
+
 [Output and goals](assistant-28.png) · [Band review](review-28.png) · [Optional ChatGPT handoff](chatgpt-28.png) · [Live EQ timing](timing-28.png)
 
 The [assistant](../tests/ui_eq_assist.py) and [timing](../tests/ui_eq_timing.py) previews use simulated responses. Timing figures illustrate the display. Hardware and acoustic measurements remain open.

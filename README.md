@@ -6,7 +6,7 @@
 
 | Version | Where it stands |
 | --- | --- |
-| v0.28.0 · 2800 | [AI EQ Assistant](GUIDE.md#suggest-changes-to-the-current-curve), optional [ChatGPT handoff](mcp/README.md), Live EQ timing and two fixes for history and blind tests. [Release notes](android/releases/v0.28.0.md) · [Checks](QA.md) |
+| [v0.28.0 · 2800](https://github.com/talha252/luxsin-x8/releases/tag/v0.28.0) | [AI EQ Assistant](GUIDE.md#suggest-changes-to-the-current-curve), optional [ChatGPT handoff](mcp/README.md), Live EQ timing and two fixes for history and blind tests. [Release notes](android/releases/v0.28.0.md) · [Verified download and feed](reports/Android-v0.28.0.md) |
 | [v0.27.0 · 2700](https://github.com/talha252/luxsin-x8/releases/tag/v0.27.0) | [EQ Studio](GUIDE.md#edit-and-apply-eq) combines presets, precision controls, local AI, draft recovery and blind listening. [Release notes](android/releases/v0.27.0.md) · [Checks](QA.md) |
 | [v0.26.0 · 2600](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) | [Audio rack](reports/rack-26.png), [icon controls](reports/controls-26.png), continuous volume gestures and [checks on launch](android/docs/updates.md). [Release notes](android/releases/v0.26.0.md) |
 | v0.25.0 · 2500 | [Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0). Updates are manual. Preview the [simpler preset screen](reports/eq-home-25.png), [one-finger editor](reports/eq-editor-25.png) and [connection recovery](GUIDE.md#remember-your-x8). |

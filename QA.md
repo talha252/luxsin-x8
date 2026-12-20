@@ -2,10 +2,13 @@
 
 ## v0.28.0 · AI EQ Assistant · 20 December 2026
 
+**[Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.28.0).** The [verification report](reports/Android-v0.28.0.md) covers the public download, pinned certificate, production update reader and browser timing comparison.
+
 The local unsigned SDK 35 builds of `com.talha252.x8monitor` code 2800 produced identical 801,939-byte APKs with SHA-256 `d73538ffc5c85459969a8865b19a43c18241e3a4ea41189cad2cde0d60b4b9c7`. The [APK runner](tests/check_android_ui.py) matched all 84 packaged web assets to source.
 
 - Host checks passed. The [advisor](tests/check_eq_advisor.mjs) covered overlapping filters, trim, bypass, band limits and 1,302 complete recipes without duplicate adjustments. The [handoff](tests/check_eq_handoff.mjs) exercised 18 local MCP round trips, output binding, privacy and rejection of commands.
 - All 27 native Java suites passed, including 150 timing checks, 209 simulated Live EQ transactions, 378 transport assertions and the simulated v0.27.0 upgrade. The optional vendor reference was unavailable.
+- All 41 packaged browser suites passed on the unsigned APK. On the signed APK, 40 passed in the batch. The listening-level suite timed out on a Turkish 844 × 390 badge update. All 22 cases passed on rerun and the specific case passed five more times on the same signed assets. The cause remains unconfirmed.
 - [History](tests/ui_eq_history.py) and [blind comparison](tests/ui_blind.py) regressions reproduced the original failures and passed with the fixes. Exercise both output directions. Interrupt a trial by changing volume, close it, then verify recovery to the selected preset even after Apply changed the selection.
 - [Timing tests](tests/ui_eq_timing.py) verified dispatch before the final redraw in English and Turkish. The [preview](reports/timing-28.png) shows synthetic data. For each output, record the sample count, median, p95 and failure counts from **Activity → Audio → Live EQ** under the same network conditions. Compare audible changes using an independent recording.
 - Actual phone installation, real X8 playback and a ChatGPT session connected to the external MCP host still need separate checks. Confirm [draft review](tests/ui_eq_assist.py) and manual restoration on the device before drawing conclusions from listening.

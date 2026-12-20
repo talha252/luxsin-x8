@@ -14,7 +14,7 @@ X8 Monitor v0.28.0 (2800) shares `com.talha252.x8monitor` with [v0.27.0](https:/
 | v0.25.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0) | Simplify EQ, recover from lost connections and run alongside the original app. | [Signed download verified](reports/Android-v0.25.0.md). Confirm library transfer and [device checks](#honor-and-x8-regression-checks). |
 | v0.26.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) | Meter phone mic input, simplify settings, remove app volume locks and check updates when the app opens. | [Signed package and public feed verified](reports/Android-v0.26.0.md). Check phone calibration and gesture response. |
 | v0.27.0 · [EQ Studio](android/releases/v0.27.0.md) | Bring presets, precision editing and AI together. Compare edits by ear. | [Test status](QA.md), [release record](CHANGELOG.md), listening checks and in-place upgrade from v0.26.0. |
-| v0.28.0 · [AI EQ Assistant](android/releases/v0.28.0.md) | Review edits against the current curve, fix interrupted comparisons and draft isolation, and shorten Live dispatch. | [Checks](QA.md), control timings by phase and a separate listening test. |
+| v0.28.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.28.0) | [AI EQ Assistant](android/releases/v0.28.0.md), interrupted comparisons, draft isolation and earlier Live dispatch. | [Signed build and live feed verified](reports/Android-v0.28.0.md). Collect control timings on the Honor and measure audible delay separately. |
 | v0.29 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
 
 ### v0.24.1 · Maintenance and EQ tutorial

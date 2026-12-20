@@ -6,7 +6,7 @@ The original app reads the stable feed on main. Its published entries record pro
 
 ## v0.28.0 · 20 December 2026
 
-**AI EQ Assistant** · 2800 · [Release notes](android/releases/v0.28.0.md) · [Quality checks](QA.md)
+**[Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.28.0)** · AI EQ Assistant · 2800 · [Signed build](https://github.com/talha252/luxsin-x8/actions/runs/50579200961) · [Verification report](reports/Android-v0.28.0.md) · [Release notes](android/releases/v0.28.0.md)
 
 - Explain each proposed band against the current T5 or LYD 5 draft. Reduce or skip changes the existing filters cover. Keep any subset in one undoable edit.
 - Optionally copy a reviewed request to ChatGPT and import the goals through the [MCP recipe format](mcp/README.md). The phone recalculates every edit.
