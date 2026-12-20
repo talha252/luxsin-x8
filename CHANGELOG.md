@@ -6,6 +6,10 @@ The original app reads the stable feed on main. Its published entries record pro
 
 ## v0.26.0 · 20 December 2026
 
+**Published** · 2600 · [GitHub Release](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) · [Signed build](https://github.com/talha252/luxsin-x8/actions/runs/50560607786) · [Verification report](reports/Android-v0.26.0.md)
+
+The live update reader verified the 775,886-byte APK and its SHA-256 `d1e5fc8e0c9cc24c46e0f7ba0d669a70f295a471d6347c48f12dce1c41f02dbb`. Its signing certificate matches v0.25.0.
+
 - Open the [audio rack](reports/rack-26.png) for three LUFS windows, RMS and peak meters, estimated true peak, clip hold, 30-second history and a [72-band spectrum](reports/spectrum-26.png). The microphone starts on tap. A reference sound level meter enables a temporary dB(A) estimate.
 - Browse [icon-based settings](reports/controls-26.png) with current values in English and Turkish. The volume dial follows verified X8 responses without a lock button, artificial delays or an eight-step gesture limit.
 - The [new update channel](android/docs/updates.md) checks public GitHub Releases only when the app opens or on explicit request. Android installation requires approval. Upgrade v0.25.0 in place once. Keep the separate original app and its v0.24.1 feed.

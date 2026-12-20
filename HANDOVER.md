@@ -4,7 +4,7 @@
 
 ## Resume work
 
-**20 December 2026 · X8 Monitor v0.26.0 (2600)** adds a foreground [microphone rack](android/docs/visualizer.md#audio-rack), settings icons, continuous dial gestures and [public update checks at launch](GUIDE.md#app-updates). Start with the [release notes](android/releases/v0.26.0.md), [release history](CHANGELOG.md) and [QA](QA.md) for delivery status and evidence. Real microphone routing, on-device upgrade and playback still need physical checks.
+**20 December 2026 · X8 Monitor v0.26.0 (2600)** adds a foreground [microphone rack](android/docs/visualizer.md#audio-rack), settings icons, continuous dial gestures and [public update checks at launch](GUIDE.md#app-updates). See the [verified release](reports/Android-v0.26.0.md), [release notes](android/releases/v0.26.0.md) and [QA](QA.md). Real microphone routing, on-device upgrade and playback still need physical checks.
 
 **Previous public release.** [v0.25.0 (2500)](reports/Android-v0.25.0.md) introduced the [touch editor](reports/eq-editor-25.png), [visualizer improvements](https://github.com/talha252/luxsin-x8/pull/1) and [network and screen recovery](https://github.com/talha252/luxsin-x8/pull/2) in the separate app. That version had manual updates. It needs one manual in-place upgrade to v0.26.0. Both versions share the same Android identity.
 

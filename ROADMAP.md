@@ -12,7 +12,7 @@ X8 Monitor v0.26.0 (2600) shares `com.talha252.x8monitor` with [v0.25.0](reports
 | --- | --- | --- |
 | v0.24.1 · Published | Teach the existing EQ workflow and check the full app before expanding it. | [Quality checks](QA.md), reproducible examples, signed artifact checks for release. |
 | v0.25.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0) | Simplify EQ, recover from lost connections and run alongside the original app. | [Signed download verified](reports/Android-v0.25.0.md). Confirm library transfer and [device checks](#honor-and-x8-regression-checks). |
-| v0.26.0 · [Audio rack](GUIDE.md#audio-rack) | Meter phone mic input, simplify settings, remove app volume locks and check updates when the app opens. | [Release history](CHANGELOG.md), signed package and public manifest checks, device calibration and gesture trials. |
+| v0.26.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) | Meter phone mic input, simplify settings, remove app volume locks and check updates when the app opens. | [Signed package and public feed verified](reports/Android-v0.26.0.md). Check phone calibration and gesture response. |
 | v0.27 · Proposed | Improve precision editing, suggest explainable edits and learn from blind comparisons. | Reversible drafts, comparison integrity and independent listening histories. |
 | v0.28 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
 
@@ -158,6 +158,7 @@ Each run links to repository evidence. Phone, launcher, audio and persistence ch
 | **v0.24.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50317504975)** | [Edit a copy](reports/editor-0240.png), opt-in Live preview, Original and Edited, [review and apply](reports/apply-0240.png), Return to original. | The previous updater staged the downloaded bytes in simulation. Verify the audible transitions and saved selection on the X8. |
 | **v0.24.1 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50325280738)** | [Five-step EQ practice](docs/EQ-Tutorial.md), English and Turkish, [16 previews](reports/README.md), interrupted edits and cached update notes. | The remote APK matched the verified build. Check the physical phone and X8 using the [QA list](QA.md#still-needs-the-honor-and-x8). |
 | **v0.25.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50556580627)** | [Touch EQ](docs/EQ-Tutorial.md), visualizer improvements, connection recovery and the first separate Android package. | [Signed download and public source](reports/Android-v0.25.0.md) verified. Check the manual transition to v0.26.0 on the phone. |
+| **v0.26.0 · [Run](https://github.com/talha252/luxsin-x8/actions/runs/50560607786)** | [Audio rack](GUIDE.md#audio-rack), icon controls, continuous dial and checks on launch. | [Signed APK, tagged source and live feed](reports/Android-v0.26.0.md) verified. Check installation and microphone readings on the phone. |
 
 ## Firmware · Offline only
 

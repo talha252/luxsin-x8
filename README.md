@@ -6,7 +6,7 @@
 
 | Version | Where it stands |
 | --- | --- |
-| v0.26.0 · 2600 | [Audio rack](reports/rack-26.png), [icon controls](reports/controls-26.png), continuous volume gestures and [checks on launch](android/docs/updates.md). [Release notes](android/releases/v0.26.0.md) |
+| [v0.26.0 · 2600](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) | [Audio rack](reports/rack-26.png), [icon controls](reports/controls-26.png), continuous volume gestures and [checks on launch](android/docs/updates.md). [Release notes](android/releases/v0.26.0.md) |
 | v0.25.0 · 2500 | [Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0). Updates are manual. Preview the [simpler preset screen](reports/eq-home-25.png), [one-finger editor](reports/eq-editor-25.png) and [connection recovery](GUIDE.md#remember-your-x8). |
 | v0.24.1 · 2401 | [Verified on the original feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). |
 | Installed on your phone | Check **App updates** on the device. [See the release history](CHANGELOG.md) for previous builds. |

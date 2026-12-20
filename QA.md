@@ -2,8 +2,9 @@
 
 ## v0.26.0 · Audio rack and public updates · 20 December 2026
 
-The release target is `com.talha252.x8monitor` version code 2600. The package and signer must match v0.25.0. The original app remains on the v0.24.1 channel.
+**[Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0).** The [release checks](reports/Android-v0.26.0.md) verified the download and live feed for `com.talha252.x8monitor` version code 2600. The package and signer match v0.25.0. The original app remains on the v0.24.1 channel.
 
+- All 35 offline interface suites passed on both the combined unsigned APK and the downloaded GitHub release. Each run checked 74 packaged assets against source. [Rack navigation](tests/ui_rack_navigation.py) covered switching from playback capture and using Back without automatically activating the microphone. [Microphone simulations](tests/ui_rack.py) covered English and Turkish, permission denial, calibration, clipping and interruption.
 - The Android SDK 35 build, host tests and 25 Java suites passed. The local Luxsin registry checks ran. The optional comparison against the vendor file was skipped.
 - [Microphone DSP](android/tests/com/lab/x8/MicLoudnessTest.java) passed 70 synthetic checks. Session checks cover permission results after cancellation, reset and shutdown. A simulated Android bridge exercises calibration, interrupted measurements and the transition from phone playback without starting the mic automatically.
 - Dial tests exercise more than eight increases per touch, reversal, the 0–200 boundaries, lost responses and stopping on release. A simulated one-second half-turn produced 12 verified steps with prompt responses and six with 150 ms replies. The X8 determines real response time.

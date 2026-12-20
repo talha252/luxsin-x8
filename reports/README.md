@@ -2,6 +2,8 @@
 
 [Quality report](../QA.md) · [EQ tutorial](../docs/EQ-Tutorial.md) · [Release history](../CHANGELOG.md) · [Original feed](../distribution/android/stable.json)
 
+Open the [v0.26.0 verification report](Android-v0.26.0.md) for the signed APK, launch feed, tagged source and live retrieval checks.
+
 ## v0.26.0 previews
 
 The [rack](rack-26.png), [spectrum in landscape](spectrum-26.png) and [Turkish rack](rack-tr-26.png) use the silent demo. The [Overview](overview-26.png), [Audio](controls-26.png), [Display](display-26.png), [Turkish advanced settings](advanced-tr-26.png) and [launch checks](updates-26.png) show simulated readings and dates. The Overview dial uses a simulated listening profile. No screenshots use a recording, private address or real device report.
