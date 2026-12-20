@@ -100,6 +100,41 @@ def exercise(browser, width, height, lang, shots):
         }""")
         untouched()
 
+        # A draft for the other output stays local even if the hardware switches
+        # to that output mid-edit. The history is still bound to the opening
+        # bank. Neither editing nor discarding may change its saved draft.
+        records = """() => Object.fromEntries(Object.entries(sessionStorage)
+            .filter(([k]) => k.startsWith('history-')))"""
+        saved = js(records)
+        for opening, target, model in ((0, 2, '#aiT5'), (2, 0, '#aiLyd')):
+            phone.open((ASSETS / "index.html").as_uri())
+            js("language => X8Locale.set(language)", lang)
+            js("output => fixture.state.output = output", opening)
+            tap("#connect")
+            tap("#quickStudio")
+            tap(model)
+            tap("[data-preset=music]")
+            tap("#editDraft")
+            expect(find("#wbSource")).to_have_value("draft")
+            expect(find("#wbHistory")).to_be_disabled()
+            js("""out => {
+                fixture.state.output = out; fixture.state.msgCount++; Monitor.refresh();
+            }""", target)
+            page.wait_for_function("out => Monitor.view().state.output === out", arg=target)
+            tap("[data-axis=gain]")
+            before = find("#ruler").get_attribute("aria-valuenow")
+            for _ in range(3):
+                page.keyboard.press("ArrowLeft")
+            expect(find("#ruler")).not_to_have_attribute("aria-valuenow", before)
+            assert js(records) == saved, "A draft reached the other output's history"
+            for control in ("wbHistory", "wbEdited", "wbLive", "wbApply"):
+                expect(find("#" + control)).to_be_disabled()
+            tap("#wbClose")
+            tap("#wbDiscard")
+            expect(find("#eqWorkbench")).to_be_hidden()
+            assert js(records) == saved
+            untouched()
+
         # A fresh renderer opens Live off with the unchanged X8 selection.
         # Merely inspecting other contexts cannot discard the pending edit.
         for change in ("fixture.state.output=2", "fixture.presets[0].filters[0].fc=501"):

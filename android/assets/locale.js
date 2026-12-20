@@ -239,6 +239,8 @@ window.X8Locale=(()=>{
     'Modes':'Modlar','Listening modes':'Dinleme modları',
     'Live A/B':'Canlı A/B',
     'A preview may be active. EQ Studio → Live A/B → Hear A':'Önizleme açık olabilir. EQ Stüdyosu → Canlı A/B → A’yı dinle',
+    '0.28.0 · AI EQ Assistant':'0.28.0 · YZ EQ Asistanı',
+    'Review changes against your current curve, optionally ask ChatGPT and check Live EQ timing. Drafts stay with their output. Interrupted blind tests guide you back to the saved sound.':'Önerileri mevcut eğrinle karşılaştır, istersen ChatGPT’ye sor ve canlı EQ gecikmesini incele. Her çıkışın taslakları ayrı tutulur. Test kesilirse kayıtlı sese nasıl döneceğini görebilirsin.',
     '0.27.0 · EQ Studio':'0.27.0 · EQ Stüdyosu',
     'Edit presets and review AI suggestions in one place. Zoom in, adjust each band, save snapshots and compare by ear with blind A/B.':'Profilleri düzenle ve yapay zekâ önerilerini aynı ekranda incele. Yakınlaştır, bantları ayarla, taslakları kaydet ve kör A/B testiyle dinleyerek karşılaştır.',
     '0.26.0 · Audio rack':'0.26.0 · Ses paneli',

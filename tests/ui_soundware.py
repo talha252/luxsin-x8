@@ -81,6 +81,7 @@ def run(browser, width, height, shots):
         ui('#updatesTab').click()
         expect(ui('#installed')).to_have_text('v0.17.0')
         for index, (title, excerpt) in enumerate([
+                ('0.28.0 · AI EQ Assistant', 'Live EQ timing'),
                 ('0.27.0 · EQ Studio', 'blind A/B'),
                 ('0.26.0 · Audio rack', 'signed updates on launch'),
                 ('0.25.0 · Touch EQ', 'swipe vertically for gain'),
@@ -214,7 +215,7 @@ def run(browser, width, height, shots):
         page.evaluate("X8Locale.set('en')")
         state(dict(result='access'))
         expect(ui('#feedStatus')).to_contain_text('release unavailable')
-        state(dict(result='ready', ready='0.27.1', published='0.27.1', sha='0'*64,
+        state(dict(result='ready', ready='0.28.0', published='0.28.0', sha='0'*64,
                    size=123456, notes='Test release · simulated package only'))
         expect(ui('#readyCard')).to_be_visible()
         expect(ui('[data-feed=install]')).to_have_text('Open Android settings')

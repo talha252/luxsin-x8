@@ -82,7 +82,26 @@ public final class TransportTest {
             block.append("\nFilter ").append(i).append(": ON PEAK Fc 150 Hz Gain -2.5 dB Q 0.8");
         check(X8Protocol.designText(block.toString()));
         check(!X8Protocol.designText(block + "\nextra data"));
-        String report = "X8 Monitor 0.27.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
+        String goals = "bass_down bass_up vocal_up vocal_down warmth_up warmth_down "
+                + "treble_down treble_up sibilance_down punch_up\n";
+        String handoff = "X8 EQ Studio · ChatGPT\nBeyerdynamic T5 (3rd gen) · PCM 44100 Hz · Preamp -2.5 dB\n"
+                + "PEAK 150 Hz -1.4 dB Q 0.8\nHIGH_SHELF 12000 Hz 1.5 dB Q 0.71 OFF\nMy wish · Softer highs\n"
+                + "Consider the current draft. Pick 1–4 compatible goals. Ask first if unclear.\n"
+                + "If MCP is connected, call x8_design_eq with device, intensity and intents only.\n" + goals
+                + "Avoid opposite goals and combining treble_up with sibilance_down.\n"
+                + "Replace GOALS with space-separated IDs. Return just the one-line recipe.\nX8EQ1 t5 2 GOALS";
+        check(X8Protocol.designText(handoff));
+        check(!X8Protocol.designText(handoff.replace("PEAK 150", "PEAK " + HOST)));
+        check(!X8Protocol.designText(handoff.replace("Softer highs", "Softer highs\nprivate")));
+        check(!X8Protocol.designText(handoff + "\nvolume=100"));
+        check(!X8Protocol.designText(handoff.replace("X8EQ1 t5 2", "X8EQ1 t5 7")));
+        check(X8Protocol.designText("X8 EQ Studio · ChatGPT\nDynaudio LYD 5 · REF 48000 Hz · Preamp 0 dB\n"
+                + "LOW_SHELF 55 Hz -3 dB Q 0.7\nİsteğim · Vokal biraz öne çıksın\n"
+                + "Mevcut taslağı dikkate al. 1–4 uyumlu hedef seç. Belirsizse önce sor.\n"
+                + "MCP bağlıysa x8_design_eq aracına yalnızca device, intensity ve intents gönder.\n" + goals
+                + "Zıt hedefleri veya treble_up ile sibilance_down hedeflerini birlikte seçme.\n"
+                + "GOALS yerine hedefleri boşlukla ayırarak yaz. Yalnızca tek satırlık tarifi döndür.\nX8EQ1 lyd5 1 GOALS"));
+        String report = "X8 Monitor 0.28.0 | Read-only check\nsyncData ok 11 ms\nmsgCount ok 1 ms\n"
                 + "syncPeq ok 120 ms\nFirmware ID 4294967295\nPresets 512 | Unreadable 1\nReconnects 2";
         check(X8Protocol.safeReport(report));
         String problem = "2026-12-20 02:00 page renderer stopped for memory in MainActivity";
@@ -97,7 +116,7 @@ public final class TransportTest {
         String longNote = new String(new char[CrashNote.MAX]).replace('\0', 'a');
         check(CrashNote.validReport(report + "\nLast app problem " + longNote, longNote));
         check(!CrashNote.validReport(report + "\nLast app problem " + longNote + "x", longNote + "x"));
-        check(X8Protocol.safeReport("X8 Monitor 0.27.0 | Read-only check\nsyncData timeout 9000 ms\n"
+        check(X8Protocol.safeReport("X8 Monitor 0.28.0 | Read-only check\nsyncData timeout 9000 ms\n"
                 + "msgCount skipped\nsyncPeq skipped\nReconnects 0"));
         check(X8Protocol.safeReport(report.replace("ok 120", "conflict 120")));
         check(!X8Protocol.safeReport(null));

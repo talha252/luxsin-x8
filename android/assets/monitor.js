@@ -46,7 +46,7 @@
   function report(){
     const d=v.diagnostic;
     if(!d||d.running||v.demo)return '';
-    const lines=['X8 Monitor 0.27.0 | Read-only check'];
+    const lines=['X8 Monitor 0.28.0 | Read-only check'];
     for(const [i,key] of steps.entries()){
       const row=d.rows.find(r=>r.kind===key);
       lines.push(labels[i]+' '+(row?row.code+' '+row.ms+' ms':'skipped'));
@@ -59,7 +59,10 @@
     if(problem)lines.push('Last app problem '+problem);
     return lines.join('\n');
   }
+  let eqTiming;
   function resetData(){
+    // The separate lock-screen dial does not load the EQ timing module.
+    eqTiming=w.X8EQTiming?.();
     return {connected:false, demo:false, ip:'', live:false, busy:false, state:null,peq:null,
       diagnostic:null,recovered:0,peqAction:'',volumeAction:'',controlAction:'',turning:false,
       liveEqAction:'',previewActive:false,bluetooth:null,bluetoothError:false,utility:null,
@@ -84,7 +87,10 @@
     if(active?.kind==='volume')v.volumeAction='unconfirmed';
     if(active?.kind==='control')v.controlAction='unconfirmed';
     if(active?.kind==='utility')v.utility={task:active.tool,ok:false,result:'paused'};
-    if(active?.kind==='liveEq')v.liveEqAction='unconfirmed';
+    if(active?.kind==='liveEq'){
+      eqTiming?.record(active.timing,'interrupted');
+      v.liveEqAction='unconfirmed';
+    }
     active=null; queued=false;
     v.busy=false; v.eqLoading=false;
   }
@@ -323,7 +329,7 @@
   }
   // The only path from a listening gesture or a reviewed preset edit to the
   // serial transport. No later read, retry, timer or resume can replay it.
-  function liveEq(operation){
+  function liveEq(operation,releasedAt){
     if(!canLiveEq()||!operation||!['restore','audition','create','move','select','rename','delete'].includes(operation.op))return false;
     const preview=['restore','audition'].includes(operation.op);
     if(!preview&&v.previewActive)return false;
@@ -341,11 +347,16 @@
     active.expected=expected;
     v.liveEqAction='sending';v.undoMode=null;v.modeResult='';
     if(operation.op==='audition')v.previewActive=true;
-    try{w.X8.liveEq(v.ip,id,JSON.stringify(expected));}
+    try{
+      const payload=JSON.stringify(expected);
+      if(preview)active.timing=eqTiming?.start(releasedAt);
+      w.X8.liveEq(v.ip,id,payload);
+    }
     catch(_){w.x8Reply(id,false,'no_bridge');}
     repaint('action');return true;
   }
-  function finishLiveEq(job,ok,data,immediate){
+  function finishLiveEq(job,ok,data,immediate,metrics){
+    const received=job.timing?w.performance.now():undefined;
     const e=job.expected,s=data?.state,b=data?.bank;
     if((ok&&s?.device!==undefined&&s.device!=='Luxsin-X8')||
         (!ok&&(data==='wrong_device'||data==='invalid_host'))){
@@ -359,8 +370,10 @@
       v.peq=b;v.eqError='';v.eqAt=now();mismatch=retriedEq=retryEq=false;
       v.previewActive=e.op==='audition';
       v.liveEqAction=['restore','audition'].includes(e.op)?'sent':'verified';
+      eqTiming?.record(job.timing,'sent',metrics,received);
       schedule(immediate||wantState||eqDue()?0:1000);repaint('liveEq');return;
     }
+    eqTiming?.record(job.timing,ok===true?'mismatch':data==='timeout'?'timeout':'failed',metrics,received);
     if(!ok&&data==='timeout')cancelNative();
     v.liveEqAction=!ok&&['changed','invalid_data','unsupported','backup'].includes(data)?data:'unconfirmed';
     invalidateEq();v.live=false;v.reason='Waiting for X8';wantState=true;wantEq=eqVisible;
@@ -562,7 +575,7 @@
     v.reason='';v.state=data;v.observed=v.checked=now();v.live=true;failuresInRow=0;v.misses=0;graceUsed=false;
     if(retryEq){wantEq=eqVisible;retriedEq=eqVisible;retryEq=false;}
   }
-  w.x8Reply=function(id,ok,data){
+  w.x8Reply=function(id,ok,data,metrics){
     if(!active||id!==active.id||!v.connected||v.demo||!visible())return;
     const job=active,k=job.kind;
     active=null; clearTimeout(job.deadline); v.busy=false; v.eqLoading=false;
@@ -585,7 +598,7 @@
     if(k==='volume'){finishVolume(job,ok,data,immediate);return;}
     if(k==='control'){finishControl(job,ok,data,immediate);return;}
     if(k==='bluetooth'||k==='utility'){finishDetails(job,ok,data,immediate);return;}
-    if(k==='liveEq'){finishLiveEq(job,ok,data,immediate);return;}
+    if(k==='liveEq'){finishLiveEq(job,ok,data,immediate,metrics);return;}
     if(ok&&(k==='state'||k==='peq')&&data&&data.device!==undefined&&data.device!=='Luxsin-X8'){
       ok=false;data='wrong_device';
     }
@@ -769,6 +782,7 @@
       v.state={...v.state,volume};repaint('demoVolume');
     },
     canChoose,canUndo,chooseMode,canControl,changeControl,canLiveEq,liveEq,
+    eqTiming:()=>v.connected&&!v.demo?eqTiming?.summary():null,
     loadBluetooth,clearBluetooth,deviceTool,clearUtility,availableForDetails,
     view:()=>v,connect,runCheck,report,canEnablePeq,enablePeq,canStepVolume,stepVolume,
     stop(){cancel();cancelNative();v=resetData();wantEq=eqVisible=false;repaint('stop');},

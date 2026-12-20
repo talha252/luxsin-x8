@@ -38,8 +38,12 @@ final class PeqLive {
     final String command;
     final int selectSlot;
 
-    PeqLive(String request, Supplier<String[]> archive) {
-        Map<?,?> intent = object(Json.parse(request));
+    static Map<?,?> parseRequest(String request) {
+        require(request != null && request.length() <= 800000);
+        return object(Json.parse(request));
+    }
+
+    PeqLive(Map<?,?> intent, Supplier<String[]> archive) {
         before = new Snapshot(intent);
         after = new ArrayList<>(before.rows);
         int next = before.selected;
@@ -138,9 +142,12 @@ final class PeqLive {
         return name;
     }
 
-    boolean matches(String sync, boolean written) {
+    // Return the validated envelope so the caller can reuse its two members.
+    // The bank may contain 50 rows. Do not reparse it on the UI thread.
+    Map<?,?> matching(String sync, boolean written) {
         try {
-            Snapshot live = new Snapshot(object(Json.parse(sync)));
+            Map<?,?> envelope = object(Json.parse(sync));
+            Snapshot live = new Snapshot(envelope);
             Map<Object,Object> expected = new LinkedHashMap<>(before.state);
             Map<Object,Object> actual = new LinkedHashMap<>(live.state);
             expected.remove("bt_status");
@@ -149,20 +156,21 @@ final class PeqLive {
                 expected.put("msgCount", actual.get("msgCount"));
                 expected.put("peqSelect", actual.get("peqSelect"));
             }
-            if (!expected.equals(actual)) return false;
-            if (!written) return before.rows.equals(live.rows);
-            if (created == null) return selected == live.selected && after.equals(live.rows);
+            if (!expected.equals(actual)) return null;
+            if (!written) return before.rows.equals(live.rows) ? envelope : null;
+            if (created == null)
+                return selected == live.selected && after.equals(live.rows) ? envelope : null;
 
             // A save can keep the current preset or select the new one. The
             // entire prior bank must survive, in order, plus one exact addition.
             int added = live.rows.indexOf(created);
-            if (added < 0 || live.rows.size() != before.rows.size() + 1) return false;
+            if (added < 0 || live.rows.size() != before.rows.size() + 1) return null;
             Map<?,?> active = live.rows.get(live.selected);
             live.rows.remove(added);
             return before.rows.equals(live.rows)
-                    && (active.equals(created) || active.equals(before.rows.get(before.selected)));
+                    && (active.equals(created) || active.equals(before.rows.get(before.selected))) ? envelope : null;
         } catch (IllegalArgumentException e) {
-            return false;
+            return null;
         }
     }
 

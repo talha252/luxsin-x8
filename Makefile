@@ -101,6 +101,9 @@ check: test
 	node tools/train_intent.mjs --check
 	node tests/check_intent.mjs
 	node tests/check_designer.mjs
+	node tests/check_eq_advisor.mjs
+	node tests/check_eq_handoff.mjs
+	node tests/check_eq_timing.mjs
 	node tests/check_mcp.mjs
 	node tests/check_http.mjs
 	node tests/check_bench.mjs android/assets/simulator.html

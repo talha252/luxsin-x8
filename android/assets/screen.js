@@ -491,6 +491,56 @@
     return '<div class="row"><h3>'+icon(glyph)+title+'</h3>'+tag+'</div>';
   }
   function audioEmpty(text){return '<p class="audioEmpty">'+text+'</p>';}
+  const eqTiming=document.createElement('dialog');
+  eqTiming.id='eqTiming';
+  eqTiming.setAttribute('translate','no');
+  eqTiming.setAttribute('aria-labelledby','eqTimingTitle');
+  document.body.append(eqTiming);
+  eqTiming.onclose=()=>{
+    eqTiming.replaceChildren();
+    $('openEqTiming')?.focus({preventScroll:true});
+  };
+  function showEqTiming(){
+    const m=ui.eqTiming();
+    if(!m||eqTiming.open)return;
+    const t=(en,tr)=>window.X8Locale.get()==='tr'?tr:en;
+    const cell=n=>n===null?'—':n;
+    const rows=[
+      ['total',t('Release → reply','Bırakma → yanıt')],
+      ['release',t('Release → send','Bırakma → istek')],
+      ['roundTrip',t('Send → reply','İstek → yanıt')],
+      ['preflight',t('Preflight','Ön kontrol')],
+      ['write',t('Write → ACK','Yazma → onay')],
+      ['readback',t('Readback','Geri okuma')]];
+    const counters=[
+      ['lost',t('Lost replies','Kayıp yanıt')],
+      ['timeout',t('Timeouts','Zaman aşımı')],
+      ['mismatch',t('Mismatches','Uyuşmazlık')],
+      ['interrupted',t('Interrupted','Kesinti')]];
+    const peak=Math.max(...rows.map(([key])=>m[key].p95),1);
+    const data=rows.map(([key,name])=>{
+      const r=m[key];
+      return '<tr data-eq-time="'+key+'"><th scope="row">'+name+
+        '<span aria-hidden="true" style="width:'+100*r.p95/peak+'%"></span></th><td>'+r.count+
+        '</td><td>'+cell(r.median)+'</td><td>'+cell(r.p95)+'</td></tr>';
+    }).join('');
+    eqTiming.innerHTML='<div class="row"><h2 id="eqTimingTitle">'+t('Live EQ timing','Canlı EQ süreleri')+'</h2>'+
+      '<button id="closeEqTiming">'+t('Done','Bitti')+'</button></div>'+
+      (m.count?'<div class="eqTimeCount">'+m.ok+' / '+m.count+' '+t('confirmed','doğrulandı')+
+      '<span>'+t('Last '+m.limit+' requests','Son '+m.limit+' istek')+'</span></div>'+
+      '<table><thead><tr><th scope="col">'+t('Stage · ms','Aşama · ms')+'</th><th scope="col">n</th>'+
+      '<th scope="col">'+t('Median','Medyan')+'</th><th scope="col">P95</th></tr></thead><tbody>'+data+
+      '</tbody></table><div class="eqTimeFlags">'+counters.map(([key,name])=>
+        '<div>'+name+'<b class="'+(m[key]?'warning':'')+'">'+m[key]+'</b></div>').join('')+'</div>'+
+      '<p>'+t('Times include successful previews and restores. Release rows use touch edits only. One failure may count in several categories.',
+        'Süreler başarılı önizlemeleri ve geri yüklemeleri içerir. Bırakma satırları yalnızca dokunmatik düzenlemeler içindir. Bir hata birkaç kez sayılabilir.')+'</p>':
+        '<p>'+t('Preview or restore a curve in EQ Studio to see the results here.',
+          'Süreleri görmek için EQ Studio’da bir eğriyi dinle veya kayıtlı eğriye dön.')+'</p>')+
+      '<p>'+t('These times measure X8 control. Audible delay needs a separate recording.',
+        'Bu süreler X8 kontrolünü ölçer. Duyulan gecikme için ayrı kayıt gerekir.')+'</p>';
+    $('closeEqTiming').onclick=()=>eqTiming.close();
+    eqTiming.showModal();
+  }
   function audioReport(v){
     const t=(en,turkish)=>window.X8Locale.get()==='tr'?turkish:en;
     const timing=dialTiming(v);
@@ -505,8 +555,10 @@
         '<div class="audioStages">'+stages.map(([label,n])=>'<div><span>'+label+'</span><b>'+ms(n)+'</b></div>').join('')+'</div>';
     }
     const tag=timing?'<span class="chip">'+timing.count+t(timing.count===1?' step':' steps',' adım')+'</span>':'';
+    const eqButton=v.demo?'':'<button id="openEqTiming" aria-haspopup="dialog">'+
+      t('Live EQ','Canlı EQ')+icon('next')+'</button>';
     return '<div class="panel pad audioCard" id="dialTiming" translate="no">'+
-      audioHeader('dial',t('Dial timing','Düğme gecikmesi'),tag)+times+'</div>'+
+      audioHeader('dial',t('Dial timing','Düğme gecikmesi'),tag+eqButton)+times+'</div>'+
       '<div class="panel pad audioCard" id="dspSummary" translate="no">'+processing(v)+'</div>';
   }
   // Shared by Overview and Activity. Only Activity queries the dial timings.
@@ -554,7 +606,12 @@
     }
     $('historyPages').hidden=eventView!=='history';
     if(eventView==='audio'){
-      $('events').innerHTML=audioReport(v);return;
+      const html=audioReport(v);
+      if($('events').innerHTML!==html){
+        $('events').innerHTML=html;
+        if($('openEqTiming'))$('openEqTiming').onclick=showEqTiming;
+      }
+      return;
     }
     const count=v.events.length;
     const hardwareStep=['0.5 dB','1 dB','2 dB','3 dB'][a.soundStep];
@@ -592,6 +649,7 @@
     ui.eq(tab==='equalizer'||tab==='studio');paint(ui.view(),'tab');scrollTo(0,0);
   }
   function paint(v,kind){
+    if(eqTiming.open&&(!v.state||v.demo||kind==='pause'))eqTiming.close();
     quick.update(v,kind);
     liveEq.update(v,kind);
     controls.update(v,kind);
@@ -660,6 +718,7 @@
     compare=newComparison();compare.profile=index;compare.open=true;switchTab('equalizer');
   }});
   window.x8Back=()=>{
+    if(eqTiming.open){eqTiming.close();return true;}
     if(window.X8Rack?.isOpen()){window.X8Rack.back();return true;}
     if(closePicker())return true;
     if(tutorial.back()||setupEQ.close()||workbench.back())return true;

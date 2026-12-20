@@ -2,7 +2,7 @@
 
 [Roadmap](../ROADMAP.md) · [Engineering handover](../HANDOVER.md) · [Quality checks](../QA.md) · [Monitor guide](../GUIDE.md) · [EQ tutorial](EQ-Tutorial.md)
 
-Reviewed 20 December 2026. X8 Monitor v0.27.0 (2700) brings the preset browser, precision editing and optional local suggestions into [EQ Studio](../GUIDE.md#edit-and-apply-eq). The separate Android app retains the [microphone rack](../android/docs/visualizer.md#audio-rack) and launch checks introduced in v0.26.0. The [original feed](../distribution/android/stable.json) remains at [v0.24.1](../CHANGELOG.md#v0241--18-december-2026). The [release history](../CHANGELOG.md) distinguishes delivered builds from candidates. Firmware lab versions are independent.
+Reviewed 20 December 2026. X8 Monitor v0.28.0 (2800) adds output-specific suggestions, optional ChatGPT review and Live EQ timings to [EQ Studio](../GUIDE.md#edit-and-apply-eq). The separate Android app retains the [microphone rack](../android/docs/visualizer.md#audio-rack) and launch checks introduced in v0.26.0. The [original feed](../distribution/android/stable.json) remains at [v0.24.1](../CHANGELOG.md#v0241--18-december-2026). The [release history](../CHANGELOG.md) distinguishes delivered builds from candidates. Firmware lab versions are independent.
 
 | Track | What exists | Next decision |
 | --- | --- | --- |
@@ -99,7 +99,8 @@ LUFS and dBFS refer to the digital signal at the microphone. Use an A-weighted r
 | v0.26.0 audio rack | Meter microphone input, simplify controls and update on launch. | Validate loudness and peaks with known signals. Check denied permission, interruption, reference reset, long dial gestures, both locales and rejection of a mismatched APK. Verify signed downloads separately. |
 | [v0.27.0 EQ Studio](../GUIDE.md#edit-and-apply-eq) | Keep the original, local draft, audition and saved selection distinct. Support pinch and pan, three rulers, graph themes, band listening, headroom review, local history, AI review and blind comparison. | Demonstrate one undo step for a gesture or an accepted suggestion. Verify no write on navigation or draft recovery, attenuation-only matching, separate histories, interrupted-trial rejection and explicit restore. |
 | Listening follow-up | Measure Live latency and test preference quality with the same passages and settings on each output. | Separate client timings from audible latency. Include rapid edits, app pause, process death, route changes and lost readback. |
-| Proposed v0.28 | Extend Room import into a measured LYD 5 correction workflow. | Validate paired traces across positions, confirm repeatable peaks, bound proposed cuts and compare fresh measurements after applying. |
+| [v0.28.0 Assistant](../android/docs/ai-recommendations.md) | Adapt recommendations to overlapping filters, keep ChatGPT optional and move validated dispatch ahead of the redraw. | Check interrupted trial recovery, cross-output draft isolation, recipe-only import, timing counters and separate estimates for each phase. |
+| Proposed v0.29 | Extend Room import into a measured LYD 5 correction workflow. | Validate paired traces across positions, confirm repeatable peaks, bound proposed cuts and compare fresh measurements after applying. |
 
 The [roadmap](../ROADMAP.md) carries the full acceptance cases. For a low-impact live check, use the front panel to move brightness one step and restore it. Observe the dashboard, disconnect the phone from Wi-Fi, confirm stale state, then reconnect. Verify that no setting was sent during recovery. Keep simulation, live readback, listening and electrical measurements separate in the results.
 

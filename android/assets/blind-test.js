@@ -261,9 +261,10 @@
     }
     function close(){
       if(!dialog.open)return;
+      const stopped=trial.stopped;
       dialog.close();dialog.replaceChildren();trial=pending=null;
       if(focus?.isConnected)focus.focus({preventScroll:true});
-      focus=null;done();
+      focus=null;done(stopped);
     }
     function back(){
       if(!dialog.open)return false;

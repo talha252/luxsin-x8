@@ -22,7 +22,7 @@ function tool(name,description,properties) {
 }
 const tools = [
   tool('x8_list_profiles','List six bundled listening profiles. These are local examples. No live X8 settings are read.',{}),
-  tool('x8_design_eq','Design a local EQ preview from tonal goals. Return the exact recipe for the user to paste into X8 Monitor. No device access.',{
+  tool('x8_design_eq','Design a local EQ preview from tonal goals. For EQ Studio, consider the supplied draft but send only device, intensity and intents. Return just the recipe line. No device access.',{
     ...common,intents:{type:'array',items:{type:'string',enum:intents},minItems:1,maxItems:4,uniqueItems:true,
       description:'Avoid opposite goals or treble_up together with sibilance_down.'}
   }),
@@ -72,7 +72,7 @@ function call(params) {
   }
   const {recipe,preset,peakDb,headroomDb,batch}=draft;
   return ok({device,intensity,intents:goals,recipe,preset,peakDb,headroomDb,batch,modelRateHz:48000,
-    note:'Preview only. Peak and headroom include manual preamp. Paste the recipe into X8 Monitor for review. No settings were changed.'});
+    note:'Standalone preview including manual preamp. For an existing EQ Studio draft, paste only the recipe. The phone recalculates changes and headroom against that draft. No settings were changed.'});
 }
 
 // One lifecycle per stdio session. A stateless HTTP client can arrive after

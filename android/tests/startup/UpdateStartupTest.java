@@ -329,6 +329,14 @@ public final class UpdateStartupTest extends URLStreamHandler {
         app.installedCode = version;
         launch("current", 1, 0, 0);
         require(!Files.exists(READY), "Studio APK remained staged after installing");
+        version = 2800;
+        launch("ready", 1, 1, 1);
+        require("0.28.0".equals(app.prefs.getString("published", "")), "Wrong assistant version");
+        require(!Updates.autoInstallable(app), "Assistant could install silently");
+        launch("ready", 1, 0, 1);
+        app.installedCode = version;
+        launch("current", 1, 0, 0);
+        require(!Files.exists(READY), "Assistant APK remained staged after installing");
         version = 2600;
         launch("older", 1, 0, 0);
         require(!Files.exists(READY), "Old public APK offered as an update");

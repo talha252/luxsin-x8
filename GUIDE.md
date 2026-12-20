@@ -2,7 +2,7 @@
 
 [Project home](README.md) · [EQ tutorial](docs/EQ-Tutorial.md) · [App updates](#app-updates) · [Move your library](android/docs/MIGRATION.md) · [Quality checks](QA.md) · [Roadmap](ROADMAP.md) · [Handover](HANDOVER.md)
 
-**X8 Monitor v0.27.0 (2700)** brings [presets, precision editing and local AI](#edit-and-apply-eq) into EQ Studio. Start with the [illustrated tutorial](docs/EQ-Tutorial.md) or go straight to [blind listening](#blind-comparison). From v0.26.0, check [App updates](#app-updates) for a newer release of `com.talha252.x8monitor`.
+**X8 Monitor v0.28.0 (2800)** adds [curve-aware suggestions](#suggest-changes-to-the-current-curve), an optional ChatGPT handoff and [Live EQ timing](#live-eq) to EQ Studio. Start with the [illustrated tutorial](docs/EQ-Tutorial.md) or go straight to [blind listening](#blind-comparison). From v0.26.0, check [App updates](#app-updates) for a newer release of `com.talha252.x8monitor`.
 
 **Keep v0.24.1 (2401) installed** while you [copy its EQ library](android/docs/MIGRATION.md) to the new app. It remains on the [original feed](distribution/android/stable.json) for `com.lab.x8`. [Delivery passed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). This version uses a preset dropdown and numeric fields under the graph.
 
@@ -71,7 +71,7 @@ An address change for the same recognized X8 keeps your EQ backups, speaker setu
 
 ## App updates
 
-Finish any temporary audition and verify the saved selection before installing. Android can restart the app. Save important work first. On v0.27.0, use [History](#studio-history) for local snapshots.
+Finish any temporary audition and verify the saved selection before installing. Android can restart the app. Save important work first. From v0.27.0, use [History](#studio-history) for local snapshots.
 
 **Upgrading from v0.25.0** · If you see **Manual updates**, get the first update from [GitHub Releases](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0). Keep it installed. Android can update `com.talha252.x8monitor` in place with the same signer. No library import is needed.
 
@@ -127,8 +127,10 @@ If the preset uses automatic preamp, choose **Edit a manual copy** to retain com
 ### Suggest changes to the current curve
 
 1. Open **AI EQ** inside **Edit**. Try “Clearer vocals and less bass” or “Daha net vokal, daha az bas”. You can also choose up to four goals. The [offline model](docs/intent-model.md) interprets the words on this phone.
-2. Tap **Review changes**. Try **Gentle**, **Standard** or **Strong**. Inspect the band numbers, frequencies and proposed gains. Tap a row to exclude or restore it. The graph compares the filter shapes before preamp. Check the proposed preamp separately.
+2. Check the output and the [three readings](reports/assistant-28.png) for bass, presence and treble. These describe your filters before preamp. Tap **Review changes**. The [assistant](reports/review-28.png) explains each proposed band and can reduce or skip changes already present in your draft. Try **Gentle**, **Standard** or **Strong**. Inspect the band numbers, frequencies and proposed gains. Tap a row to exclude or restore it. The graph compares the filter shapes before preamp. Check the proposed preamp separately.
 3. Tap **Use in draft**. This changes the local copy with Live off. One **Undo** reverses the group. If a temporary preview was already playing, **B Edited** sends the new version when you choose to hear it. If the proposal exceeds the band or trim limits, reduce its strength or deselect changes. See [how suggestions fit the current draft](android/docs/ai-recommendations.md).
+
+**Optional ChatGPT handoff.** Tap [ChatGPT](reports/chatgpt-28.png), describe the problem and open **View request**. The text includes your words, output profile, sample rate or reference, preamp and filters. Tap **Copy request** and paste it into ChatGPT. When connected, the [MCP tool](mcp/README.md#ask-chatgpt-about-an-existing-draft) can check the goals. Back in **Edit → AI EQ → ChatGPT**, paste only the single `X8EQ1` line and tap **Review reply**. The app checks that the profile matches and computes the edits on your phone. Nothing is sent automatically.
 
 ### Studio history
 
@@ -160,7 +162,8 @@ Select a band with nonzero gain and tap **Band**. The editor turns Live off. It 
 1. Use two compatible curves with manual preamps, a supported PCM signal and active PEQ. Open **Blind A/B** inside **Edit**. If a preview is active, the app restores the current saved selection first. Keep the source, output and volume steady.
 2. Tap **A** and **B** and replay the same music passage for both. The app randomizes which letter means Original for each trial. **Estimated level gap** uses a [pink-noise model](android/docs/transport.md#blind-level-matching). It only lowers temporary preamps. The actual track may still sound louder with one curve.
 3. Choose **A**, **B** or **No preference**. The app requests a restore of the current saved preset before revealing the order. **Restore & close** ends the trial without voting. Check the audible result on the X8. The device cannot read back the temporary sound.
-4. Open **History** inside Blind A/B to review or remove results for this output. Demo, identical filter shapes and interrupted trials save no votes. If the session breaks, check the output and selected preset, then [restore explicitly](#listen-without-saving).
+4. If volume changes between sides, the trial stops. Closing the dialog sends nothing. When a temporary curve is still active, check the selected preset and tap **Original** or **Restore** to return to it. Live, B and Apply stay unavailable until recovery.
+5. Open **History** inside Blind A/B to review or remove results for this output. Demo, identical filter shapes and interrupted trials save no votes. If the session breaks, check the output and selected preset, then [restore explicitly](#listen-without-saving).
 
 ### Keep the change or return
 
@@ -172,6 +175,8 @@ Select a band with nonzero gain and tap **Band**. The editor turns Live off. It 
 If the output, gain, input or preset bank changes elsewhere, stop and check the device. The open draft can remain visible while writes are blocked. Reopening starts a new session. If a temporary preview is active and you want to leave, **Done → Restore & discard** sends the current saved selection. After applying B, this restores B. **Return to original** instead changes the saved selection back to A. A disconnected phone cannot confirm either outcome. [Recovery after interruption](android/docs/transport.md#interrupted-operations)
 
 ## Live EQ
+
+With Live enabled, lifting a finger sends a validated change before the final graph redraw. Open **Activity → Audio → Live EQ** for [timing details](reports/timing-28.png). Each connection keeps up to 64 attempts in memory. Successful previews and restores contribute to median and p95 times. The release rows cover touch edits only. Preflight, write acknowledgement and readback show where the X8 transaction spends time. A lost reply can also count as a timeout. The timestamps end at the app reply. Use a separate recording to measure the audible delay.
 
 Use **EQ Studio → Presets → Live A/B** for listening votes, preset management and backups. **AI EQ → Live A/B** starts with an AI draft as B. To change the selected preset directly, use [Edit EQ](#edit-and-apply-eq). Choose **Explore demo** for a silent practice session. The comparison screenshots below show the earlier v0.21 interface with simulated readings.
 

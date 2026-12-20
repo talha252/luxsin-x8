@@ -621,20 +621,21 @@ public final class MainActivity extends AssetActivity {
     // process death, and never infer a restoration from an ordinary poll.
     private X8Client.Result applyEq(X8Client job, String host, String expected,
                                     java.util.function.BooleanSupplier current) {
-        if (expected == null || expected.length() > 1048576) return X8Client.Result.failure("invalid_data");
         try {
-            Map<?,?> request = (Map<?,?>) Json.parse(expected);
+            // Parse this bounded intent once for both the vault and the wire plan.
+            Map<?,?> request = PeqLive.parseRequest(expected);
             Map<?,?> state = (Map<?,?>) request.get("state");
             int output = ((Number) state.get("output")).intValue();
             String op = (String) request.get("op");
             String key = previewKey(host, output);
             boolean temporary = "audition".equals(op) || "restore".equals(op);
             if (!temporary && prefs.getBoolean(key, false)) return X8Client.Result.failure("changed");
-            X8Client.Result result = job.liveEq(expected, current, () -> {
+            X8Client.Result result = job.liveEqParsed(() -> request, current, () -> {
                 if ("audition".equals(op)) return prefs.edit().putBoolean(key, true).commit();
                 if (temporary || "select".equals(op)) return true;
                 return vault.save(host, output, false, Json.encode(request.get("bank")));
-            }, () -> new String[]{vault.load(host, output, true), vault.load(host, output, false)});
+            }, () -> new String[]{vault.load(host, output, true), vault.load(host, output, false)},
+                    System::nanoTime);
             if (result.ok && "restore".equals(op)) prefs.edit().remove(key).commit();
             return result;
         } catch (RuntimeException invalid) {
@@ -671,7 +672,7 @@ public final class MainActivity extends AssetActivity {
             if (job == active) {
                 observed.clear();
                 cancelJob();
-                reply(id, false, "\"timeout\"");
+                reply(id, false, "\"timeout\"", job);
             }
         };
         ui.postDelayed(deadline, Math.max(0, expires - SystemClock.elapsedRealtime()));
@@ -724,7 +725,7 @@ public final class MainActivity extends AssetActivity {
                 long now = SystemClock.elapsedRealtime();
                 if (now >= expires) {
                     observed.clear();
-                    reply(id, false, "\"timeout\"");
+                    reply(id, false, "\"timeout\"", job);
                     return;
                 }
                 if ((operation == Operation.CHANGE_CONTROL || operation == Operation.LIVE_EQ
@@ -732,12 +733,12 @@ public final class MainActivity extends AssetActivity {
                         || operation == Operation.DEVICE_TOOL || "bluetooth".equals(kind))
                         && (focusToken != focusLosses || !hasWindowFocus() || !unlocked())) {
                     observed.clear();
-                    reply(id, false, "\"paused\"");
+                    reply(id, false, "\"paused\"", job);
                     return;
                 }
                 if (result.ok && !X8Discovery.current(this, route)) {
                     observed.clear();
-                    reply(id, false, "\"offline\"");
+                    reply(id, false, "\"offline\"", job);
                     return;
                 }
                 if (linking && result.ok) {
@@ -750,12 +751,11 @@ public final class MainActivity extends AssetActivity {
                 if (result.ok && (linking || pinnedRead)) linkedRoute = route;
                 if (operation == Operation.STEP_VOLUME && result.ok) timings.add(job.stepTimes());
                 if (result.ok && operation == Operation.LIVE_EQ) {
-                    Map<?,?> pair = (Map<?,?>) Json.parse(result.json);
-                    bankOutput = ((Number) ((Map<?,?>) pair.get("state")).get("output")).intValue();
-                    lastBank = Json.encode(pair.get("bank"));
-                    String state = Json.encode(pair.get("state"));
-                    observed.update(host, state, now);
-                    X8WidgetProvider.observe(MainActivity.this, host, state);
+                    X8Client.EqReceipt receipt = job.eqReceipt();
+                    bankOutput = receipt.output;
+                    lastBank = receipt.bank;
+                    observed.update(host, receipt.state, now);
+                    X8WidgetProvider.observe(MainActivity.this, host, receipt.state);
                 } else if (result.ok && "state".equals(kind)) {
                     Object output = ((Map<?,?>) Json.parse(result.json)).get("output");
                     int outputId = output instanceof Number ? ((Number) output).intValue() : -1;
@@ -773,7 +773,7 @@ public final class MainActivity extends AssetActivity {
                         X8WidgetProvider.observe(MainActivity.this, host, result.json);
                     }
                 }
-                reply(id, result.ok, result.json);
+                reply(id, result.ok, result.json, job);
                 if (result.ok && operation == Operation.DEVICE_TOOL && job.fileName() != null)
                     files.saveDeviceFile(job.fileName(), job.takeFile());
             });
@@ -781,7 +781,15 @@ public final class MainActivity extends AssetActivity {
     }
 
     private void reply(int id, boolean ok, String safeJson) {
-        page.evaluateJavascript("if(window.x8Reply)window.x8Reply(" + id + "," + ok + "," + safeJson + ");", null);
+        reply(id, ok, safeJson, null);
+    }
+
+    private void reply(int id, boolean ok, String safeJson, X8Client job) {
+        // No timers or extra requests on the page. Only a temporary EQ job
+        // adds a fourth argument bound to the same request ID as its result.
+        String timing = job == null ? null : job.eqTimingJson(!ok && "\"timeout\"".equals(safeJson));
+        page.evaluateJavascript("if(window.x8Reply)window.x8Reply(" + id + "," + ok + "," + safeJson
+                + (timing == null ? "" : "," + timing) + ");", null);
     }
 
     private void cancelJob() {

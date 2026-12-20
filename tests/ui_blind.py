@@ -129,8 +129,63 @@ def exercise(browser, assets, w, h, lang, shots):
         tap('.blindRecord button')
         assert js("fixture.storage['blind-t5']")=='[]'
         check('audition','audition','restore')
+        # A volume change after A invalidates the trial before a further send.
+        # Closing the interrupted dialog must preserve recovery mode in Studio.
+        begin()
+        play('A')
+        js('fixture.state.volume++;fixture.state.msgCount++;Monitor.refresh()')
+        p.wait_for_function('Monitor.view().state.volume===76')
+        tap('#blindPlayB')
+        expect(el('#blindStatus')).to_contain_text('kesildi' if tr else 'interrupted')
+        if tr:
+            assert js('x8Back()')
+        else:
+            tap('#blindClose')
+        expect(el('#blindTest')).to_be_hidden()
+        expect(el('#wbOriginal')).to_be_enabled()
+        expect(el('#wbStatus')).to_contain_text('Orijinal' if tr else 'Original')
+        expect(el('#wbStatus')).to_have_class('wbWarn')
+        for control in ('wbLive','wbEdited','wbBlind','wbBand','wbApply'):
+            expect(el('#'+control)).to_be_disabled()
+        assert js('Monitor.view().previewActive && fixture.calls.length===1')
+        blank()
+        tap('#wbOriginal')
+        expect(el('#wbEdited')).to_be_enabled()
+        expect(el('#wbLive')).to_be_enabled()
+        expect(el('#wbLive')).to_have_attribute('aria-pressed','false')
+        assert js('fixture.calls.map(c=>c.op)') == ['audition','restore']
+        assert js("""!Monitor.view().previewActive && !fixture.bad && !fixture.enables.length &&
+            fixture.state.volume===76 && fixture.bank===JSON.stringify(fixture.presets)""")
+        blank()
         if tr:
             return
+        # If B has since become the saved selection, A is a different curve.
+        # Recovery must still restore the selected row, without auditioning A.
+        begin()
+        tap('#blindClose')
+        tap('#wbApply')
+        expect(el('#eqSetup')).to_have_attribute('data-result','select')
+        tap('#setupOpen')
+        expect(el('#eqSetup')).to_have_attribute('data-result','match')
+        tap('#setupClose')
+        expect(el('#wbReturn')).to_be_enabled()
+        tap('#wbBlind')
+        play('A')
+        js('fixture.state.msgCount++;Monitor.refresh()')
+        p.wait_for_function('Monitor.view().state.msgCount===fixture.state.msgCount')
+        tap('#blindClose')
+        expect(el('#blindStatus')).to_contain_text('interrupted')
+        tap('#blindClose')
+        expect(el('#wbStatus')).to_contain_text('Tap Restore')
+        expect(el('#wbReturn')).to_be_disabled()
+        expect(el('#wbOriginal')).to_have_accessible_name('Restore')
+        assert js('fixture.calls.map(c=>c.op)') == ['select','audition']
+        tap('#wbOriginal')
+        expect(el('#wbReturn')).to_be_enabled()
+        assert js('fixture.calls.map(c=>c.op)') == ['select','audition','restore']
+        assert js("""!fixture.bad && !Monitor.view().previewActive && fixture.state.peqSelect===1 &&
+            fixture.state.volume===75 && fixture.bank===JSON.stringify(fixture.presets)""")
+        blank()
         # A control trial still conceals the mapping, and contributes no evidence.
         begin(edited=False)
         play('B')
@@ -180,15 +235,6 @@ def exercise(browser, assets, w, h, lang, shots):
         tap('#blindPickA')
         expect(el('#blindStatus')).to_contain_text('Could not save')
         check('audition','audition','restore')
-        blank()
-        # A volume change after A invalidates the trial before a further send.
-        begin()
-        play('A')
-        js('fixture.state.volume++;fixture.state.msgCount++;Monitor.refresh()')
-        p.wait_for_function('Monitor.view().state.volume===76')
-        tap('#blindPlayB')
-        expect(el('#blindStatus')).to_contain_text('interrupted')
-        assert js('fixture.calls.length===1')
         blank()
         # Demo is silent even when both fake previews and restore succeed.
         p.goto((assets/'index.html').as_uri())

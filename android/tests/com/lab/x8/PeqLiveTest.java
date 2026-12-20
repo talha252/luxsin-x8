@@ -87,7 +87,7 @@ public final class PeqLiveTest {
         return out.toByteArray();
     }
 
-    private static final class Device implements X8Client.Connections {
+    static final class Device implements X8Client.Connections {
         final Map<String,Object> observed = deviceState(), first = copy(observed), last = copy(observed);
         final int[] status = {200, 200, 200};
         final X8Client client = new X8Client(HOST, "liveEq", this);
@@ -171,6 +171,14 @@ public final class PeqLiveTest {
             String expected = error == null ? X8Protocol.sanitize("sync", Json.encode(last)) : Json.encode(error);
             if (result.ok != (error == null) || !result.json.equals(expected))
                 throw new AssertionError("Scenario " + (scenarios + 1) + " expected " + expected + " got " + result.json);
+            X8Client.EqReceipt receipt = client.eqReceipt();
+            check((receipt != null) == result.ok);
+            if (receipt != null) {
+                Map<?,?> pair = (Map<?,?>) Json.parse(result.json);
+                check(receipt.state.equals(Json.encode(pair.get("state"))));
+                check(receipt.bank.equals(Json.encode(pair.get("bank"))));
+                check(Long.valueOf(receipt.output).equals(((Map<?,?>) pair.get("state")).get("output")));
+            }
             check(!result.json.contains("private") && sent == expectedSends && opened == closed);
             if (expectedSends < 2 || selection != null) check(posted.size() == 0);
             check(client.liveEq(request, () -> true).json.equals("\"busy\""));

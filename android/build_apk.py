@@ -26,6 +26,7 @@ ASSET_EXTENSIONS = {
 }
 RESOURCE_EXTENSIONS = {".xml", ".png", ".webp", ".jpg", ".ttf", ".otf"}
 REQUIRED_ASSETS = (
+    "eq-advisor.js", "eq-handoff.js", "eq-timing.js",
     "graph-studio.js", "eq-history.js", "eq-history.css", "eq-assist.js", "eq-assist.css",
     "blind-test.js", "blind-test.css",
     "settings-icons.js", "settings-icons.css", "rack.js", "rack.css",

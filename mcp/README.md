@@ -4,6 +4,15 @@ For a first edit, follow the [X8 Monitor EQ tutorial](../docs/EQ-Tutorial.md). O
 
 Use these optional Model Context Protocol (MCP) tools when you want an assistant to suggest a curve. They run the same filter designer as X8 Monitor. They cannot read live presets, send changes to the X8 or update firmware. The one-line recipe transfers a draft from the assistant to your phone.
 
+## Ask ChatGPT about an existing draft
+
+1. In **EQ Studio → Edit → AI EQ**, describe the sound you want in English or Turkish, or select up to four goals. A longer request can describe when the sound bothers you, such as “The voices get buried under the bass drum, but I like the weight of the bass guitar.”
+2. Open the ChatGPT option and inspect the text. It includes your request, the selected T5 or LYD 5 profile, sample rate or 48 kHz reference, preamp and filter rows. The **OFF** marker identifies bypassed bands. The app omits preset names, device identifiers, addresses, listening history and audio. Keep private details out of your own request.
+3. Copy the text and paste it into ChatGPT yourself. If connected, ChatGPT can use the existing `x8_design_eq` tool to validate its choice of goals. Only `device`, `intensity` and `intents` belong in that call. The prompt also lists the allowed goals for an assistant without a tool connection. Copying never starts a connection.
+4. Return to the same draft. Paste only the single `X8EQ1` line into the assistant and review the changes. A recipe for a different profile, conflicting goals, device commands or extra instructions cannot enter the editor. The original curve stays intact until you choose to edit the local copy.
+
+The MCP tool calculates a standalone example. Its example gain, preamp and headroom values describe that example alone. In the editor, the phone uses the returned goals and strength to recalculate the proposed bands against your current curve. You can deselect individual changes. Audition and **Apply on X8** remain separate actions.
+
 ## Try a draft on the phone
 
 1. Open **AI EQ → Assistant (optional)**. Choose **T5 · 3rd gen** and **Standard**. For a quick rehearsal, tap **Try example** and go to step 3. This fills in the example locally.
@@ -70,9 +79,10 @@ Run these checks from the repository root. They use bundled data and require no 
 | Command | What a pass confirms |
 | --- | --- |
 | `node tests/check_mcp.mjs` | The stdio process handles discovery, six profiles, English and Turkish parity, malformed frames, conflicting goals and multiline rejection. |
+| `node tests/check_eq_handoff.mjs` | Studio exports only the reviewed context and accepts matching MCP recipe lines. It rejects mismatched profiles, unsupported edits and extra commands. |
 | `node tests/check_http.mjs` | Two temporary loopback listeners enforce request, size and origin checks and return a valid draft. |
 | `python3 -B mcp/check_sdk.py` | The optional Python MCP SDK can initialize a stdio session, use all three tools and detect a conflict. |
 
-The first two run as part of `make check`. An external assistant connection needs a separate check in the host's tool trace.
+The three Node.js checks run as part of `make check`. An external assistant connection needs a separate check in the host's tool trace.
 
 The implementation targets [MCP initialization](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle), [stdio framing](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) and [tool calls](https://modelcontextprotocol.io/specification/2025-11-25/server/tools). It supports protocol versions 2025-11-25 and 2025-06-18. Each stdio message is one UTF-8 line up to 65,536 bytes. Closing standard input exits the process.

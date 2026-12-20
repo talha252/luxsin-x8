@@ -4,7 +4,7 @@
 
 **Try one change at a time.** Imagine that a familiar voice sounds boxy. Use the example below to learn what a cut around 340 Hz looks like. Your room, speakers and headphones may need a different change.
 
-**Using v0.27.0?** Start with the five-step practice lesson below. Then open [EQ Studio](#practice-in-eq-studio) to try the graph, history and AI tools. The earlier screenshots come from v0.24.1 and v0.25.0. [Check your installation](../android/docs/MIGRATION.md) if the controls differ. Practice runs silently, leaves the microphone off and changes nothing on the X8 or in your library.
+**Using v0.27.0 or later?** Start with the five-step practice lesson below. Then open [EQ Studio](#practice-in-eq-studio) to try the graph, history and AI tools. The earlier screenshots come from v0.24.1 and v0.25.0. [Check your installation](../android/docs/MIGRATION.md) if the controls differ. Practice runs silently, leaves the microphone off and changes nothing on the X8 or in your library.
 
 ## Practice offline
 
@@ -63,7 +63,7 @@ After the lesson, choose **Explore demo → EQ Studio → Edit** to try a longer
 2. Tap the expand icon. Pinch around the peak, then move both fingers together to pan. Tap the zoom factor to fit the curve again. Back exits full screen. One finger still edits a band.
 3. Tap **Q** and move the ruler. Each mark changes Q by 0.01. Watch the peak narrow as Q increases. Try **Undo**. Tap **Headroom** to see the modeled peak, preamp and required trim.
 4. Open **History**, enter a name such as “Before vocals” and tap **Save**. Try an edit, then **History → Load**. Use **Resume** to recover an interrupted draft on the same X8, output and starting preset.
-5. In **Edit**, tap **AI EQ** and enter “Clearer vocals and less bass”. Tap **Review changes**, try **Gentle** and exclude one suggestion. Check the proposed trim. **Use in draft** accepts the selected changes. **Undo** reverses them together. See [how the local suggestions work](../android/docs/ai-recommendations.md).
+5. In **Edit**, tap **AI EQ** and enter “Clearer vocals and less bass”. In v0.28.0, check the output label and read the three gain values. Tap **Review changes**, try **Gentle** and exclude one suggestion. A goal may already be covered by your curve. Check the proposed trim. **Use in draft** accepts the selected changes. **Undo** reverses them together. See [how the local suggestions work](../android/docs/ai-recommendations.md).
 
 | Review a suggestion | Compare by ear |
 | --- | --- |
@@ -72,7 +72,7 @@ After the lesson, choose **Explore demo → EQ Studio → Edit** to try a longer
 
 ## Listen on the X8
 
-The next controls can change playback. Use a familiar passage at a comfortable level. The preset browser images below show v0.25.0. In v0.27.0, reach it through **EQ Studio → Presets**. The save review further down uses a one-band v0.24.1 example.
+The next controls can change playback. Use a familiar passage at a comfortable level. The preset browser images below show v0.25.0. From v0.27.0, reach it through **EQ Studio → Presets**. The save review further down uses a one-band v0.24.1 example.
 
 | Browse the saved presets | Edit a copy |
 | --- | --- |
@@ -116,7 +116,7 @@ In **Blind A/B**, the letters change meaning. The app randomizes which side hold
 
 ## Türkçe rehber
 
-**Önce çevrimdışı dene.** Aşağıdaki görseller önceki sürümlerden. v0.27.0’da profil seçme, düzenleme ve yapay zekâ önerileri aynı ekranda. Eski uygulamada (v0.24.1) kazanç değeri grafiğin altına yazılır. Alıştırma sırasında mikrofon kapalı kalır. X8’de veya arşivinde hiçbir ayar değişmez.
+**Önce çevrimdışı dene.** Aşağıdaki görseller önceki sürümlerden. v0.27.0’dan itibaren profil seçme, düzenleme ve yapay zekâ önerileri aynı ekranda. Eski uygulamada (v0.24.1) kazanç değeri grafiğin altına yazılır. Alıştırma sırasında mikrofon kapalı kalır. X8’de veya arşivinde hiçbir ayar değişmez.
 
 Açılış ekranında **TR** ile Türkçeye geç. **EQ rehberi**’ni aç. Bağlıysan üstteki **… → Ekipman → EQ rehberi** yolunu veya EQ düzenleyicideki kitap simgesini kullan. Kitap, açık taslağı korur ve Canlı’yı kapatır.
 

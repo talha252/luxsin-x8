@@ -55,7 +55,8 @@ class BuildInputsTest(unittest.TestCase):
                 (source / name).write_bytes(b"fixture")
             stage(source, target, ASSET_EXTENSIONS)
             require_assets(target)
-            for name in ("tutorial.css", "tutorial.js", "graph-studio.js", "eq-history.js",
+            for name in ("eq-advisor.js", "eq-handoff.js", "eq-timing.js",
+                         "tutorial.css", "tutorial.js", "graph-studio.js", "eq-history.js",
                          "eq-history.css", "eq-assist.js", "eq-assist.css", "blind-test.js",
                          "blind-test.css"):
                 with self.subTest(asset=name):

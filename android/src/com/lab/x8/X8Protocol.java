@@ -14,7 +14,7 @@ final class X8Protocol {
     private static final String ROW = "(?:skipped|(?:ok|offline|timeout|http|wrong_device|invalid_data|"
         + "invalid_host|busy|denied|too_large|unsupported|no_bridge|paused|changed|conflict) [0-9]{1,5} ms)\n";
     private static final Pattern REPORT = Pattern.compile(
-        "X8 Monitor 0\\.27\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
+        "X8 Monitor 0\\.28\\.0 \\| Read-only check\nsyncData " + ROW + "msgCount " + ROW + "syncPeq " + ROW
         + "(?:Firmware ID [0-9]{1,10}\n)?(?:Presets [0-9]{1,3} \\| Unreadable [0-9]{1,3}\n)?"
         + "Reconnects [0-9]{1,5}");
 
@@ -27,6 +27,24 @@ final class X8Protocol {
     private static final Pattern RECIPE = Pattern.compile("X8EQ1 (?:t5|lyd5) [123](?: " + GOAL + "){1,4}");
     private static final Pattern BATCH = Pattern.compile("Preamp:-(?:[1-9]|1[0-5])dB"
             + "(?:\nFilter (?:[1-9]|10): ON PEAK Fc [0-9]{2,5} Hz Gain -?[0-5](?:\\.[0-9])? dB Q [0-2](?:\\.[0-9]{1,2})?){10}");
+    // The Studio clipboard format has a separate boundary from legacy recipes.
+    // Band rows contain numeric fields only. The listener supplies one line.
+    private static final Pattern STUDIO = Pattern.compile(
+            "X8 EQ Studio · ChatGPT\n(?:Beyerdynamic T5 \\(3rd gen\\)|Dynaudio LYD 5) · "
+            + "(?:PCM [0-9]{4,6}|REF 48000) Hz · Preamp -?[0-9]{1,2}(?:\\.[0-9])? dB\n"
+            + "(?:(?:PEAK|LOW_SHELF|HIGH_SHELF) [0-9]{2,5} Hz -?[0-9]{1,2}(?:\\.[0-9])? dB Q "
+            + "[0-9]{1,2}(?:\\.[0-9]{1,2})?(?: OFF)?\n){1,10}"
+            + "(?:My wish|İsteğim) · [^\\p{Cc}\\u061c\\u200e\\u200f\\u2028-\\u202e\\u2066-\\u2069]{1,320}\n"
+            + "(?:Consider the current draft\\. Pick 1–4 compatible goals\\. Ask first if unclear\\.\n"
+            + "If MCP is connected, call x8_design_eq with device, intensity and intents only\\.|"
+            + "Mevcut taslağı dikkate al\\. 1–4 uyumlu hedef seç\\. Belirsizse önce sor\\.\n"
+            + "MCP bağlıysa x8_design_eq aracına yalnızca device, intensity ve intents gönder\\.)\n"
+            + GOAL + "(?: " + GOAL + "){9}\n"
+            + "(?:Avoid opposite goals and combining treble_up with sibilance_down\\.\n"
+            + "Replace GOALS with space-separated IDs\\. Return just the one-line recipe\\.|"
+            + "Zıt hedefleri veya treble_up ile sibilance_down hedeflerini birlikte seçme\\.\n"
+            + "GOALS yerine hedefleri boşlukla ayırarak yaz\\. Yalnızca tek satırlık tarifi döndür\\.)\n"
+            + "X8EQ1 (?:t5|lyd5) [123] GOALS");
 
     static boolean recipeFor(String device, String text) {
         return ("t5".equals(device) || "lyd5".equals(device)) && text != null
@@ -34,6 +52,8 @@ final class X8Protocol {
     }
 
     static boolean designText(String text) {
+        if (text != null && text.startsWith("X8 EQ Studio · ChatGPT\n"))
+            return text.length() <= 1600 && STUDIO.matcher(text).matches();
         return text != null && text.length() <= 1300 && (BATCH.matcher(text).matches()
                 || (text.startsWith("Create a standalone listening EQ for my ")
                 && text.contains("\nMy request: ")));

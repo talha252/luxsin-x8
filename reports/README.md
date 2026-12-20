@@ -2,6 +2,12 @@
 
 [Quality report](../QA.md) · [EQ tutorial](../docs/EQ-Tutorial.md) · [Release history](../CHANGELOG.md) · [Original feed](../distribution/android/stable.json)
 
+## v0.28.0 previews
+
+[Output and goals](assistant-28.png) · [Band review](review-28.png) · [Optional ChatGPT handoff](chatgpt-28.png) · [Live EQ timing](timing-28.png)
+
+The [assistant](../tests/ui_eq_assist.py) and [timing](../tests/ui_eq_timing.py) previews use simulated responses. Timing figures illustrate the display. Hardware and acoustic measurements remain open.
+
 ## v0.27.0 previews
 
 | Open the screen | What to check |

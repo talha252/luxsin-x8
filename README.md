@@ -6,7 +6,8 @@
 
 | Version | Where it stands |
 | --- | --- |
-| v0.27.0 · 2700 | [EQ Studio](GUIDE.md#edit-and-apply-eq) combines presets, precision controls, local AI, draft recovery and blind listening. [Release notes](android/releases/v0.27.0.md) · [Checks](QA.md) |
+| v0.28.0 · 2800 | [AI EQ Assistant](GUIDE.md#suggest-changes-to-the-current-curve), optional [ChatGPT handoff](mcp/README.md), Live EQ timing and two fixes for history and blind tests. [Release notes](android/releases/v0.28.0.md) · [Checks](QA.md) |
+| [v0.27.0 · 2700](https://github.com/talha252/luxsin-x8/releases/tag/v0.27.0) | [EQ Studio](GUIDE.md#edit-and-apply-eq) combines presets, precision controls, local AI, draft recovery and blind listening. [Release notes](android/releases/v0.27.0.md) · [Checks](QA.md) |
 | [v0.26.0 · 2600](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) | [Audio rack](reports/rack-26.png), [icon controls](reports/controls-26.png), continuous volume gestures and [checks on launch](android/docs/updates.md). [Release notes](android/releases/v0.26.0.md) |
 | v0.25.0 · 2500 | [Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0). Updates are manual. Preview the [simpler preset screen](reports/eq-home-25.png), [one-finger editor](reports/eq-editor-25.png) and [connection recovery](GUIDE.md#remember-your-x8). |
 | v0.24.1 · 2401 | [Verified on the original feed](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). Includes the [offline EQ lesson](docs/EQ-Tutorial.md). |
@@ -24,7 +25,8 @@ Open [**EQ Studio → Presets**](reports/presets-27.png) and tap [**Edit**](repo
 
 - Use one finger to edit and two to zoom or pan. Tap [**Look**](reports/look-27.png) on the [graph](reports/graph-27.png) to choose a theme or show individual bands.
 - Choose a peak and make a small cut. Tap [**Band**](reports/band-27.png) to hear the difference with and without it.
-- Try “Clearer vocals and less bass” in the editor’s [**AI EQ** tool](reports/assist-27.png). Review the proposed bands, keep the ones you want and undo the change in one step.
+- Try “Clearer vocals and less bass” in the editor’s [**AI EQ Assistant**](reports/assistant-28.png). [Review each change](reports/review-28.png) against your existing curve, keep the bands you want and undo the group in one step. The assistant works offline. You can also [copy a request to ChatGPT](reports/chatgpt-28.png).
+- After a Live edit, open **Activity → Audio → Live EQ** to see [control timings](reports/timing-28.png). The preview uses synthetic data.
 - Keep a named snapshot in [**History**](reports/history-27.png). Try [Blind A/B](reports/blind-27.png) to compare the original and edited curves before deciding whether to save a preset on the X8.
 
 ## Measure the room

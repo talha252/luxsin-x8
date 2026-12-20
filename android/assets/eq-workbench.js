@@ -25,7 +25,10 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   let pending,confirm,edit,dirty,baseline,live,heard,notice,interrupted,loading,draftDevice;
   let gesturing=false,heardPreview=false,stale=false;
   let hist,assist,blind,gear;
-  const wrongProfile=v=>source==='draft'&&draftDevice!==group(v.state);
+  // History belongs to the opening output. A later route change must never
+  // give an imported draft access to that output's snapshots or autosave.
+  const wrongProfile=v=>source==='draft'&&(draftDevice!==gear||draftDevice!==group(v.state));
+  const needsRestore=v=>v.previewActive&&(!heard||interrupted);
   function trackSelection(v){
     selected=copy(active(v));
     expected=copy(v.peq.peq);
@@ -156,7 +159,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
       '<div class="wbFoot"><div class="wbAlert" id="wbAlert" hidden><p id="wbQuestion"></p>'+
       '<div><button id="wbStay">'+t('Keep editing','Düzenlemeye dön')+'</button><button id="wbDiscard"></button></div></div>'+
       '<div class="wbNote"><p id="wbStatus" role="status"></p><button id="wbEnable" hidden>'+t('Enable PEQ','PEQ’yu aç')+'</button></div>'+
-      '<div class="wbListen"><button id="wbOriginal"><b>A</b>'+t('Original','Orijinal')+'</button>'+
+      '<div class="wbListen"><button id="wbOriginal"><b>A</b><span id="wbOriginalText">'+t('Original','Orijinal')+'</span></button>'+
       '<button id="wbEdited"><b>B</b>'+t('Edited','Düzenlenen')+'</button></div>'+
       '<div class="wbCommit"><button id="wbReturn" hidden>'+t('Return to original','Orijinale dön')+'</button>'+
       '<button id="wbApply">'+icon('layers')+'<span>'+t('Apply on X8','X8’e uygula')+'</span></button></div></div>';
@@ -183,7 +186,13 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     action('wbRefresh',v=>{
       live=false;notice='';if(!v.demo){ui.refresh();ui.eq(true);}guard();
     });
-    action('wbOriginal',v=>listen(v,'a'),true);
+    action('wbOriginal',v=>{
+      // After Apply, A can be a different curve from the saved selection.
+      // Recovery must restore the selected row without starting a new preview.
+      if(needsRestore(v)&&returned()){
+        if(play(v,selected))send(v,{op:'restore'});
+      }else listen(v,'a');
+    },true);
     action('wbEdited',v=>listen(v,'b'),true);
     action('wbAssist',()=>{
       live=false;notice='';guard();
@@ -297,14 +306,14 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
           if(!moving&&snapshot&&!wrongProfile(owner))hist?.observe(snapshot,changed());
           guard();
         },
-        onCommit(p){
+        onCommit(p,releasedAt){
           if(!session()||!live||confirm||pending||!p||!edit||signature(p)!==signature(edit))return;
           const v=view();
           if(!ready(v)||!play(v,edit)||!play(v,selected)){
             dispose?.exitFullscreen();
             live=false;notice=t('Preview paused. Tap Edited when ready.','Dinleme durdu. Hazır olunca Düzenlenen’e dokun.');guard();return;
           }
-          listen(v,'b');
+          listen(v,'b',releasedAt);
         }
       });
     }
@@ -312,22 +321,22 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
   }
   // All writes start with a foreground user action. Only a confirmed restore
   // can continue that same action to a review, a return, or a clean exit.
-  function send(v,op,next=null,side=''){
-    if(!ready(v))return false;
+  function send(v,op,next=null,side='',releasedAt){
+    if(!ready(v)||needsRestore(v)&&op.op!=='restore')return false;
     pending={op,next,side,tone:signature(edit)};
     notice='';
-    if(ui.liveEq(op))return true;
+    if(ui.liveEq(op,releasedAt))return true;
     dispose?.exitFullscreen();
     pending=null;live=false;notice=t('Check the X8 and try again.','X8’i kontrol edip tekrar dene.');guard();
     return false;
   }
-  function listen(v,side){
+  function listen(v,side,releasedAt){
     if(!ready(v)||confirm)return;
     const p=side==='a'?origin:edit;
     if(!play(v,p)||!play(v,selected))return;
     const restore=side==='a'&&!returned()||side==='b'&&model.target(v.peq,{editor:true,preset:p})?.slot===v.peq.peqSelect;
-    if(restore)send(v,{op:'restore'},null,side);
-    else send(v,{op:'audition',preset:copy(p)},null,side);
+    if(restore)send(v,{op:'restore'},null,side,releasedAt);
+    else send(v,{op:'audition',preset:copy(p)},null,side,releasedAt);
   }
   function request(v,next){
     live=false;
@@ -391,7 +400,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
       heard=job.side==='b'?job.tone:job.side==='a'?'original':'';
       heardPreview=v.previewActive;
       notice=v.demo?t('Silent demo. No audio sent.','Sessiz demo. Ses gönderilmedi.'):
-        job.next?t('Saved selection sent.','Kayıtlı seçim gönderildi.'):
+        !job.side?t('Saved selection sent.','Kayıtlı seçim gönderildi.'):
         job.side==='b'?t('Edited curve sent. Listen to confirm.','Düzenlenen eğri gönderildi. Dinleyerek kontrol et.'):
         t('Original sent. Listen to confirm.','Orijinal gönderildi. Dinleyerek kontrol et.');
       if(job.next&&job.op.op==='restore'&&!v.previewActive)complete(v,job.next);
@@ -435,7 +444,7 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     if(!pending&&heard&&(temporary!==heardPreview||!play(v,selected))){
       heard=notice='';live=false;
     }
-    const unsafePreview=temporary&&(!heard||interrupted);
+    const unsafePreview=needsRestore(v);
     const canListen=ok&&play(v,selected)&&play(v,origin);
     const canEdit=canListen&&play(v,edit)&&!unsafePreview;
     const canRestore=ok&&play(v,selected);
@@ -465,13 +474,16 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     $('wbCanvas').inert=!!pending||asking;
     $('wbLive').disabled=!!(pending||asking||!origin||!canListen||unsafePreview||!dispose&&!edit);
     press('wbLive',live);
-    $('wbOriginal').disabled=!!(asking||!canListen);
+    const restoreSelected=unsafePreview&&returned();
+    $('wbOriginal').querySelector('b').hidden=!!restoreSelected;
+    say('wbOriginalText',restoreSelected?t('Restore','Geri al'):t('Original','Orijinal'));
+    $('wbOriginal').disabled=!!(asking||!(restoreSelected?canRestore:canListen));
     $('wbEdited').disabled=!!(asking||!canEdit);
     press('wbEdited',!!(heard&&heard===signature(edit)));
     press('wbOriginal',heard==='original');
-    $('wbApply').disabled=!!(asking||demo||!ok||!edit||temporary&&!canRestore);
+    $('wbApply').disabled=!!(asking||demo||!ok||!edit||unsafePreview||temporary&&!canRestore);
     $('wbReturn').hidden=!returned();
-    $('wbReturn').disabled=!!(asking||!ok||temporary&&!canRestore);
+    $('wbReturn').disabled=!!(asking||!ok||unsafePreview||temporary&&!canRestore);
     $('wbAlert').hidden=!asking;
     dialog.querySelector('.wbListen').hidden=asking;
     dialog.querySelector('.wbCommit').hidden=asking;
@@ -509,8 +521,8 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
         t('Preview unconfirmed. Check PEQ, DSP and the signal on the X8 before restoring.',
           'Önizleme doğrulanamadı. Geri almadan önce X8’de PEQ, DSP ve sinyali kontrol et.'):
         returned()?
-        t('Preview unconfirmed. Choose Done to restore the saved selection.',
-          'Önizleme doğrulanamadı. Kayıtlı seçime dönmek için Bitti’ye dokun.'):
+        t('Preview unconfirmed. Tap Restore to return to the saved selection.',
+          'Önizleme doğrulanamadı. Kayıtlı seçime dönmek için Geri al’a dokun.'):
         t('Preview unconfirmed. Tap Original to restore the saved curve.',
         'Önizleme doğrulanamadı. Kayıtlı eğri için Orijinal’e dokun.');
     }else if(!group(s)||s.output===0&&s.dacVolumeDirect!==0){
@@ -566,7 +578,13 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     gear=null;
     assist??=window.X8EQAssist();
     blind??=window.X8BlindTest({icon,
-      send:op=>send(view(),op,null,'blind'),done:guard,
+      send:op=>send(view(),op,null,'blind'),
+      done:stopped=>{
+        // A failed trial, including a volume change between sides, invalidates
+        // the last audition. Closing the dialog must never send a command.
+        if(stopped){live=false;heard='';interrupted=true;}
+        guard();
+      },
       allowed:()=>ready(view())&&play(view(),selected)&&play(view(),origin)&&play(view(),edit)});
     shell();dialog.showModal();
     timer=setInterval(guard,600);

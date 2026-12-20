@@ -1,5 +1,15 @@
 # X8 Monitor · Quality report
 
+## v0.28.0 · AI EQ Assistant · 20 December 2026
+
+The local unsigned SDK 35 builds of `com.talha252.x8monitor` code 2800 produced identical 801,939-byte APKs with SHA-256 `d73538ffc5c85459969a8865b19a43c18241e3a4ea41189cad2cde0d60b4b9c7`. The [APK runner](tests/check_android_ui.py) matched all 84 packaged web assets to source.
+
+- Host checks passed. The [advisor](tests/check_eq_advisor.mjs) covered overlapping filters, trim, bypass, band limits and 1,302 complete recipes without duplicate adjustments. The [handoff](tests/check_eq_handoff.mjs) exercised 18 local MCP round trips, output binding, privacy and rejection of commands.
+- All 27 native Java suites passed, including 150 timing checks, 209 simulated Live EQ transactions, 378 transport assertions and the simulated v0.27.0 upgrade. The optional vendor reference was unavailable.
+- [History](tests/ui_eq_history.py) and [blind comparison](tests/ui_blind.py) regressions reproduced the original failures and passed with the fixes. Exercise both output directions. Interrupt a trial by changing volume, close it, then verify recovery to the selected preset even after Apply changed the selection.
+- [Timing tests](tests/ui_eq_timing.py) verified dispatch before the final redraw in English and Turkish. The [preview](reports/timing-28.png) shows synthetic data. For each output, record the sample count, median, p95 and failure counts from **Activity → Audio → Live EQ** under the same network conditions. Compare audible changes using an independent recording.
+- Actual phone installation, real X8 playback and a ChatGPT session connected to the external MCP host still need separate checks. Confirm [draft review](tests/ui_eq_assist.py) and manual restoration on the device before drawing conclusions from listening.
+
 ## v0.27.0 · EQ Studio · 20 December 2026
 
 The target package is `com.talha252.x8monitor`, version code 2700. Verify the [separate app](HANDOVER.md#separate-android-build) against the [v0.26.0 signer](reports/Android-v0.26.0.md). The original app and its v0.24.1 update feed stay independent.
@@ -127,7 +137,7 @@ These steps reproduce **v0.24.1 only**. Use the [matching release revision](andr
 | Device check | What counts as evidence |
 | --- | --- |
 | Original app | App updates reports 0.24.1 after Android completes installation. Reopen and check the saved unit, language, original connection and widget. |
-| In-place upgrade | Update v0.26.0 to v0.27.0. Check the existing library and widget, **Check on launch**, the reported GitHub version, a manual refresh and the off switch. |
+| In-place upgrade | Update v0.27.0 to v0.28.0. Check the existing library and widget, **Check on launch**, the reported GitHub version, a manual refresh and the off switch. |
 | Audio rack | Test permission denial and retry, the active mic route, a quiet room, steady reference sound, clipping, screen lock and switching to another app. Check the approximate calibrated level at several levels against the same external meter. |
 | Continuous dial | At low listening level, turn in both directions and lift. Verify the X8 follows verified steps and stops. Check display and control after losing and regaining the network. |
 | Offline lesson | Open the book over an unsaved draft, finish or close, and check the draft survived with Live off. Check the phone keyboard and real font size. |

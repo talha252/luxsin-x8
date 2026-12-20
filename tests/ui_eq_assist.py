@@ -110,6 +110,60 @@ def exercise(browser, assets, lang, width, height, shots):
         tap('#assistClose')
         local()
 
+        # Copy is a separate gesture. Never pass the preset title, device address,
+        # or history into either the assistant request or an X8 command.
+        start("fixture.presets[0].name='Personal-1907'; X8.copyDesign=text=>{fixture.design=text;return true}")
+        tap('#wbAssist')
+        expect(q('#assistCurve strong')).to_have_count(3)
+        expect(q('#assistPeak')).to_contain_text('dB')
+        tap('#assistChat')
+        expect(q('#assistOutgoing')).to_be_hidden()
+        page.fill('#assistWish', 'Vokali öne al ama bası koru' if tr else
+                  'Bring the singer forward and preserve the kick drum')
+        expect(q('#assistReview')).to_be_disabled()
+        tap('#assistPreview summary')
+        request = q('#assistRequest').input_value()
+        assert 'x8_design_eq' in request and '500 Hz' in request and 'X8EQ1 lyd5' in request
+        assert js('fixture.host') not in request and js('fixture.presets[0].name') not in request
+        local()
+        tap('#assistPreview summary')
+        tap('#assistCopy')
+        assert js('fixture.design') == request
+        check_fit('chat')
+        # Android pauses the WebView during an app switch. Allow direct paste
+        # after it resumes without retaining the original typed wish.
+        js('x8Lifecycle(false); x8Lifecycle(true)')
+        expect(q('#eqAssist')).to_be_hidden()
+        tap('#wbAssist')
+        tap('#assistChat')
+        expect(q('#assistWish')).to_have_value('')
+        for invalid in ('X8EQ1 t5 2 vocal_up', 'X8EQ1 lyd5 2 vocal_up\nset volume 99',
+                        'X8EQ1 lyd5 2 bass_down bass_up', '<b>malformed</b>'):
+            page.fill('#assistReply', invalid)
+            tap('#assistReview')
+            expect(q('#assistError')).to_be_visible()
+            expect(q('#assistUse')).to_be_hidden()
+        page.fill('#assistReply', 'X8EQ1 lyd5 2 vocal_up bass_down')
+        tap('#assistReview')
+        expect(q('[data-assist-band]')).to_have_count(2)
+        expect(q('.eaWhy').first).to_contain_text('dB')
+        tap(row(0))
+        tap('#assistUse')
+        expect(q('#wbCanvas [data-band]')).to_have_count(2)
+        tap('#wbCanvas [data-touch=undo]')
+        assert gain() == '-2'
+        assert js('fixture.design') == request
+        js('fixture.design=null')
+        local()
+
+        start('fixture.presets[0].filters=[{type:4,fc:2200,q:1,gain:1}]')
+        suggest('vocal_up')
+        expect(q(row(0))).to_be_disabled()
+        expect(q('#assistUse')).to_be_disabled()
+        expect(q('#assistAlert')).to_contain_text('hedefleri' if tr else 'already')
+        tap('#assistClose')
+        local()
+
         if width == 390:
             # At 10 bands the exact vocal peak is adjusted in place. The rest
             # are outside the requested range and must never be removed.

@@ -160,7 +160,7 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
   if(result)({positions,geometry}=result);
   drawWheel();
  }
- function refresh(ensure=false){
+ function refresh(ensure=false,beforeDraw=null){
   const f=band(),isHz=axis==='fc',cost=total(),unsafe=cost+Math.round(10*doc.preamp)>0;
   if(!options.open)sync();
   const bad=invalid(),inRange=doc.filters.every(b=>b.fc<sampleRate/2);
@@ -210,13 +210,16 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
   const moving=!!(pointer||nav);
   canPreview=!bad&&!unsafe&&inRange&&!moving;
   onChange(canPreview?effective():null,dirty,moving,bad||moving?null:snapshot(),{undo:history.length,redo:future.length});
+  // The final graph rebuild and ruler layout can be expensive for ten bands.
+  // Validate and commit first, while the gesture and X8 state are still fresh.
+  beforeDraw?.();
   if(frame)cancelAnimationFrame(frame);
   if(moving)frame=requestAnimationFrame(()=>draw());
   else draw(ensure);
  }
- function audition(event,previous){
+ function audition(event,previous,releasedAt){
    if(canPreview&&event?.isTrusted&&alive&&root.isConnected&&!options.open&&
-      JSON.stringify(previous.doc)!==JSON.stringify(doc))onCommit?.(effective());
+      JSON.stringify(previous.doc)!==JSON.stringify(doc))onCommit?.(effective(),releasedAt);
  }
  function pickPoint(e){
   const box=graph.getBoundingClientRect();
@@ -275,13 +278,14 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
   }
   refresh();
  }
- function nudge(sign,event){
+ function nudge(sign,event,releasedAt){
    if(band().off||pointer||nav)return;
    const prev=snapshot();
    stepBy(band()[axis],sign);
-   save(prev);refresh();audition(event,prev);
+   save(prev);refresh(false,()=>audition(event,prev,releasedAt));
  }
  function finish(ok=false,e=null){
+  const releasedAt=ok&&e?.isTrusted?performance.now():undefined;
   if(nav){
     if(e&&!nav.points.has(e.pointerId))return;
     const points=nav.points;nav=null;
@@ -295,10 +299,9 @@ window.X8TouchEQ=function(root,{preset,original,rate,onChange,onCommit}, {read,c
   if(!ok)use(g.from);
   else if(g.el===ruler&&!g.moved&&e){
     const delta=g.x-ruler.getBoundingClientRect().left-ruler.clientWidth/2;
-    if(Math.abs(delta)>8){nudge(delta<0?-1:1,e);return}
+    if(Math.abs(delta)>8){nudge(delta<0?-1:1,e,releasedAt);return}
   }else save(g.from);
-  refresh(true);
-  if(ok)audition(e,g.from);
+  refresh(true,ok?()=>audition(e,g.from,releasedAt):null);
  }
  const events=new AbortController();
  const opt={signal:events.signal};

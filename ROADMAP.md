@@ -6,7 +6,7 @@ Plan reviewed 20 December 2026. Android and the offline firmware lab have indepe
 
 ## Android · X8 Monitor
 
-X8 Monitor v0.27.0 (2700) shares `com.talha252.x8monitor` with [v0.26.0](reports/Android-v0.26.0.md) and [v0.25.0](reports/Android-v0.25.0.md). Make one manual in-place upgrade from v0.25.0. Later updates use [checks when the app opens](GUIDE.md#app-updates) and Android approval. The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at [v0.24.1](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). See [build and signing](HANDOVER.md#separate-android-build) and [library migration](android/docs/MIGRATION.md).
+X8 Monitor v0.28.0 (2800) shares `com.talha252.x8monitor` with [v0.27.0](https://github.com/talha252/luxsin-x8/releases/tag/v0.27.0), [v0.26.0](reports/Android-v0.26.0.md) and [v0.25.0](reports/Android-v0.25.0.md). Make one manual in-place upgrade from v0.25.0. Later updates use [checks when the app opens](GUIDE.md#app-updates) and Android approval. The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at [v0.24.1](https://github.com/talha252/luxsin-x8/actions/runs/50325280738). See [build and signing](HANDOVER.md#separate-android-build) and [library migration](android/docs/MIGRATION.md).
 
 | Milestone | Goal | Evidence to collect |
 | --- | --- | --- |
@@ -14,7 +14,8 @@ X8 Monitor v0.27.0 (2700) shares `com.talha252.x8monitor` with [v0.26.0](reports
 | v0.25.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0) | Simplify EQ, recover from lost connections and run alongside the original app. | [Signed download verified](reports/Android-v0.25.0.md). Confirm library transfer and [device checks](#honor-and-x8-regression-checks). |
 | v0.26.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.26.0) | Meter phone mic input, simplify settings, remove app volume locks and check updates when the app opens. | [Signed package and public feed verified](reports/Android-v0.26.0.md). Check phone calibration and gesture response. |
 | v0.27.0 · [EQ Studio](android/releases/v0.27.0.md) | Bring presets, precision editing and AI together. Compare edits by ear. | [Test status](QA.md), [release record](CHANGELOG.md), listening checks and in-place upgrade from v0.26.0. |
-| v0.28 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
+| v0.28.0 · [AI EQ Assistant](android/releases/v0.28.0.md) | Review edits against the current curve, fix interrupted comparisons and draft isolation, and shorten Live dispatch. | [Checks](QA.md), control timings by phase and a separate listening test. |
+| v0.29 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
 
 ### v0.24.1 · Maintenance and EQ tutorial
 
@@ -55,7 +56,14 @@ The [Studio workflow](GUIDE.md#edit-and-apply-eq) keeps the X8 selection, local 
 
 **Further listening work.** Measure time from finger release to request, reply and readback separately on a real X8. Report sample count, median, tail latency, lost replies and mismatches. Measuring audible latency needs an independent audio capture. Explore opt-in preference suggestions only after validating results across repeated trials. Keep device writes under listener control.
 
-### v0.28 · Proposed LYD 5 room correction
+### v0.28.0 · AI EQ Assistant and Live EQ
+
+- [Inspect the current curve](android/docs/ai-recommendations.md). Account for output, overlap, disabled bands and available trim. Explain proposed changes, accept a subset and undo together.
+- Keep [ChatGPT](mcp/README.md#ask-chatgpt-about-an-existing-draft) optional. Review what leaves the phone. Recalculate the returned goals against the current draft and require a separate playback action.
+- Keep imported history bound to its output. Cancel a blind trial after a volume change and require explicit recovery for an unconfirmed preview.
+- Dispatch validated Live changes before the final redraw. Use [Activity → Audio → Live EQ](GUIDE.md#live-eq) to collect control timings. Compare the same edits on both outputs and keep hardware observations separate from simulation.
+
+### v0.29 · Proposed LYD 5 room correction
 
 Use repeated measurements at the listening position to identify bass peaks, compare a proposed correction and measure the result. The existing Room importer is the starting point. Multi-position fitting and guided remeasurement remain future work.
 
@@ -117,7 +125,7 @@ Run the relevant cases after the automated checks. Keep listening levels low. Pa
 | Area | What to do | Expected result |
 | --- | --- | --- |
 | First separate install | Check **App updates** for `com.talha252.x8monitor`. [Move the library](android/docs/MIGRATION.md) from v0.24.1 and restart both installations. | The original data stays available. Compare recipes, votes and traces. Set up the new app’s connection, preferences and widget separately. |
-| In-place upgrade | Use v0.26.0 to check for the release, confirm installation and reopen. | Version 0.27.0 (2700) retains the existing library and preferences. No library replacement is required. |
+| In-place upgrade | Use v0.27.0 to check for the release, confirm installation and reopen. | Version 0.28.0 (2800) retains the existing library and preferences. No library replacement is required. |
 | Launch check | Check **App updates** on launch, on returning from Android settings and with **Check on launch** off. Try **Check now** and a newer release fixture. | No token, periodic polling, background updater or silent install. A newer verified build can be installed only after explicit approval. |
 | Microphone | Test Demo, decline and then grant permission, start capture, reset, switch apps and return. | The source is visible. Leaving stops capture and clears calibration. Returning never starts live input automatically. |
 | Calibration | Compare a steady sound against a nearby A-weighted reference. Change the level slightly, check drift, then end the session. | Record the difference and microphone path. Without calibration, use relative levels only. The speaker profile remains unchanged. |

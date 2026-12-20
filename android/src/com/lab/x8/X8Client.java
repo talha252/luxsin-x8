@@ -659,6 +659,26 @@ final class X8Client {
         }
     }
 
+    // The worker prepares both validated fragments once. The UI can update
+    // the widget and cache without reparsing or serializing the complete bank.
+    static final class EqReceipt {
+        final int output;
+        final String state, bank;
+        EqReceipt(Map<?,?> pair) {
+            Map<?,?> fields = (Map<?,?>) pair.get("state");
+            output = ((Number) fields.get("output")).intValue();
+            state = Json.encode(fields);
+            bank = Json.encode(pair.get("bank"));
+        }
+    }
+    private EqReceipt eqReceipt;
+    private volatile EqTiming eqTiming;
+    EqReceipt eqReceipt() { return eqReceipt; }
+    String eqTimingJson(boolean deadline) {
+        EqTiming sample = eqTiming;
+        return sample == null ? null : sample.snapshot(deadline);
+    }
+
     // No raw method, URL or command is exposed to the WebView. Sync reads status
     // and the complete bank together, including the X8's shared message counter.
     Result liveEq(String expected, BooleanSupplier stillCurrent) {
@@ -671,36 +691,53 @@ final class X8Client {
 
     Result liveEq(String expected, BooleanSupplier stillCurrent, BooleanSupplier beforeWrite,
                   Supplier<String[]> archive) {
+        return liveEqParsed(() -> PeqLive.parseRequest(expected), stillCurrent, beforeWrite,
+                archive, System::nanoTime);
+    }
+
+    Result liveEqParsed(Supplier<Map<?,?>> request, BooleanSupplier stillCurrent, BooleanSupplier beforeWrite,
+                        Supplier<String[]> archive, LongSupplier clock) {
         if (!attempted.compareAndSet(false, true)) return Result.failure("busy");
         if (paused(stillCurrent)) return Result.failure("paused");
-        if (expected == null || expected.length() > 800000) return Result.failure("invalid_data");
         PeqLive plan;
         try {
-            plan = new PeqLive(expected, archive);
+            plan = new PeqLive(request.get(), archive);
         } catch (PeqLive.Unsupported e) {
             return Result.failure("unsupported");
         } catch (IllegalArgumentException e) {
             return Result.failure("invalid_data");
         }
+        EqTiming sample = plan.temporary ? new EqTiming(clock) : null;
+        eqTiming = sample;
         Result first = request(SYNC, "sync", stillCurrent);
         if (paused(stillCurrent)) return Result.failure("paused");
-        if (!first.ok) return first;
-        if (!plan.matches(first.json, false)) return Result.failure("changed");
+        if (!first.ok || plan.matching(first.json, false) == null) {
+            if (sample != null) sample.preflight(first, false, false);
+            return first.ok ? Result.failure("changed") : first;
+        }
         if (paused(stillCurrent)) return Result.failure("paused");
-        if (!beforeWrite.getAsBoolean()) return Result.failure("backup");
+        if (!beforeWrite.getAsBoolean()) {
+            if (sample != null) sample.preflight(first, true, false);
+            return Result.failure("backup");
+        }
         if (paused(stillCurrent)) return Result.failure("paused");
 
         // Never replay a command, even after an ambiguous response. For an
         // audition there is no independent proof of the transient DSP curve.
+        byte[] form = plan.selectSlot >= 0 ? null : peqForm(plan.command);
+        if (sample != null) sample.preflight(first, true, true);
         Result ack = plan.selectSlot >= 0
                 ? request(SELECT_PEQ + plan.selectSlot, "ack", stillCurrent)
-                : request("/dev/info.cgi", "peqAck", stillCurrent, peqForm(plan.command));
+                : request("/dev/info.cgi", "peqAck", stillCurrent, form);
+        if (sample != null) sample.reply(ack);
         if (paused(stillCurrent) || "\"paused\"".equals(ack.json)) return Result.failure("paused");
         Result after = request(SYNC, "sync", stillCurrent);
         if (paused(stillCurrent)) return Result.failure("paused");
+        Map<?,?> pair = after.ok ? plan.matching(after.json, true) : null;
+        if (sample != null) sample.readback(after, pair != null);
         if (!after.ok && "\"wrong_device\"".equals(after.json)) return after;
-        if (!after.ok || (plan.temporary && !ack.ok) || !plan.matches(after.json, true))
-            return Result.failure("unconfirmed");
+        if (pair == null || (plan.temporary && !ack.ok)) return Result.failure("unconfirmed");
+        eqReceipt = new EqReceipt(pair);
         return after;
     }
 

@@ -4,10 +4,18 @@
 
 Choose **EQ Studio → Edit → AI EQ** to adjust your current copy. Type a short English or Turkish request, or select up to four compatible goals. Tap **Review changes** and try **Gentle**, **Standard** or **Strong**. The [local model](../../docs/intent-model.md) recognizes ten goals. It receives no audio. The [suggestion tool](../assets/eq-assist.js) has no X8 command path.
 
+The [assistant](../assets/eq-advisor.js) shows filter gain at 120 Hz, 2.2 kHz for LYD 5 or 2.4 kHz for T5, and 8 kHz. It also shows the peak before preamp. These are modeled values. The assistant compares the active filters to the chosen profile at five frequencies across half an octave around each target. Overlapping filters count together. A partly covered goal can get a smaller adjustment, while an already covered goal can be skipped. Choosing the same goal again does not guarantee an additional boost.
+
 1. Review the proposed filter changes. A matching active peak keeps its frequency and Q while the suggested gain change is added to its gain. Shelves and bypassed filters are left alone.
 2. New suggestions can use free space or replace a neutral peak. When space is tight, an existing broad peak with Q at most 2 and within a quarter octave of the target can receive the adjustment. Confirm the displayed band and frequency. Deselecting one change leaves the other destinations fixed.
 3. Compare the two filter shapes before preamp. The app retains the original trim or lowers it to cover the conservative headroom requirement. If bands, gain, rate or trim exceed the [limits](transport.md#live-eq), deselect a row or reduce the strength.
 4. Tap **Use in draft** to apply the selected edits and trim in one local undo step. Live stays off. **B Edited** auditions the result separately. Use **History** to save a named snapshot or **Apply on X8** to review a device change.
+
+## Ask ChatGPT for a second opinion
+
+Use [ChatGPT → View request](../../reports/chatgpt-28.png) to review what you will copy. The app includes the numerical draft, profile, rate and request. It omits preset names, identifiers, history and audio. Check the details you typed yourself. Only paste what you want to share.
+
+The [optional MCP exchange](../../mcp/README.md#ask-chatgpt-about-an-existing-draft) returns a single recipe line. For example, `X8EQ1 lyd5 2 vocal_up bass_down` requests clearer vocals and less bass at Standard for LYD 5. **Review reply** accepts only a matching profile, a valid strength and compatible goals. The phone calculates the new bands locally and runs the same review as **On device**. The reply cannot send X8 commands.
 
 ## Design a separate recipe
 
