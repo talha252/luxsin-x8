@@ -11,7 +11,7 @@ The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at 
 | Milestone | Goal | Evidence to collect |
 | --- | --- | --- |
 | v0.24.1 · Published | Teach the existing EQ workflow and check the full app before expanding it. | [Quality checks](QA.md), reproducible examples, signed artifact checks for release. |
-| v0.25.0 · Separate Android app | Simplify EQ, recover from lost connections and run alongside the original app. | [Gesture tests](tests/ui_touch_eq.py), network and package isolation, owner signing, library transfer and [device checks](#honor-and-x8-regression-checks). |
+| v0.25.0 · [Published](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0) | Simplify EQ, recover from lost connections and run alongside the original app. | [Signed download verified](reports/Android-v0.25.0.md). Confirm library transfer and [device checks](#honor-and-x8-regression-checks). |
 | v0.26 · Proposed | Suggest explainable edits and learn from blind comparisons. | Reversible drafts, comparison integrity and independent listening histories. |
 | v0.27 · Proposed | Measure and correct repeated LYD 5 bass peaks. | Paired measurements, a conservative draft and a fresh measurement after applying it. |
 
@@ -30,7 +30,7 @@ The [original feed](distribution/android/stable.json) for `com.lab.x8` stays at 
 - [Editor](reports/eq-editor-25.png). Tap one of the numbered bands, then drag the point or swipe over empty graph space. Lock the first direction to gain or frequency. Make one undo step per completed gesture and roll back on interruption. The fine ruler changes gain by 0.1 dB or frequency by 1 Hz.
 - [Practice](docs/EQ-Tutorial.md). Reuse the editor in a silent, disposable lesson in English or Turkish. Keep Q, filter type, preamp and band actions in **More**. The headroom fix above 15 dB requires review before reducing boosts in the copy.
 - [Connection recovery from PR #2](https://github.com/talha252/luxsin-x8/pull/2). Check local Wi-Fi while mobile data is active, VPN routing, failed reads, a changed IP and a page restart. Verify **Retry**, **Find X8**, identity checks, no repeated writes and the limited diagnostics note.
-- **Separate package.** Run [checks](QA.md) against the combined source and unsigned APK. After owner approval, verify the signed bytes and package, then test migration alongside the original app. Keep the legacy approval, feed and release evidence intact.
+- **Separate package.** The signed package passed [release checks](reports/Android-v0.25.0.md). Test migration alongside the original app. Keep the legacy approval, feed and release evidence intact.
 
 ### Precision editing follow-up proposals
 

@@ -4,9 +4,9 @@
 
 ## Resume work
 
-**20 December 2026 · X8 Monitor v0.25.0 (2500)** The [preset browser](reports/eq-home-25.png), [touch editor](reports/eq-editor-25.png) and [practice guide](docs/EQ-Tutorial.md) describe this version. The original approval, distribution build report and update feed still describe v0.24.1.
+**20 December 2026 · X8 Monitor v0.25.0 (2500) is [published](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0).** The [preset browser](reports/eq-home-25.png), [touch editor](reports/eq-editor-25.png) and [practice guide](docs/EQ-Tutorial.md) describe this version. The original approval, distribution build report and update feed still describe v0.24.1.
 
-**Source.** This version combines the [visualizer](https://github.com/talha252/luxsin-x8/pull/1), touch EQ, [network and screen recovery](https://github.com/talha252/luxsin-x8/pull/2) and separate Android package. The [earlier test APK](QA.md#earlier-eq-and-visualizer-test) predates the package and recovery work. See [combined build results](QA.md#combined-build-results) for the unsigned checks. Repeat the release checks on the signed file.
+**Source.** This version combines the [visualizer](https://github.com/talha252/luxsin-x8/pull/1), touch EQ, [network and screen recovery](https://github.com/talha252/luxsin-x8/pull/2) and separate Android package. The [earlier test APK](QA.md#earlier-eq-and-visualizer-test) predates the package and recovery work. See the [release report](reports/Android-v0.25.0.md) for the signed download and [QA](QA.md#combined-build-results) for build checks. Next, confirm migration and playback on the phone and the X8.
 
 **Separate installation.** Use `--side-by-side` for `com.talha252.x8monitor`. It has manual updates, a distinct provider and independent storage. [Owner signing](android/BUILD.md#manual-release-build) runs in a protected environment after review. Keep the original `com.lab.x8` installation and [back up its library](android/docs/MIGRATION.md). Keep the original release files unchanged.
 

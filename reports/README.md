@@ -2,7 +2,9 @@
 
 [Quality report](../QA.md) · [EQ tutorial](../docs/EQ-Tutorial.md) · [Release history](../CHANGELOG.md) · [Original feed](../distribution/android/stable.json)
 
-For the **v0.25.0 EQ interface**, see [EQ presets](eq-home-25.png), the [editor](eq-editor-25.png), [practice in English](practice-25.png) and [Turkish](practice-tr-25.png), and the headroom step in [English](headroom-25.png) and [Turkish](headroom-tr-25.png). These browser captures use synthetic data from the [earlier EQ and visualizer test](../QA.md#earlier-eq-and-visualizer-test). They illustrate the interface only. See [combined checks](../QA.md#checks-for-the-combined-build) for the separate `com.talha252.x8monitor` build with network recovery. Its signing, installation and hardware behavior have separate evidence requirements.
+Open the [v0.25.0 release report](Android-v0.25.0.md) for the signed APK digest, certificate, source and original feed checks.
+
+For the **v0.25.0 EQ interface**, see [EQ presets](eq-home-25.png), the [editor](eq-editor-25.png), [practice in English](practice-25.png) and [Turkish](practice-tr-25.png), and the headroom step in [English](headroom-25.png) and [Turkish](headroom-tr-25.png). These browser captures use synthetic data from the [earlier EQ and visualizer test](../QA.md#earlier-eq-and-visualizer-test). They illustrate the interface only. See [combined checks](../QA.md#checks-for-the-combined-build) for the separate `com.talha252.x8monitor` build with network recovery. Physical phone and X8 checks remain open.
 
 For **v0.24.1**, start with the [APK report](apk.txt), [approved candidate](../android/approved.json) and [checksums](SHA256SUMS). Run `sha256sum -c reports/SHA256SUMS` from the repository root. The list covers the exact signed APK, approval, report and 16 screenshots. The last two entries retain the old v0.19.0 APK and v0.7.0 simulator hashes with corrected paths. The stable pointer is intentionally verified separately because promotion follows candidate validation.
 

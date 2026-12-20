@@ -2,9 +2,11 @@
 
 ## v0.25.0 · Separate Android app · 20 December 2026
 
-**Source checks.** The combined source targets `com.talha252.x8monitor` with version code 2500 and manual updates. It combines the touch editor and visualizer with [PR #2 recovery](https://github.com/talha252/luxsin-x8/pull/2) and the separate package. The earlier EQ test results below apply only to their recorded APK. The [original feed](distribution/android/stable.json), [approval](android/approved.json) and [build report](reports/apk.txt) remain at v0.24.1.
+**[Published on GitHub](https://github.com/talha252/luxsin-x8/releases/tag/v0.25.0).** See [signed APK verification](reports/Android-v0.25.0.md) for the exact digest, signing certificate and release run. The combined source targets `com.talha252.x8monitor` with version code 2500 and manual updates. It combines the touch editor and visualizer with [PR #2 recovery](https://github.com/talha252/luxsin-x8/pull/2) and the separate package. The earlier EQ test results below apply only to their recorded APK. The [original feed](distribution/android/stable.json), [approval](android/approved.json) and [build report](reports/apk.txt) remain at v0.24.1.
 
 ### Combined build results
+
+**Public APK.** The offline browser run verified all 70 assets against the tagged source. With five workers, 32 of 33 suites passed. In the English 390 × 844 seat-calibration case, `ui_level` timed out after 4.2 seconds while **Use reading** was disabled. The entire suite passed all 22 cases in isolation using the same signed download, unchanged test code and the same timeouts. The cause of the first timeout is unconfirmed. Check seat calibration on the phone.
 
 The local unsigned APK was 727,955 bytes with SHA-256 `3dc98aca44136cac07b435674c721ae89776646040e34bbd4cd81703c0151379`. All 70 assets matched. The package, launcher, provider and alignment checks passed. This digest identifies this unsigned file only.
 
@@ -23,7 +25,7 @@ The project and host checks passed, along with 22 native Java suites, the startu
 
 ### Earlier EQ and visualizer test
 
-The [preset browser](reports/eq-home-25.png), [editor](reports/eq-editor-25.png) and [lesson](docs/EQ-Tutorial.md) were exercised with simulated devices. A test-only signing identity allowed local validation. The distribution check rejected this identity as expected. Keep the existing installation and feed. No APK accompanies the source changes.
+The [preset browser](reports/eq-home-25.png), [editor](reports/eq-editor-25.png) and [lesson](docs/EQ-Tutorial.md) were exercised with simulated devices. A test-only signing identity allowed local validation. The distribution check rejected this identity as expected. Keep the existing installation and feed. The GitHub release uses a different certificate and Android identity.
 
 | Check | Result |
 | --- | --- |
@@ -81,7 +83,7 @@ The earlier test build used a temporary certificate for the original application
 
 ## Reproduce from the repository root
 
-These steps reproduce **v0.24.1 only**. Use the [matching release revision](android/BUILD.md#original-distribution). The current candidate has different source assets and no original-feed approval. For the side-by-side build use [the combined checks](#checks-for-the-combined-build).
+These steps reproduce **v0.24.1 only**. Use the [matching release revision](android/BUILD.md#original-distribution). The separate v0.25.0 app has different assets and its own signing identity. For the side-by-side build use [the combined checks](#checks-for-the-combined-build).
 
 1. Use the [build prerequisites](android/BUILD.md) and a disposable copy for generated lab targets. Run `make -B -j2 check` and `make arm`. For lab rebuilds follow [the guide](GUIDE.md#reproducing-the-checks). Keep the documented packaged simulator unless intentionally updating it.
 2. Run `python3 tests/check_project.py`. Use `--release candidate` after the signed APK and approval are staged, then `--release stable` after receiving the promoted feed. Run `sha256sum -c reports/SHA256SUMS` independently.
