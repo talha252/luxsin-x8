@@ -72,10 +72,10 @@
     dsp_enable:()=>['Bypass',t('Active','Etkin')]
   };
   const values=k=>options[k]?.()||(toggle(k)?onOff():null);
-  // Order and names follow the X8 manual, page 13.
-  const effects=()=>[t('Classical','Klasik'),t('Dance','Dans'),'Pop','Reggae',t('Live','Canlı'),'Rock',
-    t('Soft','Yumuşak'),t('Electronic','Elektronik'),t('Club','Kulüp'),t('All bass','Tam bas'),
-    t('All treble','Tam tiz'),t('Headphone','Kulaklık'),t('Hall','Salon'),t('Party','Parti'),'Ska','Chill'];
+  // Order and names follow the X8 firmware (1.0.31.0 and 1.0.34.0).
+  const effects=()=>[t('Classical','Klasik'),t('Dance','Dans'),t('Popular','Pop'),'Reggae',t('Live','Canlı'),'Rock',
+    t('Soft','Yumuşak'),t('Electronic','Elektronik'),t('Club','Kulüp'),t('Full bass','Tam bas'),
+    t('Full treble','Tam tiz'),t('Headphone','Kulaklık'),t('Hall','Salon'),t('Party','Parti'),'Ska','Slow rock'];
   const title=k=>({
     input:t('Input','Giriş'),output:t('Output','Çıkış'),bt_next:t('Skip track','Parça değiştir'),bt_play:t('Play / pause','Çal / duraklat'),
     screenLight:t('Screen brightness','Ekran parlaklığı'),buttonLight:t('Knob light','Düğme ışığı'),

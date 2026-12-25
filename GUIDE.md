@@ -245,7 +245,7 @@ Open **Activity → Device → Tools** while connected. [Example](reports/tools-
 
 ## Sound presets
 
-Open **Overview → Presets** and tap a style. The X8 firmware holds sixteen: Classical, Dance, Pop, Reggae, Live, Rock, Soft, Electronic, Club, All bass, All treble, Headphone, Hall, Party, Ska and Chill. The first screen shows seven and **More** shows the rest. **Off** turns the style off.
+Open **Overview → Presets** and tap a style. The X8 firmware holds sixteen: Classical, Dance, Popular, Reggae, Live, Rock, Soft, Electronic, Club, Full bass, Full treble, Headphone, Hall, Party, Ska and Slow rock. The first screen shows seven and **More** shows the rest. **Off** turns the style off.
 
 - The highlighted tile is the one the X8 reports. The app checks every change and never retries one by itself.
 - A style uses the X8 **Effect** setting. Your EQ presets stay as they are, so an active PEQ curve still applies on top. Loudness can change.
