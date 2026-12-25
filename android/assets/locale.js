@@ -236,7 +236,7 @@ window.X8Locale=(()=>{
     'Clear narration':'Net anlatım','Fuller chants and claps':'Canlı tezahürat ve alkış','Vocals with natural warmth':'Doğal ve net vokaller',
     'Modeled response. Drag to inspect.':'Tahmini frekans yanıtı. İncelemek için sürükleyin.',
     'Details':'Ayrıntılar','Custom EQ':'Özel EQ','Fewer details':'Ayrıntıları gizle',
-    'Modes':'Modlar','Listening modes':'Dinleme modları',
+    'Listening modes':'Dinleme modları',
     'Live A/B':'Canlı A/B',
     'A preview may be active. EQ Studio → Live A/B → Hear A':'Önizleme açık olabilir. EQ Stüdyosu → Canlı A/B → A’yı dinle',
     '0.28.0 · AI EQ Assistant':'0.28.0 · YZ EQ Asistanı',

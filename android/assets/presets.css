@@ -1,0 +1,32 @@
+#presetPicker{color:var(--text);background:linear-gradient(160deg,#20262d,#13171c 47%);border:1px solid #394149;border-radius:23px;padding:13px 16px 12px;box-shadow:0 18px 64px #0009;width:min(94vw,440px);max-width:96vw;max-height:96vh;overscroll-behavior:contain}
+#presetPicker::backdrop{background:#06090dc9}
+#presetPicker button{font-size:14px;color:var(--gold);min-height:48px}
+#presetPicker button:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+#presetMessage{min-height:2.8em;margin:4px 0 8px;font-size:14px;line-height:1.4;color:#b2bac3}
+#presetMessage.warning{color:var(--gold)}
+#presetTiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#presetPicker #presetTiles button{min-height:60px;padding:4px;border-radius:15px;background:#212830;border:1px solid #343c45;color:var(--text);font-size:17px;font-weight:590}
+#presetPicker #presetTiles button[aria-pressed=true]{background:#1b3431;border-color:var(--mint);color:var(--mint);opacity:1}
+#presetPicker #presetTiles button.pending{background:#30281e;border-color:var(--gold);color:var(--gold);opacity:1}
+/* All seventeen tiles still fit on one phone screen. */
+#presetTiles:has(:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))}
+#presetPicker #presetTiles:has(:nth-child(9)) button{font-size:14px;min-height:52px}
+.presetFooter{margin-top:8px}
+.presetFooter button{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.presetFooter #presetModes{margin-left:auto}
+.presetFooter .i{width:16px;height:16px}
+@media(max-height:600px){
+ #presetPicker{padding:6px 14px}
+ #presetMessage{margin:0 0 4px}
+ #presetPicker #presetTiles:has(:nth-child(9)) button{min-height:48px}
+ #presetTiles{gap:6px}
+}
+@media(max-height:465px){
+ #presetPicker{width:min(96vw,720px)}
+ #presetMessage{min-height:1.4em}
+ #presetTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #presetTiles:has(:nth-child(9)){grid-template-columns:repeat(6,minmax(0,1fr))}
+ #presetPicker #presetTiles:has(:nth-child(9)) button{font-size:13px}
+ .presetFooter{margin-top:2px}
+}
+@media(max-width:370px){#presetPicker .presetFooter button{font-size:12px;padding-inline:4px}}

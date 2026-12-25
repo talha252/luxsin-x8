@@ -78,7 +78,8 @@ With [X8 dB](GUIDE.md#dial-units), the large number follows the X8 display. **�
 | Adjust tone, loudness, width, crossfeed or lighting | [Overview → Controls](GUIDE.md#x8-controls) |
 | Compare a draft with the X8 and prior A/B choices | [AI EQ recommendations](android/docs/ai-recommendations.md) |
 | Link the LYD 5 estimate to a measured seat level | [Listening level → At seat](android/docs/levels.md#link-a-measured-lyd-5-level) |
-| Switch Speech, Stadium or Music on the X8 | [Overview → Modes](GUIDE.md#listening-modes) |
+| Pick a built-in X8 sound style with one tap | [Overview → Presets](GUIDE.md#sound-presets) |
+| Switch Speech, Stadium or Music on the X8 | [Overview → Presets → Speech · Stadium · Music](GUIDE.md#listening-modes) |
 | Check dial response time and processing | [Activity → Audio](GUIDE.md#dial-timing) |
 | Use the volume dial while the phone is locked | [Live → Lock screen dial → Open dial](GUIDE.md#lock-screen-dial) |
 | Apply a draft or a missing mode directly | [AI EQ → Apply on X8](GUIDE.md#listening-presets) |

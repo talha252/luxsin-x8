@@ -243,9 +243,17 @@ Open **Activity → Device → Tools** while connected. [Example](reports/tools-
 - **Public file** retrieves a single known filename up to 8 MiB. Use letters A–Z, digits, spaces, hyphens, underscores or dots. Choose the destination in Android. The app never opens the file.
 - **Change counter** is a separate test for other controllers. **Review test → Send once** deliberately increments the counter. The normal **Run check** stays read-only.
 
+## Sound presets
+
+Open **Overview → Presets** and tap a style. The X8 firmware holds sixteen: Classical, Dance, Pop, Reggae, Live, Rock, Soft, Electronic, Club, All bass, All treble, Headphone, Hall, Party, Ska and Chill. The first screen shows seven and **More** shows the rest. **Off** turns the style off.
+
+- The highlighted tile is the one the X8 reports. The app checks every change and never retries one by itself.
+- A style uses the X8 **Effect** setting. Your EQ presets stay as they are, so an active PEQ curve still applies on top. Loudness can change.
+- Styles need headphones or variable XLR, active DSP and PCM up to 192 kHz.
+
 ## Listening modes
 
-With the X8 connected, open **Overview → Modes**. Use **Speech** for YouTube narration, **Stadium** for more crowd energy during football or **Music** for balanced vocals. XLR uses the LYD 5 profiles and headphones use the T5 profiles. Check the actual equipment plugged in before switching. Start at a low level.
+With the X8 connected, open **Overview → Presets → Speech · Stadium · Music**. Use **Speech** for YouTube narration, **Stadium** for more crowd energy during football or **Music** for balanced vocals. XLR uses the LYD 5 profiles and headphones use the T5 profiles. Check the actual equipment plugged in before switching. Start at a low level.
 
 - **Switch** selects a saved X8 preset with the matching filters and manual preamp. Loudness can change. The app checks the result. **Undo** returns to the previous preset while the relevant readings and slots still match.
 - If the mode is missing, tap **Apply on X8** to [review the proposed preset](#listening-presets). **Create & apply** saves the curve in a new slot, selects it and verifies the result. Tap **Done** to return to Modes.
@@ -397,7 +405,7 @@ In a preview, check **Suggested** for the strength, the matching A/B results and
 
 Choose **AI EQ → LYD 5** for variable XLR or **T5** for headphones. Tap **Speech**, **Stadium** or **Music**. **Start here** marks the suggested strength. **Details** shows the listening tip and manual preamp. **Custom EQ** returns to your request.
 
-1. With a live X8, tap **Apply on X8**. Check the output, current preset and proposed preset. The same action appears for missing presets under **Overview → Modes**.
+1. With a live X8, tap **Apply on X8**. Check the output, current preset and proposed preset. The same action appears for missing presets under **Overview → Presets → Speech · Stadium · Music**.
 2. Tap **Select on X8** to reuse a preset whose filters and manual preamp match. If it is already selected, no switch is needed. With no match, tap **Create & apply**. The app chooses an unused name and leaves existing presets intact. If the bank is full, back it up and [manage the 50 slots](#manage-x8-presets) first.
 3. Keep the review open until the app verifies the saved curve and selection on the X8. If PEQ is off, tap **Enable PEQ** separately. A verified selection can still be bypassed. Check DSP and the audio format if you cannot hear a change.
 

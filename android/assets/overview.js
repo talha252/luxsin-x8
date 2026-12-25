@@ -122,13 +122,13 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
       '<div class="meta"><span>'+esc(presetData)+'</span>'+
       (load?'<button id="loadCurve" '+(disabled?'disabled':'')+'>'+icon('refresh')+(v.eqError?'Retry':'Load curve')+'</button>':
       model&&Number.isFinite(gain)?'<span>'+(preset.autoPre===1?'Auto preamp ':'Preamp ')+(gain>0?'+':'')+gain+' dB</span>':'')+'</div>'+
-      '<div class="eqActions'+(actions.modes&&!v.demo?' withModes':'')+'">'+
-      (actions.modes&&!v.demo?'<button id="quickModes" aria-haspopup="dialog">'+icon('waves')+'Modes</button>':'')+
+      '<div class="eqActions'+(actions.presets?' withPresets':'')+'">'+
+      (actions.presets?'<button id="quickPresets" aria-haspopup="dialog">'+icon('song')+'Presets</button>':'')+
       '<button id="quickEdit" aria-haspopup="dialog">'+icon('editCurve')+'Edit EQ</button>'+
       '<button id="quickStudio">'+icon('spark')+'AI EQ</button></div>';
     $('peqLink').onclick=actions.bank;
     if($('openCurve'))$('openCurve').onclick=actions.edit;
-    if($('quickModes'))$('quickModes').onclick=actions.modes;
+    if($('quickPresets'))$('quickPresets').onclick=actions.presets;
     $('quickEdit').onclick=actions.edit;
     $('quickStudio').onclick=actions.studio;
     if($('loadCurve'))$('loadCurve').onclick=actions.load;
