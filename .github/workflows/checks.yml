@@ -71,3 +71,10 @@ jobs:
             echo "::endgroup::"
           done
           exit $failed
+      - name: Listening comparison suite
+        # A Node test. Reuse the driver inside the Python package so both share one Chromium.
+        if: matrix.group == 1 && !cancelled()
+        run: |
+          mkdir -p "$RUNNER_TEMP/node"
+          ln -s "$("$RUNNER_TEMP/venv/bin/python" -c 'import pathlib, playwright; print(pathlib.Path(playwright.__file__).parent / "driver/package")')" "$RUNNER_TEMP/node/playwright"
+          NODE_PATH="$RUNNER_TEMP/node" node tests/check_listen.mjs
