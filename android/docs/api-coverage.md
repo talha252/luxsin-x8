@@ -16,7 +16,7 @@ Each row gives the actual wire identifiers. The **Controls** screen reviews one 
 | Audio → Tone | `color_enable`, `color_bass_gain`, `color_mid_gain`, `color_treble_gain` | Three gains in 0.1 dB units. |
 | Audio → Loudness | `loudness_enable`, `loudness_bass_gain`, `loudness_treble_gain`, `loudness_threshold_gain` | The threshold uses the X8’s raw −40 to 0 scale. |
 | Audio → Stereo | `width_enable`, `width_value`, `crossfeed_enable`, `crossfeed_value` | Width 0–100. Crossfeed uses the three documented headphone presets. |
-| Audio → Effect | `effect_enable`, `effect_value` | Sixteen effect choices. Scene has no documented write. |
+| Presets, Audio → Effect | `effect_enable`, `effect_value` | Sixteen sound styles from the X8 firmware. Scene has no documented write. |
 | Controls → Input | `input`, `bt_next`, `bt_play` | Select one of the six named inputs. Bluetooth transport requires the active connected source. |
 | Controls → Display | `screenLight`, `buttonLight`, `knob_breathlight`, `language`, `screenOff`, `autoHome`, `sleep` | The language setting affects the X8 display. |
 | Display → RGB | `led_enable`, `led_red`, `led_green`, `led_blue` | Preview the color and apply one channel at a time. |

@@ -23,7 +23,7 @@ window.X8Modes=function({$,ui,icon,format,guide,bank}){
     if(connection===ui.view()&&$('dashboard').hidden)ui.eq(false);
     connection=pressed=cache=snapshot=device=null;
     modal.close();modal.textContent='';
-    $('quickModes')?.focus({preventScroll:true});
+    $('quickPresets')?.focus({preventScroll:true});
     return true;
   }
   function renderRows(){

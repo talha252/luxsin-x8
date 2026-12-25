@@ -2,7 +2,7 @@
 
 [LYD 5 over XLR](#lyd-5-over-xlr) · [T5 3rd generation](#t5-3rd-generation) · [How to listen](#how-to-listen)
 
-Open [Overview → Modes](../GUIDE.md#listening-modes) with headphones or variable XLR selected. **Switch** selects a saved match. For a missing mode, tap **Apply on X8**, review the current and proposed presets, then tap **Create & apply**. The app saves a new preset and verifies the selection through the X8 API. If PEQ is off, enable it separately.
+Open [Overview → Presets → Speech · Stadium · Music](../GUIDE.md#listening-modes) with headphones or variable XLR selected. **Switch** selects a saved match. For a missing mode, tap **Apply on X8**, review the current and proposed presets, then tap **Create & apply**. The app saves a new preset and verifies the selection through the X8 API. If PEQ is off, enable it separately.
 
 For a different strength, open **AI EQ → LYD 5** or **T5**, then choose a preset. **Start here** marks the suggested strength. For everyday listening on the LYD 5, start with **Music · Gentle**. Open **Details** to try a different strength. For a manual adjustment, use **Edit EQ** and follow the [EQ tutorial](../docs/EQ-Tutorial.md).
 

@@ -46,7 +46,7 @@
     studio(){switchTab('studio');},
 
     controls(e,pane){if(e.isTrusted){dial.cancel();controls.open(pane);}},
-    modes(e){if(e.isTrusted){dial.cancel();modes.open();}},
+    presets(e){if(e.isTrusted){dial.cancel();presets.open();}},
     load(){ui.eq(true);}
   }});
   let probeHz=1000;
@@ -654,6 +654,7 @@
     liveEq.update(v,kind);
     controls.update(v,kind);
     modes.update(v,kind);
+    presets.update(v,kind);
     setupEQ.update(v,kind);
     workbench.update(v,kind);
     if(!v.state||kind==='pause')visualizer.undock();
@@ -724,7 +725,7 @@
     if(tutorial.back()||setupEQ.close()||workbench.back())return true;
     if(quick.close())return true;
     if(links.back()||deviceTools.close())return true;
-    if(liveEq.back()||controls.close()||modes.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
+    if(liveEq.back()||controls.close()||modes.close()||presets.close()||visualizer.back()||levels.close()||library.back()||tools.close())return true;
     if(!$('shade').hidden){hide();return true;}
     if(tab==='equalizer'&&$('eqMore')?.getAttribute('aria-expanded')==='true'){$('eqMore').click();return true;}
     if(!$('studio').hidden){
@@ -762,6 +763,7 @@
     },
     bank(){choice=null;compare.open=false;switchTab('equalizer');}
   });
+  const presets=window.X8Presets({$,ui,icon,modes:()=>modes.open()});
   const studio=window.X8Studio({
     setup:setupEQ.open,audition:liveEq.open,editCurve:workbench.open,
     chart,filterTable,stats,collection,

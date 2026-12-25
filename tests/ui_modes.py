@@ -49,7 +49,8 @@ def check(browser, assets, size, tr=False, detailed=False, shots=None):
         js("X8Locale.set('"+('tr' if tr else 'en')+"')")
         js("fixture.seed('"+device+"');"+extra+";void 0")
         page.tap('#connect')
-        page.tap('#quickModes')
+        page.tap('#quickPresets')
+        page.tap('#presetModes')
     def act(key,action):
         expect(q('#mode-'+key)).to_have_attribute('data-action',action)
     def pick(key,slot):
