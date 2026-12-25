@@ -435,6 +435,54 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     if(focus?.isConnected)focus.focus({preventScroll:true});
     owner=origin=expected=edit=selected=sources=initial=source=focus=pending=confirm=baseline=null;
   }
+  function askLeave(temporary,canRestore){
+    const leave=confirm==='close',abandon=temporary&&!canRestore;
+    say('wbQuestion',abandon?t('Preview may still be active. Leaving cannot restore the X8.',
+      'Önizleme sürüyor olabilir. Çıkış X8’i geri yükleyemez.'):
+      temporary?t('Restore the saved sound and discard edits?','Kayıtlı sese dönüp değişiklikleri sil?'):
+        t('Discard unsaved edits?','Kaydedilmemiş değişiklikler silinsin mi?'));
+    say('wbDiscard',abandon?t('Leave anyway','Yine de çık'):temporary?t('Restore & discard','Geri al ve sil'):
+      leave?t('Discard','Vazgeç'):t('Switch draft','Taslağı değiştir'));
+    $('wbDiscard').disabled=abandon&&!leave;
+  }
+  // First matching condition wins. A warning marks states that block listening.
+  function statusMessage(v,{ok,demo,temporary,unsafePreview,moved}){
+    const s=v.state;
+    let message=notice,warning=false;
+    if(pending)message=t('Checking X8…','X8 kontrol ediliyor…');
+    else if(moved){
+      warning=true;
+      message=t('Output or preset changed. Draft kept here. Reopen to start from the new selection.',
+        'Çıkış veya profil değişti. Taslak burada korunuyor. Yeni seçim için yeniden aç.');
+    }else if(!demo&&!v.live||v.eqError){
+      warning=true;message=t('X8 unavailable. Refresh before listening.','X8’e ulaşılamıyor. Dinlemeden önce yenile.');
+    }else if(!origin)message=loading?t('Reading presets…','Profiller okunuyor…'):
+      t('No readable selection. Refresh the X8.','Okunabilir seçim yok. X8’i yenile.');
+    else if(wrongProfile(v)){
+      warning=true;message=draftDevice==='t5'?
+        t('T5 draft. Local editing only on this output.','T5 taslağı. Bu çıkışta yalnızca yerel düzenleme.'):
+        t('LYD 5 draft. Local editing only on this output.','LYD 5 taslağı. Bu çıkışta yalnızca yerel düzenleme.');
+    }else if(unsafePreview){
+      warning=true;message=!play(v,selected)?
+        t('Preview unconfirmed. Check PEQ, DSP and the signal on the X8 before restoring.',
+          'Önizleme doğrulanamadı. Geri almadan önce X8’de PEQ, DSP ve sinyali kontrol et.'):
+        returned()?
+        t('Preview unconfirmed. Tap Restore to return to the saved selection.',
+          'Önizleme doğrulanamadı. Kayıtlı seçime dönmek için Geri al’a dokun.'):
+        t('Preview unconfirmed. Tap Original to restore the saved curve.',
+        'Önizleme doğrulanamadı. Kayıtlı eğri için Orijinal’e dokun.');
+    }else if(!group(s)||s.output===0&&s.dacVolumeDirect!==0){
+      warning=true;message=t('Editing only. Use variable XLR or headphones.','Yalnızca düzenleme. Değişken XLR veya kulaklık kullan.');
+    }else if(s.peqEnable!==1||!play(v,selected)||edit&&!play(v,edit)){
+      warning=true;message=s.peqEnable===0?t('Enable PEQ to preview.','Dinlemek için PEQ’yu aç.'):
+        t('Check DSP, PCM rate and band frequencies to listen.','Dinlemek için DSP, PCM hızı ve bant frekanslarını kontrol et.');
+    }else if(!ok&&!gesturing&&!v.eqLoading&&!v.busy&&!loading)message=t('Refresh to check the preset list.','Profil listesini kontrol etmek için yenile.');
+    else if(!message)message=demo?t('Silent demo · Changes stay on this phone.','Sessiz demo · Değişiklikler telefonda kalır.'):
+      temporary?t('Temporary preview. Saved presets unchanged.','Geçici önizleme. Profiller değişmedi.'):
+      live?t('Live on · Release a point to preview.','Canlı açık · Dinlemek için noktayı bırak.'):
+      t('Local draft · Tap Edited to listen.','Yerel taslak · Dinlemek için Düzenlenen’e dokun.');
+    return {message,warning};
+  }
   function guard(){
     if(!dialog.open||reviewing())return;
     const v=view(),s=v.state;
@@ -490,51 +538,10 @@ window.X8Workbench=function({$,ui,icon,collection,setup,tutorial}){
     $('wbStatus').hidden=asking;
     $('wbEnable').hidden=asking||demo||!match||temporary||wrongProfile(v)||s.peqEnable!==0;
     $('wbEnable').disabled=!ok||!ui.canEnablePeq();
-    if(asking){
-      const leave=confirm==='close',abandon=temporary&&!canRestore;
-      say('wbQuestion',abandon?t('Preview may still be active. Leaving cannot restore the X8.',
-        'Önizleme sürüyor olabilir. Çıkış X8’i geri yükleyemez.'):
-        temporary?t('Restore the saved sound and discard edits?','Kayıtlı sese dönüp değişiklikleri sil?'):
-          t('Discard unsaved edits?','Kaydedilmemiş değişiklikler silinsin mi?'));
-      say('wbDiscard',abandon?t('Leave anyway','Yine de çık'):temporary?t('Restore & discard','Geri al ve sil'):
-        leave?t('Discard','Vazgeç'):t('Switch draft','Taslağı değiştir'));
-      $('wbDiscard').disabled=abandon&&!leave;
-    }
+    if(asking)askLeave(temporary,canRestore);
     // Keep the message height stable until a drag ends.
     if(gesturing)return;
-    let message=notice,warning=false;
-    if(pending)message=t('Checking X8…','X8 kontrol ediliyor…');
-    else if(routeChanged||foreign){
-      warning=true;
-      message=t('Output or preset changed. Draft kept here. Reopen to start from the new selection.',
-        'Çıkış veya profil değişti. Taslak burada korunuyor. Yeni seçim için yeniden aç.');
-    }else if(!demo&&!v.live||v.eqError){
-      warning=true;message=t('X8 unavailable. Refresh before listening.','X8’e ulaşılamıyor. Dinlemeden önce yenile.');
-    }else if(!origin)message=loading?t('Reading presets…','Profiller okunuyor…'):
-      t('No readable selection. Refresh the X8.','Okunabilir seçim yok. X8’i yenile.');
-    else if(wrongProfile(v)){
-      warning=true;message=draftDevice==='t5'?
-        t('T5 draft. Local editing only on this output.','T5 taslağı. Bu çıkışta yalnızca yerel düzenleme.'):
-        t('LYD 5 draft. Local editing only on this output.','LYD 5 taslağı. Bu çıkışta yalnızca yerel düzenleme.');
-    }else if(unsafePreview){
-      warning=true;message=!play(v,selected)?
-        t('Preview unconfirmed. Check PEQ, DSP and the signal on the X8 before restoring.',
-          'Önizleme doğrulanamadı. Geri almadan önce X8’de PEQ, DSP ve sinyali kontrol et.'):
-        returned()?
-        t('Preview unconfirmed. Tap Restore to return to the saved selection.',
-          'Önizleme doğrulanamadı. Kayıtlı seçime dönmek için Geri al’a dokun.'):
-        t('Preview unconfirmed. Tap Original to restore the saved curve.',
-        'Önizleme doğrulanamadı. Kayıtlı eğri için Orijinal’e dokun.');
-    }else if(!group(s)||s.output===0&&s.dacVolumeDirect!==0){
-      warning=true;message=t('Editing only. Use variable XLR or headphones.','Yalnızca düzenleme. Değişken XLR veya kulaklık kullan.');
-    }else if(s.peqEnable!==1||!play(v,selected)||edit&&!play(v,edit)){
-      warning=true;message=s.peqEnable===0?t('Enable PEQ to preview.','Dinlemek için PEQ’yu aç.'):
-        t('Check DSP, PCM rate and band frequencies to listen.','Dinlemek için DSP, PCM hızı ve bant frekanslarını kontrol et.');
-    }else if(!ok&&!gesturing&&!v.eqLoading&&!v.busy&&!loading)message=t('Refresh to check the preset list.','Profil listesini kontrol etmek için yenile.');
-    else if(!message)message=demo?t('Silent demo · Changes stay on this phone.','Sessiz demo · Değişiklikler telefonda kalır.'):
-      temporary?t('Temporary preview. Saved presets unchanged.','Geçici önizleme. Profiller değişmedi.'):
-      live?t('Live on · Release a point to preview.','Canlı açık · Dinlemek için noktayı bırak.'):
-      t('Local draft · Tap Edited to listen.','Yerel taslak · Dinlemek için Düzenlenen’e dokun.');
+    const {message,warning}=statusMessage(v,{ok,demo,temporary,unsafePreview,moved:routeChanged||foreign});
     $('wbStatus').classList.toggle('wbWarn',warning);
     say('wbStatus',message);
   }

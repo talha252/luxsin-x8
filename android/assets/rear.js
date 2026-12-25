@@ -24,7 +24,7 @@ window.X8Rear=function(root){
     '<button class="well well'+i+'" type="button" data-switch="'+i+'" aria-controls="rearInfo" aria-label="'+key+'">'+
       '<svg viewBox="0 0 32 20" aria-hidden="true"><path d="'+signs[i]+'"/></svg>'+
       '<span class="rail"><i></i></span><span class="levels" translate="no">'+
-      values.map((v,j)=>'<span>'+(i===3?v[0]:v)+'</span>').join('')+'</span>'+
+      values.map(v=>'<span>'+(i===3?v[0]:v)+'</span>').join('')+'</span>'+
       '<b translate="no">'+['Sensitivity','Standby','Bass ext.','Balance','Position'][i]+'</b>'+
     '</button>').join('');
   const buttons=Array.from(body.querySelectorAll('button'));

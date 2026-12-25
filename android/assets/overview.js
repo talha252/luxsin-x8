@@ -74,46 +74,10 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
       '<path d="'+d+' L290 68H2Z" fill="url(#overviewGold)"/><path d="'+d+'" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linejoin="round"/>'+
       '<text x="324" y="40" text-anchor="end">0 dB</text></svg>';
   }
-  function render(v){
-    const a=v.state, stale=!v.demo&&!v.live, f=format(a.audioFormat);
-    const fresh=!stale&&v.eqAt&&(v.demo||Date.now()-v.eqAt<30000);
-    const bank=fresh?v.peq:null, selected=bank?.peqSelect??a.peqSelect;
-    const preset=bank?.peq[selected];
-    if(!$('volumeDial')){
-      dashboard.innerHTML='<div class="panel signalPanel"><div class="ports"></div>'+
-        '<div class="instrument">'+gauge()+'<div id="volHint"><span id="volState" role="status"></span></div></div>'+
-        '<div class="formatLine"></div></div><div class="overviewStack"><div class="panel presetCard"></div>'+
-        (processing?'<div id="overviewProcessing" translate="no"></div>':'')+'</div>';
-      dashboard.scrollTop=0;
-    }
-    paintGauge(a.volume,stale,actions.units?window.X8Db.read(v).value:a.volume);
-    const lang=window.X8Locale?.get();
-    // A tone or loudness change can leave every curve and dial key unchanged.
-    if(processing)processing(v);
-    const key=JSON.stringify([lang,a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
-      a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank]);
-    if(key===last){tick(v);return;}
-    last=key;
-    const focus=dashboard.contains(document.activeElement)?document.activeElement.id:'';
-    const enabled=bank?.peqEnable??a.peqEnable;
-    const rate=f.hz&&!f.direct?f.hz:48000;
-    const model=curve(preset,rate);
-    const title=stale?'Waiting for X8':bank&&!bank.peq.length?'Empty preset bank':
-      preset?.name||(Number.isInteger(selected)?'Preset index '+selected:'EQ presets');
-    const checking=v.peqAction==='sending'||v.peqAction==='verifying';
-    const bypass=f.direct||a.audio_enable===0||a.dsp_enable===0;
-    const alert=!stale&&(bypass||checking);
-    const tag=stale?'EQ unknown':enabled===1?'EQ on':enabled===0?'EQ off':'EQ unknown';
-    const dsp=a.dsp_enable;
-    const plotLabel='Filters only · '+rate/1000+' kHz'+(!f.hz||f.direct?' ref.':'');
-    const presetData=model?plotLabel:stale?'Last status retained':v.eqLoading?'Reading presets…':
-      v.eqError?'Preset read failed':!bank?'Curve not loaded':preset?'Curve unavailable':'No selected preset';
-    const disabled=v.eqLoading||stale;
-    const load=!model&&!stale&&!v.demo&&!bank;
-    const gain=preset?.preamp;
+  function paintSignal(v,f,stale){
+    const a=v.state,dsp=a.dsp_enable;
     const routeIcon=a.output===2?'hp':routes[a.output]?'spk':'mix';
     const sourceIcon=['usb','usb','coax','signal','bluetooth','chip'][a.input]||'signal';
-    dashboard.classList.toggle('old',stale);
     dashboard.querySelector('.ports').innerHTML=port('INPUT',names[a.input],sourceIcon)+
       (actions.controls?'<button id="quickControls" aria-haspopup="dialog" translate="no">'+icon('mix')+
         '<span>'+(window.X8Locale.get()==='tr'?'Ayarlar':'Controls')+'</span></button>':
@@ -131,6 +95,24 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
       '</strong><span class="mark '+(!stale&&dsp===1&&!f.direct?'green':'')+'">DSP '+yes(dsp)+'</span>'+
       (actions.units?'<button id="quickUnits" aria-label="Dial units" aria-haspopup="dialog">'+icon('dial')+'Units</button>':'');
     if($('quickUnits'))$('quickUnits').onclick=actions.units;
+  }
+  function paintPreset(v,f,stale,bank,selected){
+    const a=v.state,preset=bank?.peq[selected];
+    const enabled=bank?.peqEnable??a.peqEnable;
+    const rate=f.hz&&!f.direct?f.hz:48000;
+    const model=curve(preset,rate);
+    const title=stale?'Waiting for X8':bank&&!bank.peq.length?'Empty preset bank':
+      preset?.name||(Number.isInteger(selected)?'Preset index '+selected:'EQ presets');
+    const checking=v.peqAction==='sending'||v.peqAction==='verifying';
+    const bypass=f.direct||a.audio_enable===0||a.dsp_enable===0;
+    const alert=!stale&&(bypass||checking);
+    const tag=stale?'EQ unknown':enabled===1?'EQ on':enabled===0?'EQ off':'EQ unknown';
+    const plotLabel='Filters only · '+rate/1000+' kHz'+(!f.hz||f.direct?' ref.':'');
+    const presetData=model?plotLabel:stale?'Last status retained':v.eqLoading?'Reading presets…':
+      v.eqError?'Preset read failed':!bank?'Curve not loaded':preset?'Curve unavailable':'No selected preset';
+    const disabled=v.eqLoading||stale;
+    const load=!model&&!stale&&!v.demo&&!bank;
+    const gain=preset?.preamp;
     const card=dashboard.querySelector('.presetCard');
     card.classList.toggle('pendingCurve',load&&!v.eqError);
     const heading=alert?'<small class="eqAttention">'+(checking?'Checking PEQ…':'Check bypass')+'</small>':'<small>PARAMETRIC EQ</small>';
@@ -150,6 +132,30 @@ window.X8Overview=function({$,esc,icon,age,format,names,routes,yes,processing,ac
     $('quickEdit').onclick=actions.edit;
     $('quickStudio').onclick=actions.studio;
     if($('loadCurve'))$('loadCurve').onclick=actions.load;
+  }
+  function render(v){
+    const a=v.state, stale=!v.demo&&!v.live, f=format(a.audioFormat);
+    const fresh=!stale&&v.eqAt&&(v.demo||Date.now()-v.eqAt<30000);
+    const bank=fresh?v.peq:null, selected=bank?.peqSelect??a.peqSelect;
+    if(!$('volumeDial')){
+      dashboard.innerHTML='<div class="panel signalPanel"><div class="ports"></div>'+
+        '<div class="instrument">'+gauge()+'<div id="volHint"><span id="volState" role="status"></span></div></div>'+
+        '<div class="formatLine"></div></div><div class="overviewStack"><div class="panel presetCard"></div>'+
+        (processing?'<div id="overviewProcessing" translate="no"></div>':'')+'</div>';
+      dashboard.scrollTop=0;
+    }
+    paintGauge(a.volume,stale,actions.units?window.X8Db.read(v).value:a.volume);
+    const lang=window.X8Locale?.get();
+    // A tone or loudness change can leave every curve and dial key unchanged.
+    if(processing)processing(v);
+    const key=JSON.stringify([lang,a.input,a.output,a.audioFormat,a.uac_ver,a.peqSelect,a.peqEnable,a.audio_enable,
+      a.dsp_enable,v.peqAction,stale,v.demo,v.eqLoading,v.eqError,v.eqAt,!!bank]);
+    if(key===last){tick(v);return;}
+    last=key;
+    const focus=dashboard.contains(document.activeElement)?document.activeElement.id:'';
+    dashboard.classList.toggle('old',stale);
+    paintSignal(v,f,stale);
+    paintPreset(v,f,stale,bank,selected);
     tick(v);
     if(focus&&$(focus))$(focus).focus({preventScroll:true});
   }
