@@ -575,36 +575,117 @@
     v.reason='';v.state=data;v.observed=v.checked=now();v.live=true;failuresInRow=0;v.misses=0;graceUsed=false;
     if(retryEq){wantEq=eqVisible;retriedEq=eqVisible;retryEq=false;}
   }
+  function linkFailed(job,data){
+    if(data==='timeout')cancelNative();
+    cancel();v=resetData();wantState=wantEq=eqVisible=false;
+    const code=failureCode(data);
+    if(data!=='different'){
+      v.reason=failures[code];
+      if(job.link==='manual'){
+        v.diagnostic=diagnostic();
+        result(v.diagnostic,'state',code,now()-job.start);
+      }
+    }
+    repaint('error');
+    w.onX8LinkError?.(job.host,job.link,data);
+  }
+  // Null when a successful reply is usable, otherwise the failure to report.
+  function replyProblem(k,data){
+    if((k==='state'||k==='peq')&&data&&data.device!==undefined&&data.device!=='Luxsin-X8')return 'wrong_device';
+    if(k==='counter')return Number.isSafeInteger(data)&&data>=-2147483648&&data<=4294967295?null:'invalid_data';
+    if(k==='state')return data&&data.device==='Luxsin-X8'&&Number.isInteger(data.version)&&
+      data.version>=0&&data.version<=4294967295?null:'invalid_data';
+    if(k==='peq')return data&&Array.isArray(data.peq)&&data.peq.length<=512?null:'invalid_data';
+    return null;
+  }
+  function readFailed(k,data,check,elapsed){
+    // Phone Wi-Fi drops single replies, especially with power saving or
+    // Wi-Fi+. Repeat one fast read quietly before reporting a loss. Writes
+    // are never repeated and the freshness windows still gate every change.
+    if((k==='counter'||k==='state')&&v.live&&!graceUsed&&!change&&!check&&v.peqAction!=='verifying'&&
+        ['timeout','offline','http'].includes(data)&&elapsed<4000){
+      graceUsed=true;wantState=true;schedule(400);return;
+    }
+    clearBluetooth();
+    if(change){
+      if(change.selection)v.modeResult='unconfirmed';
+      change=null;v.peqAction='unconfirmed';wantState=true;
+      if(k==='state')wantEq=eqVisible;
+    }
+    data=failureCode(data);
+    const msg=failures[data];
+    if(check)result(check,k,data,elapsed);
+    if(!v.state||data==='wrong_device'||data==='invalid_host'){
+      // An identity failure invalidates the entire session, including
+      // previous dashboard values and any queued reads for this address.
+      const evidence=check||diagnostic();
+      if(!check)result(evidence,k,data,elapsed);
+      cancel();v=resetData();v.reason=msg;v.diagnostic=evidence;wantState=wantEq=eqVisible=false;
+      repaint('error');return;
+    }
+    invalidateEq();
+    const network=k==='peq'&&(data==='offline'||data==='timeout');
+    if(k==='peq'){
+      v.eqError=msg;log('Preset read failed. '+msg);
+      retryEq=network&&!retriedEq;
+    }
+    if(k!=='peq'||network){
+      if(k!=='peq'&&(v.live||v.reason!==msg))log(msg);
+      lost=true;v.live=false;v.reason=msg;wantState=true;
+      failuresInRow++;v.misses=failuresInRow;
+    }
+    repaint('error');
+    schedule(k==='peq'&&!network?1000:Math.min(15000,1000*Math.pow(2,Math.min(failuresInRow,4))));
+  }
+  // A pending PEQ change needs a matching state first, then a matching bank.
+  function continueChange(k,data){
+    if(k!=='state'){
+      if(change.selection)confirmMode(data);
+      else verifyBank(data);
+      return;
+    }
+    const e=change.expected;
+    const moved=change.selection?
+      !sameAudio(data,e)||![e.slot,e.peqSelect].includes(data.peqSelect):
+      data.version!==e.version||data.output!==e.output||
+        (data.peqSelect!==undefined&&data.peqSelect!==e.peqSelect);
+    if(moved){reloadAfterChange('changed');return;}
+    change.status=data;schedule(0);
+  }
+  // False when the preset list and the status disagree.
+  function installBank(data,check,elapsed){
+    const bank=reconcileEq(data);
+    if(check){
+      result(check,'peq',bank?'ok':'conflict',elapsed);
+      if(bank){
+        check.total=bank.peq.length;
+        check.unreadable=bank.peq.filter(p=>p?.invalid).length;
+      }
+    }
+    v.eqError='';
+    if(!bank){
+      invalidateEq();wantState=true;
+      // Reconcile once. Further mismatches require a manual reload.
+      if(mismatch||check)v.eqError='The preset and status snapshots disagree. Refresh when the X8 is idle.';
+      mismatch=true;
+    }else{
+      v.peq=bank;v.eqAt=now();mismatch=retriedEq=false;
+      if(bank.peqEnable===1&&v.peqAction!=='changed')v.peqAction='';
+    }
+    return !!bank;
+  }
   w.x8Reply=function(id,ok,data,metrics){
     if(!active||id!==active.id||!v.connected||v.demo||!visible())return;
     const job=active,k=job.kind;
     active=null; clearTimeout(job.deadline); v.busy=false; v.eqLoading=false;
     let immediate=queued;queued=false;
-    if(job.link&&ok!==true){
-      if(data==='timeout')cancelNative();
-      cancel();v=resetData();wantState=wantEq=eqVisible=false;
-      const code=failureCode(data);
-      if(data!=='different'){
-        v.reason=failures[code];
-        if(job.link==='manual'){
-          v.diagnostic=diagnostic();
-          result(v.diagnostic,'state',code,now()-job.start);
-        }
-      }
-      repaint('error');
-      w.onX8LinkError?.(job.host,job.link,data);
-      return;
-    }
+    if(job.link&&ok!==true){linkFailed(job,data);return;}
     if(k==='volume'){finishVolume(job,ok,data,immediate);return;}
     if(k==='control'){finishControl(job,ok,data,immediate);return;}
     if(k==='bluetooth'||k==='utility'){finishDetails(job,ok,data,immediate);return;}
     if(k==='liveEq'){finishLiveEq(job,ok,data,immediate,metrics);return;}
-    if(ok&&(k==='state'||k==='peq')&&data&&data.device!==undefined&&data.device!=='Luxsin-X8'){
-      ok=false;data='wrong_device';
-    }
-    if(ok&&((k==='counter'&&(!Number.isSafeInteger(data)||data< -2147483648||data>4294967295))||
-      (k==='state'&&(!data||data.device!=='Luxsin-X8'||!Number.isInteger(data.version)||data.version<0||data.version>4294967295))||
-      (k==='peq'&&(!data||!Array.isArray(data.peq)||data.peq.length>512)))) {ok=false;data='invalid_data';}
+    const problem=ok?replyProblem(k,data):null;
+    if(problem){ok=false;data=problem;}
     const elapsed=Math.max(0,now()-job.start);
     const check=job.diagnostic?v.diagnostic:null;
     if(k==='enable'||k==='select'){
@@ -617,67 +698,9 @@
       else reloadAfterChange(data==='changed'?'changed':'failed');
       return;
     }
-    if(!ok){
-      // Phone Wi-Fi drops single replies, especially with power saving or
-      // Wi-Fi+. Repeat one fast read quietly before reporting a loss. Writes
-      // are never repeated and the freshness windows still gate every change.
-      if((k==='counter'||k==='state')&&v.live&&!graceUsed&&!change&&!check&&v.peqAction!=='verifying'&&
-          ['timeout','offline','http'].includes(data)&&elapsed<4000){
-        graceUsed=true;wantState=true;schedule(400);return;
-      }
-      clearBluetooth();
-      if(change){
-        if(change.selection)v.modeResult='unconfirmed';
-        change=null;v.peqAction='unconfirmed';wantState=true;
-        if(k==='state')wantEq=eqVisible;
-      }
-      data=failureCode(data);
-      const msg=failures[data];
-      if(check)result(check,k,data,elapsed);
-      if(!v.state||data==='wrong_device'||data==='invalid_host'){
-        // An identity failure invalidates the entire session, including
-        // previous dashboard values and any queued reads for this address.
-        const evidence=check||diagnostic();
-        if(!check)result(evidence,k,data,elapsed);
-        cancel();v=resetData();v.reason=msg;v.diagnostic=evidence;wantState=wantEq=eqVisible=false;
-        repaint('error');return;
-      }
-      invalidateEq();
-      const network=k==='peq'&&(data==='offline'||data==='timeout');
-      if(k==='peq'){
-        v.eqError=msg;log('Preset read failed. '+msg);
-        retryEq=network&&!retriedEq;
-      }
-      if(k!=='peq'||network){
-        if(k!=='peq'&&(v.live||v.reason!==msg))log(msg);
-        lost=true;v.live=false;v.reason=msg;wantState=true;
-        failuresInRow++;v.misses=failuresInRow;
-      }
-      repaint('error');
-      schedule(k==='peq'&&!network?1000:Math.min(15000,1000*Math.pow(2,Math.min(failuresInRow,4))));return;
-    }
+    if(!ok){readFailed(k,data,check,elapsed);return;}
     v.checks++;v.latency=elapsed;
-    if(change?.selection){
-      if(k==='state'){
-        const e=change.expected;
-        if(!sameAudio(data,e)||![e.slot,e.peqSelect].includes(data.peqSelect)){
-          reloadAfterChange('changed');return;
-        }
-        change.status=data;schedule(0);
-      }else confirmMode(data);
-      return;
-    }
-    if(change){
-      if(k==='state'){
-        const e=change.expected;
-        if(data.version!==e.version||data.output!==e.output||
-            (data.peqSelect!==undefined&&data.peqSelect!==e.peqSelect)){
-          reloadAfterChange('changed');return;
-        }
-        change.status=data;schedule(0);
-      }else verifyBank(data);
-      return;
-    }
+    if(change){continueChange(k,data);return;}
     if(k==='counter'){
       v.checked=now();
       if(check)result(check,k,v.state.msgCount!==undefined&&v.state.msgCount!==data?'changed':'ok',elapsed);
@@ -689,26 +712,7 @@
     }else if(k==='state'){
       installState(data,check,elapsed);
       if(eqDue())immediate=true;
-    }else{
-      const bank=reconcileEq(data);
-      if(check){
-        result(check,k,bank?'ok':'conflict',elapsed);
-        if(bank){
-          check.total=bank.peq.length;
-          check.unreadable=bank.peq.filter(p=>p?.invalid).length;
-        }
-      }
-      v.eqError='';
-      if(!bank){
-        invalidateEq();wantState=true;immediate=true;
-        // Reconcile once. Further mismatches require a manual reload.
-        if(mismatch||check)v.eqError='The preset and status snapshots disagree. Refresh when the X8 is idle.';
-        mismatch=true;
-      }else{
-        v.peq=bank;v.eqAt=now();mismatch=retriedEq=false;
-        if(bank.peqEnable===1&&v.peqAction!=='changed')v.peqAction='';
-      }
-    }
+    }else if(!installBank(data,check,elapsed))immediate=true;
     repaint(k);schedule(immediate||check?.running?0:1000);
   };
   function runCheck(){

@@ -619,7 +619,7 @@
     eventOffset=Math.max(0,Math.min(eventOffset,Math.floor((count-1)/batch)*batch));
     $('newer').disabled=!eventOffset;$('older').disabled=eventOffset+batch>=count;
     $('eventPage').textContent=(1+eventOffset/batch)+' / '+Math.max(1,Math.ceil(count/batch));
-    $('events').innerHTML='<div class="eventStats panel pad"><div class="row deviceTitle"><h2>Device activity</h2>'+(eventView==='values'?deviceTools.button(v):'')+'</div>'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
+    $('events').innerHTML='<div class="eventStats panel pad"><div class="row deviceTitle"><h2>Device activity</h2>'+(eventView==='values'?deviceTools.button():'')+'</div>'+stats([['Counter',a.msgCount],['Reads',v.checks],['Last read',v.latency===null?'—':v.latency+' ms']])+'</div>'+
       '<div class="panel pad eventReport" '+(eventView==='values'?'':'hidden')+'><h3>Reported values</h3>'+list([['Firmware ID',v.demo?'Sample':a.version],['Screen brightness index',a.screenLight],['Headphone gain index',a.dacGain],['Pre-out passthrough',passthrough],['X8 knob step',hardwareStep],['PCM filter index',a.pcm],['Dynamic range mode',yes(a.dreMode)],['Full snapshot',v.demo?'Sample':age(v.observed)]])+'</div>'+
       '<div class="historyCard panel pad" '+(eventView==='history'?'':'hidden')+'><h3>Session history</h3>'+
       v.events.slice(eventOffset,eventOffset+batch).map(e=>'<div class="event"><time>'+new Date(e.time).toTimeString().slice(0,8)+'</time><strong>'+esc(e.message)+'</strong></div>').join('')+'</div>';

@@ -37,6 +37,46 @@ window.X8Modes=function({$,ui,icon,format,guide,bank}){
     }
   }
   function say(el,text){if(el.textContent!==text)el.textContent=text;}
+  function renderButtons(v,disabled,signature){
+    const b=v.peq;
+    let duplicates=false,blocked=false;
+    for(const [key] of labels()){
+      const btn=$('mode-'+key),hits=snapshot[key]||[],draft=drafts[key];
+      const action=disabled?'wait':hits.includes(b.peqSelect)?'selected':
+        hits.length>1?'duplicate':!hits.length?'setup':ui.canChoose()?'switch':'blocked';
+      duplicates||=action==='duplicate';
+      blocked||=action==='blocked';
+      btn.dataset.action=action;
+      btn.disabled=!['switch','setup','duplicate'].includes(action);
+      btn.setAttribute('aria-pressed',String(action==='selected'));
+      btn.intent=signature+'|'+key+'|'+action;
+      const label={wait:'—',setup:t('Apply on X8','X8’e uygula'),selected:t('Selected','Seçili'),
+        switch:t('Switch','Seç'),duplicate:t('Review','İncele'),blocked:t('Check','Kontrol')}[action];
+      say(btn.querySelector('strong'),label);
+      say(btn.querySelector('small'),draft?(action==='switch'||action==='selected'?
+        t('Slot ','Yuva ')+((action==='selected'?b.peqSelect:hits[0])+1)+' · ':'')+draft.preset.preamp+' dB':'');
+    }
+    return {duplicates,blocked};
+  }
+  // First matching condition wins.
+  function modeMessage(v,{waiting,live,ready,problem,duplicates,blocked}){
+    const a=v.state;
+    return waiting?t('Checking the X8…','X8 kontrol ediliyor…'):
+      !live?t('Waiting for a live reading.','Güncel veri bekleniyor.'):
+      !device?t('Select XLR or headphones on the X8.','X8’de XLR veya kulaklık seç.'):
+      v.previewActive?t('End the Live A/B preview with Hear A first.','Önce Canlı A/B’de A’yı dinle ile önizlemeyi bitir.'):
+      problem?t('Switch not confirmed. Check the X8 before retrying.','Geçiş doğrulanamadı. Önce X8’i kontrol et.'):
+      v.eqError?t('Couldn’t read presets. Refresh to try again.','Profiller okunamadı. Yeniden dene.'):
+      !ready?t('Reading saved presets…','Kayıtlı profiller okunuyor…'):
+      a.peqEnable===0?t('PEQ is off. Select a mode, then enable it in EQ presets.','PEQ kapalı. Modu seç, sonra EQ profillerinden aç.'):
+      a.dsp_enable===0||a.audio_enable===0||format(a.audioFormat).direct?
+        t('Check DSP bypass on the X8.','X8’de DSP bypass ayarını kontrol et.'):
+      duplicates?t('Multiple matches. Review the first match before switching.','Birden fazla eşleşme var. Seçmeden önce ilk eşleşmeyi incele.'):
+      blocked?t('Check the active slot, preamp and output on the X8.','X8’de seçili profili, ön kazancı ve çıkışı kontrol et.'):
+      v.modeResult==='selected'?t('Selection verified on the X8.','Seçim X8’de doğrulandı.'):
+      v.modeResult==='restored'?t('Previous preset restored.','Önceki profil geri yüklendi.'):
+      t('Switch changes the X8 preset. Loudness may change.','Seç, X8 profilini değiştirir. Ses seviyesi değişebilir.');
+  }
   function render(v){
     if(!modal.open)return;
     if(!v.state||v!==connection||v.demo||!v.connected){close();return;}
@@ -57,46 +97,15 @@ window.X8Modes=function({$,ui,icon,format,guide,bank}){
       snapshot={};
       for(const key of Object.keys(drafts))snapshot[key]=window.X8ModeSlots(drafts[key].preset,b?.peq);
     }
-    let duplicates=false,blocked=false;
     const signature=JSON.stringify([a.version,a.output,a.input,a.msgCount,a.volume,a.dacGain,a.dacVolumeDirect,
       a.peqEnable,a.peqSelect,v.eqAt,v.modeResult]);
-    for(const [key] of labels()){
-      const btn=$('mode-'+key),hits=snapshot[key]||[],draft=drafts[key];
-      const action=disabled?'wait':hits.includes(b.peqSelect)?'selected':
-        hits.length>1?'duplicate':!hits.length?'setup':ui.canChoose()?'switch':'blocked';
-      duplicates||=action==='duplicate';
-      blocked||=action==='blocked';
-      btn.dataset.action=action;
-      btn.disabled=!['switch','setup','duplicate'].includes(action);
-      btn.setAttribute('aria-pressed',String(action==='selected'));
-      btn.intent=signature+'|'+key+'|'+action;
-      const label={wait:'—',setup:t('Apply on X8','X8’e uygula'),selected:t('Selected','Seçili'),
-        switch:t('Switch','Seç'),duplicate:t('Review','İncele'),blocked:t('Check','Kontrol')}[action];
-      say(btn.querySelector('strong'),label);
-      say(btn.querySelector('small'),draft?(action==='switch'||action==='selected'?
-        t('Slot ','Yuva ')+((action==='selected'?b.peqSelect:hits[0])+1)+' · ':'')+draft.preset.preamp+' dB':'');
-    }
+    const {duplicates,blocked}=renderButtons(v,disabled,signature);
     $('modeUndo').hidden=disabled||!ui.canUndo();
     $('modeUndo').intent=signature+'|undo';
     $('modeRefresh').disabled=!!waiting||!v.live||v.eqLoading;
     $('modeBank').disabled=!!waiting||!v.live;
     const problem=['failed','changed','unconfirmed'].includes(v.modeResult);
-    const message=waiting?t('Checking the X8…','X8 kontrol ediliyor…'):
-      !live?t('Waiting for a live reading.','Güncel veri bekleniyor.'):
-      !device?t('Select XLR or headphones on the X8.','X8’de XLR veya kulaklık seç.'):
-      v.previewActive?t('End the Live A/B preview with Hear A first.','Önce Canlı A/B’de A’yı dinle ile önizlemeyi bitir.'):
-      problem?t('Switch not confirmed. Check the X8 before retrying.','Geçiş doğrulanamadı. Önce X8’i kontrol et.'):
-      v.eqError?t('Couldn’t read presets. Refresh to try again.','Profiller okunamadı. Yeniden dene.'):
-      !ready?t('Reading saved presets…','Kayıtlı profiller okunuyor…'):
-      a.peqEnable===0?t('PEQ is off. Select a mode, then enable it in EQ presets.','PEQ kapalı. Modu seç, sonra EQ profillerinden aç.'):
-      a.dsp_enable===0||a.audio_enable===0||format(a.audioFormat).direct?
-        t('Check DSP bypass on the X8.','X8’de DSP bypass ayarını kontrol et.'):
-      duplicates?t('Multiple matches. Review the first match before switching.','Birden fazla eşleşme var. Seçmeden önce ilk eşleşmeyi incele.'):
-      blocked?t('Check the active slot, preamp and output on the X8.','X8’de seçili profili, ön kazancı ve çıkışı kontrol et.'):
-      v.modeResult==='selected'?t('Selection verified on the X8.','Seçim X8’de doğrulandı.'):
-      v.modeResult==='restored'?t('Previous preset restored.','Önceki profil geri yüklendi.'):
-      t('Switch changes the X8 preset. Loudness may change.','Seç, X8 profilini değiştirir. Ses seviyesi değişebilir.');
-    say($('modeMessage'),message);
+    say($('modeMessage'),modeMessage(v,{waiting,live,ready,problem,duplicates,blocked}));
     $('modeMessage').classList.toggle('warning',problem||a.peqEnable===0||blocked||duplicates);
   }
   function activate(e){

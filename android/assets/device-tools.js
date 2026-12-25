@@ -20,7 +20,7 @@ window.X8DeviceTools=function({$,ui,esc}){
     return true;
   }
   panel.oncancel=e=>{e.preventDefault();close();};
-  function button(v){
+  function button(){
     return '<button id="openDeviceTools" translate="no" aria-haspopup="dialog">'+
       action('system',t('Tools','Araçlar'))+'</button>';
   }

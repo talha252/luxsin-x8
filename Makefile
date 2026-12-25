@@ -96,6 +96,7 @@ check: test
 	node tests/check_seat_memory.mjs
 	node tests/check_volume.mjs
 	node tests/check_collection.mjs
+	node tests/check_listen.mjs
 	node tests/check_recommend.mjs
 	node tests/check_room.mjs
 	node tools/train_intent.mjs --check

@@ -54,9 +54,7 @@ nav .active{color:var(--gold)}
 .small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 .chip{display:inline-block;font-size:11px;font-weight:600;background:#303338;border-radius:7px;padding:5px 8px}
 .chip.ok{color:var(--mint);background:#193830}
-.pageTitle{margin:9px 0 17px}
 select{width:100%;padding:0 12px;background:#252b30;border-radius:10px;font-size:15px;min-height:48px}
-.tabbody{margin:16px 0}
 .stats{display:flex;gap:5px;flex-wrap:wrap}
 .stats>div{flex:1;min-width:70px}
 .stats strong{display:block;font-size:17px;font-variant-numeric:tabular-nums;margin:4px 0}
@@ -159,9 +157,9 @@ button,input,select,textarea,summary{scroll-margin-block:10px 96px}
 .port small,.presetId small{color:#aeb3b9}
 .port strong{display:block;font-size:clamp(15px,4vw,19px);font-weight:550;letter-spacing:-.35px;overflow-wrap:anywhere}
 .port>div{min-width:0}
-.formatLine,.meta,.eqActions,.sessionBar,#peqLink,#sessionLink,.eqActions button,#loadCurve{display:flex;align-items:center}
+.formatLine,.meta,.eqActions,#peqLink,.eqActions button,#loadCurve{display:flex;align-items:center}
 .formatLine{border-top:1px solid #34383c;gap:9px;padding:12px 15px;background:#ffffff04}
-.formatLine .i,.sessionBar .i:first-child{color:var(--gold)}
+.formatLine .i{color:var(--gold)}
 .formatLine strong{flex:1;overflow-wrap:anywhere;font-weight:550;font-size:14px}
 .mark{flex:none;display:inline-flex;align-items:center;font-size:12px;font-weight:550;border-radius:8px;color:#c1c4cb;background:#2b3036;padding:4px 8px}
 .mark.green{color:var(--mint);background:#19362f}
@@ -172,7 +170,7 @@ button,input,select,textarea,summary{scroll-margin-block:10px 96px}
 .old .port .i,.old .formatLine .i{color:var(--muted)}
 .presetCard{background:linear-gradient(120deg,#1d2126,#191d21)}
 #peqLink{width:100%;text-align:left;gap:8px;padding:14px 12px 0 16px}
-#peqLink .i,#sessionLink .i:last-child{width:17px;color:#a2a8ae}
+#peqLink .i{width:17px;color:#a2a8ae}
 .presetId{min-width:0;flex:1}
 .presetId strong{display:block;font-size:18px;font-weight:560;margin-top:2px;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #openCurve{display:block;width:100%;padding:0}
@@ -192,14 +190,8 @@ button,input,select,textarea,summary{scroll-margin-block:10px 96px}
 .overviewStatus span{font-size:12px;color:var(--muted)}
 .overviewStatus strong{font-size:14px;margin-top:2px;font-weight:550}
 .overviewStatus>div+div{border-left:1px solid var(--line)}
-.sessionBar{gap:4px;border-top:1px solid var(--line)}
-#sessionLink{min-width:0;flex:1;color:#c8cdd3;gap:10px;font-size:13px;text-align:left;padding:0 5px 0 0;height:53px;font-weight:450}
-#sessionLink .i,#syncNow .i{width:19px}
-#sessionLink span{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-#syncNow{width:44px;color:var(--gold);display:grid;place-items:center}
 .notice{color:#a3a9af}
 /* Keep both compared curves and the cursor in view on small phones. */
-#equalizer .pageTitle{margin:0 0 10px;min-height:34px}
 #readEq{display:grid;place-items:center;min-width:44px}
 #equalizer .views{margin-bottom:11px}
 .comparisonInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}

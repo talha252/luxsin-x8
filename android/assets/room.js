@@ -78,7 +78,7 @@
     for (const raw of text.split(/[\r\n]+/)) {
       // REW prefixes column labels with *. Validate these too, so e.g.
       // impedance vs frequency cannot be mistaken for a speaker level.
-      const row = raw.trim().replace(/^[*#]\s*(?=freq(?:uency)?\s*[(\[]\s*(?:k|m)?hz[)\]])/i,'');
+      const row = raw.trim().replace(/^[*#]\s*(?=freq(?:uency)?\s*[([]\s*(?:k|m)?hz[)\]])/i,'');
       if (!row || /^(?:[*#!]|\/\/|;[^\d,.+-])/.test(row)) continue;
       if (row.length > 256) reject('format');
       if (!width && !header && /^sep=[;,]$/i.test(row)) {
