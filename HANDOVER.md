@@ -90,7 +90,7 @@ If a check fails, retain the failing evidence and correct the source or configur
 
 **Original package only.** The following records the original private delivery procedure for `com.lab.x8`. It does not apply to `com.talha252.x8monitor` or authorize publishing from a public repository. For the prior release, see [AGENTS.md](AGENTS.md), the [approved-build procedure](android/docs/updates.md#approved-builds) and [matching revision](android/BUILD.md#original-distribution).
 
-1. **Preflight.** Confirm repository privacy, branch, current remote feed, versioned filenames and the current signer. Reconcile upstream changes first. A different APK requires a new immutable version and increasing code. Preserve every prior release.
+1. **Preflight.** Confirm repository privacy, branch, current remote feed, versioned filenames and the current signer. Reconcile upstream changes first. A different APK requires a new immutable version and increasing code. Keep the APK that the current feed points to.
 2. **Build and test.** Follow [BUILD](android/BUILD.md) with the original distribution identity. An automatically generated test key is unsuitable. Record package, version, code, signer fingerprint, bytes and SHA-256 for the exact passing APK in [reports/apk.txt](reports/apk.txt). If the digest changes, repeat the checks and refresh the report.
 3. **Stage.** Give [prepare_update.py](android/prepare_update.py) the signed APK, the verified report digest via `--approved-sha256` and one printable ASCII summary of at most 320 characters via `--notes`. Check the package, signature, version, assets, immutable APK and approval manifest. Commit reviewed source, tests, guides, evidence, versioned APK and approval together. Leave feed promotion to the workflow.
 4. **Promote.** Follow the private [approved-build workflow](.github/workflows/x8-approved.yml). Changes to the approval or workflow trigger it on main. Verification checks the candidate first. Publication changes only the stable pointer when needed. Delivery reads back the remote files. A source commit alone never establishes availability.
@@ -100,7 +100,7 @@ If a check fails, retain the failing evidence and correct the source or configur
 ### Interrupted or failed release
 
 - If the workflow cannot run, follow the fallback in [AGENTS.md](AGENTS.md) using [publish_approved.py](android/publish_approved.py) against the latest remote feed. Publish only the validated files through the private connector and repeat remote verification. A failed validation must be fixed before proceeding.
-- If the workflow skipped publication, check whether the exact approved version is already live. If delivery failed after promotion, verify what main serves now before reporting a result. Never overwrite an immutable file, force-push or remove an older APK.
+- If the workflow skipped publication, check whether the exact approved version is already live. If delivery failed after promotion, verify what main serves now before reporting a result. Never overwrite an immutable file, force-push or remove the APK that the feed points to. Superseded APKs remain in Git history.
 - If the matching signing identity is unavailable, preserve the reviewed source and test evidence. Keep the old feed intact. A local build with another certificate cannot update the installed package.
 
 ## Independent firmware lab
